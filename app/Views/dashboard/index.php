@@ -157,29 +157,39 @@
             <div class="dash-kpi-card grad-blue flex-fill d-flex flex-column justify-content-between">
                 <i class="fas fa-landmark dash-kpi-icon"></i>
                 <div>
-                    <div class="dash-kpi-label">Total Tax Payable (Output)</div>
-                    <div class="dash-kpi-num">₹<?= format_inr($taxPayable) ?></div>
+                    <div class="dash-kpi-label">GST To Pay (<?= esc($currentMonthLabel) ?>)</div>
+                    <div class="dash-kpi-num">
+                        <?php if ($currentMonthGst['to_pay'] >= 0): ?>
+                            ₹<?= format_inr($currentMonthGst['to_pay']) ?>
+                        <?php else: ?>
+                            ₹<?= format_inr(abs($currentMonthGst['to_pay'])) ?> <small class="fs-6 fw-normal">(Credit)</small>
+                        <?php endif; ?>
+                    </div>
                 </div>
-                <div class="dash-kpi-sub mt-1">
-                    <?php if ($netTaxToPay >= 0): ?>
-                        <i class="fas fa-arrow-up me-1"></i>Net To Pay: <strong>₹<?= format_inr($netTaxToPay) ?></strong>
-                    <?php else: ?>
-                        <i class="fas fa-check-circle me-1"></i>Excess ITC Credit: <strong>₹<?= format_inr(abs($netTaxToPay)) ?></strong>
-                    <?php endif; ?>
+                <div class="dash-kpi-sub d-flex flex-wrap gap-1 mt-1">
+                    <span>Payable: <strong>₹<?= format_inr($currentMonthGst['payable']) ?></strong></span>
+                    <span>-</span>
+                    <span>Receivable: <strong>₹<?= format_inr($currentMonthGst['receivable']) ?></strong></span>
                 </div>
             </div>
         </div>
         <div class="col-xl-3 col-sm-6 mb-2 d-flex">
             <div class="dash-kpi-card grad-emerald flex-fill d-flex flex-column justify-content-between">
-                <i class="fas fa-receipt dash-kpi-icon"></i>
+                <i class="fas fa-calendar-check dash-kpi-icon"></i>
                 <div>
-                    <div class="dash-kpi-label">Total Tax Receivable (Input ITC)</div>
-                    <div class="dash-kpi-num">₹<?= format_inr($taxReceivable) ?></div>
+                    <div class="dash-kpi-label">GST To Pay (<?= esc($lastMonthLabel) ?>)</div>
+                    <div class="dash-kpi-num">
+                        <?php if ($lastMonthGst['to_pay'] >= 0): ?>
+                            ₹<?= format_inr($lastMonthGst['to_pay']) ?>
+                        <?php else: ?>
+                            ₹<?= format_inr(abs($lastMonthGst['to_pay'])) ?> <small class="fs-6 fw-normal">(Credit)</small>
+                        <?php endif; ?>
+                    </div>
                 </div>
-                <div class="dash-kpi-sub d-flex flex-wrap gap-2 mt-1">
-                    <span>CGST+SGST: <strong>₹<?= format_inr($taxReceivableIntra) ?></strong></span>
-                    <span>|</span>
-                    <span>IGST: <strong>₹<?= format_inr($taxReceivableIgst) ?></strong></span>
+                <div class="dash-kpi-sub d-flex flex-wrap gap-1 mt-1">
+                    <span>Payable: <strong>₹<?= format_inr($lastMonthGst['payable']) ?></strong></span>
+                    <span>-</span>
+                    <span>Receivable: <strong>₹<?= format_inr($lastMonthGst['receivable']) ?></strong></span>
                 </div>
             </div>
         </div>

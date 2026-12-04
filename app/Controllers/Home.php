@@ -32,7 +32,7 @@ class Home extends BaseController
         // 2. Stock Management
         $data['itemsInStock'] = $productModel->selectSum('total_stock')->get()->getRow()->total_stock ?? 0;
 
-        // 3. Tax Payables & Receivables (All-Time, excluding Void and Draft)
+        // 3. Monthly Net GST To Pay (Current Month & Last Month: Invoices - Sales Returns - (Bills - Purchase Returns))
         $currentMonth = (int) date('n');
         $currentYear  = (int) date('Y');
         $fyStartYear  = ($currentMonth < 4) ? $currentYear - 1 : $currentYear;
@@ -40,23 +40,13 @@ class Home extends BaseController
         $fyStartDate  = "{$fyStartYear}-04-01";
         $fyEndDate    = "{$fyEndYear}-03-31";
 
-        $invoiceTaxRow = $invoiceModel->select('COALESCE(SUM(tax_amount), 0) AS total_tax')
-            ->whereNotIn('status', ['Void', 'Draft'])
-            ->get()->getRowArray();
+        $curMonthDay  = date('Y-m');
+        $lastMonthDay = date('Y-m', strtotime('first day of last month'));
 
-        $billTaxRow = $billModel->select('
-            COALESCE(SUM(tax_amount), 0) AS total_tax,
-            COALESCE(SUM(COALESCE(cgst_amount, 0) + COALESCE(sgst_amount, 0)), 0) AS intra_tax,
-            COALESCE(SUM(COALESCE(igst_amount, 0)), 0) AS igst_tax
-        ')
-            ->whereNotIn('status', ['Void', 'Draft'])
-            ->get()->getRowArray();
-
-        $data['taxPayable']          = (float) ($invoiceTaxRow['total_tax'] ?? 0);
-        $data['taxReceivable']       = (float) ($billTaxRow['total_tax'] ?? 0);
-        $data['taxReceivableIntra']  = (float) ($billTaxRow['intra_tax'] ?? 0);
-        $data['taxReceivableIgst']   = (float) ($billTaxRow['igst_tax'] ?? 0);
-        $data['netTaxToPay']         = $data['taxPayable'] - $data['taxReceivable'];
+        $data['currentMonthLabel'] = date('M Y');
+        $data['lastMonthLabel']    = date('M Y', strtotime('first day of last month'));
+        $data['currentMonthGst']   = $this->getMonthlyGstSummary($db, $curMonthDay);
+        $data['lastMonthGst']      = $this->getMonthlyGstSummary($db, $lastMonthDay);
 
         // 4. Accounts Receivable & Payable (Matching Zoho Books: Outstanding Invoice & Bill Balances)
         $today = date('Y-m-d');
@@ -176,6 +166,46 @@ class Home extends BaseController
         $session->remove('lang');
         $session->set('lang', $locale);
         return redirect()->back();
+    }
+
+    /**
+     * Compute Payable Tax (Invoices - Sales Returns), Receivable Tax (Bills - Purchase Returns), and Net GST To Pay for a YYYY-MM month.
+     */
+    private function getMonthlyGstSummary($db, string $monthDay): array
+    {
+        $invoiceTax = (float) ($db->table('invoices')
+            ->select('COALESCE(SUM(tax_amount), 0) AS total_tax', false)
+            ->where("DATE_FORMAT(invoice_date, '%Y-%m')", $monthDay)
+            ->whereNotIn('status', ['Void', 'Draft'])
+            ->get()->getRow()->total_tax ?? 0);
+
+        $salesReturnTax = (float) ($db->table('sales_returns')
+            ->select('COALESCE(SUM(tax_amount), 0) AS total_tax', false)
+            ->where("DATE_FORMAT(return_date, '%Y-%m')", $monthDay)
+            ->whereNotIn('status', ['Void', 'Draft'])
+            ->get()->getRow()->total_tax ?? 0);
+
+        $billTax = (float) ($db->table('bills')
+            ->select('COALESCE(SUM(tax_amount), 0) AS total_tax', false)
+            ->where("DATE_FORMAT(bill_date, '%Y-%m')", $monthDay)
+            ->whereNotIn('status', ['Void', 'Draft'])
+            ->get()->getRow()->total_tax ?? 0);
+
+        $purchaseReturnTax = (float) ($db->table('vendor_credits vc')
+            ->select('COALESCE(SUM(CASE WHEN b.total_amount > 0 THEN vc.amount * (b.tax_amount / b.total_amount) ELSE 0 END), 0) AS total_tax', false)
+            ->join('bills b', 'b.id = vc.bill_id', 'left')
+            ->where("DATE_FORMAT(vc.credit_note_date, '%Y-%m')", $monthDay)
+            ->whereNotIn('vc.status', ['Void', 'Draft'])
+            ->get()->getRow()->total_tax ?? 0);
+
+        $payable    = max(0.0, $invoiceTax - $salesReturnTax);
+        $receivable = max(0.0, $billTax - $purchaseReturnTax);
+
+        return [
+            'payable'    => $payable,
+            'receivable' => $receivable,
+            'to_pay'     => $payable - $receivable,
+        ];
     }
 
     private function getMonthlyNetTotal($model, string $dateColumn, string $monthDay): float

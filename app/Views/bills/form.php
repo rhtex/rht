@@ -293,7 +293,7 @@
                                         <input type="number" step="any" name="items[<?= $index ?>][rate]" class="form-control form-control-sm item-rate text-end fw-bold" value="<?= number_format($item['rate'], 2, '.', '') ?>" min="0" required>
                                     </td>
                                     <td>
-                                        <select name="items[<?= $index ?>][tax_percentage]" class="form-select form-select-sm item-tax">
+                                        <select name="items[<?= $index ?>][tax_percentage]" class="form-select form-select-sm item-tax no-select2">
                                             <option value="0" <?= ((float)$item['tax_percentage'] == 0) ? 'selected' : '' ?>>0% (Exempt)</option>
                                             <?php foreach ($taxes as $tax): ?>
                                                 <option value="<?= $tax['percentage'] ?>" <?= ((float)$item['tax_percentage'] == (float)$tax['percentage']) ? 'selected' : '' ?>>
@@ -340,7 +340,7 @@
                                     <input type="number" step="any" name="items[0][rate]" class="form-control form-control-sm item-rate text-end fw-bold" value="0.00" min="0" required>
                                 </td>
                                 <td>
-                                    <select name="items[0][tax_percentage]" class="form-select form-select-sm item-tax">
+                                    <select name="items[0][tax_percentage]" class="form-select form-select-sm item-tax no-select2">
                                         <option value="0">0% (Exempt)</option>
                                         <?php foreach ($taxes as $tax): ?>
                                             <option value="<?= $tax['percentage'] ?>" <?= ((float)$tax['percentage'] == 5) ? 'selected' : '' ?>>
@@ -514,7 +514,7 @@
             <input type="number" step="any" class="form-control form-control-sm item-rate text-end fw-bold" value="0.00" min="0" required>
         </td>
         <td>
-            <select class="form-select form-select-sm item-tax">
+            <select class="form-select form-select-sm item-tax no-select2">
                 <option value="0">0% (Exempt)</option>
                 <?php foreach ($taxes as $tax): ?>
                     <option value="<?= $tax['percentage'] ?>" <?= ((float)$tax['percentage'] == 5) ? 'selected' : '' ?>>

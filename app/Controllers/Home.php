@@ -32,25 +32,28 @@ class Home extends BaseController
         // 2. Stock Management
         $data['itemsInStock'] = $productModel->selectSum('total_stock')->get()->getRow()->total_stock ?? 0;
 
-        // 3. Financial Totals (All-Time, excluding Void and Draft)
+        // 3. Tax Payables & Receivables (All-Time, excluding Void and Draft)
         $currentMonth = (int) date('n');
         $currentYear  = (int) date('Y');
         $fyStartYear  = ($currentMonth < 4) ? $currentYear - 1 : $currentYear;
-        $fyEndYear    = $fyStartYear + 1;
-        $fyStartDate  = "{$fyStartYear}-04-01";
-        $fyEndDate    = "{$fyEndYear}-03-31";
 
-        $data['fyLabel'] = "All Time";
+        $invoiceTaxRow = $invoiceModel->select('COALESCE(SUM(tax_amount), 0) AS total_tax')
+            ->whereNotIn('status', ['Void', 'Draft'])
+            ->get()->getRowArray();
 
-        $data['totalSales'] = (float) ($invoiceModel->selectSum('total_amount')
-            ->where('status !=', 'Void')
-            ->where('status !=', 'Draft')
-            ->get()->getRow()->total_amount ?? 0);
+        $billTaxRow = $billModel->select('
+            COALESCE(SUM(tax_amount), 0) AS total_tax,
+            COALESCE(SUM(COALESCE(cgst_amount, 0) + COALESCE(sgst_amount, 0)), 0) AS intra_tax,
+            COALESCE(SUM(COALESCE(igst_amount, 0)), 0) AS igst_tax
+        ')
+            ->whereNotIn('status', ['Void', 'Draft'])
+            ->get()->getRowArray();
 
-        $data['totalPurchases'] = (float) ($billModel->selectSum('total_amount')
-            ->where('status !=', 'Void')
-            ->where('status !=', 'Draft')
-            ->get()->getRow()->total_amount ?? 0);
+        $data['taxPayable']          = (float) ($invoiceTaxRow['total_tax'] ?? 0);
+        $data['taxReceivable']       = (float) ($billTaxRow['total_tax'] ?? 0);
+        $data['taxReceivableIntra']  = (float) ($billTaxRow['intra_tax'] ?? 0);
+        $data['taxReceivableIgst']   = (float) ($billTaxRow['igst_tax'] ?? 0);
+        $data['netTaxToPay']         = $data['taxPayable'] - $data['taxReceivable'];
 
         // 4. Accounts Receivable & Payable (Matching Zoho Books: Outstanding Invoice & Bill Balances)
         $today = date('Y-m-d');

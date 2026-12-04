@@ -57,7 +57,12 @@ $printData = [
     'items'                 => $printItems,
     
     'subtotal'              => $b['subtotal'] ?? 0,
-    'discount_amount'       => $b['discount_amount'] ?? 0,
+    'discount_amount'       => (($b['discount_type'] ?? '') === 'Percentage')
+        ? ((float) ($b['subtotal'] ?? 0) * (float) ($b['discount_amount'] ?? 0) / 100)
+        : (float) ($b['discount_amount'] ?? 0),
+    'taxable_value'         => max(0, (float) ($b['subtotal'] ?? 0) - ((($b['discount_type'] ?? '') === 'Percentage')
+        ? ((float) ($b['subtotal'] ?? 0) * (float) ($b['discount_amount'] ?? 0) / 100)
+        : (float) ($b['discount_amount'] ?? 0))),
     'cgst_amount'           => $b['cgst_amount'] ?? 0,
     'sgst_amount'           => $b['sgst_amount'] ?? 0,
     'igst_amount'           => $b['igst_amount'] ?? 0,

@@ -378,62 +378,50 @@
                 </div>
             </div>
 
-            <!-- Right: Calculation Summary Card -->
-            <div class="col-md-5 p-0 bg-light">
-                <table class="table gst-summary-table mb-0 w-100">
+            <!-- Right: Summary -->
+            <div class="col-md-5">
+                <table class="table table-borderless gst-summary-table mb-0 w-100">
                     <tr>
-                        <td class="gst-summary-label">Sub Total:</td>
-                        <td class="text-end fw-bold">₹<span id="subTotalDisplay">0.00</span></td>
+                        <td width="50%" class="gst-summary-label">Taxable Subtotal</td>
+                        <td width="50%"><input type="text" id="subtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                     </tr>
                     <tr>
-                        <td class="gst-summary-label">
-                            <div class="d-flex align-items-center gap-1">
-                                <span>Discount:</span>
-                                <select name="discount_type" id="discountType" class="form-select form-select-sm" style="width: auto; min-width: 92px;">
-                                    <option value="Amount" <?= (($bill['discount_type'] ?? '') == 'Amount') ? 'selected' : '' ?>>₹ Fixed</option>
-                                    <option value="Percentage" <?= (($bill['discount_type'] ?? '') == 'Percentage') ? 'selected' : '' ?>>% Pct</option>
+                        <td class="gst-summary-label align-middle">Less: Discount</td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <input type="number" step="any" name="discount_amount" id="discountAmountInput" class="form-control text-end" value="<?= esc($bill['discount_amount'] ?? 0) ?>" min="0">
+                                <select name="discount_type" id="discountType" class="form-select flex-shrink-0" style="width: 50px; padding: 2px;">
+                                    <option value="Percentage" <?= ((($bill['discount_type'] ?? '') == 'Percentage') || empty($bill['discount_type'])) ? 'selected' : '' ?>>%</option>
+                                    <option value="Amount" <?= (($bill['discount_type'] ?? '') == 'Amount') ? 'selected' : '' ?>>₹</option>
                                 </select>
+                                <input type="text" id="calculatedDiscount" class="form-control text-end text-danger bg-light flex-shrink-0" readonly value="0.00" style="width: 80px;">
                             </div>
                         </td>
-                        <td class="text-end">
-                            <div class="input-group input-group-sm justify-content-end">
-                                <input type="number" step="any" name="discount_amount" id="discountAmountInput" class="form-control form-control-sm text-end" style="max-width: 110px;" value="<?= $bill['discount_amount'] ?? 0 ?>">
-                            </div>
-                            <span id="discountCalculatedDisplay" class="text-danger small" style="display: none;">(-₹0.00)</span>
-                        </td>
+                    </tr>
+                    <tr>
+                        <td class="gst-summary-label">Total Taxable Amount</td>
+                        <td><input type="text" id="taxableAmount" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                     </tr>
 
-                    <!-- DYNAMIC TAX ROWS (CGST/SGST OR IGST) -->
-                    <tr id="cgstRow">
-                        <td class="gst-summary-label ps-3 text-muted">CGST Total:</td>
-                        <td class="text-end text-muted">₹<span id="cgstDisplay">0.00</span></td>
-                    </tr>
-                    <tr id="sgstRow">
-                        <td class="gst-summary-label ps-3 text-muted">SGST Total:</td>
-                        <td class="text-end text-muted">₹<span id="sgstDisplay">0.00</span></td>
-                    </tr>
-                    <tr id="igstRow" style="display: none;">
-                        <td class="gst-summary-label ps-3 text-muted">IGST Total:</td>
-                        <td class="text-end text-muted">₹<span id="igstDisplay">0.00</span></td>
-                    </tr>
+                    <tbody id="taxBreakdownBody">
+                        <!-- JS injected tax rows -->
+                    </tbody>
 
                     <tr>
-                        <td class="gst-summary-label">Shipping / Freight:</td>
-                        <td class="text-end">
-                            <input type="number" step="any" name="shipping_charge" id="shippingChargeInput" class="form-control form-control-sm text-end float-end" style="max-width: 110px;" value="<?= $bill['shipping_charge'] ?? 0 ?>">
-                        </td>
+                        <td class="gst-summary-label border-top border-secondary-subtle">Total Tax</td>
+                        <td class="border-top border-secondary-subtle"><input type="text" id="taxAmount" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                     </tr>
-
                     <tr>
-                        <td class="gst-summary-label">Round Off:</td>
-                        <td class="text-end">
-                            <input type="number" step="any" name="roundoff_amount" id="roundoffInput" class="form-control form-control-sm text-end float-end" style="max-width: 110px;" value="<?= $bill['roundoff_amount'] ?? 0 ?>">
-                        </td>
+                        <td class="gst-summary-label">Add: Shipping</td>
+                        <td><input type="number" step="any" min="0" name="shipping_charge" id="shippingChargeInput" class="form-control text-end" value="<?= esc($bill['shipping_charge'] ?? 0) ?>"></td>
                     </tr>
-
-                    <tr class="grand-total-row">
-                        <td class="text-uppercase py-3">Total Amount (₹):</td>
-                        <td class="text-end py-3 text-primary fw-bolder fs-5">₹<span id="grandTotalDisplay">0.00</span></td>
+                    <tr>
+                        <td class="gst-summary-label">Round Off</td>
+                        <td><input type="number" step="any" name="roundoff_amount" id="roundoffInput" class="form-control text-end no-spinner" data-auto="<?= !empty($bill) ? 'false' : 'true' ?>" value="<?= esc(number_format((float)($bill['roundoff_amount'] ?? 0), 2, '.', '')) ?>"></td>
+                    </tr>
+                    <tr class="grand-total-row border-top border-secondary-subtle">
+                        <td class="py-3">Grand Total (₹)</td>
+                        <td class="py-3"><input type="text" id="grandTotalDisplay" class="form-control text-end fw-bold bg-transparent border-0 fs-5" readonly value="0.00"></td>
                     </tr>
                 </table>
             </div>
@@ -590,12 +578,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
                     if (isInterState) {
                         $('#taxModeIndicator').show().removeClass('bg-secondary bg-primary').addClass('bg-info').find('#taxModeText').text('Inter-State (IGST)');
-                        $('#cgstRow, #sgstRow').hide();
-                        $('#igstRow').show();
                     } else {
                         $('#taxModeIndicator').show().removeClass('bg-secondary bg-info').addClass('bg-primary').find('#taxModeText').text('Intra-State (CGST + SGST)');
-                        $('#cgstRow, #sgstRow').show();
-                        $('#igstRow').hide();
                     }
 
                     recalculateAll();
@@ -752,6 +736,21 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         recalculateRow(tr);
         recalculateAll();
+
+        // Automatically append a new blank row at the bottom if a product was selected on the last row
+        if (pid && tr.is($('#itemsBody .item-row').last())) {
+            addNewRow();
+        }
+
+        if (pid) {
+            setTimeout(() => {
+                const qtyInput = tr.find('.item-qty')[0];
+                if (qtyInput) {
+                    qtyInput.focus();
+                    qtyInput.select();
+                }
+            }, 50);
+        }
     });
 
     $(document).on('click', '.remove-row-btn', function() {
@@ -778,6 +777,9 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     $('#discountType, #discountAmountInput, #shippingChargeInput, #roundoffInput').on('input change', function() {
+        if (this.id === 'roundoffInput') {
+            $(this).data('auto', false);
+        }
         recalculateAll();
     });
 
@@ -814,57 +816,71 @@ document.addEventListener('DOMContentLoaded', function() {
         let totalDiscount = 0;
 
         if (discType === 'Percentage') {
-            totalDiscount = (subtotal * discInput) / 100;
-            $('#discountCalculatedDisplay').text(`(-₹${totalDiscount.toFixed(2)})`).show();
+            const cappedPercent = Math.min(Math.max(discInput, 0), 100);
+            totalDiscount = (subtotal * cappedPercent) / 100;
         } else {
-            totalDiscount = discInput;
-            $('#discountCalculatedDisplay').hide();
+            totalDiscount = Math.min(Math.max(discInput, 0), subtotal);
         }
-
-        if (totalDiscount > subtotal) totalDiscount = subtotal;
 
         // Taxes with proportional discount
         let totalTax = 0;
-        let totalCGST = 0;
-        let totalSGST = 0;
-        let totalIGST = 0;
+        const taxBody = document.getElementById('taxBreakdownBody');
+        taxBody.innerHTML = '';
 
-        for (let slab in taxGroups) {
+        Object.keys(taxGroups).sort((a, b) => a - b).forEach(slab => {
             const slabAmount = taxGroups[slab];
             const slabProportionalDiscount = subtotal > 0 ? (slabAmount / subtotal) * totalDiscount : 0;
             const taxableValue = Math.max(0, slabAmount - slabProportionalDiscount);
-            const slabTax = (taxableValue * parseFloat(slab)) / 100;
+            const rate = parseFloat(slab);
+            const slabTax = (taxableValue * rate) / 100;
 
             totalTax += slabTax;
             if (isInterState) {
-                totalIGST += slabTax;
+                taxBody.innerHTML += `
+                    <tr>
+                        <td class="gst-summary-label text-primary">Add: IGST (${rate}%)</td>
+                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${slabTax.toFixed(2)}"></td>
+                    </tr>
+                `;
             } else {
-                totalCGST += slabTax / 2;
-                totalSGST += slabTax / 2;
+                const halfTax = slabTax / 2;
+                const halfRate = rate / 2;
+                taxBody.innerHTML += `
+                    <tr>
+                        <td class="gst-summary-label text-primary">Add: CGST (${halfRate}%)</td>
+                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${halfTax.toFixed(2)}"></td>
+                    </tr>
+                    <tr>
+                        <td class="gst-summary-label text-primary">Add: SGST (${halfRate}%)</td>
+                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${halfTax.toFixed(2)}"></td>
+                    </tr>
+                `;
             }
-        }
+        });
 
-        const shipping = parseFloat($('#shippingChargeInput').val()) || 0;
+        const shipping = Math.max(0, parseFloat($('#shippingChargeInput').val()) || 0);
         let roundoff = parseFloat($('#roundoffInput').val()) || 0;
 
         const baseGrandTotal = (subtotal - totalDiscount) + totalTax + shipping;
-        
-        if ($('#roundoffInput').data('auto') !== false) {
-            const roundedTotal = Math.round(baseGrandTotal);
-            roundoff = +(roundedTotal - baseGrandTotal).toFixed(2);
-            $('#roundoffInput').val(roundoff);
+        let grandTotal = 0;
+
+        if ($('#roundoffInput').data('auto') !== false && $('#roundoffInput').attr('data-auto') !== 'false') {
+            grandTotal = Math.round(baseGrandTotal);
+            roundoff = +(grandTotal - baseGrandTotal).toFixed(2);
+            $('#roundoffInput').val(roundoff.toFixed(2));
+        } else {
+            grandTotal = Math.max(0, baseGrandTotal + roundoff);
         }
 
-        const grandTotal = Math.max(0, baseGrandTotal + roundoff);
-
-        $('#subTotalDisplay').text(subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-        $('#cgstDisplay').text(totalCGST.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-        $('#sgstDisplay').text(totalSGST.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-        $('#igstDisplay').text(totalIGST.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-        $('#grandTotalDisplay').text(grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        const totalTaxable = Math.max(0, subtotal - totalDiscount);
+        $('#subtotal').val(subtotal.toFixed(2));
+        $('#calculatedDiscount').val(totalDiscount.toFixed(2));
+        $('#taxableAmount').val(totalTaxable.toFixed(2));
+        $('#taxAmount').val(totalTax.toFixed(2));
+        $('#grandTotalDisplay').val(grandTotal.toFixed(2));
     }
 
-    $('#roundoffInput').on('change', function() {
+    $('#roundoffInput').on('input change', function() {
         $(this).data('auto', false);
     });
 

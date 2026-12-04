@@ -216,4 +216,51 @@
             });
         });
     });
+
+    // Prevent mouse wheel or ArrowUp/ArrowDown from incrementing/decrementing line-item qty & rate
+    var qtyRateSelector = '#itemsBody input[type="number"].qty, #itemsBody input[type="number"].rate, #itemsBody input[type="number"].item-qty, #itemsBody input[type="number"].item-rate, input[type="number"].no-spinner';
+    document.addEventListener('wheel', function (e) {
+        if (document.activeElement && document.activeElement.matches && document.activeElement.matches(qtyRateSelector)) {
+            e.preventDefault();
+        }
+    }, { passive: false });
+
+    document.addEventListener('keydown', function (e) {
+        if (!e.target || !e.target.matches) return;
+
+        if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.matches(qtyRateSelector)) {
+            e.preventDefault();
+            return;
+        }
+
+        if (e.key === 'Enter' && e.target.closest('#itemsBody')) {
+            var row = e.target.closest('tr');
+            if (!row) return;
+
+            if (e.target.matches('input.qty, input.item-qty')) {
+                e.preventDefault();
+                var rateInput = row.querySelector('input.rate, input.item-rate');
+                if (rateInput) {
+                    rateInput.focus();
+                    rateInput.select();
+                }
+            } else if (e.target.matches('input.rate, input.item-rate')) {
+                e.preventDefault();
+                var nextRow = row.nextElementSibling;
+                while (nextRow && !nextRow.classList.contains('item-row')) {
+                    nextRow = nextRow.nextElementSibling;
+                }
+                if (nextRow) {
+                    var nextSelect = nextRow.querySelector('.product-select');
+                    if (nextSelect) {
+                        if (window.jQuery && window.jQuery(nextSelect).data('select2')) {
+                            window.jQuery(nextSelect).select2('open');
+                        } else {
+                            nextSelect.focus();
+                        }
+                    }
+                }
+            }
+        }
+    });
 })(window, document);

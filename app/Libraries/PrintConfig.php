@@ -323,6 +323,11 @@ class PrintConfig
                 'visible' => true, 'bold' => true, 'align' => 'right', 'font_size' => '11px',
                 'has_align' => false, 'has_label' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation'],
             ],
+            'taxable_value' => [
+                'section' => 'summary', 'name' => 'Total Taxable Amount', 'label' => 'Total Taxable Amount',
+                'visible' => true, 'bold' => true, 'align' => 'right', 'font_size' => '11px',
+                'has_align' => false, 'has_label' => true, 'mandatory' => false, 'docs' => $allDocs,
+            ],
             'packing_charge' => [
                 'section' => 'summary', 'name' => 'Packing Charges', 'label' => 'Packing Charges',
                 'visible' => false, 'bold' => true, 'align' => 'right', 'font_size' => '11px',
@@ -337,11 +342,6 @@ class PrintConfig
                 'section' => 'summary', 'name' => 'Other Charges', 'label' => 'Other Charges',
                 'visible' => false, 'bold' => true, 'align' => 'right', 'font_size' => '11px',
                 'has_align' => false, 'has_label' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill'],
-            ],
-            'taxable_value' => [
-                'section' => 'summary', 'name' => 'Taxable Value', 'label' => 'Taxable Value',
-                'visible' => false, 'bold' => true, 'align' => 'right', 'font_size' => '11px',
-                'has_align' => false, 'has_label' => true, 'mandatory' => false, 'docs' => $allDocs,
             ],
             'cgst_total' => [
                 'section' => 'summary', 'name' => 'CGST Total', 'label' => 'CGST',

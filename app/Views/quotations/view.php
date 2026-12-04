@@ -300,6 +300,10 @@
                             </tr>
                         <?php endif; ?>
                         <tr>
+                            <td class="ps-3 py-2 fw-semibold">Total Taxable Amount:</td>
+                            <td class="text-end pe-3 py-2 fw-bold">₹<?= number_format(max(0, (float)$quotation['subtotal'] - (float)$totalDiscount), 2) ?></td>
+                        </tr>
+                        <tr>
                             <td class="ps-3 py-2 fw-semibold">Total GST:</td>
                             <td class="text-end pe-3 py-2">₹<?= number_format($quotation['tax_amount'] ?? 0, 2) ?></td>
                         </tr>

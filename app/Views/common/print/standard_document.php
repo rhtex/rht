@@ -598,6 +598,25 @@ $showBottomBox   = $showBottomLeft || $showBottomRight;
                             break;
                     }
                 }
+                if (!in_array('taxable_value', array_column($summaryRows, 'key'), true)) {
+                    $tv = isset($taxable_value) ? (float) $taxable_value : max(0, (float) ($subtotal ?? 0) - (float) ($discount_amount ?? 0));
+                    $taxableRow = ['key' => 'taxable_value', 'label' => 'Total Taxable Amount', 'value' => number_format($tv, 2), 'is_total' => false];
+                    $insertAt = null;
+                    foreach ($summaryRows as $idx => $sr) {
+                        if ($sr['key'] === 'total_discount') {
+                            $insertAt = $idx + 1;
+                            break;
+                        }
+                        if ($sr['key'] === 'subtotal') {
+                            $insertAt = $idx + 1;
+                        }
+                    }
+                    if ($insertAt !== null) {
+                        array_splice($summaryRows, $insertAt, 0, [$taxableRow]);
+                    } else {
+                        array_unshift($summaryRows, $taxableRow);
+                    }
+                }
                 ?>
                 <?php if ($showNotesLeft || !empty($summaryRows)): ?>
                 <tr>

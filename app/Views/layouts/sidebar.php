@@ -31,6 +31,13 @@
                 $isUserMgmt = in_array($segment1, ['users', 'roles', 'modules', 'permissions']);
                 $isSettingsSection = in_array($segment1, ['settings', 'countries', 'states']);
                 $isIntegrations = ($segment1 === 'settings' && $segment2 === 'integrations');
+
+                $quickAdd = static function (string $path, string $permission, string $title = 'Create'): string {
+                    if (!can($permission)) {
+                        return '';
+                    }
+                    return '<a href="' . site_url($path) . '" class="sidebar-quick-add" title="' . esc($title) . '"><i class="fas fa-plus"></i></a>';
+                };
             ?>
             <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="false">
                 
@@ -63,43 +70,48 @@
                     </a>
                     <ul class="nav nav-treeview">
                         <?php if(can('customer.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('customers') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-user-friends text-success"></i>
                                 <p><?= lang("App.customers") ?></p>
                             </a>
+                            <?= $quickAdd('customers/create', 'customer.create', 'Add Customer') ?>
                         </li>
                         <?php endif; ?>
                         <?php if(can('quotation.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('quotations') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-file-alt text-info"></i>
                                 <p><?= lang("App.quotations") ?></p>
                             </a>
+                            <?= $quickAdd('quotations/create', 'quotation.create', 'New Quotation') ?>
                         </li>
                         <?php endif; ?>
                         <?php if(can('sales_order.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('sales_orders') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-shopping-cart text-warning"></i>
                                 <p><?= lang("App.sales_orders") ?></p>
                             </a>
+                            <?= $quickAdd('sales_orders/create', 'sales_order.create', 'New Sales Order') ?>
                         </li>
                         <?php endif; ?>
                         <?php if(can('sales_order.view') || can('invoice.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('customer_orders') ?>" class="nav-link <?= $segment1 === 'customer_orders' ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-swatchbook text-primary"></i>
                                 <p>Customer Orders</p>
                             </a>
+                            <?= $quickAdd('customer_orders/create', 'sales_order.create', 'New Customer Order') ?>
                         </li>
                         <?php endif; ?>
                         <?php if(can('invoice.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('invoices') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-file-invoice text-primary"></i>
                                 <p><?= lang("App.invoices") ?></p>
                             </a>
+                            <?= $quickAdd('invoices/create', 'invoice.create', 'New Invoice') ?>
                         </li>
                         <li class="nav-item">
                             <a href="<?= site_url('invoices/tracking') ?>" class="nav-link">
@@ -113,17 +125,19 @@
                                 <p><?= lang("App.invoice_doc_tracking") ?></p>
                             </a>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('eway_bills') ?>" class="nav-link <?= ($segment1 === 'eway_bills') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-truck text-primary"></i>
                                 <p>e-Way Bills</p>
                             </a>
+                            <?= $quickAdd('eway_bills/create', 'eway_bill.create', 'New e-Way Bill') ?>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('sales_returns') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-undo text-danger"></i>
                                 <p><?= lang("App.sales_returns") ?></p>
                             </a>
+                            <?= $quickAdd('sales_returns/create', 'invoice.create', 'New Sales Return') ?>
                         </li>
                         <li class="nav-item">
                             <a href="<?= site_url('invoice_payments') ?>" class="nav-link">
@@ -133,11 +147,12 @@
                         </li>
                         <?php endif; ?>
                         <?php if(can('agent.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('agents') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-user-secret text-warning"></i>
                                 <p><?= lang("App.agents") ?></p>
                             </a>
+                            <?= $quickAdd('agents/create', 'agent.create', 'Add Agent') ?>
                         </li>
                         <?php endif; ?>
                         <?php if(can('agent_payments.view')): ?>
@@ -191,11 +206,12 @@
                     </a>
                     <ul class="nav nav-treeview">
                         <?php if(can('vendor.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('vendors') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-store text-info"></i>
                                 <p><?= lang("App.vendors") ?></p>
                             </a>
+                            <?= $quickAdd('vendors/create', 'vendor.create', 'Add Vendor') ?>
                         </li>
                         <li class="nav-item">
                             <a href="<?= site_url('vendors/returns/create') ?>" class="nav-link">
@@ -212,11 +228,12 @@
                         <?php endif; ?>
                         
                         <?php if(can('bill.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('bills') ?>" class="nav-link <?= ($segment1 === 'bills') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-file-invoice-dollar text-primary"></i>
                                 <p><?= lang("App.bills") ?></p>
                             </a>
+                            <?= $quickAdd('bills/create', 'bill.create', 'New Bill') ?>
                         </li>
                         <li class="nav-item">
                             <a href="<?= site_url('vendor_credits') ?>" class="nav-link <?= ($segment1 === 'vendor_credits') ? 'active' : '' ?>">
@@ -232,17 +249,19 @@
                         </li>
                         <?php endif; ?>
                         <?php if(can('expense.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('expenses') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-receipt text-danger"></i>
                                 <p><?= lang("App.expenses") ?></p>
                             </a>
+                            <?= $quickAdd('expenses/create', 'expense.create', 'Add Expense') ?>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('expense_categories') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-tags text-warning"></i>
                                 <p><?= lang("App.expense_categories") ?></p>
                             </a>
+                            <?= $quickAdd('expense_categories/create', 'expense_category.create', 'Add Expense Category') ?>
                         </li>
                         <?php endif; ?>
                     </ul>
@@ -261,11 +280,12 @@
                     </a>
                     <ul class="nav nav-treeview">
                         <?php if(can('product.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('products') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-boxes text-info"></i>
                                 <p><?= lang("App.products") ?></p>
                             </a>
+                            <?= $quickAdd('products/create', 'product.create', 'Add Product') ?>
                         </li>
                         <?php endif; ?>
                         <?php if(can('product.edit')): ?>
@@ -299,35 +319,40 @@
                         </p>
                     </a>
                     <ul class="nav nav-treeview">
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('production/weavers') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-industry text-warning"></i>
                                 <p><?= lang("App.weavers") ?></p>
                             </a>
+                            <?= $quickAdd('production/weavers/create', 'weaver.create', 'Add Weaver') ?>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('production/vendors') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-truck-loading text-success"></i>
                                 <p><?= lang("App.job_work_vendors") ?></p>
                             </a>
+                            <?= $quickAdd('production/vendors/create', 'production_vendor.create', 'Add Job Work Vendor') ?>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('production/agreements') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-file-signature text-warning"></i>
                                 <p><?= lang("App.agreements") ?></p>
                             </a>
+                            <?= $quickAdd('production/agreements/create', 'production_agreement.create', 'New Agreement') ?>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('production/colors') ?>" class="nav-link <?= $segment2 === 'colors' ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-palette text-primary"></i>
                                 <p><?= lang("App.colors") ?></p>
                             </a>
+                            <?= $quickAdd('production/colors/create', 'color.create', 'Add Color') ?>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('production/yarn-purchases') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-shopping-cart text-info"></i>
                                 <p><?= lang("App.yarn_purchases") ?></p>
                             </a>
+                            <?= $quickAdd('production/yarn-purchases/create', 'yarn_purchase.create', 'New Yarn Purchase') ?>
                         </li>
                         <li class="nav-item">
                             <a href="<?= site_url('production/yarn-inventory') ?>" class="nav-link">
@@ -335,17 +360,19 @@
                                 <p><?= lang("App.yarn_inventory") ?></p>
                             </a>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('production/yarn-beams') ?>" class="nav-link <?= strpos(current_url(), 'production/yarn-beams') !== false ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-ring text-info"></i>
                                 <p><?= lang("App.beam_tracker") ?></p>
                             </a>
+                            <?= $quickAdd('production/yarn-beams/create', 'yarn_beam.create', 'New Yarn Beam') ?>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('production/warp-allocations') ?>" class="nav-link <?= strpos(uri_string(), 'production/warp-allocations') !== false ? 'active' : '' ?>">
                                 <i class="far fa-circle nav-icon"></i>
                                 <p><?= lang("App.warp_weft_allocations") ?></p>
                             </a>
+                            <?= $quickAdd('production/warp-allocations/create', 'warp_allocation.create', 'New Warp Allocation') ?>
                         </li>
                         <li class="nav-item">
                             <a href="<?= site_url('production/receipts') ?>" class="nav-link <?= strpos(current_url(), 'production/receipts') !== false ? 'active' : '' ?>">
@@ -365,29 +392,33 @@
                                 </p>
                             </a>
                             <ul class="nav nav-treeview" style="padding-left: 15px;">
-                                <li class="nav-item">
+                                <li class="nav-item has-quick-add">
                                     <a href="<?= site_url('production/yarn-dyeing') ?>" class="nav-link <?= $segment2 === 'yarn-dyeing' ? 'active' : '' ?>">
                                         <i class="far fa-circle text-primary nav-icon"></i>
                                         <p><?= lang("App.dyeing_challans") ?></p>
                                     </a>
+                                    <?= $quickAdd('production/yarn-dyeing/create', 'yarn_dyeing.create', 'New Dyeing Challan') ?>
                                 </li>
-                                <li class="nav-item">
+                                <li class="nav-item has-quick-add">
                                     <a href="<?= site_url('production/yarn-warping-sizing') ?>" class="nav-link <?= $segment2 === 'yarn-warping-sizing' ? 'active' : '' ?>">
                                         <i class="far fa-circle text-info nav-icon"></i>
                                         <p><?= lang("App.warping_sizing") ?></p>
                                     </a>
+                                    <?= $quickAdd('production/yarn-warping-sizing/create', 'yarn_warping_sizing.create', 'New Warping & Sizing') ?>
                                 </li>
-                                <li class="nav-item">
+                                <li class="nav-item has-quick-add">
                                     <a href="<?= site_url('production/yarn-twisting') ?>" class="nav-link <?= $segment2 === 'yarn-twisting' ? 'active' : '' ?>">
                                         <i class="far fa-circle text-warning nav-icon"></i>
                                         <p><?= lang("App.twisting_challans") ?></p>
                                     </a>
+                                    <?= $quickAdd('production/yarn-twisting/create', 'yarn_twisting.create', 'New Twisting Challan') ?>
                                 </li>
-                                <li class="nav-item">
+                                <li class="nav-item has-quick-add">
                                     <a href="<?= site_url('production/yarn-weaving') ?>" class="nav-link <?= $segment2 === 'yarn-weaving' ? 'active' : '' ?>">
                                         <i class="far fa-circle text-danger nav-icon"></i>
                                         <p><?= lang("App.weaving_challans") ?></p>
                                     </a>
+                                    <?= $quickAdd('production/yarn-weaving/create', 'yarn_weaving.create', 'New Weaving Challan') ?>
                                 </li>
                             </ul>
                         </li>
@@ -413,19 +444,21 @@
                     </a>
                     <ul class="nav nav-treeview">
                         <?php if(can('transport.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('transports') ?>" class="nav-link <?= ($segment1 === 'transports') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-truck text-danger"></i>
                                 <p><?= lang("App.transports") ?></p>
                             </a>
+                            <?= $quickAdd('transports/create', 'transport.create', 'Add Transport') ?>
                         </li>
                         <?php endif; ?>
                         <?php if(can('vehicle.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('vehicles') ?>" class="nav-link <?= ($segment1 === 'vehicles') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-truck-moving text-warning"></i>
                                 <p>Vehicles</p>
                             </a>
+                            <?= $quickAdd('vehicles/create', 'vehicle.create', 'Add Vehicle') ?>
                         </li>
                         <?php endif; ?>
                     </ul>
@@ -443,11 +476,12 @@
                         </p>
                     </a>
                     <ul class="nav nav-treeview">
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('bank_accounts') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-university text-primary"></i>
                                 <p><?= lang("App.bank_accounts") ?></p>
                             </a>
+                            <?= $quickAdd('bank_accounts/create', 'bank_account.create', 'Add Bank Account') ?>
                         </li>
                         <li class="nav-item">
                             <a href="<?= site_url('reconciliation') ?>" class="nav-link">
@@ -471,11 +505,12 @@
                     </a>
                     <ul class="nav nav-treeview">
                         <?php if(can('employee.view')): ?>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('employees') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-user-tie text-primary"></i>
                                 <p><?= lang('App.employees') ?></p>
                             </a>
+                            <?= $quickAdd('employees/create', 'employee.create', 'Add Employee') ?>
                         </li>
                         <?php endif; ?>
                         <?php if(can('attendance.view')): ?>

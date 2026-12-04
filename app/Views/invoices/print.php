@@ -72,7 +72,12 @@ $printData = [
     
     // Financials
     'subtotal'              => $inv['subtotal'] ?? 0,
-    'discount_amount'       => $inv['discount_amount'] ?? 0,
+    'discount_amount'       => (($inv['discount_type'] ?? '') === 'Percentage')
+        ? ((float) ($inv['subtotal'] ?? 0) * (float) ($inv['discount_amount'] ?? 0) / 100)
+        : (float) ($inv['discount_amount'] ?? 0),
+    'taxable_value'         => max(0, (float) ($inv['subtotal'] ?? 0) - ((($inv['discount_type'] ?? '') === 'Percentage')
+        ? ((float) ($inv['subtotal'] ?? 0) * (float) ($inv['discount_amount'] ?? 0) / 100)
+        : (float) ($inv['discount_amount'] ?? 0))),
     'cgst_amount'           => $inv['cgst_amount'] ?? 0,
     'sgst_amount'           => $inv['sgst_amount'] ?? 0,
     'igst_amount'           => $inv['igst_amount'] ?? 0,

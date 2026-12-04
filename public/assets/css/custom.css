@@ -1434,3 +1434,27 @@ tr.dnd-dragging {
     background-color: #eff6ff !important;
     outline: 2px dashed #3b82f6;
 }
+
+/* Hide number input spinner arrows on line-item qty & rate fields */
+#itemsBody input[type="number"].qty::-webkit-outer-spin-button,
+#itemsBody input[type="number"].qty::-webkit-inner-spin-button,
+#itemsBody input[type="number"].rate::-webkit-outer-spin-button,
+#itemsBody input[type="number"].rate::-webkit-inner-spin-button,
+#itemsBody input[type="number"].item-qty::-webkit-outer-spin-button,
+#itemsBody input[type="number"].item-qty::-webkit-inner-spin-button,
+#itemsBody input[type="number"].item-rate::-webkit-outer-spin-button,
+#itemsBody input[type="number"].item-rate::-webkit-inner-spin-button,
+input[type="number"].no-spinner::-webkit-outer-spin-button,
+input[type="number"].no-spinner::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+#itemsBody input[type="number"].qty,
+#itemsBody input[type="number"].rate,
+#itemsBody input[type="number"].item-qty,
+#itemsBody input[type="number"].item-rate,
+input[type="number"].no-spinner {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}

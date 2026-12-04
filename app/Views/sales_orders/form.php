@@ -406,6 +406,10 @@
                             </div>
                         </td>
                     </tr>
+                    <tr>
+                        <td class="gst-summary-label">Total Taxable Amount</td>
+                        <td><input type="text" id="taxableAmount" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
+                    </tr>
                     
                     <tbody id="taxBreakdownBody">
                         <!-- JS injected tax rows -->
@@ -422,8 +426,10 @@
                     </tr>
                     <tr>
                         <td class="gst-summary-label">Round Off</td>
-                        <td><input type="text" name="roundoff_amount" id="roundoff_amount" class="form-control text-end bg-light"
-                            value="<?= esc($order['roundoff_amount'] ?? ($quotation['roundoff_amount'] ?? '0.00')) ?>" readonly></td>
+                        <td><input type="number" step="any" name="roundoff_amount" id="roundoff_amount" class="form-control text-end no-spinner"
+                            data-auto="<?= !empty($order) ? 'false' : 'true' ?>"
+                            value="<?= esc(number_format((float)($order['roundoff_amount'] ?? ($quotation['roundoff_amount'] ?? 0)), 2, '.', '')) ?>"
+                            oninput="onManualRoundoff()" onchange="onManualRoundoff()"></td>
                     </tr>
                     <tr class="grand-total-row border-top border-secondary-subtle">
                         <td class="py-3">Grand Total (₹)</td>
@@ -451,11 +457,13 @@
     let _productOptionsHtml = '';
     let _taxOptionsHtml = '';
 
-    function addLineItem(afterRow = null) {
+    function addLineItem(afterRow = null, silent = false) {
         const customerId = $('#customerSelect').val();
         if (!customerId) {
-            alert('Please select a customer first.');
-            $('#customerSelect').select2('open');
+            if (!silent) {
+                alert('Please select a customer first.');
+                $('#customerSelect').select2('open');
+            }
             return;
         }
 
@@ -541,9 +549,26 @@
             if (!matched) {
                 gstSelect.value = "0";
             }
+            $(gstSelect).trigger('change.select2');
         }
 
         calculateRow(select);
+
+        // Automatically append a new blank row at the bottom if this is the last row
+        const $allRows = $('#itemsBody tr.item-row');
+        const isLastRow = $select.closest('tr').is($allRows.last());
+        if (isLastRow) {
+            addLineItem(null, true);
+        }
+
+        // Move focus to the qty field after Select2 finishes closing
+        setTimeout(() => {
+            const qtyInput = row.querySelector('.qty');
+            if (qtyInput) {
+                qtyInput.focus();
+                qtyInput.select();
+            }
+        }, 50);
     }
 
     function removeRow(btn) {
@@ -643,16 +668,35 @@
         });
 
         const shipping = Math.max(0, parseFloat(document.getElementById('shipping_charge').value) || 0);
-        
+        const roundoffEl = document.getElementById('roundoff_amount');
         const preRoundoffTotal = (grossSubtotal - totalDiscount) + totalTax + shipping;
-        const netTotal = Math.round(preRoundoffTotal);
-        const roundoff = netTotal - preRoundoffTotal;
+        let roundoff = 0;
+        let netTotal = 0;
+
+        if (roundoffEl && roundoffEl.dataset.auto === 'false') {
+            roundoff = parseFloat(roundoffEl.value) || 0;
+            netTotal = Math.max(0, preRoundoffTotal + roundoff);
+        } else {
+            netTotal = Math.round(preRoundoffTotal);
+            roundoff = netTotal - preRoundoffTotal;
+            if (roundoffEl) {
+                roundoffEl.value = roundoff.toFixed(2);
+            }
+        }
+
+        const totalTaxable = Math.max(0, grossSubtotal - totalDiscount);
 
         document.getElementById('subtotal').value = grossSubtotal.toFixed(2);
         document.getElementById('calculatedDiscount').value = totalDiscount.toFixed(2);
+        document.getElementById('taxableAmount').value = totalTaxable.toFixed(2);
         document.getElementById('taxAmount').value = totalTax.toFixed(2);
-        document.getElementById('roundoff_amount').value = (roundoff >= 0 ? '+' : '') + roundoff.toFixed(2);
         document.getElementById('totalAmount').value = netTotal.toFixed(2);
+    }
+
+    function onManualRoundoff() {
+        const el = document.getElementById('roundoff_amount');
+        if (el) el.dataset.auto = 'false';
+        calculateTotals();
     }
 
     function updateRowTaxOptions(select, interState) {
@@ -660,14 +704,10 @@
         for (let i = 0; i < select.options.length; i++) {
             const opt = select.options[i];
             const pct = opt.value ? parseFloat(opt.value) : 0;
-            if (pct === 0) {
-                opt.text = '0%';
-            } else if (interState) {
-                opt.text = pct + '% (IGST)';
-            } else {
-                const half = (pct / 2);
-                opt.text = pct + '% (CGST ' + half + '% + SGST ' + half + '%)';
-            }
+            opt.text = pct + '%';
+        }
+        if (window.jQuery && $(select).data('select2')) {
+            $(select).trigger('change.select2');
         }
     }
 

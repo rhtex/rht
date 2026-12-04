@@ -289,15 +289,17 @@
                             <td class="text-end fw-bold">₹<?= number_format($invoice['subtotal'], 2) ?></td>
                         </tr>
                         
+                        <?php $actualDiscount = ($invoice['discount_amount'] > 0) ? (($invoice['discount_type'] == 'Percentage') ? ($invoice['subtotal'] * $invoice['discount_amount'] / 100) : $invoice['discount_amount']) : 0; ?>
                         <?php if ($invoice['discount_amount'] > 0): ?>
-                            <?php 
-                            $actualDiscount = ($invoice['discount_type'] == 'Percentage') ? ($invoice['subtotal'] * $invoice['discount_amount'] / 100) : $invoice['discount_amount']; 
-                            ?>
                             <tr>
                                 <td colspan="6" class="text-end text-danger">Discount (<?= $invoice['discount_type'] == 'Percentage' ? ($invoice['discount_amount']+0).'%' : 'Fixed' ?>):</td>
                                 <td class="text-end text-danger fw-bold">-₹<?= number_format($actualDiscount, 2) ?></td>
                             </tr>
                         <?php endif; ?>
+                        <tr>
+                            <td colspan="6" class="text-end fw-bold">Total Taxable Amount:</td>
+                            <td class="text-end fw-bold">₹<?= number_format(max(0, (float)$invoice['subtotal'] - (float)$actualDiscount), 2) ?></td>
+                        </tr>
 
                         <?php
                         $cgstGroups = [];

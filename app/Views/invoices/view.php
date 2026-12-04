@@ -425,13 +425,17 @@
                         <span class="text-muted">Subtotal</span>
                         <span class="fw-semibold">₹<?= format_inr((float)$invoice['subtotal']) ?></span>
                     </div>
+                    <?php $actualDiscount = ($invoice['discount_amount'] > 0) ? (($invoice['discount_type'] == 'Percentage') ? ($invoice['subtotal'] * $invoice['discount_amount'] / 100) : $invoice['discount_amount']) : 0; ?>
                     <?php if ($invoice['discount_amount'] > 0): ?>
-                        <?php $actualDiscount = ($invoice['discount_type'] == 'Percentage') ? ($invoice['subtotal'] * $invoice['discount_amount'] / 100) : $invoice['discount_amount']; ?>
                         <div class="d-flex justify-content-between small text-danger mb-1">
                             <span>Discount (<?= $invoice['discount_type'] == 'Percentage' ? esc($invoice['discount_amount']).'%' : 'Fixed' ?>)</span>
                             <span>-₹<?= format_inr((float)$actualDiscount) ?></span>
                         </div>
                     <?php endif; ?>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted fw-semibold">Total Taxable Amount</span>
+                        <span class="fw-semibold">₹<?= format_inr(max(0, (float)$invoice['subtotal'] - (float)$actualDiscount)) ?></span>
+                    </div>
                     <?php if ($invoice['is_inter_state']): ?>
                         <?php foreach($igstGroups as $r => $amt): ?>
                             <div class="d-flex justify-content-between small mb-1">
@@ -522,12 +526,11 @@
                 <tfoot class="table-secondary">
                     <tr><td colspan="6" class="text-end fw-bold">Subtotal:</td><td class="text-end">₹<?= number_format($invoice['subtotal'], 2) ?></td></tr>
                     
+                    <?php $actualDiscount = ($invoice['discount_amount'] > 0) ? (($invoice['discount_type'] == 'Percentage') ? ($invoice['subtotal'] * $invoice['discount_amount'] / 100) : $invoice['discount_amount']) : 0; ?>
                     <?php if ($invoice['discount_amount'] > 0): ?>
-                        <?php 
-                        $actualDiscount = ($invoice['discount_type'] == 'Percentage') ? ($invoice['subtotal'] * $invoice['discount_amount'] / 100) : $invoice['discount_amount']; 
-                        ?>
                         <tr><td colspan="6" class="text-end text-danger">Discount (<?= $invoice['discount_type'] == 'Percentage' ? esc($invoice['discount_amount']).'%' : 'Fixed' ?>):</td><td class="text-end text-danger">-₹<?= number_format($actualDiscount, 2) ?></td></tr>
                     <?php endif; ?>
+                    <tr><td colspan="6" class="text-end fw-bold">Total Taxable Amount:</td><td class="text-end fw-bold">₹<?= number_format(max(0, (float)$invoice['subtotal'] - (float)$actualDiscount), 2) ?></td></tr>
 
                     <?php
                     // Group taxes by percentage (mirroring BILL logic but more robust)

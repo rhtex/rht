@@ -306,6 +306,7 @@ $amountWords = function_exists('number_to_indian_currency_words')
                                 <td>-₹<?= number_format($discountValue, 2) ?></td>
                             </tr>
                         <?php endif; ?>
+                        <tr><th>Total Taxable Amount:</th><td>₹<?= number_format(max(0, $subtotal - $discountValue), 2) ?></td></tr>
                         <tr><th>GST Amount:</th><td>₹<?= number_format($gstAmount, 2) ?></td></tr>
                         <?php if (abs($shippingCharge) > 0.001): ?>
                             <tr><th>Shipping Charge:</th><td>₹<?= number_format($shippingCharge, 2) ?></td></tr>

@@ -119,3 +119,39 @@
 .brand-text {
     font-size: 1.1rem !important;
 }
+
+/* Quick-add (+) button on sidebar module links */
+.app-sidebar .nav-item.has-quick-add {
+    position: relative;
+}
+
+.app-sidebar .nav-item.has-quick-add > .nav-link {
+    padding-right: 2.1rem !important;
+}
+
+.app-sidebar .sidebar-quick-add {
+    position: absolute;
+    right: 0.45rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    color: rgba(255, 255, 255, 0.55);
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    z-index: 2;
+}
+
+.app-sidebar .sidebar-quick-add:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+.sidebar-collapse .app-sidebar .sidebar-quick-add {
+    display: none;
+}

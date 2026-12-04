@@ -157,10 +157,11 @@
                     </tbody>
                     <tfoot class="table-light">
                         <tr><td colspan="6" class="text-end fw-semibold">Subtotal:</td><td class="text-end">₹<?= number_format($order['subtotal'], 2) ?></td></tr>
+                        <?php $actualDisc = ($order['discount_amount'] > 0) ? (($order['discount_type'] == 'Percentage') ? ($order['subtotal'] * $order['discount_amount'] / 100) : $order['discount_amount']) : 0; ?>
                         <?php if ($order['discount_amount'] > 0): ?>
-                            <?php $actualDisc = ($order['discount_type'] == 'Percentage') ? ($order['subtotal'] * $order['discount_amount'] / 100) : $order['discount_amount']; ?>
                             <tr><td colspan="6" class="text-end text-danger">Discount (<?= $order['discount_type'] == 'Percentage' ? esc($order['discount_amount']).'%' : 'Fixed' ?>):</td><td class="text-end text-danger">-₹<?= number_format($actualDisc, 2) ?></td></tr>
                         <?php endif; ?>
+                        <tr><td colspan="6" class="text-end fw-semibold">Total Taxable Amount:</td><td class="text-end fw-bold">₹<?= number_format(max(0, (float)$order['subtotal'] - (float)$actualDisc), 2) ?></td></tr>
 
                         <?php
                         $taxGroups = [];

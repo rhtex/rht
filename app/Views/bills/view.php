@@ -187,6 +187,10 @@
                                 <td class="text-end text-danger fw-bold">-₹<?= number_format($totalDiscount, 2) ?></td>
                             </tr>
                         <?php endif; ?>
+                        <tr>
+                            <td colspan="6" class="text-end fw-bold">Total Taxable Amount:</td>
+                            <td class="text-end fw-bold">₹<?= number_format(max(0, (float)$bill['subtotal'] - (float)$totalDiscount), 2) ?></td>
+                        </tr>
 
                         <?php if (!empty($taxSlabs)): ?>
                             <?php foreach ($taxSlabs as $rate => $slabData): ?>

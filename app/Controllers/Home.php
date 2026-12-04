@@ -36,6 +36,9 @@ class Home extends BaseController
         $currentMonth = (int) date('n');
         $currentYear  = (int) date('Y');
         $fyStartYear  = ($currentMonth < 4) ? $currentYear - 1 : $currentYear;
+        $fyEndYear    = $fyStartYear + 1;
+        $fyStartDate  = "{$fyStartYear}-04-01";
+        $fyEndDate    = "{$fyEndYear}-03-31";
 
         $invoiceTaxRow = $invoiceModel->select('COALESCE(SUM(tax_amount), 0) AS total_tax')
             ->whereNotIn('status', ['Void', 'Draft'])

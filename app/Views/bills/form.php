@@ -655,13 +655,17 @@ document.addEventListener('DOMContentLoaded', function() {
         const newSelect = $(tr).find('.product-select');
         initSelect2(newSelect);
 
+        if (window.initStyledSelects) {
+            window.initStyledSelects(tr);
+        }
+
         if (productData) {
             newSelect.val(productData.id).trigger('change');
             $(tr).find('.item-desc').val(productData.product_name || productData.name);
             $(tr).find('.item-hsn').val(productData.hsn_code || '5208');
             $(tr).find('.item-rate').val(parseFloat(productData.cost_price || productData.purchase_price || productData.rate || 0).toFixed(2));
             if (productData.tax_percentage !== undefined) {
-                $(tr).find('.item-tax').val(productData.tax_percentage);
+                $(tr).find('.item-tax').val(productData.tax_percentage).trigger('change.select2');
             }
         }
 
@@ -732,7 +736,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             tr.find('.item-hsn').val(hsn);
             tr.find('.item-rate').val(parseFloat(rate).toFixed(2));
-            tr.find('.item-tax').val(tax);
+            tr.find('.item-tax').val(tax).trigger('change.select2');
         }
         recalculateRow(tr);
         recalculateAll();

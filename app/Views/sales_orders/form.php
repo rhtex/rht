@@ -505,6 +505,10 @@
         const newSelect = row.querySelector('.product-select');
         initSelect2(newSelect);
 
+        if (window.initStyledSelects) {
+            window.initStyledSelects(row);
+        }
+
         updateRowTaxOptions(row.querySelector('.gst'), isInterState);
 
         rowIndex++;

@@ -666,6 +666,10 @@
         const newSelect = row.querySelector('.product-select');
         initSelect2(newSelect);
 
+        if (window.initStyledSelects) {
+            window.initStyledSelects(row);
+        }
+
         // Update labels for the new GST select based on current state
         updateRowTaxOptions(row.querySelector('.gst'), isInterState);
 

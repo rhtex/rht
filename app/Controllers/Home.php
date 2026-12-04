@@ -112,19 +112,11 @@ class Home extends BaseController
             $monthDay = date('Y-m', $loopTime);
             $months[] = date('M Y', $loopTime);
 
-            // Sales per month
-            $sTotal = $invoiceModel->selectSum('total_amount')
-                ->where("DATE_FORMAT(invoice_date, '%Y-%m')", $monthDay)
-                ->whereNotIn('status', ['Void', 'Draft'])
-                ->get()->getRow()->total_amount ?? 0;
-            $salesTrend[] = (float) $sTotal;
+            // Sales per month (excluding tax)
+            $salesTrend[] = $this->getMonthlyNetTotal($invoiceModel, 'invoice_date', $monthDay);
 
-            // Purchases per month
-            $pTotal = $billModel->selectSum('total_amount')
-                ->where("DATE_FORMAT(bill_date, '%Y-%m')", $monthDay)
-                ->whereNotIn('status', ['Void', 'Draft'])
-                ->get()->getRow()->total_amount ?? 0;
-            $purchaseTrend[] = (float) $pTotal;
+            // Purchases per month (excluding tax)
+            $purchaseTrend[] = $this->getMonthlyNetTotal($billModel, 'bill_date', $monthDay);
         }
 
         $data['chartLabels'] = $months;
@@ -180,6 +172,17 @@ class Home extends BaseController
         return redirect()->back();
     }
 
+    private function getMonthlyNetTotal($model, string $dateColumn, string $monthDay): float
+    {
+        $row = $model->select('SUM(total_amount - COALESCE(tax_amount, 0)) AS net_total', false)
+            ->where("DATE_FORMAT({$dateColumn}, '%Y-%m')", $monthDay)
+            ->whereNotIn('status', ['Void', 'Draft'])
+            ->get()
+            ->getRow();
+
+        return (float) ($row->net_total ?? 0);
+    }
+
     public function getChartData()
     {
         $invoiceModel = new \App\Models\InvoiceModel();
@@ -209,28 +212,10 @@ class Home extends BaseController
                 $curMonthDay = date('Y-m', mktime(0, 0, 0, 4 + $i, 1, $fyStartYear));
                 $lastMonthDay = date('Y-m', mktime(0, 0, 0, 4 + $i, 1, $lastFyStartYear));
 
-                $s1 = $invoiceModel->selectSum('total_amount')
-                    ->where("DATE_FORMAT(invoice_date, '%Y-%m')", $curMonthDay)
-                    ->whereNotIn('status', ['Void', 'Draft'])
-                    ->get()->getRow()->total_amount ?? 0;
-                $p1 = $billModel->selectSum('total_amount')
-                    ->where("DATE_FORMAT(bill_date, '%Y-%m')", $curMonthDay)
-                    ->whereNotIn('status', ['Void', 'Draft'])
-                    ->get()->getRow()->total_amount ?? 0;
-
-                $s2 = $invoiceModel->selectSum('total_amount')
-                    ->where("DATE_FORMAT(invoice_date, '%Y-%m')", $lastMonthDay)
-                    ->whereNotIn('status', ['Void', 'Draft'])
-                    ->get()->getRow()->total_amount ?? 0;
-                $p2 = $billModel->selectSum('total_amount')
-                    ->where("DATE_FORMAT(bill_date, '%Y-%m')", $lastMonthDay)
-                    ->whereNotIn('status', ['Void', 'Draft'])
-                    ->get()->getRow()->total_amount ?? 0;
-
-                $curSales[] = (float) $s1;
-                $curPurchases[] = (float) $p1;
-                $lastSales[] = (float) $s2;
-                $lastPurchases[] = (float) $p2;
+                $curSales[] = $this->getMonthlyNetTotal($invoiceModel, 'invoice_date', $curMonthDay);
+                $curPurchases[] = $this->getMonthlyNetTotal($billModel, 'bill_date', $curMonthDay);
+                $lastSales[] = $this->getMonthlyNetTotal($invoiceModel, 'invoice_date', $lastMonthDay);
+                $lastPurchases[] = $this->getMonthlyNetTotal($billModel, 'bill_date', $lastMonthDay);
             }
 
             return $this->response->setJSON([
@@ -278,17 +263,8 @@ class Home extends BaseController
                 $monthDay = date('Y-m', $loopTime);
                 $months[] = date('M Y', $loopTime);
 
-                $sTotal = $invoiceModel->selectSum('total_amount')
-                    ->where("DATE_FORMAT(invoice_date, '%Y-%m')", $monthDay)
-                    ->whereNotIn('status', ['Void', 'Draft'])
-                    ->get()->getRow()->total_amount ?? 0;
-                $salesTrend[] = (float) $sTotal;
-
-                $pTotal = $billModel->selectSum('total_amount')
-                    ->where("DATE_FORMAT(bill_date, '%Y-%m')", $monthDay)
-                    ->whereNotIn('status', ['Void', 'Draft'])
-                    ->get()->getRow()->total_amount ?? 0;
-                $purchaseTrend[] = (float) $pTotal;
+                $salesTrend[] = $this->getMonthlyNetTotal($invoiceModel, 'invoice_date', $monthDay);
+                $purchaseTrend[] = $this->getMonthlyNetTotal($billModel, 'bill_date', $monthDay);
             }
         } elseif ($filter === '6m' || $filter === '12m') {
             $numMonths = ($filter === '12m') ? 11 : 5;
@@ -296,17 +272,8 @@ class Home extends BaseController
                 $monthDay = date('Y-m', strtotime("-$i months"));
                 $months[] = date('M Y', strtotime("-$i months"));
 
-                $sTotal = $invoiceModel->selectSum('total_amount')
-                    ->where("DATE_FORMAT(invoice_date, '%Y-%m')", $monthDay)
-                    ->whereNotIn('status', ['Void', 'Draft'])
-                    ->get()->getRow()->total_amount ?? 0;
-                $salesTrend[] = (float) $sTotal;
-
-                $pTotal = $billModel->selectSum('total_amount')
-                    ->where("DATE_FORMAT(bill_date, '%Y-%m')", $monthDay)
-                    ->whereNotIn('status', ['Void', 'Draft'])
-                    ->get()->getRow()->total_amount ?? 0;
-                $purchaseTrend[] = (float) $pTotal;
+                $salesTrend[] = $this->getMonthlyNetTotal($invoiceModel, 'invoice_date', $monthDay);
+                $purchaseTrend[] = $this->getMonthlyNetTotal($billModel, 'bill_date', $monthDay);
             }
         } else {
             // Default: 'current_fy' (12 months: Apr to Mar)
@@ -315,17 +282,8 @@ class Home extends BaseController
                 $monthDay = date('Y-m', $loopTime);
                 $months[] = date('M Y', $loopTime);
 
-                $sTotal = $invoiceModel->selectSum('total_amount')
-                    ->where("DATE_FORMAT(invoice_date, '%Y-%m')", $monthDay)
-                    ->whereNotIn('status', ['Void', 'Draft'])
-                    ->get()->getRow()->total_amount ?? 0;
-                $salesTrend[] = (float) $sTotal;
-
-                $pTotal = $billModel->selectSum('total_amount')
-                    ->where("DATE_FORMAT(bill_date, '%Y-%m')", $monthDay)
-                    ->whereNotIn('status', ['Void', 'Draft'])
-                    ->get()->getRow()->total_amount ?? 0;
-                $purchaseTrend[] = (float) $pTotal;
+                $salesTrend[] = $this->getMonthlyNetTotal($invoiceModel, 'invoice_date', $monthDay);
+                $purchaseTrend[] = $this->getMonthlyNetTotal($billModel, 'bill_date', $monthDay);
             }
         }
 

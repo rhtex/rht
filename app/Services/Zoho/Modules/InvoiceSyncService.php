@@ -829,7 +829,7 @@ class InvoiceSyncService extends AbstractModuleSyncService
             $payload['vehicle_number'] = strtoupper(trim((string) $input['vehicle_number']));
             $payload['vehicle_type']   = (($input['vehicle_type'] ?? '') === 'Over Dimensional Cargo') ? 'over_dimensional_cargo' : 'regular';
         }
-        if (!empty($input['transporter_id'])) {
+        if (!empty($input['transporter_id']) && ctype_digit(trim((string) $input['transporter_id']))) {
             $payload['transporter_id'] = trim((string) $input['transporter_id']);
         }
         if (!empty($input['transporter_name'])) {
@@ -852,6 +852,18 @@ class InvoiceSyncService extends AbstractModuleSyncService
             'direction'       => 'TO_ZOHO',
             'operation'       => 'CREATE_EWAYBILL',
         ]);
+
+        // If Zoho rejects transporter_id (stale/unmatched ID), retry without transporter_id using name/GSTIN
+        if (empty($res['success']) && !empty($payload['transporter_id']) && stripos((string) ($res['message'] ?? ''), 'transporter_id') !== false) {
+            unset($payload['transporter_id']);
+            $res = $this->client->post('/ewaybills', $payload, [], [
+                'module'          => 'invoices',
+                'local_record_id' => $localId,
+                'zoho_record_id'  => $zohoId,
+                'direction'       => 'TO_ZOHO',
+                'operation'       => 'CREATE_EWAYBILL',
+            ]);
+        }
 
         if (empty($res['success'])) {
             return [

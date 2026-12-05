@@ -74,7 +74,7 @@
 
                 <div class="col-md-6 mb-3">
                     <label for="account_name" class="form-label">Account Name <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" name="account_name" id="account_name" value="<?= esc(old('account_name', $account['account_name'] ?? '')) ?>" placeholder="Auto-populated from Bank / Branch / Type" required>
+                    <input type="text" class="form-control" name="account_name" id="account_name" value="<?= esc(old('account_name', $account['account_name'] ?? '')) ?>" required>
                 </div>
                 
                 <div class="col-md-6 mb-3">

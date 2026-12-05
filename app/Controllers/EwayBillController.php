@@ -677,7 +677,7 @@ class EwayBillController extends BaseController
         $rawSupplier   = trim((string) get_setting('company_print_name', get_setting('org_name', get_setting('app_name', 'Rasi Handloom Textiles'))));
         $supplierName  = $rawSupplier !== '' ? ucwords(strtolower($rawSupplier)) : '';
         $supplierDisplay = ($supplierGstin !== '' && $supplierName !== '')
-            ? ($supplierGstin . " -\n" . $supplierName)
+            ? ($supplierGstin . ' - ' . $supplierName)
             : (trim($supplierGstin . $supplierName) ?: '-');
 
         $recipientGstin = trim((string) ($customer['gstin'] ?? ($invoice['customer_gstin'] ?? '')));

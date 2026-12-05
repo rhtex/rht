@@ -91,6 +91,7 @@
                                     <option value="">All Statuses</option>
                                     <option value="generated" <?= $statusFilter === 'generated' ? 'selected' : '' ?>>Generated (Active)</option>
                                     <option value="part_a_generated" <?= $statusFilter === 'part_a_generated' ? 'selected' : '' ?>>Part-A Only</option>
+                                    <option value="not_generated" <?= $statusFilter === 'not_generated' ? 'selected' : '' ?>>Not Generated</option>
                                     <option value="cancelled" <?= $statusFilter === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
                                     <option value="failed" <?= $statusFilter === 'failed' ? 'selected' : '' ?>>Failed</option>
                                 </select>
@@ -187,7 +188,7 @@
                                             : ((!in_array($row['status'] ?? '', ['cancelled', 'failed'], true) && !empty($row['invoice_ewaybill_number'])) ? $row['invoice_ewaybill_number'] : '');
                                         ?>
                                         <span class="fw-bold font-monospace text-primary fs-6">
-                                            <?= esc($displayEwbNo ?: 'PENDING / PART-A') ?>
+                                            <?= esc($displayEwbNo ?: (($row['status'] ?? '') === 'not_generated' ? 'NOT GENERATED' : 'PENDING / PART-A')) ?>
                                         </span>
                                         <div class="text-muted small">
                                             <i class="far fa-calendar-alt me-1"></i>
@@ -209,6 +210,8 @@
                                     <td>
                                         <?php if (!empty($row['vehicle_number'])): ?>
                                             <span class="badge bg-dark font-monospace"><i class="fas fa-truck me-1"></i> <?= esc($row['vehicle_number']) ?></span>
+                                        <?php elseif (($row['status'] ?? '') === 'not_generated'): ?>
+                                            <span class="text-muted small">-</span>
                                         <?php else: ?>
                                             <span class="badge bg-warning text-dark"><i class="fas fa-exclamation-circle me-1"></i> No Vehicle (Part-A)</span>
                                         <?php endif; ?>
@@ -230,6 +233,7 @@
                                             $statusBadge = match($row['status']) {
                                                 'generated'        => 'bg-success',
                                                 'part_a_generated' => 'bg-warning text-dark',
+                                                'not_generated'    => 'bg-secondary',
                                                 'cancelled'        => 'bg-danger',
                                                 'expired'          => 'bg-secondary',
                                                 'failed'           => 'bg-danger',
@@ -256,53 +260,58 @@
                                     </td>
                                     <td class="text-center">
                                         <div class="btn-group btn-group-sm" role="group">
-                                            <!-- View e-Way Bill (Part-A / Part-B / API Response) -->
-                                            <?php if (can('eway_bill.view')): ?>
-                                                <a href="<?= site_url('eway_bills/view/' . $row['id']) ?>" class="btn btn-outline-info" title="View e-Way Bill Details &amp; Response">
-                                                    <i class="fas fa-eye"></i>
-                                                </a>
-                                            <?php endif; ?>
+                                            <?php if (!empty($row['id'])): ?>
+                                                <!-- View e-Way Bill (Part-A / Part-B) -->
+                                                <?php if (can('eway_bill.view')): ?>
+                                                    <a href="<?= site_url('eway_bills/view/' . $row['id']) ?>" class="btn btn-outline-info" title="View e-Way Bill Details">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                <?php endif; ?>
 
-                                            <!-- Update Part B / Vehicle -->
-                                            <?php if (in_array($row['status'], ['generated', 'part_a_generated']) && can('eway_bill.edit')): ?>
-                                                <button type="button" class="btn btn-outline-primary" title="Update Part-B / Vehicle" 
-                                                    onclick="openPartBModal(<?= htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') ?>)">
-                                                    <i class="fas fa-truck-moving"></i>
-                                                </button>
-                                            <?php endif; ?>
+                                                <!-- Update Part B / Vehicle -->
+                                                <?php if (in_array($row['status'], ['generated', 'part_a_generated']) && can('eway_bill.edit')): ?>
+                                                    <button type="button" class="btn btn-outline-primary" title="Update Part-B / Vehicle" 
+                                                        onclick="openPartBModal(<?= htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') ?>)">
+                                                        <i class="fas fa-truck-moving"></i>
+                                                    </button>
+                                                <?php endif; ?>
 
-                                            <!-- Extend Validity -->
-                                            <?php if (in_array($row['status'], ['generated', 'part_a_generated']) && can('eway_bill.edit')): ?>
-                                                <button type="button" class="btn btn-outline-success" title="Extend e-Way Bill Validity"
-                                                    onclick="openExtendModal(<?= htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') ?>)">
-                                                    <i class="fas fa-clock"></i>
-                                                </button>
-                                            <?php endif; ?>
+                                                <!-- Cancel e-Way Bill -->
+                                                <?php if (in_array($row['status'], ['generated', 'part_a_generated']) && can('eway_bill.delete')): ?>
+                                                    <button type="button" class="btn btn-outline-danger" title="Cancel e-Way Bill"
+                                                        onclick="openCancelModal(<?= $row['id'] ?>, '<?= esc($row['ewaybill_number'] ?? $row['document_number']) ?>')">
+                                                        <i class="fas fa-times-circle"></i>
+                                                    </button>
+                                                <?php endif; ?>
 
-                                            <!-- Cancel e-Way Bill -->
-                                            <?php if (in_array($row['status'], ['generated', 'part_a_generated']) && can('eway_bill.delete')): ?>
-                                                <button type="button" class="btn btn-outline-danger" title="Cancel e-Way Bill"
-                                                    onclick="openCancelModal(<?= $row['id'] ?>, '<?= esc($row['ewaybill_number'] ?? $row['document_number']) ?>')">
-                                                    <i class="fas fa-times-circle"></i>
-                                                </button>
-                                            <?php endif; ?>
+                                                <!-- Regenerate e-Way Bill -->
+                                                <?php
+                                                $docKey = ($row['document_type'] ?? 'invoice') . ':' . (int) ($row['document_id'] ?? 0);
+                                                $docHasActive = !empty($activeDocKeys[$docKey]);
+                                                ?>
+                                                <?php if (in_array($row['status'], ['cancelled', 'failed', 'draft', 'not_generated']) && !$docHasActive && can('eway_bill.create')): ?>
+                                                    <a href="<?= site_url('eway_bills/regenerate/' . $row['id']) ?>" class="btn btn-outline-warning" title="Save / Regenerate e-Way Bill">
+                                                        <i class="fas fa-redo"></i>
+                                                    </a>
+                                                <?php endif; ?>
 
-                                            <!-- Regenerate e-Way Bill (only if cancelled/failed/draft and no new active EWB exists for the document) -->
-                                            <?php
-                                            $docKey = ($row['document_type'] ?? 'invoice') . ':' . (int) ($row['document_id'] ?? 0);
-                                            $docHasActive = !empty($activeDocKeys[$docKey]);
-                                            ?>
-                                            <?php if (in_array($row['status'], ['cancelled', 'failed', 'draft']) && !$docHasActive && can('eway_bill.create')): ?>
-                                                <a href="<?= site_url('eway_bills/regenerate/' . $row['id']) ?>" class="btn btn-outline-warning" title="Regenerate New e-Way Bill">
-                                                    <i class="fas fa-redo"></i>
-                                                </a>
-                                            <?php endif; ?>
-
-                                            <!-- Pull e-Way Bill from Zoho Books -->
-                                            <?php if (($row['document_type'] ?? '') === 'invoice' && !empty($row['document_id']) && can('eway_bill.view')): ?>
-                                                <a href="<?= site_url('eway_bills/pull-zoho/' . $row['id']) ?>" class="btn btn-outline-secondary" title="Pull from Zoho Books">
-                                                    <i class="fas fa-sync-alt"></i>
-                                                </a>
+                                                <!-- Pull e-Way Bill from Zoho Books -->
+                                                <?php if (($row['document_type'] ?? '') === 'invoice' && !empty($row['document_id']) && can('eway_bill.view')): ?>
+                                                    <a href="<?= site_url('eway_bills/pull-zoho/' . $row['id']) ?>" class="btn btn-outline-secondary" title="Pull from Zoho Books">
+                                                        <i class="fas fa-sync-alt"></i>
+                                                    </a>
+                                                <?php endif; ?>
+                                            <?php else: ?>
+                                                <?php if (can('eway_bill.create')): ?>
+                                                    <a href="<?= site_url('eway_bills/create') ?>" class="btn btn-outline-primary" title="Save to Zoho e-Way Bills">
+                                                        <i class="fas fa-plus-circle"></i>
+                                                    </a>
+                                                <?php endif; ?>
+                                                <?php if (!empty($row['document_id']) && can('eway_bill.view')): ?>
+                                                    <a href="<?= site_url('invoices/pull-ewaybill/' . $row['document_id']) ?>" class="btn btn-outline-secondary" title="Pull from Zoho Books">
+                                                        <i class="fas fa-sync-alt"></i>
+                                                    </a>
+                                                <?php endif; ?>
                                             <?php endif; ?>
                                         </div>
                                     </td>

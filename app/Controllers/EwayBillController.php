@@ -40,48 +40,117 @@ class EwayBillController extends BaseController
         $db = \Config\Database::connect();
 
         $statusFilter = $this->request->getGet('status');
-        $search       = $this->request->getGet('search');
+        $search       = trim((string) $this->request->getGet('search'));
 
-        $builder = $db->table('eway_bills')
-            ->select('eway_bills.*, invoices.ewaybill_number AS invoice_ewaybill_number')
-            ->join('invoices', "invoices.id = eway_bills.document_id AND eway_bills.document_type = 'invoice'", 'left');
-
-        if (!empty($statusFilter)) {
-            $builder->where('eway_bills.status', $statusFilter);
-        } else {
-            // Hide failed error-history rows from the default list
-            $builder->where('eway_bills.status !=', 'failed');
-        }
-
-        if (!empty($search)) {
-            $builder->groupStart()
-                ->like('eway_bills.ewaybill_number', $search)
-                ->orLike('eway_bills.document_number', $search)
-                ->orLike('eway_bills.vehicle_number', $search)
-                ->orLike('eway_bills.transporter_name', $search)
-                ->orLike('invoices.ewaybill_number', $search)
-                ->groupEnd();
-        }
-
-        // Order so active/non-cancelled rows and latest IDs come first per invoice, then deduplicate per invoice
-        $allRows = $builder
-            ->orderBy('eway_bills.document_number', 'DESC')
-            ->orderBy("CASE WHEN eway_bills.status IN ('generated','part_a_generated','draft') THEN 0 ELSE 1 END", 'ASC', false)
-            ->orderBy('eway_bills.id', 'DESC')
-            ->get()
-            ->getResultArray();
-
-        $records = [];
-        $seenDocs = [];
-        foreach ($allRows as $r) {
-            $docKey = ($r['document_type'] ?? 'invoice') . ':' . (int) ($r['document_id'] ?? 0);
-            if ($docKey !== 'invoice:0' && isset($seenDocs[$docKey])) {
-                continue;
+        // If explicitly filtering by 'failed', show failed error-history rows from eway_bills
+        if ($statusFilter === 'failed') {
+            $builder = $db->table('eway_bills')
+                ->select('eway_bills.*, invoices.ewaybill_number AS invoice_ewaybill_number')
+                ->join('invoices', "invoices.id = eway_bills.document_id AND eway_bills.document_type = 'invoice'", 'left')
+                ->where('eway_bills.status', 'failed');
+            if ($search !== '') {
+                $builder->groupStart()
+                    ->like('eway_bills.ewaybill_number', $search)
+                    ->orLike('eway_bills.document_number', $search)
+                    ->orLike('eway_bills.vehicle_number', $search)
+                    ->orLike('eway_bills.transporter_name', $search)
+                    ->groupEnd();
             }
-            $seenDocs[$docKey] = true;
-            $records[] = $r;
-            if (count($records) >= 100) {
-                break;
+            $records = $builder->orderBy('eway_bills.document_number', 'DESC')->orderBy('eway_bills.id', 'DESC')->limit(100)->get()->getResultArray();
+        } else {
+            // Load latest non-failed eway_bill per invoice
+            $ewbRows = $db->table('eway_bills')
+                ->where('document_type', 'invoice')
+                ->where('status !=', 'failed')
+                ->orderBy("CASE WHEN status IN ('generated','part_a_generated','draft') THEN 0 ELSE 1 END", 'ASC', false)
+                ->orderBy('id', 'DESC')
+                ->get()
+                ->getResultArray();
+
+            $ewbByInvoiceId = [];
+            foreach ($ewbRows as $er) {
+                $docId = (int) ($er['document_id'] ?? 0);
+                if ($docId > 0 && !isset($ewbByInvoiceId[$docId])) {
+                    $ewbByInvoiceId[$docId] = $er;
+                }
+            }
+
+            // Query all non-Void, non-Draft invoices (latest first)
+            $invBuilder = $db->table('invoices')
+                ->select('invoices.id, invoices.invoice_number, invoices.invoice_date, invoices.ewaybill_number, invoices.transport_name, invoices.shipping_city, invoices.total_amount, customers.city AS customer_city')
+                ->join('customers', 'customers.id = invoices.customer_id', 'left')
+                ->whereNotIn('invoices.status', ['Void', 'Draft']);
+
+            if ($search !== '') {
+                $matchingEwbInvIds = [];
+                foreach ($ewbByInvoiceId as $docId => $er) {
+                    if (
+                        stripos((string) ($er['ewaybill_number'] ?? ''), $search) !== false ||
+                        stripos((string) ($er['vehicle_number'] ?? ''), $search) !== false ||
+                        stripos((string) ($er['transporter_name'] ?? ''), $search) !== false
+                    ) {
+                        $matchingEwbInvIds[] = $docId;
+                    }
+                }
+                $invBuilder->groupStart()
+                    ->like('invoices.invoice_number', $search)
+                    ->orLike('invoices.ewaybill_number', $search);
+                if (!empty($matchingEwbInvIds)) {
+                    $invBuilder->orWhereIn('invoices.id', $matchingEwbInvIds);
+                }
+                $invBuilder->groupEnd();
+            }
+
+            // Fetch enough invoices to satisfy status filter up to 100 rows
+            $invLimit = empty($statusFilter) ? 100 : 1000;
+            $invRows  = $invBuilder
+                ->orderBy('invoices.invoice_number', 'DESC')
+                ->orderBy('invoices.id', 'DESC')
+                ->limit($invLimit)
+                ->get()
+                ->getResultArray();
+
+            $defaultFromPlace = get_setting('company_city', 'Namakkal');
+            $records = [];
+            foreach ($invRows as $inv) {
+                $invId = (int) $inv['id'];
+                if (isset($ewbByInvoiceId[$invId])) {
+                    $row = $ewbByInvoiceId[$invId];
+                    $row['invoice_ewaybill_number'] = $inv['ewaybill_number'] ?? '';
+                    if (($row['status'] ?? '') === 'draft' && empty($row['ewaybill_number']) && empty($row['invoice_ewaybill_number'])) {
+                        $row['status'] = 'not_generated';
+                    }
+                } else {
+                    $hasEwb = !empty($inv['ewaybill_number']);
+                    $row = [
+                        'id'                      => null,
+                        'document_type'           => 'invoice',
+                        'document_id'             => $invId,
+                        'document_number'         => $inv['invoice_number'],
+                        'document_date'           => $inv['invoice_date'],
+                        'ewaybill_number'         => $inv['ewaybill_number'] ?? '',
+                        'invoice_ewaybill_number' => $inv['ewaybill_number'] ?? '',
+                        'ewaybill_date'           => null,
+                        'valid_until'             => null,
+                        'vehicle_number'          => '',
+                        'transporter_name'        => $inv['transport_name'] ?? '',
+                        'from_place'              => $defaultFromPlace,
+                        'to_place'                => !empty($inv['shipping_city']) ? $inv['shipping_city'] : ($inv['customer_city'] ?? '-'),
+                        'distance_km'             => 0,
+                        'total_amount'            => $inv['total_amount'],
+                        'status'                  => $hasEwb ? 'generated' : 'not_generated',
+                        'error_message'           => null,
+                    ];
+                }
+
+                if (!empty($statusFilter) && ($row['status'] ?? '') !== $statusFilter) {
+                    continue;
+                }
+
+                $records[] = $row;
+                if (count($records) >= 100) {
+                    break;
+                }
             }
         }
 

@@ -137,7 +137,7 @@
         </tr>
         <tr>
             <td class="lbl">GSTIN of Supplier</td>
-            <td class="val"><?= esc($supplierDisplay) ?></td>
+            <td class="val"><?= nl2br(esc($supplierDisplay)) ?></td>
         </tr>
         <tr>
             <td class="lbl">Place of Dispatch</td>

@@ -238,7 +238,7 @@
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('vendor_credits') ?>" class="nav-link <?= ($segment1 === 'vendor_credits') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-undo-alt text-warning"></i>
-                                <p>Vendor Credits</p>
+                                <p>Vendor Credit/Purchase Returns</p>
                             </a>
                             <?= $quickAdd('vendor_credits/create', 'vendor_credit.create', 'Add Vendor Credit') ?>
                         </li>

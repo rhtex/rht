@@ -89,7 +89,7 @@ class VendorCreditController extends BaseController
         $data['credits'] = $this->creditModel->getCreditsWithVendor($filters);
         $data['vendors'] = $this->vendorModel->findAll();
         $data['filters'] = $filters;
-        $data['title']   = 'Vendor Credits';
+        $data['title']   = 'Vendor Credit/Purchase Returns';
 
         $data['stats'] = [
             'total'         => (int) ($totals['total_count'] ?? 0),

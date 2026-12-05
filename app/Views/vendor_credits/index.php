@@ -1,11 +1,11 @@
 <?= $this->extend('layouts/master') ?>
 
-<?= $this->section('title') ?>Vendor Credits<?= $this->endSection() ?>
+<?= $this->section('title') ?>Vendor Credit/Purchase Returns<?= $this->endSection() ?>
 
 <?= $this->section('header') ?>
 <div class="row mb-3 align-items-center">
     <div class="col-sm-6">
-        <h1 class="m-0"><i class="fas fa-undo-alt text-primary me-2"></i>Vendor Credits / Debit Notes</h1>
+        <h1 class="m-0"><i class="fas fa-undo-alt text-primary me-2"></i>Vendor Credit/Purchase Returns</h1>
     </div>
     <div class="col-sm-6 text-end">
         <div class="d-inline-flex gap-2 align-items-center">
@@ -76,7 +76,7 @@
 <!-- Filter Card -->
 <div class="card card-outline card-primary mb-3 shadow-sm">
     <div class="card-header py-2 d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false">
-        <h3 class="card-title fw-bold"><i class="fas fa-filter me-1"></i> Filter Vendor Credits</h3>
+        <h3 class="card-title fw-bold"><i class="fas fa-filter me-1"></i> Filter Vendor Credit/Purchase Returns</h3>
         <div class="card-tools ms-auto">
             <button type="button" class="btn btn-tool" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-label="Toggle Filters">
                 <i class="fas fa-plus filter-toggle-icon"></i>

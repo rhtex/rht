@@ -43,7 +43,7 @@
                 <div class="col-md-3">
                     <label class="form-label">Delivery Status</label>
                     <select name="delivery_status" class="form-select">
-                        <option value="">All Pending statuses</option>
+                        <option value="">All Statuses</option>
                         <option value="Pending" <?= ($filters['delivery_status'] == 'Pending') ? 'selected' : '' ?>>Pending</option>
                         <option value="Booked" <?= ($filters['delivery_status'] == 'Booked') ? 'selected' : '' ?>>Booked</option>
                         <option value="In Transit" <?= ($filters['delivery_status'] == 'In Transit') ? 'selected' : '' ?>>In Transit</option>
@@ -66,7 +66,7 @@
 
     <div class="card card-outline card-primary">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <h3 class="card-title">Pending Shipments (Total: <?= $total_count ?>)</h3>
+            <h3 class="card-title">Shipments (Total: <?= $total_count ?>)</h3>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -88,7 +88,7 @@
                                 <td colspan="7" class="text-center py-4">
                                     <div class="text-muted">
                                         <i class="fas fa-check-circle fa-3x mb-3 text-success"></i>
-                                        <p class="mb-0">No pending shipments found!</p>
+                                        <p class="mb-0">No shipments found!</p>
                                     </div>
                                 </td>
                             </tr>

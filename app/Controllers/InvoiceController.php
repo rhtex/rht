@@ -831,21 +831,10 @@ class InvoiceController extends BaseController
         $this->invoiceModel->select('invoices.*, customers.name as customer_name')
             ->join('customers', 'customers.id = invoices.customer_id', 'left');
 
-        // Base Tracking Condition: (Incomplete Waybill OR Not Delivered) 
-        // AND Not "HAND in Person"
+        // Base Tracking Condition: Exclude "HAND in Person"
         $this->invoiceModel->groupStart()
-            ->groupStart()
-            ->where('invoices.waybill_number', null)
-            ->orWhere('invoices.waybill_number', '')
-            ->orWhere('invoices.waybill_date', null)
-            ->orWhere('invoices.waybill_image', null)
-            ->orWhere('invoices.waybill_image', '')
-            ->orWhere('invoices.delivery_status !=', 'Delivered')
-            ->groupEnd()
-            ->groupStart()
             ->where('invoices.transport_name !=', 'HAND in Person')
             ->orWhere('invoices.transport_name', null)
-            ->groupEnd()
             ->groupEnd();
 
         // Dynamic Filters

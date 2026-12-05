@@ -123,9 +123,9 @@
             
             <!-- LEFT: Party Details -->
             <div class="col-md-6 border-end border-secondary-subtle p-3">
-                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                <div class="d-flex justify-content-between align-items-center rounded-2 px-3 py-2 mb-3 text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
                     <h6 class="fw-bold mb-0 text-uppercase"><i class="fas fa-user-tie me-1"></i> Quotation For (Customer)</h6>
-                    <span id="taxModeIndicator" class="badge bg-secondary" style="display: none;">
+                    <span id="taxModeIndicator" class="badge bg-light text-dark" style="display: none;">
                         <span id="taxModeText">Tax Mode</span>
                     </span>
                 </div>
@@ -177,7 +177,7 @@
 
             <!-- RIGHT: Voucher Details -->
             <div class="col-md-6 p-3 bg-light bg-opacity-25">
-                <div class="border-bottom pb-2 mb-3">
+                <div class="rounded-2 px-3 py-2 mb-3 text-white" style="background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);">
                     <h6 class="fw-bold mb-0 text-uppercase"><i class="fas fa-file-invoice me-1"></i> Estimate / Quotation Details</h6>
                 </div>
                 
@@ -244,13 +244,16 @@
         </div>
 
         <!-- BARCODE & QUICK SCANNER -->
-        <div class="bg-light p-2 border-bottom d-flex align-items-center gap-2 position-relative">
-            <span class="badge bg-dark px-2 py-1"><i class="fas fa-barcode me-1"></i> Barcode Scanner</span>
-            <input type="text" id="barcodeScannerInput" class="form-control form-control-sm" style="max-width: 320px;" placeholder="Scan barcode or type & press enter...">
-            <span id="scanFeedback" class="small text-muted"></span>
+        <div class="d-flex align-items-center gap-2 position-relative text-white border-bottom border-secondary-subtle p-2 px-3" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);">
+            <h6 class="mb-0 text-uppercase fw-bold me-2"><i class="fas fa-list me-1"></i> Item Details</h6>
+            <div class="input-group input-group-sm" style="max-width: 300px;">
+                <span class="input-group-text bg-white text-dark"><i class="fas fa-barcode"></i></span>
+                <input type="text" id="barcodeScannerInput" class="form-control" placeholder="Scan barcode or type & press enter...">
+            </div>
+            <span id="scanFeedback" class="small text-white-50"></span>
             
             <div class="ms-auto d-flex gap-2">
-                <button type="button" class="btn btn-sm btn-outline-primary" id="addEmptyRowBtn">
+                <button type="button" class="btn btn-sm btn-success" id="addEmptyRowBtn">
                     <i class="fas fa-plus me-1"></i> Add Item Line
                 </button>
             </div>

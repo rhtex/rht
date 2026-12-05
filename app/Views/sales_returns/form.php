@@ -210,14 +210,16 @@
             <hr class="my-3">
 
             <!-- Item Details Header + Barcode Scanner -->
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                <h5 class="mb-0"><i class="fas fa-boxes text-primary me-1"></i> Item Details</h5>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 rounded-top-2 text-white p-2 px-3" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);">
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="mb-0 text-uppercase fw-bold"><i class="fas fa-list me-1"></i> Item Details</h6>
+                    <span id="barcodeStatusMsg" class="badge d-none" style="display: none;"></span>
+                </div>
                 <div class="d-flex align-items-center gap-2">
                     <div class="input-group input-group-sm" style="width: 280px;">
-                        <span class="input-group-text bg-dark text-white"><i class="fas fa-barcode"></i></span>
+                        <span class="input-group-text bg-white text-dark"><i class="fas fa-barcode"></i></span>
                         <input type="text" id="barcodeScanner" class="form-control" placeholder="Scan barcode & press Enter...">
                     </div>
-                    <span id="barcodeStatusMsg" class="badge d-none" style="display: none;"></span>
                     <button type="button" class="btn btn-sm btn-success" id="addItem">
                         <i class="fas fa-plus me-1"></i> Add Item
                     </button>

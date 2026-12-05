@@ -32,7 +32,7 @@ class VendorCreditItemModel extends Model
 
     public function getItemsByCredit(int $creditId): array
     {
-        return $this->select('vendor_credit_items.*, products.product_name, products.sku')
+        return $this->select('vendor_credit_items.*, products.product_name, products.barcode')
             ->join('products', 'products.id = vendor_credit_items.product_id', 'left')
             ->where('vendor_credit_items.vendor_credit_id', $creditId)
             ->orderBy('vendor_credit_items.id', 'ASC')

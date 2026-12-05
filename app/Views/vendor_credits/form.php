@@ -104,7 +104,7 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                                                 <option value="<?= (int) $p['id'] ?>"
                                                     data-name="<?= esc($p['product_name']) ?>"
                                                     data-hsn="<?= esc($p['hsn_code'] ?? '') ?>"
-                                                    data-rate="<?= esc($p['purchase_rate'] ?? ($p['rate'] ?? 0)) ?>"
+                                                    data-rate="<?= esc($p['selling_price'] ?? 0) ?>"
                                                     data-tax="<?= esc($p['tax_percentage'] ?? 0) ?>"
                                                     <?= ((int) ($it['product_id'] ?? 0) === (int) $p['id']) ? 'selected' : '' ?>>
                                                     <?= esc($p['product_name']) ?>
@@ -181,7 +181,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const totalAmountInp = document.getElementById('totalCreditAmount');
     let rowIdx = <?= !empty($credit['items']) ? count($credit['items']) : 0 ?>;
 
-    const prodOptionsHtml = `<option value="">-- Custom --</option><?php foreach ($products ?? [] as $p): ?><option value="<?= (int) $p['id'] ?>" data-name="<?= esc($p['product_name']) ?>" data-hsn="<?= esc($p['hsn_code'] ?? '') ?>" data-rate="<?= esc($p['purchase_rate'] ?? ($p['rate'] ?? 0)) ?>" data-tax="<?= esc($p['tax_percentage'] ?? 0) ?>"><?= esc($p['product_name']) ?></option><?php endforeach; ?>`;
+    const prodOptionsHtml = `<option value="">-- Custom --</option><?php foreach ($products ?? [] as $p): ?><option value="<?= (int) $p['id'] ?>" data-name="<?= esc($p['product_name']) ?>" data-hsn="<?= esc($p['hsn_code'] ?? '') ?>" data-rate="<?= esc($p['selling_price'] ?? 0) ?>" data-tax="<?= esc($p['tax_percentage'] ?? 0) ?>"><?= esc($p['product_name']) ?></option><?php endforeach; ?>`;
     const taxOptionsHtml = `<option value="0">GST 0%</option><?php foreach ($taxes ?? [] as $tx): ?><option value="<?= $tx['percentage'] ?>">GST <?= $tx['percentage'] + 0 ?>%</option><?php endforeach; ?>`;
 
     function recalcVcItems() {

@@ -235,15 +235,24 @@ class VendorCreditController extends BaseController
         }
 
         $parsedItems = $this->parsePostedItems($this->request->getPost('items') ?? []);
-        $amount = !empty($parsedItems)
-            ? array_sum(array_column($parsedItems, 'amount'))
-            : (float) $this->request->getPost('amount');
-        $billId = (int) ($this->request->getPost('bill_id') ?? 0);
+        $fin         = $this->computeFinancialTotals($parsedItems);
+        $amount      = $fin['amount'];
+        $billId      = (int) ($this->request->getPost('bill_id') ?? 0);
 
         $id = (int) $this->creditModel->insert([
             'vendor_id'        => (int) $this->request->getPost('vendor_id'),
             'credit_note_date' => (string) $this->request->getPost('credit_note_date'),
             'bill_id'          => $billId > 0 ? $billId : null,
+            'is_inter_state'   => $fin['is_inter_state'],
+            'subtotal'         => $fin['subtotal'],
+            'discount_amount'  => $fin['discount_amount'],
+            'discount_type'    => $fin['discount_type'],
+            'shipping_charge'  => $fin['shipping_charge'],
+            'roundoff_amount'  => $fin['roundoff_amount'],
+            'cgst_amount'      => $fin['cgst_amount'],
+            'sgst_amount'      => $fin['sgst_amount'],
+            'igst_amount'      => $fin['igst_amount'],
+            'tax_amount'       => $fin['tax_amount'],
             'amount'           => $amount,
             'used_amount'      => 0,
             'balance'          => $amount,
@@ -316,9 +325,8 @@ class VendorCreditController extends BaseController
         }
 
         $parsedItems = $this->parsePostedItems($this->request->getPost('items') ?? []);
-        $amount = !empty($parsedItems)
-            ? array_sum(array_column($parsedItems, 'amount'))
-            : (float) $this->request->getPost('amount');
+        $fin         = $this->computeFinancialTotals($parsedItems);
+        $amount      = $fin['amount'];
         $usedAmount = (float) ($credit['used_amount'] ?? 0);
         if ($amount < $usedAmount) {
             return redirect()->back()->withInput()->with('error', 'Amount cannot be less than already used amount (₹' . number_format($usedAmount, 2) . ').');
@@ -332,6 +340,16 @@ class VendorCreditController extends BaseController
             'vendor_id'        => (int) $this->request->getPost('vendor_id'),
             'credit_note_date' => (string) $this->request->getPost('credit_note_date'),
             'bill_id'          => $billId > 0 ? $billId : null,
+            'is_inter_state'   => $fin['is_inter_state'],
+            'subtotal'         => $fin['subtotal'],
+            'discount_amount'  => $fin['discount_amount'],
+            'discount_type'    => $fin['discount_type'],
+            'shipping_charge'  => $fin['shipping_charge'],
+            'roundoff_amount'  => $fin['roundoff_amount'],
+            'cgst_amount'      => $fin['cgst_amount'],
+            'sgst_amount'      => $fin['sgst_amount'],
+            'igst_amount'      => $fin['igst_amount'],
+            'tax_amount'       => $fin['tax_amount'],
             'amount'           => $amount,
             'balance'          => $balance,
             'reference_no'     => trim((string) $this->request->getPost('reference_no')),
@@ -366,6 +384,69 @@ class VendorCreditController extends BaseController
         $this->creditItemModel->where('vendor_credit_id', (int) $id)->delete();
         $this->creditModel->delete((int) $id);
         return redirect()->to(site_url('vendor_credits'))->with('success', 'Vendor credit deleted.');
+    }
+
+    private function computeFinancialTotals(array $parsedItems): array
+    {
+        $isInterState   = (int) ($this->request->getPost('is_inter_state') ?? 0) === 1 ? 1 : 0;
+        $discVal        = (float) ($this->request->getPost('discount_amount') ?? 0);
+        $discType       = ($this->request->getPost('discount_type') ?? 'Percentage') === 'Fixed' ? 'Fixed' : 'Percentage';
+        $shipping       = (float) ($this->request->getPost('shipping_charge') ?? 0);
+        $roundoff       = (float) ($this->request->getPost('roundoff_amount') ?? 0);
+
+        if (empty($parsedItems)) {
+            $amt = (float) ($this->request->getPost('amount') ?? 0);
+            return [
+                'is_inter_state'  => $isInterState,
+                'subtotal'        => $amt,
+                'discount_amount' => $discVal,
+                'discount_type'   => $discType,
+                'shipping_charge' => $shipping,
+                'roundoff_amount' => $roundoff,
+                'cgst_amount'     => 0.0,
+                'sgst_amount'     => 0.0,
+                'igst_amount'     => 0.0,
+                'tax_amount'      => 0.0,
+                'amount'          => round($amt, 2),
+            ];
+        }
+
+        $subtotal = 0.0;
+        foreach ($parsedItems as $it) {
+            $subtotal += (float) $it['quantity'] * (float) $it['rate'];
+        }
+
+        $discountAmt = $discType === 'Percentage'
+            ? round($subtotal * ($discVal / 100), 2)
+            : round($discVal, 2);
+        $discountRatio = $subtotal > 0 ? max(0.0, ($subtotal - $discountAmt) / $subtotal) : 1.0;
+
+        $totalTax = 0.0;
+        foreach ($parsedItems as $it) {
+            $rowBase = ((float) $it['quantity'] * (float) $it['rate']) * $discountRatio;
+            $totalTax += $rowBase * ((float) $it['tax_percentage'] / 100);
+        }
+        $totalTax = round($totalTax, 2);
+
+        $cgst = $isInterState ? 0.0 : round($totalTax / 2, 2);
+        $sgst = $isInterState ? 0.0 : round($totalTax - $cgst, 2);
+        $igst = $isInterState ? $totalTax : 0.0;
+
+        $grandTotal = round(max(0.0, $subtotal - $discountAmt) + $totalTax + $shipping + $roundoff, 2);
+
+        return [
+            'is_inter_state'  => $isInterState,
+            'subtotal'        => round($subtotal, 2),
+            'discount_amount' => $discVal,
+            'discount_type'   => $discType,
+            'shipping_charge' => round($shipping, 2),
+            'roundoff_amount' => round($roundoff, 2),
+            'cgst_amount'     => $cgst,
+            'sgst_amount'     => $sgst,
+            'igst_amount'     => $igst,
+            'tax_amount'      => $totalTax,
+            'amount'          => $grandTotal,
+        ];
     }
 
     private function parsePostedItems($rawItems): array

@@ -73,6 +73,7 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
 <div class="gst-container mb-4">
     <form method="post" action="<?= $actionUrl ?>" id="vcForm">
         <?= csrf_field() ?>
+        <input type="hidden" name="is_inter_state" id="isInterStateField" value="<?= (int) ($credit['is_inter_state'] ?? 0) ?>">
         <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
             <div class="card-header text-white py-3 px-4 d-flex justify-content-between align-items-center">
                 <h5 class="mb-0 fw-bold">
@@ -190,7 +191,7 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                     </thead>
                     <tbody id="vcItemsBody">
                         <?php
-                        $existingItems = !empty($credit['items']) ? $credit['items'] : [];
+                        $existingItems = !empty($credit['items']) ? $credit['items'] : [[]];
                         foreach ($existingItems as $idx => $it):
                         ?>
                         <tr class="vc-item-row">
@@ -225,7 +226,10 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                                 </select>
                             </td>
                             <td><input type="text" class="form-control form-control-sm text-end fw-bold vc-amt bg-light" value="<?= number_format((float) ($it['amount'] ?? 0), 2, '.', '') ?>" readonly></td>
-                            <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0 vc-del-row"><i class="fas fa-times"></i></button></td>
+                            <td class="text-center text-nowrap">
+                                <button type="button" class="btn btn-sm btn-link text-success p-0 me-1 vc-add-below" title="Add Row Below"><i class="fas fa-plus-circle"></i></button>
+                                <button type="button" class="btn btn-sm btn-link text-danger p-0 vc-del-row" title="Remove"><i class="fas fa-times-circle"></i></button>
+                            </td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -247,8 +251,45 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                             <td width="50%"><input type="text" id="vcSubtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                         </tr>
                         <tr>
-                            <td class="gst-summary-label">Total Tax</td>
-                            <td><input type="text" id="vcTaxTotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
+                            <td class="gst-summary-label align-middle">Less: Discount</td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <input type="number" step="any" name="discount_amount" id="vcDiscountAmount" class="form-control text-end"
+                                        value="<?= esc(old('discount_amount', $credit['discount_amount'] ?? 0)) ?>" min="0">
+                                    <select name="discount_type" id="vcDiscountType" class="form-select flex-shrink-0 no-select2" style="width: 52px; padding: 2px;">
+                                        <?php $curDiscType = old('discount_type', $credit['discount_type'] ?? 'Percentage'); ?>
+                                        <option value="Percentage" <?= $curDiscType === 'Percentage' ? 'selected' : '' ?>>%</option>
+                                        <option value="Fixed" <?= $curDiscType === 'Fixed' ? 'selected' : '' ?>>₹</option>
+                                    </select>
+                                    <input type="text" id="vcCalculatedDiscount" class="form-control text-end text-danger bg-light flex-shrink-0" readonly value="0.00" style="width: 80px;">
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="gst-summary-label">Total Taxable Amount</td>
+                            <td><input type="text" id="vcTaxableAmount" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
+                        </tr>
+
+                        <tbody id="vcTaxBreakdownBody"></tbody>
+
+                        <tr>
+                            <td class="gst-summary-label border-top border-secondary-subtle">Total Tax</td>
+                            <td class="border-top border-secondary-subtle"><input type="text" id="vcTaxTotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
+                        </tr>
+                        <tr>
+                            <td class="gst-summary-label">Add: Shipping</td>
+                            <td>
+                                <input type="number" name="shipping_charge" id="vcShippingCharge" class="form-control text-end"
+                                    value="<?= esc(old('shipping_charge', $credit['shipping_charge'] ?? 0)) ?>" min="0" step="any">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="gst-summary-label">Round Off</td>
+                            <td>
+                                <input type="number" step="any" name="roundoff_amount" id="vcRoundoffAmount" class="form-control text-end no-spinner"
+                                    data-auto="<?= $isEdit ? 'false' : 'true' ?>"
+                                    value="<?= esc(number_format((float) old('roundoff_amount', $credit['roundoff_amount'] ?? 0), 2, '.', '')) ?>">
+                            </td>
                         </tr>
                         <tr class="grand-total-row border-top border-secondary-subtle">
                             <td class="py-3">Grand Total (₹)</td>
@@ -273,15 +314,24 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const vendorSel      = document.getElementById('vendorSelect');
-    const billSel        = document.getElementById('billSelect');
-    const itemsBody      = document.getElementById('vcItemsBody');
-    const btnAddItem     = document.getElementById('btnAddVcItem');
-    const subtotalInp    = document.getElementById('vcSubtotal');
-    const taxTotalInp    = document.getElementById('vcTaxTotal');
-    const totalAmountInp = document.getElementById('totalCreditAmount');
-    const companyStateId = <?= (int) get_setting('company_state_id', 33) ?>;
-    let rowIdx = <?= !empty($credit['items']) ? count($credit['items']) : 0 ?>;
+    const vendorSel       = document.getElementById('vendorSelect');
+    const billSel         = document.getElementById('billSelect');
+    const itemsBody       = document.getElementById('vcItemsBody');
+    const btnAddItem      = document.getElementById('btnAddVcItem');
+    const subtotalInp     = document.getElementById('vcSubtotal');
+    const discInp         = document.getElementById('vcDiscountAmount');
+    const discTypeSel     = document.getElementById('vcDiscountType');
+    const calcDiscInp     = document.getElementById('vcCalculatedDiscount');
+    const taxableInp      = document.getElementById('vcTaxableAmount');
+    const taxBody         = document.getElementById('vcTaxBreakdownBody');
+    const taxTotalInp     = document.getElementById('vcTaxTotal');
+    const shippingInp     = document.getElementById('vcShippingCharge');
+    const roundoffInp     = document.getElementById('vcRoundoffAmount');
+    const totalAmountInp  = document.getElementById('totalCreditAmount');
+    const interStateField = document.getElementById('isInterStateField');
+    const companyStateId  = <?= (int) get_setting('company_state_id', 33) ?>;
+    let isInterState      = <?= (int) ($credit['is_inter_state'] ?? 0) === 1 ? 'true' : 'false' ?>;
+    let rowIdx            = <?= !empty($credit['items']) ? count($credit['items']) : 1 ?>;
 
     const prodOptionsHtml = `<option value="">-- Custom Item --</option><?php foreach ($products ?? [] as $p): ?><option value="<?= (int) $p['id'] ?>" data-name="<?= esc($p['product_name']) ?>" data-hsn="<?= esc($p['hsn_code'] ?? '') ?>" data-rate="<?= esc($p['selling_price'] ?? 0) ?>" data-tax="<?= esc($p['tax_percentage'] ?? 0) ?>"><?= esc($p['product_name']) ?></option><?php endforeach; ?>`;
     const taxOptionsHtml  = `<option value="0">GST 0%</option><?php foreach ($taxes ?? [] as $tx): ?><option value="<?= $tx['percentage'] ?>">GST <?= $tx['percentage'] + 0 ?>%</option><?php endforeach; ?>`;
@@ -305,12 +355,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById('vGstinDisplay').textContent = data.gstin || 'Unregistered';
                 if (box) box.style.display = 'block';
 
-                const isInter = data.state_id && Number(data.state_id) !== companyStateId;
+                isInterState = !!(data.state_id && Number(data.state_id) !== companyStateId);
+                if (interStateField) interStateField.value = isInterState ? '1' : '0';
                 const txtEl = document.getElementById('taxModeText');
                 if (txtEl && taxInd) {
-                    txtEl.textContent = isInter ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)';
+                    txtEl.textContent = isInterState ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)';
                     taxInd.style.display = 'inline-block';
                 }
+                recalcVcItems();
             })
             .catch(() => {});
     }
@@ -324,36 +376,78 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function recalcVcItems() {
         let subSum = 0;
-        let taxSum = 0;
-        let grandSum = 0;
         const rows = itemsBody.querySelectorAll('.vc-item-row');
         rows.forEach(tr => {
             const qty  = parseFloat(tr.querySelector('.vc-qty')?.value || 0) || 0;
             const rate = parseFloat(tr.querySelector('.vc-rate')?.value || 0) || 0;
             const tax  = parseFloat(tr.querySelector('.vc-tax')?.value || 0) || 0;
             const base = qty * rate;
-            const tAmt = base * (tax / 100);
-            const amt  = base + tAmt;
+            const amt  = base + (base * (tax / 100));
             const amtEl = tr.querySelector('.vc-amt');
             if (amtEl) amtEl.value = amt.toFixed(2);
             subSum += base;
-            taxSum += tAmt;
-            grandSum += amt;
         });
 
+        const discVal  = parseFloat(discInp?.value || 0) || 0;
+        const discType = discTypeSel ? discTypeSel.value : 'Percentage';
+        const discAmt  = discType === 'Percentage' ? (subSum * (discVal / 100)) : discVal;
+        const taxable  = Math.max(0, subSum - discAmt);
+        const ratio    = subSum > 0 ? Math.max(0, taxable / subSum) : 1;
+
+        let totalTax = 0;
+        const taxBuckets = {};
+        rows.forEach(tr => {
+            const qty  = parseFloat(tr.querySelector('.vc-qty')?.value || 0) || 0;
+            const rate = parseFloat(tr.querySelector('.vc-rate')?.value || 0) || 0;
+            const tax  = parseFloat(tr.querySelector('.vc-tax')?.value || 0) || 0;
+            const rowTaxable = (qty * rate) * ratio;
+            const rowTax = rowTaxable * (tax / 100);
+            totalTax += rowTax;
+            if (tax > 0) {
+                const key = tax.toString();
+                taxBuckets[key] = (taxBuckets[key] || 0) + rowTax;
+            }
+        });
+
+        if (taxBody) {
+            let html = '';
+            Object.keys(taxBuckets).sort((a, b) => parseFloat(a) - parseFloat(b)).forEach(rateStr => {
+                const amt = taxBuckets[rateStr];
+                if (isInterState) {
+                    html += `<tr><td class="gst-summary-label">IGST (${rateStr}%)</td><td class="text-end fw-semibold">₹${amt.toFixed(2)}</td></tr>`;
+                } else {
+                    const halfRate = (parseFloat(rateStr) / 2).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+                    const halfAmt  = (amt / 2).toFixed(2);
+                    html += `<tr><td class="gst-summary-label">CGST (${halfRate}%)</td><td class="text-end fw-semibold">₹${halfAmt}</td></tr>`;
+                    html += `<tr><td class="gst-summary-label">SGST (${halfRate}%)</td><td class="text-end fw-semibold">₹${halfAmt}</td></tr>`;
+                }
+            });
+            taxBody.innerHTML = html;
+        }
+
+        const shipping = parseFloat(shippingInp?.value || 0) || 0;
+        const preRound = taxable + totalTax + shipping;
+        let roundoff = parseFloat(roundoffInp?.value || 0) || 0;
+        if (roundoffInp && roundoffInp.dataset.auto !== 'false') {
+            roundoff = Math.round(preRound) - preRound;
+            roundoffInp.value = roundoff.toFixed(2);
+        }
+
         if (subtotalInp) subtotalInp.value = subSum.toFixed(2);
-        if (taxTotalInp) taxTotalInp.value = taxSum.toFixed(2);
-        if (rows.length > 0 && totalAmountInp && grandSum > 0) {
-            totalAmountInp.value = grandSum.toFixed(2);
+        if (calcDiscInp) calcDiscInp.value = '-' + discAmt.toFixed(2);
+        if (taxableInp) taxableInp.value = taxable.toFixed(2);
+        if (taxTotalInp) taxTotalInp.value = totalTax.toFixed(2);
+        if (totalAmountInp && (subSum > 0 || rows.length > 1 || shipping > 0)) {
+            totalAmountInp.value = Math.max(0, preRound + roundoff).toFixed(2);
         }
     }
 
-    function addVcRow(prefill = null) {
+    function createVcRowElement(prefill = null) {
         const idx = rowIdx++;
         const tr = document.createElement('tr');
         tr.className = 'vc-item-row';
         tr.innerHTML = `
-            <td class="text-center fw-bold text-muted vc-row-num">${itemsBody.querySelectorAll('.vc-item-row').length + 1}</td>
+            <td class="text-center fw-bold text-muted vc-row-num">1</td>
             <td><select name="items[${idx}][product_id]" class="form-select form-select-sm vc-prod-select select2">${prodOptionsHtml}</select></td>
             <td><input type="text" name="items[${idx}][description]" class="form-control form-control-sm vc-desc" placeholder="Item description"></td>
             <td><input type="text" name="items[${idx}][hsn_code]" class="form-control form-control-sm vc-hsn"></td>
@@ -361,9 +455,21 @@ document.addEventListener('DOMContentLoaded', function() {
             <td><input type="number" step="any" min="0" name="items[${idx}][rate]" class="form-control form-control-sm text-end vc-rate" value="0"></td>
             <td><select name="items[${idx}][tax_percentage]" class="form-select form-select-sm vc-tax">${taxOptionsHtml}</select></td>
             <td><input type="text" class="form-control form-control-sm text-end fw-bold vc-amt bg-light" value="0.00" readonly></td>
-            <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0 vc-del-row"><i class="fas fa-times"></i></button></td>
+            <td class="text-center text-nowrap">
+                <button type="button" class="btn btn-sm btn-link text-success p-0 me-1 vc-add-below" title="Add Row Below"><i class="fas fa-plus-circle"></i></button>
+                <button type="button" class="btn btn-sm btn-link text-danger p-0 vc-del-row" title="Remove"><i class="fas fa-times-circle"></i></button>
+            </td>
         `;
-        itemsBody.appendChild(tr);
+        return tr;
+    }
+
+    function addVcRow(prefill = null, afterRow = null) {
+        const tr = createVcRowElement(prefill);
+        if (afterRow && afterRow.parentNode === itemsBody) {
+            afterRow.insertAdjacentElement('afterend', tr);
+        } else {
+            itemsBody.appendChild(tr);
+        }
         if (window.initStyledSelects) window.initStyledSelects(tr);
         if (prefill && prefill.id) {
             const ps = tr.querySelector('.vc-prod-select');
@@ -373,6 +479,7 @@ document.addEventListener('DOMContentLoaded', function() {
             tr.querySelector('.vc-rate').value = prefill.selling_price || 0;
             $(tr.querySelector('.vc-tax')).val(String(prefill.tax_percentage || 0)).trigger('change.select2');
         }
+        renumberRows();
         recalcVcItems();
     }
 
@@ -419,11 +526,33 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         $(document).on('input change', '.vc-qty, .vc-rate, .vc-tax', recalcVcItems);
+        $(document).on('click', '.vc-add-below', function() {
+            addVcRow(null, this.closest('tr'));
+        });
         $(document).on('click', '.vc-del-row', function() {
-            this.closest('tr').remove();
-            renumberRows();
+            if (itemsBody.querySelectorAll('.vc-item-row').length <= 1) {
+                const tr = this.closest('tr');
+                $(tr).find('.vc-prod-select').val('').trigger('change.select2');
+                tr.querySelector('.vc-desc').value = '';
+                tr.querySelector('.vc-hsn').value  = '';
+                tr.querySelector('.vc-qty').value  = '1';
+                tr.querySelector('.vc-rate').value = '0';
+                $(tr.querySelector('.vc-tax')).val('0').trigger('change.select2');
+            } else {
+                this.closest('tr').remove();
+                renumberRows();
+            }
             recalcVcItems();
         });
+        if (discInp) discInp.addEventListener('input', recalcVcItems);
+        if (discTypeSel) discTypeSel.addEventListener('change', recalcVcItems);
+        if (shippingInp) shippingInp.addEventListener('input', recalcVcItems);
+        if (roundoffInp) {
+            roundoffInp.addEventListener('input', function() {
+                this.dataset.auto = 'false';
+                recalcVcItems();
+            });
+        }
     }
 
     const barcodeInp = document.getElementById('barcodeScanner');

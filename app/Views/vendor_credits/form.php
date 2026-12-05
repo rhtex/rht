@@ -109,15 +109,23 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
 
                     <div id="vendorDetailsBox" class="p-2 bg-light rounded border border-secondary-subtle small" style="display: none;">
                         <div class="fw-bold text-dark mb-1" id="vNameDisplay"></div>
-                        <div class="text-muted mb-1" id="vAddressDisplay"></div>
-                        <div class="row g-1">
+                        <label class="form-label text-primary mb-1" style="font-size: 0.7rem;">Office / Billing Address</label>
+                        <div class="text-muted mb-2 bg-white border rounded p-2" id="vAddressDisplay" style="white-space: pre-wrap; font-size: 0.8rem;"></div>
+                        <div class="row g-1 mb-1">
                             <div class="col-sm-6">
-                                <span class="text-muted"><i class="fas fa-phone me-1"></i></span>
+                                <span class="text-muted"><i class="fas fa-phone me-1"></i> Phone:</span>
                                 <span id="vPhoneDisplay" class="fw-semibold"></span>
                             </div>
                             <div class="col-sm-6">
+                                <span class="text-muted"><i class="fab fa-whatsapp text-success me-1"></i> WA:</span>
+                                <span id="vWhatsappDisplay" class="fw-semibold"></span>
+                            </div>
+                        </div>
+                        <div class="row g-1">
+                            <div class="col-sm-12">
                                 <span class="text-muted"><i class="fas fa-id-card me-1"></i> GSTIN:</span>
-                                <span id="vGstinDisplay" class="fw-semibold"></span>
+                                <span id="vGstinDisplay" class="fw-semibold badge bg-white text-dark border"></span>
+                                <span id="vGstTypeDisplay" class="badge bg-secondary ms-1"></span>
                             </div>
                         </div>
                     </div>
@@ -329,7 +337,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const roundoffInp     = document.getElementById('vcRoundoffAmount');
     const totalAmountInp  = document.getElementById('totalCreditAmount');
     const interStateField = document.getElementById('isInterStateField');
-    const companyStateId  = <?= (int) get_setting('company_state_id', 33) ?>;
     let isInterState      = <?= (int) ($credit['is_inter_state'] ?? 0) === 1 ? 'true' : 'false' ?>;
     let rowIdx            = <?= !empty($credit['items']) ? count($credit['items']) : 1 ?>;
 
@@ -347,19 +354,24 @@ document.addEventListener('DOMContentLoaded', function() {
         fetch('<?= site_url('vendors/details') ?>/' + vid)
             .then(r => r.json())
             .then(data => {
-                if (!data || data.error) return;
-                document.getElementById('vNameDisplay').textContent = data.name || '';
-                const addr = [data.address_line1, data.address_line2, data.city, data.state_name, data.pincode].filter(Boolean).join(', ');
-                document.getElementById('vAddressDisplay').textContent = addr;
-                document.getElementById('vPhoneDisplay').textContent = data.phone || '-';
-                document.getElementById('vGstinDisplay').textContent = data.gstin || 'Unregistered';
+                if (!data || data.status !== 'success') return;
+                const selectedName = vendorSel?.options[vendorSel.selectedIndex]?.text?.trim() || '';
+                document.getElementById('vNameDisplay').textContent = data.name || selectedName;
+                document.getElementById('vAddressDisplay').textContent = data.billing_address || 'N/A';
+                document.getElementById('vPhoneDisplay').textContent = data.phone || 'N/A';
+                const waEl = document.getElementById('vWhatsappDisplay');
+                if (waEl) waEl.textContent = data.whatsapp_number || 'N/A';
+                document.getElementById('vGstinDisplay').textContent = data.gstin || 'URP / Not Registered';
+                const gstTypeEl = document.getElementById('vGstTypeDisplay');
+                if (gstTypeEl) gstTypeEl.textContent = data.gst_type || 'Unregistered';
                 if (box) box.style.display = 'block';
 
-                isInterState = !!(data.state_id && Number(data.state_id) !== companyStateId);
+                isInterState = Boolean(data.is_inter_state);
                 if (interStateField) interStateField.value = isInterState ? '1' : '0';
                 const txtEl = document.getElementById('taxModeText');
                 if (txtEl && taxInd) {
                     txtEl.textContent = isInterState ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)';
+                    taxInd.className = 'badge ' + (isInterState ? 'bg-info text-dark' : 'bg-light text-dark');
                     taxInd.style.display = 'inline-block';
                 }
                 recalcVcItems();

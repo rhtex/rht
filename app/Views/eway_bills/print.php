@@ -6,7 +6,7 @@
     <style>
         @page {
             size: A4 portrait;
-            margin: 12mm 12mm 14mm 12mm;
+            margin: 9.6mm 9.6mm 11mm 9.6mm;
         }
         * {
             box-sizing: border-box;
@@ -20,8 +20,8 @@
             line-height: 1.3;
         }
         .ewb-outer-box {
-            border: 0.75pt solid #000000;
-            padding: 4.5pt;
+            border: none;
+            padding: 0;
         }
         .ewb-header-box {
             border: 0.75pt solid #aaaaaa;

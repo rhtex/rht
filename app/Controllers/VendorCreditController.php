@@ -501,6 +501,30 @@ class VendorCreditController extends BaseController
         return $this->response->setJSON($bills);
     }
 
+    public function billItems($billId)
+    {
+        $bill = $this->billModel->find((int) $billId);
+        if (!$bill) {
+            return $this->response->setJSON(['status' => 'error', 'items' => []]);
+        }
+
+        $billItemModel = new \App\Models\BillItemModel();
+        $items         = $billItemModel->getItemsByBill((int) $billId);
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'bill'   => [
+                'id'              => (int) $bill['id'],
+                'bill_number'     => $bill['bill_number'] ?? '',
+                'discount_amount' => (float) ($bill['discount_amount'] ?? 0),
+                'discount_type'   => $bill['discount_type'] ?? 'Fixed',
+                'shipping_charge' => (float) ($bill['shipping_charge'] ?? 0),
+                'is_inter_state'  => (int) ($bill['is_inter_state'] ?? 0),
+            ],
+            'items'  => $items,
+        ]);
+    }
+
     private function generateReferenceNo(): string
     {
         return $this->creditModel->generateReferenceNumber();

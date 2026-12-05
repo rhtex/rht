@@ -483,13 +483,22 @@ document.addEventListener('DOMContentLoaded', function() {
             itemsBody.appendChild(tr);
         }
         if (window.initStyledSelects) window.initStyledSelects(tr);
-        if (prefill && prefill.id) {
-            const ps = tr.querySelector('.vc-prod-select');
-            $(ps).val(String(prefill.id)).trigger('change.select2');
-            tr.querySelector('.vc-desc').value = prefill.product_name || '';
-            tr.querySelector('.vc-hsn').value  = prefill.hsn_code || '';
-            tr.querySelector('.vc-rate').value = prefill.selling_price || 0;
-            $(tr.querySelector('.vc-tax')).val(String(prefill.tax_percentage || 0)).trigger('change.select2');
+        if (prefill) {
+            const prodId = prefill.product_id ?? prefill.id ?? '';
+            if (prodId) {
+                const ps = tr.querySelector('.vc-prod-select');
+                $(ps).val(String(prodId)).trigger('change.select2');
+            }
+            tr.querySelector('.vc-desc').value = prefill.description || prefill.product_name || '';
+            tr.querySelector('.vc-hsn').value  = prefill.hsn_code || prefill.product_hsn || '';
+            tr.querySelector('.vc-qty').value  = prefill.quantity ?? 1;
+            tr.querySelector('.vc-rate').value = prefill.rate ?? prefill.selling_price ?? 0;
+            const taxVal = parseFloat(prefill.tax_percentage ?? 0) || 0;
+            const taxSel = tr.querySelector('.vc-tax');
+            if (taxSel) {
+                const matchedOpt = Array.from(taxSel.options).find(o => Math.abs(parseFloat(o.value) - taxVal) < 0.001);
+                $(taxSel).val(matchedOpt ? matchedOpt.value : '0').trigger('change.select2');
+            }
         }
         renumberRows();
         recalcVcItems();
@@ -527,6 +536,40 @@ document.addEventListener('DOMContentLoaded', function() {
         if (vendorSel.value) {
             loadVendorDetails(vendorSel.value);
         }
+
+        let billItemsSeq = 0;
+        function loadBillItems(bid) {
+            if (!bid || !itemsBody) return;
+            const seq = ++billItemsSeq;
+            fetch('<?= site_url('vendor_credits/bill-items') ?>/' + bid)
+                .then(r => r.json())
+                .then(res => {
+                    if (seq !== billItemsSeq || !res || res.status !== 'success') return;
+                    if (Array.isArray(res.items) && res.items.length > 0) {
+                        itemsBody.innerHTML = '';
+                        res.items.forEach(item => addVcRow(item));
+                    }
+                    if (res.bill) {
+                        if (discInp) discInp.value = Number(res.bill.discount_amount || 0).toFixed(2);
+                        if (discTypeSel && res.bill.discount_type) discTypeSel.value = res.bill.discount_type;
+                        if (shippingInp) shippingInp.value = Number(res.bill.shipping_charge || 0).toFixed(2);
+                        if (roundoffInp) roundoffInp.dataset.auto = 'true';
+                    }
+                    recalcVcItems();
+                })
+                .catch(() => {});
+        }
+
+        $(billSel).on('change', function() {
+            if (this.value) {
+                loadBillItems(this.value);
+            }
+        });
+        <?php if (!$isEdit && !empty($billId)): ?>
+        if (billSel.value) {
+            loadBillItems(billSel.value);
+        }
+        <?php endif; ?>
     }
 
     if (btnAddItem && itemsBody) {

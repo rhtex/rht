@@ -333,6 +333,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('vendor_credits/update/(:num)', 'VendorCreditController::update/$1', ['filter' => 'permission:vendor_credit.edit']);
     $routes->get('vendor_credits/delete/(:num)', 'VendorCreditController::delete/$1', ['filter' => 'permission:vendor_credit.delete']);
     $routes->get('vendor_credits/vendor-bills/(:num)', 'VendorCreditController::vendorBills/$1', ['filter' => 'permission:vendor_credit.view']);
+    $routes->get('vendor_credits/bill-items/(:num)', 'VendorCreditController::billItems/$1', ['filter' => 'permission:vendor_credit.view']);
     $routes->get('vendor_credits/view/(:num)', 'VendorCreditController::view/$1', ['filter' => 'permission:vendor_credit.view']);
     $routes->get('vendor_credits/print/(:num)', 'VendorCreditController::print/$1', ['filter' => 'permission:vendor_credit.view']);
     $routes->get('vendor_credits/sync-zoho', 'VendorCreditController::syncZoho', ['filter' => 'permission:vendor_credit.view']);

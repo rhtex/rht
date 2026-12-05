@@ -256,7 +256,7 @@
                             <td><input type="number" name="items[0][quantity]" class="form-control qty text-end" step="any" min="0.01" value="1" required></td>
                             <td><input type="number" name="items[0][rate]" class="form-control rate text-end" step="any" min="0" value="0" required></td>
                             <td>
-                                <select name="items[0][tax_percentage]" class="form-select text-end tax no-select2">
+                                <select name="items[0][tax_percentage]" class="form-select text-end tax">
                                     <option value="0">0%</option>
                                     <?php foreach ($taxes ?? [] as $tax): ?>
                                         <?php $pctStr = rtrim(rtrim(number_format((float) $tax['percentage'], 2, '.', ''), '0'), '.'); ?>
@@ -495,6 +495,7 @@
         }
         const $select = $newRow.find('.product-select');
         initRowSelect2($select);
+        if (window.initStyledSelects) window.initStyledSelects($row);
 
         if (prefill) {
             if (prefill.product_id) {
@@ -624,6 +625,7 @@
         const $template = $initialRow.clone();
         $template.find('.select2-container').remove();
         $template.find('select.product-select').attr('class', 'form-select product-select select2');
+        $template.find('select.tax').attr('class', 'form-select text-end tax');
         $template.find('input').val('');
         $template.find('.tax').val('0');
         $template.find('.qty').val('1');
@@ -679,7 +681,7 @@
                 $row.find('.product-description').val('');
                 $row.find('.qty').val('1');
                 $row.find('.rate').val('0');
-                $row.find('.tax').val('0');
+                $row.find('.tax').val('0').trigger('change.select2');
                 $row.find('.inv-qty-hint').text('').addClass('d-none');
                 calculateRow($row);
             }

@@ -73,7 +73,7 @@
     }
     .gst-table .form-control, .gst-table .form-select {
         border: 1px solid #e2e8f0;
-        background: #fff;
+        background-color: #fff;
     }
     .gst-table .form-control:focus, .gst-table .form-select:focus {
         border-color: #86b7fe;
@@ -374,7 +374,7 @@
                                     <td><input type="number" name="items[<?= $index ?>][quantity]" class="form-control text-end qty" value="<?= esc($item['quantity']) ?>" step="any" min="0.01" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
                                     <td><input type="number" name="items[<?= $index ?>][rate]" class="form-control text-end rate" value="<?= esc($item['rate']) ?>" step="any" min="0" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
                                     <td>
-                                        <select name="items[<?= $index ?>][tax_percentage]" class="form-select text-end gst no-select2" onchange="calculateRow(this)">
+                                        <select name="items[<?= $index ?>][tax_percentage]" class="form-select text-end gst" onchange="calculateRow(this)">
                                             <option value="0">0%</option>
                                             <?php foreach ($taxes as $tax): ?>
                                                 <option value="<?= $tax['percentage'] ?>" <?= ($item['tax_percentage'] == $tax['percentage']) ? 'selected' : '' ?>>
@@ -417,7 +417,7 @@
                                 <td><input type="number" name="items[0][quantity]" class="form-control text-end qty" value="1" step="any" min="0.01" oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
                                 <td><input type="number" name="items[0][rate]" class="form-control text-end rate" value="0.00" step="any" min="0" oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
                                 <td>
-                                    <select name="items[0][tax_percentage]" class="form-select text-end gst no-select2" onchange="calculateRow(this)">
+                                    <select name="items[0][tax_percentage]" class="form-select text-end gst" onchange="calculateRow(this)">
                                         <option value="0">0%</option>
                                         <?php foreach ($taxes as $tax): ?>
                                             <option value="<?= $tax['percentage'] ?>">
@@ -646,7 +646,7 @@
             <td><input type="number" name="items[${rowIndex}][quantity]" class="form-control text-end qty" value="1" step="any" min="0.01" oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
             <td><input type="number" name="items[${rowIndex}][rate]" class="form-control text-end rate" value="0.00" step="any" min="0" oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
             <td>
-                <select name="items[${rowIndex}][tax_percentage]" class="form-select text-end gst no-select2" onchange="calculateRow(this)">
+                <select name="items[${rowIndex}][tax_percentage]" class="form-select text-end gst" onchange="calculateRow(this)">
                     ${taxOptions}
                 </select>
                 <input type="hidden" name="items[${rowIndex}][tax_type]" class="tax_type" value="${isInterState ? 'IGST' : 'CGST_SGST'}">

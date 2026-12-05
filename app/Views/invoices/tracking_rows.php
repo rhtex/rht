@@ -44,17 +44,22 @@
         <td><?= esc($inv['customer_name'] ?? 'N/A') ?></td>
         <td><?= esc($inv['transport_name']) ?: '<span class="text-muted">Not Selected</span>' ?></td>
         <td>
-            <?php if (!$inv['waybill_number']): ?>
-                <span class="badge bg-warning text-dark">No Number</span>
-            <?php endif; ?>
-            <?php if (!$inv['waybill_date']): ?>
-                <span class="badge bg-warning text-dark">No Date</span>
-            <?php endif; ?>
-            <?php if (!$inv['waybill_image']): ?>
-                <span class="badge bg-warning text-dark">No Image</span>
-            <?php endif; ?>
-            <?php if ($inv['waybill_number'] && $inv['waybill_date'] && $inv['waybill_image']): ?>
+            <?php
+            $isLegacyWaybillComplete = preg_match('/(\d+)$/', (string) ($inv['invoice_number'] ?? ''), $invNumMatch) && ((int) $invNumMatch[1] <= 1942);
+            $isWaybillComplete = $isLegacyWaybillComplete || ($inv['waybill_number'] && $inv['waybill_date'] && $inv['waybill_image']);
+            ?>
+            <?php if ($isWaybillComplete): ?>
                 <span class="badge bg-success">Complete</span>
+            <?php else: ?>
+                <?php if (!$inv['waybill_number']): ?>
+                    <span class="badge bg-warning text-dark">No Number</span>
+                <?php endif; ?>
+                <?php if (!$inv['waybill_date']): ?>
+                    <span class="badge bg-warning text-dark">No Date</span>
+                <?php endif; ?>
+                <?php if (!$inv['waybill_image']): ?>
+                    <span class="badge bg-warning text-dark">No Image</span>
+                <?php endif; ?>
             <?php endif; ?>
         </td>
         <td>

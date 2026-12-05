@@ -9,6 +9,11 @@
     </div>
     <div class="col-sm-6 text-end">
         <div class="d-inline-flex gap-2 align-items-center">
+            <?php if (can('vendor_credit.create')): ?>
+                <a href="<?= site_url('vendor_credits/create') ?>" class="btn btn-sm btn-primary fw-semibold shadow-sm">
+                    <i class="fas fa-plus me-1"></i> New Vendor Credit
+                </a>
+            <?php endif; ?>
             <button type="button" id="btnToggleSplit" class="btn btn-sm btn-outline-primary fw-semibold shadow-sm" title="Toggle between Split View and Full View">
                 <i class="fas fa-expand me-1" id="splitToggleIcon"></i> <span id="splitToggleText">Full View</span>
             </button>

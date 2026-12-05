@@ -327,6 +327,12 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
 
     // Vendor Credits
     $routes->get('vendor_credits', 'VendorCreditController::index', ['filter' => 'permission:vendor_credit.view']);
+    $routes->get('vendor_credits/create', 'VendorCreditController::create', ['filter' => 'permission:vendor_credit.create']);
+    $routes->post('vendor_credits/store', 'VendorCreditController::store', ['filter' => 'permission:vendor_credit.create']);
+    $routes->get('vendor_credits/edit/(:num)', 'VendorCreditController::edit/$1', ['filter' => 'permission:vendor_credit.edit']);
+    $routes->post('vendor_credits/update/(:num)', 'VendorCreditController::update/$1', ['filter' => 'permission:vendor_credit.edit']);
+    $routes->get('vendor_credits/delete/(:num)', 'VendorCreditController::delete/$1', ['filter' => 'permission:vendor_credit.delete']);
+    $routes->get('vendor_credits/vendor-bills/(:num)', 'VendorCreditController::vendorBills/$1', ['filter' => 'permission:vendor_credit.view']);
     $routes->get('vendor_credits/view/(:num)', 'VendorCreditController::view/$1', ['filter' => 'permission:vendor_credit.view']);
     $routes->get('vendor_credits/print/(:num)', 'VendorCreditController::print/$1', ['filter' => 'permission:vendor_credit.view']);
     $routes->get('vendor_credits/sync-zoho', 'VendorCreditController::syncZoho', ['filter' => 'permission:vendor_credit.view']);

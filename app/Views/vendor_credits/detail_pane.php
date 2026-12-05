@@ -5,6 +5,17 @@
             <h4 class="d-inline mb-0 fw-bold"><?= esc($credit['reference_no']) ?></h4>
         </div>
         <div class="d-flex gap-2 align-items-center">
+            <?php if (can('vendor_credit.edit')): ?>
+                <a href="<?= site_url('vendor_credits/edit/' . $credit['id']) ?>" class="btn btn-sm btn-outline-secondary" title="Edit">
+                    <i class="fas fa-edit me-1"></i> Edit
+                </a>
+            <?php endif; ?>
+            <?php if (can('vendor_credit.delete') && (float) ($credit['used_amount'] ?? 0) <= 0): ?>
+                <a href="<?= site_url('vendor_credits/delete/' . $credit['id']) ?>" class="btn btn-sm btn-outline-danger" title="Delete"
+                   onclick="return confirm('Delete this vendor credit?')">
+                    <i class="fas fa-trash"></i>
+                </a>
+            <?php endif; ?>
             <a href="<?= site_url('vendor_credits/print/' . $credit['id']) ?>" target="_blank" class="btn btn-sm btn-info text-white" title="Print Debit Note">
                 <i class="fas fa-print me-1"></i> Print
             </a>

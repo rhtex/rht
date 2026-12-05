@@ -235,11 +235,12 @@
                             </a>
                             <?= $quickAdd('bills/create', 'bill.create', 'New Bill') ?>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('vendor_credits') ?>" class="nav-link <?= ($segment1 === 'vendor_credits') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-undo-alt text-warning"></i>
                                 <p>Vendor Credits</p>
                             </a>
+                            <?= $quickAdd('vendor_credits/create', 'vendor_credit.create', 'Add Vendor Credit') ?>
                         </li>
                         <li class="nav-item">
                             <a href="<?= site_url('payments') ?>" class="nav-link <?= ($segment1 === 'payments') ? 'active' : '' ?>">

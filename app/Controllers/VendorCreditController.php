@@ -158,4 +158,171 @@ class VendorCreditController extends BaseController
             return redirect()->to(site_url('vendor_credits'))->with('error', 'Zoho sync failed: ' . $e->getMessage());
         }
     }
+
+    public function create()
+    {
+        $vendorId = (int) ($this->request->getGet('vendor_id') ?? 0);
+        $billId   = (int) ($this->request->getGet('bill_id') ?? 0);
+        $bills    = $vendorId > 0
+            ? $this->billModel->where('vendor_id', $vendorId)->whereNotIn('status', ['Void', 'Draft'])->orderBy('bill_date', 'DESC')->findAll(100)
+            : [];
+
+        return view('vendor_credits/form', [
+            'title'             => 'New Vendor Credit',
+            'credit'            => null,
+            'reference_no'      => $this->generateReferenceNo(),
+            'vendors'           => $this->vendorModel->orderBy('name', 'ASC')->findAll(),
+            'bills'             => $bills,
+            'prefill_vendor_id' => $vendorId,
+            'prefill_bill_id'   => $billId,
+        ]);
+    }
+
+    public function store()
+    {
+        $rules = [
+            'vendor_id'        => 'required|integer',
+            'credit_note_date' => 'required|valid_date',
+            'amount'           => 'required|decimal|greater_than[0]',
+            'reference_no'     => 'permit_empty|max_length[100]',
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $refNo = trim((string) ($this->request->getPost('reference_no') ?? ''));
+        if ($refNo === '') {
+            $refNo = $this->generateReferenceNo();
+        }
+
+        $amount = (float) $this->request->getPost('amount');
+        $billId = (int) ($this->request->getPost('bill_id') ?? 0);
+
+        $id = (int) $this->creditModel->insert([
+            'vendor_id'        => (int) $this->request->getPost('vendor_id'),
+            'credit_note_date' => (string) $this->request->getPost('credit_note_date'),
+            'bill_id'          => $billId > 0 ? $billId : null,
+            'amount'           => $amount,
+            'used_amount'      => 0,
+            'balance'          => $amount,
+            'reference_no'     => $refNo,
+            'notes'            => trim((string) ($this->request->getPost('notes') ?? '')) ?: null,
+            'status'           => 'Open',
+            'created_by'       => session()->get('user_id') ? (int) session()->get('user_id') : null,
+        ], true);
+
+        if (function_exists('zoho_auto_sync') && $id > 0) {
+            zoho_auto_sync('vendor_credits', $id, 'CREATE');
+        }
+
+        return redirect()->to(site_url('vendor_credits'))->with('success', 'Vendor Credit ' . $refNo . ' created.');
+    }
+
+    public function edit($id)
+    {
+        $credit = $this->creditModel->find((int) $id);
+        if (!$credit) {
+            return redirect()->to(site_url('vendor_credits'))->with('error', 'Vendor credit not found.');
+        }
+
+        $bills = $this->billModel
+            ->where('vendor_id', (int) $credit['vendor_id'])
+            ->whereNotIn('status', ['Void', 'Draft'])
+            ->orderBy('bill_date', 'DESC')
+            ->findAll(100);
+
+        return view('vendor_credits/form', [
+            'title'             => 'Edit Vendor Credit ' . $credit['reference_no'],
+            'credit'            => $credit,
+            'reference_no'      => $credit['reference_no'],
+            'vendors'           => $this->vendorModel->orderBy('name', 'ASC')->findAll(),
+            'bills'             => $bills,
+            'prefill_vendor_id' => (int) $credit['vendor_id'],
+            'prefill_bill_id'   => (int) ($credit['bill_id'] ?? 0),
+        ]);
+    }
+
+    public function update($id)
+    {
+        $credit = $this->creditModel->find((int) $id);
+        if (!$credit) {
+            return redirect()->to(site_url('vendor_credits'))->with('error', 'Vendor credit not found.');
+        }
+
+        $rules = [
+            'vendor_id'        => 'required|integer',
+            'credit_note_date' => 'required|valid_date',
+            'amount'           => 'required|decimal|greater_than[0]',
+            'reference_no'     => 'required|max_length[100]',
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $amount     = (float) $this->request->getPost('amount');
+        $usedAmount = (float) ($credit['used_amount'] ?? 0);
+        if ($amount < $usedAmount) {
+            return redirect()->back()->withInput()->with('error', 'Amount cannot be less than already used amount (₹' . number_format($usedAmount, 2) . ').');
+        }
+
+        $balance = max(0.0, $amount - $usedAmount);
+        $status  = $balance <= 0.009 ? 'Closed' : ($usedAmount > 0 ? 'Partial' : 'Open');
+        $billId  = (int) ($this->request->getPost('bill_id') ?? 0);
+
+        $this->creditModel->update((int) $id, [
+            'vendor_id'        => (int) $this->request->getPost('vendor_id'),
+            'credit_note_date' => (string) $this->request->getPost('credit_note_date'),
+            'bill_id'          => $billId > 0 ? $billId : null,
+            'amount'           => $amount,
+            'balance'          => $balance,
+            'reference_no'     => trim((string) $this->request->getPost('reference_no')),
+            'notes'            => trim((string) ($this->request->getPost('notes') ?? '')) ?: null,
+            'status'           => $status,
+            'updated_by'       => session()->get('user_id') ? (int) session()->get('user_id') : null,
+        ]);
+
+        if (function_exists('zoho_auto_sync')) {
+            zoho_auto_sync('vendor_credits', (int) $id, 'UPDATE');
+        }
+
+        return redirect()->to(site_url('vendor_credits'))->with('success', 'Vendor Credit updated.');
+    }
+
+    public function delete($id)
+    {
+        $credit = $this->creditModel->find((int) $id);
+        if (!$credit) {
+            return redirect()->to(site_url('vendor_credits'))->with('error', 'Vendor credit not found.');
+        }
+        if ((float) ($credit['used_amount'] ?? 0) > 0) {
+            return redirect()->back()->with('error', 'Cannot delete a vendor credit that has already been applied to a bill.');
+        }
+
+        $this->creditModel->delete((int) $id);
+        return redirect()->to(site_url('vendor_credits'))->with('success', 'Vendor credit deleted.');
+    }
+
+    public function vendorBills($vendorId)
+    {
+        $bills = $this->billModel
+            ->select('id, bill_number, bill_date, total_amount, balance')
+            ->where('vendor_id', (int) $vendorId)
+            ->whereNotIn('status', ['Void', 'Draft'])
+            ->orderBy('bill_date', 'DESC')
+            ->findAll(100);
+
+        return $this->response->setJSON($bills);
+    }
+
+    private function generateReferenceNo(): string
+    {
+        $last = $this->creditModel->select('reference_no')->orderBy('id', 'DESC')->first();
+        $next = 1;
+        if ($last && preg_match('/(\d+)$/', (string) $last['reference_no'], $m)) {
+            $next = (int) $m[1] + 1;
+        }
+        return 'DN-' . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+    }
 }

@@ -167,9 +167,9 @@
                     </div>
                 </div>
                 <div class="dash-kpi-sub d-flex flex-wrap gap-1 mt-1">
-                    <span>Payable: <strong>₹<?= format_inr($currentMonthGst['payable']) ?></strong></span>
+                    <span>Output: <strong>₹<?= format_inr($currentMonthGst['payable']) ?></strong></span>
                     <span>-</span>
-                    <span>Receivable: <strong>₹<?= format_inr($currentMonthGst['receivable']) ?></strong></span>
+                    <span>Input: <strong>₹<?= format_inr($currentMonthGst['receivable']) ?></strong></span>
                 </div>
             </div>
         </div>
@@ -187,9 +187,9 @@
                     </div>
                 </div>
                 <div class="dash-kpi-sub d-flex flex-wrap gap-1 mt-1">
-                    <span>Payable: <strong>₹<?= format_inr($lastMonthGst['payable']) ?></strong></span>
+                    <span>Output: <strong>₹<?= format_inr($lastMonthGst['payable']) ?></strong></span>
                     <span>-</span>
-                    <span>Receivable: <strong>₹<?= format_inr($lastMonthGst['receivable']) ?></strong></span>
+                    <span>Input: <strong>₹<?= format_inr($lastMonthGst['receivable']) ?></strong></span>
                 </div>
             </div>
         </div>

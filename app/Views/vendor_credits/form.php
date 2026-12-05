@@ -68,6 +68,15 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
     }
     .gst-summary-label { font-weight: 600; color: #333; }
     .grand-total-row { background-color: #e9ecef; font-size: 1.05rem; font-weight: bold; }
+    .gst-container input[type="number"]::-webkit-outer-spin-button,
+    .gst-container input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    .gst-container input[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
 </style>
 
 <div class="gst-container mb-4">
@@ -615,6 +624,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 recalcVcItems();
             });
         }
+        $(document).on('keydown', '#vcForm input[type="number"]', function(e) {
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault();
+        });
+        $(document).on('wheel', '#vcForm input[type="number"]', function() {
+            this.blur();
+        });
     }
 
     const barcodeInp = document.getElementById('barcodeScanner');

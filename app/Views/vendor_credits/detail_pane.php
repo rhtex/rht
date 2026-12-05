@@ -27,6 +27,7 @@
             <span class="badge bg-<?= in_array($credit['status'], ['Closed', 'Used']) ? 'success' : ($credit['status'] === 'Partial' ? 'warning' : 'primary') ?> fs-6">
                 <?= esc($credit['status']) ?>
             </span>
+            <?= function_exists('zoho_sync_badge') ? zoho_sync_badge('vendor_credits', (int) $credit['id']) : '' ?>
         </div>
     </div>
     <div class="card-body">
@@ -64,8 +65,23 @@
                     <div class="small text-muted"><i class="fas fa-envelope me-1"></i><?= esc($credit['vendor_email']) ?></div>
                 <?php endif; ?>
                 <?php if (!empty($credit['vendor_gstin'])): ?>
-                    <div class="small text-muted"><i class="fas fa-id-card me-1"></i>GSTIN: <?= esc($credit['vendor_gstin']) ?></div>
+                    <div class="small text-muted">
+                        <i class="fas fa-id-card me-1"></i>GSTIN: <?= esc($credit['vendor_gstin']) ?>
+                        <?php if (!empty($credit['vendor_gst_type'])): ?>
+                            <span class="badge bg-secondary ms-1"><?= esc($credit['vendor_gst_type']) ?></span>
+                        <?php endif; ?>
+                    </div>
                 <?php endif; ?>
+                <?php
+                $vcIsInter = !empty($credit['is_inter_state']) || (
+                    !empty($credit['vendor_state_id']) && !empty($company_state_id) && (int) $credit['vendor_state_id'] !== (int) $company_state_id
+                );
+                ?>
+                <div class="mt-1">
+                    <span class="badge <?= $vcIsInter ? 'bg-info text-dark' : 'bg-light text-dark border' ?>">
+                        <?= $vcIsInter ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)' ?>
+                    </span>
+                </div>
             </div>
             <div class="col-sm-6 text-sm-end">
                 <small class="text-muted d-block text-uppercase fw-bold">Credit / Debit Note Date</small>
@@ -104,6 +120,7 @@
                             <th class="text-center">Qty</th>
                             <th class="text-end">Rate</th>
                             <th class="text-center">GST %</th>
+                            <th class="text-end">Tax</th>
                             <th class="text-end">Amount</th>
                         </tr>
                     </thead>
@@ -122,6 +139,7 @@
                                     <td class="text-center"><?= rtrim(rtrim(number_format((float) $it['quantity'], 2, '.', ''), '0'), '.') ?></td>
                                     <td class="text-end">₹<?= number_format((float) $it['rate'], 2) ?></td>
                                     <td class="text-center"><?= (float) $it['tax_percentage'] ?>%</td>
+                                    <td class="text-end">₹<?= number_format((float) ($it['tax_amount'] ?? 0), 2) ?></td>
                                     <td class="text-end fw-bold">₹<?= number_format((float) $it['amount'], 2) ?></td>
                                 </tr>
                             <?php endforeach; ?>
@@ -138,10 +156,102 @@
                                 <td class="text-center">1</td>
                                 <td class="text-end">₹<?= number_format((float) ($credit['amount'] ?? 0), 2) ?></td>
                                 <td class="text-center">-</td>
+                                <td class="text-end">₹0.00</td>
                                 <td class="text-end fw-bold">₹<?= number_format((float) ($credit['amount'] ?? 0), 2) ?></td>
                             </tr>
                         <?php endif; ?>
                     </tbody>
+                    <tfoot class="table-light">
+                        <?php
+                            $vcSubtotal  = (float) ($credit['subtotal'] ?? 0);
+                            $vcDiscRaw   = (float) ($credit['discount_amount'] ?? 0);
+                            $vcDiscType  = $credit['discount_type'] ?? 'Fixed';
+                            $vcDiscVal   = ($vcDiscType === 'Percentage' && $vcSubtotal > 0) ? round($vcSubtotal * ($vcDiscRaw / 100), 2) : $vcDiscRaw;
+                            $vcCgst      = (float) ($credit['cgst_amount'] ?? 0);
+                            $vcSgst      = (float) ($credit['sgst_amount'] ?? 0);
+                            $vcIgst      = (float) ($credit['igst_amount'] ?? 0);
+                            $vcTaxTotal  = (float) ($credit['tax_amount'] ?? ($vcCgst + $vcSgst + $vcIgst));
+                            $vcShipping  = (float) ($credit['shipping_charge'] ?? 0);
+                            $vcRoundoff  = (float) ($credit['roundoff_amount'] ?? 0);
+
+                            if ($vcSubtotal <= 0 && !empty($credit['items'])) {
+                                $calcSub = 0.0;
+                                $calcTax = 0.0;
+                                foreach ($credit['items'] as $it) {
+                                    $calcSub += (float) ($it['quantity'] ?? 0) * (float) ($it['rate'] ?? 0);
+                                    $calcTax += (float) ($it['tax_amount'] ?? 0);
+                                }
+                                $vcSubtotal = round($calcSub, 2);
+                                if ($vcTaxTotal <= 0 && $calcTax > 0) {
+                                    $vcTaxTotal = round($calcTax, 2);
+                                    if ($vcIsInter) {
+                                        $vcIgst = $vcTaxTotal;
+                                    } else {
+                                        $vcCgst = round($vcTaxTotal / 2, 2);
+                                        $vcSgst = round($vcTaxTotal - $vcCgst, 2);
+                                    }
+                                }
+                                if (abs($vcRoundoff) < 0.001) {
+                                    $vcRoundoff = round((float) ($credit['amount'] ?? 0) - ($vcSubtotal - $vcDiscVal + $vcTaxTotal + $vcShipping), 2);
+                                }
+                            }
+                            $hasBreakdown = $vcSubtotal > 0 || $vcDiscVal > 0 || $vcTaxTotal > 0 || $vcShipping > 0 || abs($vcRoundoff) > 0.001;
+                        ?>
+                        <?php if ($hasBreakdown): ?>
+                            <tr>
+                                <th colspan="7" class="text-end text-muted fw-normal">Taxable Subtotal:</th>
+                                <th class="text-end fw-normal">₹<?= number_format($vcSubtotal > 0 ? $vcSubtotal : (float) ($credit['amount'] ?? 0), 2) ?></th>
+                            </tr>
+                            <?php if ($vcDiscVal > 0): ?>
+                            <tr>
+                                <th colspan="7" class="text-end text-muted fw-normal">
+                                    Less: Discount<?= $vcDiscType === 'Percentage' ? ' (' . rtrim(rtrim(number_format($vcDiscRaw, 2), '0'), '.') . '%)' : '' ?>:
+                                </th>
+                                <th class="text-end text-danger fw-normal">- ₹<?= number_format($vcDiscVal, 2) ?></th>
+                            </tr>
+                            <?php endif; ?>
+                            <?php if ($vcCgst > 0): ?>
+                            <tr>
+                                <th colspan="7" class="text-end text-muted fw-normal">CGST:</th>
+                                <th class="text-end fw-normal">₹<?= number_format($vcCgst, 2) ?></th>
+                            </tr>
+                            <?php endif; ?>
+                            <?php if ($vcSgst > 0): ?>
+                            <tr>
+                                <th colspan="7" class="text-end text-muted fw-normal">SGST:</th>
+                                <th class="text-end fw-normal">₹<?= number_format($vcSgst, 2) ?></th>
+                            </tr>
+                            <?php endif; ?>
+                            <?php if ($vcIgst > 0): ?>
+                            <tr>
+                                <th colspan="7" class="text-end text-muted fw-normal">IGST:</th>
+                                <th class="text-end fw-normal">₹<?= number_format($vcIgst, 2) ?></th>
+                            </tr>
+                            <?php endif; ?>
+                            <?php if ($vcTaxTotal > 0 && $vcCgst <= 0 && $vcSgst <= 0 && $vcIgst <= 0): ?>
+                            <tr>
+                                <th colspan="7" class="text-end text-muted fw-normal">Total Tax:</th>
+                                <th class="text-end fw-normal">₹<?= number_format($vcTaxTotal, 2) ?></th>
+                            </tr>
+                            <?php endif; ?>
+                            <?php if ($vcShipping > 0): ?>
+                            <tr>
+                                <th colspan="7" class="text-end text-muted fw-normal">Add: Shipping:</th>
+                                <th class="text-end fw-normal">₹<?= number_format($vcShipping, 2) ?></th>
+                            </tr>
+                            <?php endif; ?>
+                            <?php if (abs($vcRoundoff) > 0.001): ?>
+                            <tr>
+                                <th colspan="7" class="text-end text-muted fw-normal">Round Off:</th>
+                                <th class="text-end fw-normal"><?= $vcRoundoff >= 0 ? '' : '- ' ?>₹<?= number_format(abs($vcRoundoff), 2) ?></th>
+                            </tr>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                        <tr>
+                            <th colspan="7" class="text-end">Total Credit Amount:</th>
+                            <th class="text-end text-primary">₹<?= number_format((float) ($credit['amount'] ?? 0), 2) ?></th>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
         </div>

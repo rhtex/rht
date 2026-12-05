@@ -135,14 +135,19 @@ class VendorCreditController extends BaseController
             }
         }
 
+        $companyStateId = (int) get_setting('company_state', 33);
+
         if ($this->request->isAJAX()) {
-            return view('vendor_credits/detail_pane', ['credit' => $credit]);
+            return view('vendor_credits/detail_pane', [
+                'credit'           => $credit,
+                'company_state_id' => $companyStateId,
+            ]);
         }
 
         return view('vendor_credits/view', [
             'credit'           => $credit,
             'title'            => 'Vendor Credit ' . $credit['reference_no'],
-            'company_state_id' => (int) get_setting('company_state', 33),
+            'company_state_id' => $companyStateId,
         ]);
     }
 

@@ -121,10 +121,10 @@
                         <?php foreach ($records as $row): ?>
                             <?php
                             $docHref = '#';
-                            if (!empty($row['document_id'])) {
-                                $docHref = ($row['document_type'] ?? '') === 'bill'
-                                    ? site_url('bills/view/' . $row['document_id'])
-                                    : site_url('invoices/view/' . $row['document_id']);
+                            if (!empty($row['id'])) {
+                                $docHref = site_url('eway_bills/view/' . $row['id']);
+                            } elseif (!empty($row['document_id']) && can('eway_bill.create')) {
+                                $docHref = site_url('eway_bills/create?doc_type=' . urlencode($row['document_type'] ?? 'invoice') . '&doc_id=' . (int) $row['document_id']);
                             }
                             ?>
                             <a href="<?= $docHref ?>" class="erp-mobile-card">
@@ -179,7 +179,15 @@
                             </tr>
                         <?php else: ?>
                             <?php foreach ($records as $i => $row): ?>
-                                <tr>
+                                <?php
+                                $rowHref = '';
+                                if (!empty($row['id'])) {
+                                    $rowHref = site_url('eway_bills/view/' . $row['id']);
+                                } elseif (!empty($row['document_id']) && can('eway_bill.create')) {
+                                    $rowHref = site_url('eway_bills/create?doc_type=' . urlencode($row['document_type'] ?? 'invoice') . '&doc_id=' . (int) $row['document_id']);
+                                }
+                                ?>
+                                <tr<?= $rowHref !== '' ? ' class="ewb-row" data-href="' . esc($rowHref) . '" style="cursor: pointer;"' : '' ?>>
                                     <td class="text-muted"><?= $i + 1 ?></td>
                                     <td>
                                         <?php
@@ -544,6 +552,16 @@ function openExtendModal(row) {
     document.getElementById('extend_from_state').value = row.from_state_code || '33';
     new bootstrap.Modal(document.getElementById('modalExtend')).show();
 }
+
+document.addEventListener('click', function(e) {
+    const row = e.target.closest('tr.ewb-row[data-href]');
+    if (!row) return;
+    if (e.target.closest('a, button, input, select, textarea, .btn')) return;
+    const href = row.getAttribute('data-href');
+    if (href) {
+        window.location.href = href;
+    }
+});
 </script>
 <?= $this->endSection() ?>
 

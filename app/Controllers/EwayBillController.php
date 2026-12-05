@@ -77,8 +77,9 @@ class EwayBillController extends BaseController
 
             // Query all non-Void, non-Draft invoices (latest first)
             $invBuilder = $db->table('invoices')
-                ->select('invoices.id, invoices.invoice_number, invoices.invoice_date, invoices.ewaybill_number, invoices.transport_name, invoices.shipping_city, invoices.total_amount, customers.city AS customer_city')
-                ->join('customers', 'customers.id = invoices.customer_id', 'left')
+                ->select('invoices.id, invoices.invoice_number, invoices.invoice_date, invoices.ewaybill_number, invoices.transport_name, invoices.total_amount, ship_addr.city AS shipping_city, bill_addr.city AS customer_city')
+                ->join('addresses AS ship_addr', "ship_addr.owner_id = invoices.customer_id AND ship_addr.owner_type = 'customer' AND ship_addr.address_type = 'shipping'", 'left')
+                ->join('addresses AS bill_addr', "bill_addr.owner_id = invoices.customer_id AND bill_addr.owner_type = 'customer' AND bill_addr.address_type = 'billing'", 'left')
                 ->whereNotIn('invoices.status', ['Void', 'Draft']);
 
             if ($search !== '') {

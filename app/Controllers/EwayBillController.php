@@ -57,7 +57,7 @@ class EwayBillController extends BaseController
                 ->groupEnd();
         }
 
-        $records = $builder->orderBy('id', 'DESC')->limit(100)->get()->getResultArray();
+        $records = $builder->orderBy('document_number', 'DESC')->orderBy('id', 'DESC')->limit(100)->get()->getResultArray();
 
         // Track documents that already have an active (non-cancelled) E-Way Bill
         $activeDocKeys = [];

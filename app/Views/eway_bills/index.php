@@ -154,7 +154,7 @@
                         <tr>
                             <th style="width: 50px;">#</th>
                             <th>e-Way Bill No. & Date</th>
-                            <th>Document Ref</th>
+                            <th>Invoice</th>
                             <th>Vehicle & Transporter</th>
                             <th>From / To</th>
                             <th class="text-end">Value</th>

@@ -104,7 +104,7 @@
                 <div class="text-center py-4 text-muted">No cheque deposit records found.</div>
             <?php else: ?>
                 <?php foreach ($deposits as $row): ?>
-                    <a href="<?= can('cheque_deposit.edit') ? site_url('cheque_deposits/edit/' . $row['id']) : '#' ?>" class="erp-mobile-card">
+                    <a href="<?= site_url('cheque_deposits/view/' . $row['id']) ?>" class="erp-mobile-card">
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="fw-bold text-dark"><?= esc($row['deposit_number']) ?> &middot; Chq #<?= esc($row['cheque_number']) ?></span>
                             <?php
@@ -156,7 +156,7 @@
                         </tr>
                     <?php else: ?>
                         <?php foreach ($deposits as $i => $row): ?>
-                            <tr>
+                            <tr class="cheque-row" data-href="<?= esc(site_url('cheque_deposits/view/' . $row['id'])) ?>" style="cursor: pointer;">
                                 <td class="text-muted"><?= $i + 1 ?></td>
                                 <td>
                                     <span class="fw-bold font-monospace text-primary"><?= esc($row['deposit_number']) ?></span>
@@ -348,6 +348,16 @@ function openHistoryModal(id, chequeNo) {
 function escapeHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
+
+document.addEventListener('click', function(e) {
+    const row = e.target.closest('tr.cheque-row[data-href]');
+    if (!row) return;
+    if (e.target.closest('a, button, input, select, textarea, .btn, form')) return;
+    const href = row.getAttribute('data-href');
+    if (href) {
+        window.location.href = href;
+    }
+});
 </script>
 
 <!-- Mark Bounced Modal -->

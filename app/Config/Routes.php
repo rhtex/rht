@@ -63,6 +63,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('cheque_deposits', 'ChequeDepositController::index', ['filter' => 'permission:cheque_deposit.view']);
     $routes->get('cheque_deposits/create', 'ChequeDepositController::create', ['filter' => 'permission:cheque_deposit.create']);
     $routes->post('cheque_deposits/store', 'ChequeDepositController::store', ['filter' => 'permission:cheque_deposit.create']);
+    $routes->get('cheque_deposits/view/(:num)', 'ChequeDepositController::view/$1', ['filter' => 'permission:cheque_deposit.view']);
     $routes->get('cheque_deposits/edit/(:num)', 'ChequeDepositController::edit/$1', ['filter' => 'permission:cheque_deposit.edit']);
     $routes->post('cheque_deposits/update/(:num)', 'ChequeDepositController::update/$1', ['filter' => 'permission:cheque_deposit.edit']);
     $routes->post('cheque_deposits/update-status/(:num)', 'ChequeDepositController::updateStatus/$1', ['filter' => 'permission:cheque_deposit.edit']);

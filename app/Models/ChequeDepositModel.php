@@ -47,6 +47,19 @@ class ChequeDepositModel extends Model
         return 'CD-' . str_pad((string) $nextNum, 4, '0', STR_PAD_LEFT);
     }
 
+    public function getDepositById(int $id): ?array
+    {
+        $row = $this->select('cheque_deposits.*, customers.name as customer_name, bank_accounts.bank_name, bank_accounts.account_number, invoice_payments.payment_number, invoices.invoice_number, (SELECT COUNT(*) FROM cheque_deposit_history cdh WHERE cdh.cheque_deposit_id = cheque_deposits.id AND cdh.action = "Redeposited") as redeposit_count')
+            ->join('customers', 'customers.id = cheque_deposits.customer_id', 'left')
+            ->join('bank_accounts', 'bank_accounts.id = cheque_deposits.bank_account_id', 'left')
+            ->join('invoice_payments', 'invoice_payments.id = cheque_deposits.invoice_payment_id', 'left')
+            ->join('invoices', 'invoices.id = invoice_payments.invoice_id', 'left')
+            ->where('cheque_deposits.id', $id)
+            ->first();
+
+        return $row ?: null;
+    }
+
     public function getDepositsWithDetails(array $filters = []): array
     {
         $builder = $this->select('cheque_deposits.*, customers.name as customer_name, bank_accounts.bank_name, bank_accounts.account_number, invoice_payments.payment_number, invoices.invoice_number, (SELECT COUNT(*) FROM cheque_deposit_history cdh WHERE cdh.cheque_deposit_id = cheque_deposits.id AND cdh.action = "Redeposited") as redeposit_count, (SELECT COUNT(*) FROM cheque_deposit_history cdh WHERE cdh.cheque_deposit_id = cheque_deposits.id) as history_count')

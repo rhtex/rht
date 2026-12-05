@@ -134,6 +134,23 @@ class ChequeDepositController extends BaseController
         return redirect()->to(site_url('cheque_deposits'))->with('success', 'Cheque Deposit ' . $depositNo . ' saved successfully.');
     }
 
+    public function view($id)
+    {
+        $deposit = $this->chequeModel->getDepositById((int) $id);
+        if (!$deposit) {
+            return redirect()->to(site_url('cheque_deposits'))->with('error', 'Cheque deposit record not found.');
+        }
+
+        $data = [
+            'title'         => 'Cheque Deposit ' . $deposit['deposit_number'],
+            'deposit'       => $deposit,
+            'history'       => $this->chequeModel->getHistoryForDeposit((int) $id),
+            'bank_accounts' => $this->bankModel->where('account_type', 'Bank')->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
+        ];
+
+        return view('cheque_deposits/view', $data);
+    }
+
     public function edit($id)
     {
         $deposit = $this->chequeModel->find((int) $id);

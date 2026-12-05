@@ -117,7 +117,13 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
 
                 <div class="col-md-6">
                     <label class="form-label fw-semibold">Cheque Image</label>
-                    <input type="file" name="cheque_image" id="chequeImageInput" class="form-control" accept="image/*">
+                    <div class="input-group">
+                        <input type="file" name="cheque_image" id="chequeImageInput" class="form-control" accept="image/*">
+                        <button type="button" id="btnChequeCamera" class="btn btn-outline-secondary d-lg-none" title="Take Photo with Camera">
+                            <i class="fas fa-camera me-1"></i> Camera
+                        </button>
+                    </div>
+                    <input type="file" id="chequeCameraInput" class="d-none" accept="image/*" capture="environment">
                     <div id="chequeImagePreviewWrap" class="mt-2 <?= empty($deposit['cheque_image']) ? 'd-none' : '' ?>">
                         <?php $existingImgUrl = !empty($deposit['cheque_image']) ? base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) : ''; ?>
                         <div class="d-flex align-items-start gap-2 flex-wrap">
@@ -253,8 +259,10 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    const imgInput   = document.getElementById('chequeImageInput');
-    const imgWrap    = document.getElementById('chequeImagePreviewWrap');
+    const imgInput    = document.getElementById('chequeImageInput');
+    const camInput    = document.getElementById('chequeCameraInput');
+    const btnCamera   = document.getElementById('btnChequeCamera');
+    const imgWrap     = document.getElementById('chequeImagePreviewWrap');
     const imgPrev    = document.getElementById('chequeImagePreview');
     const imgLink    = document.getElementById('chequeImageLink');
     const btnExtract = document.getElementById('btnExtractCheque');
@@ -373,15 +381,35 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    function handleSelectedChequeFile(file) {
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        imgPrev.src = url;
+        if (imgLink) imgLink.href = url;
+        imgWrap.classList.remove('d-none');
+        runChequeOcr(url);
+    }
+
     if (imgInput && imgWrap && imgPrev) {
         imgInput.addEventListener('change', function() {
             const file = this.files && this.files[0];
+            handleSelectedChequeFile(file);
+        });
+    }
+
+    if (btnCamera && camInput && imgInput) {
+        btnCamera.addEventListener('click', function() {
+            camInput.click();
+        });
+        camInput.addEventListener('change', function() {
+            const file = this.files && this.files[0];
             if (!file) return;
-            const url = URL.createObjectURL(file);
-            imgPrev.src = url;
-            if (imgLink) imgLink.href = url;
-            imgWrap.classList.remove('d-none');
-            runChequeOcr(url);
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                imgInput.files = dt.files;
+            } catch (e) {}
+            handleSelectedChequeFile(file);
         });
     }
 

@@ -155,13 +155,21 @@
                                     <div class="rounded-circle bg-primary-subtle text-primary fw-bold me-2 d-flex align-items-center justify-content-center" style="width:34px;height:34px;min-width:34px;">
                                         <i class="fas <?= ($account['account_type'] ?? 'Bank') === 'Cash' ? 'fa-wallet' : 'fa-landmark' ?> small"></i>
                                     </div>
-                                    <span class="fw-bold text-dark"><?= esc($account['bank_name']) ?></span>
+                                    <div>
+                                        <div class="fw-bold text-dark"><?= esc($account['account_name'] ?: $account['bank_name']) ?></div>
+                                        <?php if (!empty($account['account_name']) && $account['account_name'] !== $account['bank_name']): ?>
+                                            <div class="small text-muted"><?= esc($account['bank_name']) ?></div>
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
                             </td>
                             <td>
                                 <span class="badge text-bg-<?= ($account['account_type'] ?? 'Bank') === 'Cash' ? 'warning' : 'info' ?> px-2 py-1">
                                     <?= esc($account['account_type'] ?? 'Bank') ?>
                                 </span>
+                                <?php if (!empty($account['account_sub_type'])): ?>
+                                    <div class="small text-muted mt-1"><?= esc($account['account_sub_type']) ?></div>
+                                <?php endif; ?>
                             </td>
                             <td><code class="text-dark fw-semibold"><?= esc($account['account_number']) ?></code></td>
                             <td><?= esc($account['branch_name'] ?: '-') ?></td>

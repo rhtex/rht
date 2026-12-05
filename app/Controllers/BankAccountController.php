@@ -75,14 +75,27 @@ class BankAccountController extends BaseController
             if (!empty($data['ifsc_code'])) {
                 $data['ifsc_code'] = strtoupper(trim($data['ifsc_code']));
             }
+            if (empty(trim((string) ($data['account_sub_type'] ?? '')))) {
+                $data['account_sub_type'] = 'Current Account';
+            }
+            if (empty(trim((string) ($data['account_name'] ?? '')))) {
+                $branch = trim((string) ($data['branch_name'] ?? ''));
+                $data['account_name'] = trim((string) ($data['bank_name'] ?? '')) . ($branch !== '' ? ' - ' . $branch : '');
+            }
         } else {
             $rules['ifsc_code']      = 'permit_empty';
             $rules['bank_name']      = 'permit_empty|max_length[100]';
             $rules['account_number'] = 'permit_empty|max_length[50]';
             $rules['branch_name']    = 'permit_empty|max_length[100]';
             $data['ifsc_code'] = !empty($data['ifsc_code']) ? trim($data['ifsc_code']) : 'N/A';
+            if (empty(trim((string) ($data['account_sub_type'] ?? '')))) {
+                $data['account_sub_type'] = 'Cash in Hand';
+            }
             if (trim((string) ($data['bank_name'] ?? '')) === '') {
-                $data['bank_name'] = 'Cash Account';
+                $data['bank_name'] = $data['account_sub_type'];
+            }
+            if (trim((string) ($data['account_name'] ?? '')) === '') {
+                $data['account_name'] = $data['account_sub_type'];
             }
             if (trim((string) ($data['account_number'] ?? '')) === '') {
                 $data['account_number'] = isset($existing['account_number']) && str_starts_with((string) $existing['account_number'], 'CASH-')
@@ -142,14 +155,27 @@ class BankAccountController extends BaseController
             if (!empty($data['ifsc_code'])) {
                 $data['ifsc_code'] = strtoupper(trim($data['ifsc_code']));
             }
+            if (empty(trim((string) ($data['account_sub_type'] ?? '')))) {
+                $data['account_sub_type'] = 'Current Account';
+            }
+            if (empty(trim((string) ($data['account_name'] ?? '')))) {
+                $branch = trim((string) ($data['branch_name'] ?? ''));
+                $data['account_name'] = trim((string) ($data['bank_name'] ?? '')) . ($branch !== '' ? ' - ' . $branch : '');
+            }
         } else {
             $rules['ifsc_code']      = 'permit_empty';
             $rules['bank_name']      = 'permit_empty|max_length[100]';
             $rules['account_number'] = 'permit_empty|max_length[50]';
             $rules['branch_name']    = 'permit_empty|max_length[100]';
             $data['ifsc_code'] = !empty($data['ifsc_code']) ? trim($data['ifsc_code']) : 'N/A';
+            if (empty(trim((string) ($data['account_sub_type'] ?? '')))) {
+                $data['account_sub_type'] = 'Cash in Hand';
+            }
             if (trim((string) ($data['bank_name'] ?? '')) === '') {
-                $data['bank_name'] = 'Cash Account';
+                $data['bank_name'] = $data['account_sub_type'];
+            }
+            if (trim((string) ($data['account_name'] ?? '')) === '') {
+                $data['account_name'] = $data['account_sub_type'];
             }
             if (trim((string) ($data['account_number'] ?? '')) === '') {
                 $data['account_number'] = isset($existing['account_number']) && str_starts_with((string) $existing['account_number'], 'CASH-')

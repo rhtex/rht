@@ -12,7 +12,7 @@ class BankAccountModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['bank_name', 'account_number', 'ifsc_code', 'branch_name', 'account_type', 'current_balance', 'status'];
+    protected $allowedFields    = ['account_name', 'bank_name', 'account_number', 'ifsc_code', 'branch_name', 'account_type', 'account_sub_type', 'current_balance', 'status'];
 
     // Dates
     protected $useTimestamps = true;
@@ -23,11 +23,13 @@ class BankAccountModel extends Model
     // Validation
     protected $validationRules      = [
         'id' => 'permit_empty|integer',
+        'account_name'    => 'permit_empty|max_length[150]',
         'bank_name'       => 'required|min_length[2]|max_length[100]',
         'account_number'  => 'required|min_length[5]|max_length[50]|is_unique[bank_accounts.account_number,id,{id}]',
         'ifsc_code'       => 'permit_empty',
         'branch_name'     => 'required|min_length[2]|max_length[100]',
         'account_type'    => 'required|in_list[Bank,Cash]',
+        'account_sub_type'=> 'permit_empty|max_length[50]',
         'current_balance' => 'permit_empty|numeric',
         'status'          => 'required|in_list[active,inactive]',
     ];

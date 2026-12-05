@@ -56,11 +56,25 @@
                 </div>
 
                 <div class="col-md-6 mb-3">
-                    <label for="account_type" class="form-label">Account Type <span class="text-danger">*</span></label>
+                    <label for="account_type" class="form-label">Account Category <span class="text-danger">*</span></label>
                     <select class="form-select" name="account_type" id="account_type" required>
                         <option value="Bank" <?= old('account_type', $account['account_type'] ?? 'Bank') === 'Bank' ? 'selected' : '' ?>>Bank</option>
                         <option value="Cash" <?= old('account_type', $account['account_type'] ?? '') === 'Cash' ? 'selected' : '' ?>>Cash</option>
                     </select>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="account_sub_type" class="form-label">Account Type <span class="text-danger">*</span></label>
+                    <?php
+                    $curMode    = old('account_type', $account['account_type'] ?? 'Bank');
+                    $curSubType = old('account_sub_type', $account['account_sub_type'] ?? ($curMode === 'Cash' ? 'Cash in Hand' : 'Current Account'));
+                    ?>
+                    <select class="form-select" name="account_sub_type" id="account_sub_type" data-selected="<?= esc($curSubType) ?>" required></select>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="account_name" class="form-label">Account Name <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="account_name" id="account_name" value="<?= esc(old('account_name', $account['account_name'] ?? '')) ?>" placeholder="Auto-populated from Bank / Branch / Type" required>
                 </div>
                 
                 <div class="col-md-6 mb-3">
@@ -106,12 +120,62 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const accountTypeSelect = document.getElementById('account_type');
+    const subTypeSelect = document.getElementById('account_sub_type');
+    const accountNameInput = document.getElementById('account_name');
     const ifscContainer = document.getElementById('ifsc_code_container');
     const ifscInput = document.getElementById('ifsc_code');
     const accNoInput = document.getElementById('account_number');
     const branchInput = document.getElementById('branch_name');
     const accNoReqStar = document.getElementById('account_number_required_star');
     const branchReqStar = document.getElementById('branch_name_required_star');
+
+    const bankSubTypes = ['Current Account', 'Savings Account', 'Overdraft (OD)', 'Cash Credit (CC)', 'Loan Account', 'Fixed Deposit'];
+    const cashSubTypes = ['Cash in Hand', 'Petty Cash', 'Undeposited Funds'];
+    let accountNameManuallyEdited = <?= !empty($account['account_name']) ? 'true' : 'false' ?>;
+
+    if (accountNameInput) {
+        accountNameInput.addEventListener('input', function () {
+            accountNameManuallyEdited = this.value.trim() !== '';
+        });
+    }
+
+    function populateSubTypes() {
+        if (!accountTypeSelect || !subTypeSelect) return;
+        const isCash = accountTypeSelect.value === 'Cash';
+        const list = isCash ? cashSubTypes : bankSubTypes;
+        const desired = subTypeSelect.dataset.selected || subTypeSelect.value || list[0];
+        subTypeSelect.innerHTML = '';
+        list.forEach(optVal => {
+            const opt = document.createElement('option');
+            opt.value = optVal;
+            opt.textContent = optVal;
+            if (optVal === desired) opt.selected = true;
+            subTypeSelect.appendChild(opt);
+        });
+        if (!list.includes(subTypeSelect.value)) {
+            subTypeSelect.value = list[0];
+        }
+        subTypeSelect.dataset.selected = subTypeSelect.value;
+    }
+
+    function autoPopulateAccountName() {
+        if (!accountNameInput || accountNameManuallyEdited) return;
+        const isCash = accountTypeSelect && accountTypeSelect.value === 'Cash';
+        const subType = subTypeSelect ? subTypeSelect.value : '';
+        if (isCash) {
+            accountNameInput.value = subType || 'Cash in Hand';
+            return;
+        }
+        const bName = bankHidden ? bankHidden.value.trim() : '';
+        const brName = branchInput ? branchInput.value.trim() : '';
+        if (bName && brName) {
+            accountNameInput.value = `${bName} - ${brName}`;
+        } else if (bName && subType) {
+            accountNameInput.value = `${bName} (${subType})`;
+        } else if (bName) {
+            accountNameInput.value = bName;
+        }
+    }
 
     const bankSelect = document.getElementById('bank_name_select');
     const bankManual = document.getElementById('bank_name_manual');
@@ -136,16 +200,29 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    if (bankSelect && bankManual) {
-        $(bankSelect).on('change select2:select', function () {
+        if (bankSelect && bankManual) {
+            $(bankSelect).on('change select2:select', function () {
+                syncBankName();
+                autoPopulateAccountName();
+                if (this.value === '__other__') {
+                    bankManual.focus();
+                }
+            });
+            bankManual.addEventListener('input', function () {
+                syncBankName();
+                autoPopulateAccountName();
+            });
             syncBankName();
-            if (this.value === '__other__') {
-                bankManual.focus();
-            }
-        });
-        bankManual.addEventListener('input', syncBankName);
-        syncBankName();
-    }
+        }
+        if (branchInput) {
+            branchInput.addEventListener('input', autoPopulateAccountName);
+        }
+        if (subTypeSelect) {
+            subTypeSelect.addEventListener('change', function () {
+                subTypeSelect.dataset.selected = this.value;
+                autoPopulateAccountName();
+            });
+        }
 
     function toggleIfscField() {
         if (!accountTypeSelect || !ifscContainer || !ifscInput) return;
@@ -170,7 +247,9 @@ document.addEventListener('DOMContentLoaded', function () {
             if (branchInput) branchInput.setAttribute('required', 'required');
             if (branchReqStar) branchReqStar.style.display = '';
         }
+        populateSubTypes();
         syncBankName();
+        autoPopulateAccountName();
     }
 
     if (accountTypeSelect) {

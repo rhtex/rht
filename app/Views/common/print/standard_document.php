@@ -302,6 +302,9 @@ $showBottomBox   = $showBottomLeft || $showBottomRight;
 
                 <?php if ($showDocHead): ?>
                 <td class="header-title-cell">
+                    <?php if (!empty($copy_label)): ?>
+                        <div class="doc-copy-label" style="font-size: 8.5px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.4px; color: #333333; margin-bottom: 2px;"><?= esc($copy_label) ?></div>
+                    <?php endif; ?>
                     <?php if ($isVis('doc_title')): ?>
                         <div class="doc-title-main" style="<?= $fldStyle('doc_title', true) ?>"><?= esc($docTitle) ?></div>
                     <?php endif; ?>

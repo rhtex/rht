@@ -785,17 +785,115 @@ class InvoiceController extends BaseController
         $data['company_gstin'] = get_setting('company_gstin', '');
         $data['title'] = 'Invoice ' . $data['invoice']['invoice_number'];
 
-        // Direct PDF delivery: if ?format=html is NOT passed, stream PDF
-        if ($this->request->getGet('format') !== 'html') {
-            try {
-                $html = view('invoices/print', array_merge($data, ['auto_print' => false]));
-                return \App\Libraries\PdfRenderer::streamDocument('invoice', $html, 'Invoice_' . $data['invoice']['invoice_number']);
-            } catch (\Throwable $e) {
-                log_message('error', 'Invoice PDF generation error: ' . $e->getMessage());
+        $ewayBillModel = new \App\Models\EwayBillModel();
+        $ewayBill = $ewayBillModel->where('document_type', 'invoice')
+            ->where('document_id', (int) $id)
+            ->whereNotIn('status', ['cancelled', 'failed'])
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        if ($this->request->getGet('format') === 'html') {
+            return view('invoices/print', $data);
+        }
+
+        // Default page: show Print Preview with 3 checkboxes (Original for Recipient, Transporter Copy, E-Way Bill)
+        if ($this->request->getGet('pdf') !== '1') {
+            return view('invoices/print_preview', array_merge($data, [
+                'hasEwayBill' => !empty($ewayBill),
+            ]));
+        }
+
+        $incOriginal    = $this->request->getGet('original') !== '0';
+        $incTransporter = $this->request->getGet('transporter') !== '0';
+        $incEwaybill    = $this->request->getGet('ewaybill') !== '0';
+
+        $sections = [];
+        if ($incOriginal) {
+            $sections[] = [
+                'type' => 'invoice',
+                'html' => view('invoices/print', array_merge($data, [
+                    'auto_print' => false,
+                    'copy_label' => 'ORIGINAL FOR RECIPIENT',
+                ])),
+            ];
+        }
+        if ($incTransporter) {
+            $sections[] = [
+                'type' => 'invoice',
+                'html' => view('invoices/print', array_merge($data, [
+                    'auto_print' => false,
+                    'copy_label' => 'TRANSPORTER COPY',
+                ])),
+            ];
+        }
+        if ($incEwaybill && !empty($ewayBill)) {
+            $ewbData = EwayBillController::buildPrintData($ewayBill);
+            $sections[] = [
+                'type' => 'ewaybill',
+                'html' => view('eway_bills/print', $ewbData),
+            ];
+        }
+
+        if (empty($sections)) {
+            return $this->response->setStatusCode(400)->setBody('No printable document selected or E-Way Bill not generated.');
+        }
+
+        try {
+            $docType = (count($sections) === 1 && $sections[0]['type'] === 'ewaybill') ? 'eway_bill' : 'invoice';
+            $combinedHtml = count($sections) === 1
+                ? $sections[0]['html']
+                : $this->combinePrintSections($sections);
+
+            $filename = 'Invoice_' . $data['invoice']['invoice_number'];
+            $response = \App\Libraries\PdfRenderer::streamDocument($docType, $combinedHtml, $filename);
+            if ($this->request->getGet('download') === '1') {
+                $safeName = preg_replace('/[^A-Za-z0-9_.-]/', '_', $filename) . '.pdf';
+                $response->setHeader('Content-Disposition', 'attachment; filename="' . $safeName . '"');
             }
+            return $response;
+        } catch (\Throwable $e) {
+            log_message('error', 'Invoice PDF generation error: ' . $e->getMessage());
         }
 
         return view('invoices/print', $data);
+    }
+
+    /**
+     * Combine multiple rendered print HTML documents into a single Dompdf-ready HTML document
+     * with page breaks between sections and scoped E-Way Bill styles.
+     */
+    private function combinePrintSections(array $sections): string
+    {
+        $baseHtml = $sections[0]['html'];
+        $headHtml = '';
+        if (preg_match('/<head[^>]*>(.*?)<\/head>/is', $baseHtml, $m)) {
+            $headHtml = $m[1];
+        }
+
+        $extraStyles = '';
+        $bodyParts   = [];
+        $total       = count($sections);
+
+        foreach ($sections as $idx => $sec) {
+            $html = $sec['html'];
+            $bodyInner = preg_match('/<body[^>]*>(.*?)<\/body>/is', $html, $bm) ? $bm[1] : $html;
+
+            if ($sec['type'] === 'ewaybill') {
+                if (preg_match('/<style[^>]*>(.*?)<\/style>/is', $html, $sm)) {
+                    $css = $sm[1];
+                    $css = preg_replace('/@page\s*\{[^}]*\}/is', '', $css);
+                    $css = preg_replace('/@media\s+print\s*\{.*?\}\s*\}/is', '', $css);
+                    $css = preg_replace('/\bbody\s*\{/', '.ewb-embed-scope {', $css);
+                    $extraStyles .= '<style>.ewb-embed-scope { padding: 1.6mm 1.6mm 0 1.6mm; } ' . $css . '</style>';
+                }
+                $bodyInner = '<div class="ewb-embed-scope">' . $bodyInner . '</div>';
+            }
+
+            $breakStyle = ($idx < $total - 1) ? ' style="page-break-after: always;"' : '';
+            $bodyParts[] = '<div class="combined-print-section"' . $breakStyle . '>' . $bodyInner . '</div>';
+        }
+
+        return '<!DOCTYPE html><html lang="en"><head>' . $headHtml . $extraStyles . '</head><body>' . implode("\n", $bodyParts) . '</body></html>';
     }
 
     public function markAsSent($id)

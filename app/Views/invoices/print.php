@@ -87,6 +87,7 @@ $printData = [
 
     'notes'                 => $inv['notes'] ?? '',
     'terms'                 => $inv['terms'] ?? '',
+    'copy_label'            => $copy_label ?? '',
     'auto_print'            => $auto_print ?? true,
 ];
 

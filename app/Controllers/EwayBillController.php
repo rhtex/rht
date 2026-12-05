@@ -621,21 +621,46 @@ class EwayBillController extends BaseController
             return redirect()->to(site_url('eway_bills'))->with('error', 'e-Way Bill record not found.');
         }
 
-        $db = \Config\Database::connect();
-        $ewbNo = trim((string) ($ewayBill['ewaybill_number'] ?? ''));
+        $viewData = self::buildPrintData($ewayBill);
+        $viewData['auto_print'] = $this->request->getGet('format') === 'html';
+        $ewbNo = $viewData['ewbNo'];
+
+        if ($this->request->getGet('format') === 'html') {
+            return view('eway_bills/print', $viewData);
+        }
+
+        try {
+            $html = view('eway_bills/print', $viewData);
+            return \App\Libraries\PdfRenderer::streamDocument('eway_bill', $html, 'EWayBill_' . ($ewbNo ?: $ewayBill['document_number']));
+        } catch (\Throwable $e) {
+            log_message('error', 'E-Way Bill PDF generation error: ' . $e->getMessage());
+            return view('eway_bills/print', array_merge($viewData, ['auto_print' => true]));
+        }
+    }
+
+    /**
+     * Build view data required by eway_bills/print.php for a given e-Way Bill record.
+     */
+    public static function buildPrintData(array $ewayBill): array
+    {
+        $db           = \Config\Database::connect();
+        $invoiceModel = new \App\Models\InvoiceModel();
+        $customerModel = new \App\Models\CustomerModel();
+        $stateModel   = new \App\Models\StateModel();
+        $ewbNo        = trim((string) ($ewayBill['ewaybill_number'] ?? ''));
 
         // Resolve linked invoice, customer, and HSN codes
-        $invoice = null;
-        $customer = null;
+        $invoice    = null;
+        $customer   = null;
         $hsnDisplay = '-';
         if (($ewayBill['document_type'] ?? '') === 'invoice' && !empty($ewayBill['document_id'])) {
-            $invoice = $this->invoiceModel->getInvoiceById((int) $ewayBill['document_id']);
+            $invoice = $invoiceModel->getInvoiceById((int) $ewayBill['document_id']);
             if ($invoice) {
                 if ($ewbNo === '' && !empty($invoice['ewaybill_number'])) {
                     $ewbNo = trim((string) $invoice['ewaybill_number']);
                 }
                 if (!empty($invoice['customer_id'])) {
-                    $customer = $this->customerModel->find((int) $invoice['customer_id']);
+                    $customer = $customerModel->find((int) $invoice['customer_id']);
                 }
                 $hsnRows = $db->table('invoice_items')
                     ->select('hsn_code')
@@ -654,7 +679,7 @@ class EwayBillController extends BaseController
 
         // State lookup by GST state code
         $stateNamesByCode = [];
-        foreach ($this->stateModel->findAll() as $st) {
+        foreach ($stateModel->findAll() as $st) {
             if (!empty($st['gst_state_code'])) {
                 $stateNamesByCode[str_pad((string) $st['gst_state_code'], 2, '0', STR_PAD_LEFT)] = strtoupper((string) $st['name']);
             }
@@ -724,7 +749,7 @@ class EwayBillController extends BaseController
         $qrDataUri      = \App\Libraries\QrCodeGenerator::toDataUri($qrText, 4, 2);
         $barcodeDataUri = $ewbNo !== '' ? \App\Libraries\QrCodeGenerator::toCode128DataUri($ewbNo, 38, 2) : '';
 
-        $viewData = [
+        return [
             'ewayBill'            => $ewayBill,
             'ewbNo'               => $ewbNo,
             'ewbDateFormatted'    => $ewbDateFormatted,
@@ -742,21 +767,8 @@ class EwayBillController extends BaseController
             'partBVehicleDoc'     => $partBVehicleDoc,
             'qrDataUri'           => $qrDataUri,
             'barcodeDataUri'      => $barcodeDataUri,
-            'auto_print'          => $this->request->getGet('format') === 'html',
+            'auto_print'          => false,
         ];
-
-        if ($this->request->getGet('format') === 'html') {
-            return view('eway_bills/print', $viewData);
-        }
-
-        try {
-            $html = view('eway_bills/print', $viewData);
-            return \App\Libraries\PdfRenderer::streamDocument('eway_bill', $html, 'EWayBill_' . ($ewbNo ?: $ewayBill['document_number']));
-        } catch (\Throwable $e) {
-            log_message('error', 'e-Way Bill PDF error: ' . $e->getMessage());
-            $viewData['auto_print'] = true;
-            return view('eway_bills/print', $viewData);
-        }
     }
 
     /**

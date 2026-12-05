@@ -123,6 +123,17 @@ class VendorCreditController extends BaseController
         }
 
         $credit['items'] = $this->creditItemModel->getItemsByCredit((int) $id);
+        if (empty($credit['items'])) {
+            try {
+                $vcSync = new \App\Services\Zoho\Modules\VendorCreditSyncService();
+                $pullRes = $vcSync->pullSingleVendorCreditFromZoho((int) $id);
+                if (!empty($pullRes['success'])) {
+                    $credit['items'] = $this->creditItemModel->getItemsByCredit((int) $id);
+                }
+            } catch (\Throwable $e) {
+                log_message('error', 'VendorCreditController::view Zoho line items backfill error: ' . $e->getMessage());
+            }
+        }
 
         if ($this->request->isAJAX()) {
             return view('vendor_credits/detail_pane', ['credit' => $credit]);
@@ -145,6 +156,17 @@ class VendorCreditController extends BaseController
         }
 
         $credit['items'] = $this->creditItemModel->getItemsByCredit((int) $id);
+        if (empty($credit['items'])) {
+            try {
+                $vcSync = new \App\Services\Zoho\Modules\VendorCreditSyncService();
+                $pullRes = $vcSync->pullSingleVendorCreditFromZoho((int) $id);
+                if (!empty($pullRes['success'])) {
+                    $credit['items'] = $this->creditItemModel->getItemsByCredit((int) $id);
+                }
+            } catch (\Throwable $e) {
+                log_message('error', 'VendorCreditController::print Zoho line items backfill error: ' . $e->getMessage());
+            }
+        }
         $printData = ['credit' => $credit, 'title' => 'Debit Note ' . $credit['reference_no']];
 
         if ($this->request->getGet('format') !== 'html') {

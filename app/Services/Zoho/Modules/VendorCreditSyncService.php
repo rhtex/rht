@@ -2,6 +2,7 @@
 
 namespace App\Services\Zoho\Modules;
 
+use App\Models\VendorCreditItemModel;
 use App\Models\VendorCreditModel;
 use App\Services\Zoho\ZohoHashService;
 use App\Services\Zoho\ZohoSyncContext;
@@ -9,11 +10,13 @@ use App\Services\Zoho\ZohoSyncContext;
 class VendorCreditSyncService extends AbstractModuleSyncService
 {
     protected VendorCreditModel $creditModel;
+    protected VendorCreditItemModel $creditItemModel;
 
     public function __construct($client = null)
     {
         parent::__construct($client);
-        $this->creditModel = new VendorCreditModel();
+        $this->creditModel     = new VendorCreditModel();
+        $this->creditItemModel = new VendorCreditItemModel();
     }
 
     public function getModuleName(): string
@@ -258,11 +261,79 @@ class VendorCreditSyncService extends AbstractModuleSyncService
             return ['success' => false, 'action' => 'FAILED', 'message' => 'Could not resolve local vendor for Zoho Vendor Credit ' . $zohoId];
         }
 
-"        return ZohoSyncContext::runAsZoho(function () use ($zohoVc, $zohoId, $localCredit, $localVendorId, $normalizedZoho) {\n            $total   = (float) ($zohoVc['total'] ?? 0);\n            $balance = (float) ($zohoVc['balance'] ?? 0);\n            $used    = (float) ($zohoVc['total_credits_used'] ?? max(0.0, round($total - $balance, 2)));\n\n            $zohoStatus = strtolower((string) ($zohoVc['status'] ?? 'open'));\n            if ($zohoStatus === 'closed' || $balance <= 0.009) {\n                $status = 'Closed';\n            } elseif ($zohoStatus === 'void') {\n                $status = 'Void';\n            } elseif ($zohoStatus === 'draft') {\n                $status = 'Draft';\n            } elseif ($used > 0) {\n                $status = 'Partial';\n            } else {\n                $status = 'Open';\n            }\n\n            // Associate with local bill if referenced\n            $localBillId = null;\n            if (!empty($zohoVc['bill_id'])) {\n                $billMap = $this->mappingModel->findByZoho('bills', (string) $zohoVc['bill_id']);\n                if ($billMap) {\n                    $localBillId = (int) $billMap['local_record_id'];\n                }\n            } elseif (!empty($zohoVc['bills_credited'][0]['bill_id'])) {\n                $billMap = $this->mappingModel->findByZoho('bills', (string) $zohoVc['bills_credited'][0]['bill_id']);\n                if ($billMap) {\n                    $localBillId = (int) $billMap['local_record_id'];\n                }\n            }\n\n            $creditDate = !empty($zohoVc['date']) ? $zohoVc['date'] : date('Y-m-d');\n\n            $vcData = [\n                'vendor_id'        => $localVendorId,\n                'credit_note_date' => $creditDate,\n                'bill_id'          => $localBillId,\n                'amount'           => $total,\n                'balance'          => $balance,\n                'reference_no'     => trim((string) ($zohoVc['vendor_credit_number'] ?? ($localCredit['reference_no'] ?? ('VCN-' . sub
-<truncated 627 bytes>
+        return ZohoSyncContext::runAsZoho(function () use ($zohoVc, $zohoId, $localCredit, $localVendorId, $normalizedZoho) {
+            $total   = (float) ($zohoVc['total'] ?? 0);
+            $balance = (float) ($zohoVc['balance'] ?? 0);
+            $used    = (float) ($zohoVc['total_credits_used'] ?? max(0.0, round($total - $balance, 2)));
+
+            $zohoStatus = strtolower((string) ($zohoVc['status'] ?? 'open'));
+            if ($zohoStatus === 'closed' || $balance <= 0.009) {
+                $status = 'Closed';
+            } elseif ($zohoStatus === 'void') {
+                $status = 'Void';
+            } elseif ($zohoStatus === 'draft') {
+                $status = 'Draft';
+            } elseif ($used > 0) {
+                $status = 'Partial';
+            } else {
+                $status = 'Open';
+            }
+
+            $localBillId = null;
+            if (!empty($zohoVc['bill_id'])) {
+                $billMap = $this->mappingModel->findByZoho('bills', (string) $zohoVc['bill_id']);
+                if ($billMap) {
+                    $localBillId = (int) $billMap['local_record_id'];
+                }
+            } elseif (!empty($zohoVc['bills_credited'][0]['bill_id'])) {
+                $billMap = $this->mappingModel->findByZoho('bills', (string) $zohoVc['bills_credited'][0]['bill_id']);
+                if ($billMap) {
+                    $localBillId = (int) $billMap['local_record_id'];
+                }
+            }
+
+            $creditDate = !empty($zohoVc['date']) ? $zohoVc['date'] : date('Y-m-d');
+
+            $vcData = [
+                'vendor_id'        => $localVendorId,
+                'credit_note_date' => $creditDate,
+                'bill_id'          => $localBillId,
+                'amount'           => $total,
+                'used_amount'      => $used,
+                'balance'          => $balance,
+                'reference_no'     => trim((string) ($zohoVc['vendor_credit_number'] ?? ($localCredit['reference_no'] ?? ('VCN-' . substr($zohoId, -6))))),
+                'notes'            => trim((string) ($zohoVc['notes'] ?? '')) ?: null,
+                'status'           => $status,
+            ];
+
+            if ($localCredit) {
+                $localId = (int) $localCredit['id'];
+                $this->creditModel->update($localId, $vcData);
+                $action = 'UPDATED';
+            } else {
+                $localId = (int) $this->creditModel->insert($vcData, true);
+                $action = 'CREATED';
+            }
 
             $updated         = $this->creditModel->find($localId);
             $normalizedLocal = $this->normalizeLocalCredit($updated);
+
+            // Fetch full detail if line_items missing from list summary, then sync line items
+            if (empty($zohoVc['line_items'])) {
+                $detailRes = $this->client->get("/vendorcredits/{$zohoId}", [], [
+                    'module'          => 'vendor_credits',
+                    'local_record_id' => $localId,
+                    'zoho_record_id'  => $zohoId,
+                    'direction'       => 'FROM_ZOHO',
+                    'operation'       => 'GET_VENDOR_CREDIT',
+                ]);
+                if (!empty($detailRes['success']) && !empty($detailRes['data']['vendor_credit'])) {
+                    $zohoVc = $detailRes['data']['vendor_credit'];
+                }
+            }
+            if (!empty($zohoVc['line_items'])) {
+                $this->saveZohoLineItems($localId, $zohoVc['line_items']);
+            }
 
             $this->saveMapping(
                 $localId,
@@ -281,6 +352,82 @@ class VendorCreditSyncService extends AbstractModuleSyncService
                 'zoho_record_id'  => $zohoId,
             ];
         });
+    }
+
+    public function pullSingleVendorCreditFromZoho(int $localId): array
+    {
+        $mapping = $this->mappingModel->findByLocal('vendor_credits', $localId);
+        if (!$mapping || empty($mapping['zoho_record_id'])) {
+            return ['success' => false, 'message' => 'Vendor credit is not mapped to Zoho Books.'];
+        }
+
+        $zohoId = (string) $mapping['zoho_record_id'];
+        $res = $this->client->get("/vendorcredits/{$zohoId}", [], [
+            'module'          => 'vendor_credits',
+            'local_record_id' => $localId,
+            'zoho_record_id'  => $zohoId,
+            'direction'       => 'FROM_ZOHO',
+            'operation'       => 'GET_VENDOR_CREDIT',
+        ]);
+
+        if (empty($res['success']) || empty($res['data']['vendor_credit'])) {
+            return ['success' => false, 'message' => $res['message'] ?? 'Failed to fetch vendor credit from Zoho.'];
+        }
+
+        $zohoVc = $res['data']['vendor_credit'];
+        if (!empty($zohoVc['line_items'])) {
+            $this->saveZohoLineItems($localId, $zohoVc['line_items']);
+        }
+
+        return ['success' => true, 'items_count' => count($zohoVc['line_items'] ?? [])];
+    }
+
+    private function saveZohoLineItems(int $localId, array $lineItems): void
+    {
+        if (empty($lineItems)) {
+            return;
+        }
+
+        $this->creditItemModel->where('vendor_credit_id', $localId)->delete();
+
+        foreach ($lineItems as $li) {
+            $zohoItemId = (string) ($li['item_id'] ?? '');
+            $localProdId = null;
+            if ($zohoItemId !== '') {
+                $prodMap = $this->mappingModel->findByZoho('products', $zohoItemId);
+                if ($prodMap) {
+                    $localProdId = (int) $prodMap['local_record_id'];
+                }
+            }
+
+            $qty    = (float) ($li['quantity'] ?? 1);
+            $rate   = (float) ($li['rate'] ?? 0);
+            $taxPct = (float) ($li['tax_percentage'] ?? 0);
+            $subTot = (float) ($li['item_total'] ?? ($qty * $rate));
+            $taxAmt = (float) ($li['tax_amount'] ?? round($subTot * ($taxPct / 100), 2));
+            $amt    = round($subTot + $taxAmt, 2);
+            if ($amt <= 0 && isset($li['bcy_total'])) {
+                $amt = (float) $li['bcy_total'];
+            }
+
+            $desc = trim((string) ($li['name'] ?? ''));
+            if (!empty($li['description']) && trim((string) $li['description']) !== $desc) {
+                $desc = $desc !== '' ? ($desc . ' - ' . trim((string) $li['description'])) : trim((string) $li['description']);
+            }
+
+            $this->creditItemModel->insert([
+                'vendor_credit_id' => $localId,
+                'product_id'       => $localProdId,
+                'description'      => $desc !== '' ? mb_substr($desc, 0, 255) : 'Vendor Credit Item',
+                'hsn_code'         => trim((string) ($li['hsn_or_sac'] ?? '')) ?: null,
+                'unit'             => trim((string) ($li['unit'] ?? '')) ?: null,
+                'quantity'         => $qty > 0 ? $qty : 1,
+                'rate'             => $rate,
+                'tax_percentage'   => $taxPct,
+                'tax_amount'       => $taxAmt,
+                'amount'           => $amt,
+            ]);
+        }
     }
 
     public function normalizeLocalCredit(array $c): array

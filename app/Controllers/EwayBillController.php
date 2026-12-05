@@ -510,7 +510,7 @@ class EwayBillController extends BaseController
      */
     public function pullFromZoho($id)
     {
-        $ewayBill = $this->ewayBillModel->find($id);
+        $ewayBill = $this->ewayModel->find($id);
         if (!$ewayBill) {
             return redirect()->back()->with('error', 'e-Way Bill record not found.');
         }

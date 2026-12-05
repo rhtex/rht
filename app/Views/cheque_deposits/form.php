@@ -38,6 +38,33 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
         <?= csrf_field() ?>
         <div class="card-body">
             <div class="row g-3">
+                <div class="col-12">
+                    <div class="p-3 bg-light border rounded-2">
+                        <label class="form-label fw-semibold"><i class="fas fa-image text-primary me-1"></i> Cheque Image</label>
+                        <div class="input-group">
+                            <input type="file" name="cheque_image" id="chequeImageInput" class="form-control" accept="image/*">
+                            <button type="button" id="btnChequeCamera" class="btn btn-outline-secondary d-lg-none" title="Take Photo with Camera">
+                                <i class="fas fa-camera me-1"></i> Camera
+                            </button>
+                        </div>
+                        <input type="file" id="chequeCameraInput" class="d-none" accept="image/*" capture="environment">
+                        <div id="chequeImagePreviewWrap" class="mt-2 <?= empty($deposit['cheque_image']) ? 'd-none' : '' ?>">
+                            <?php $existingImgUrl = !empty($deposit['cheque_image']) ? base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) : ''; ?>
+                            <div class="d-flex align-items-start gap-2 flex-wrap">
+                                <a id="chequeImageLink" href="<?= esc($existingImgUrl ?: '#') ?>" target="_blank">
+                                    <img id="chequeImagePreview" src="<?= esc($existingImgUrl) ?>" alt="Cheque Image" class="img-thumbnail" style="max-height: 110px;">
+                                </a>
+                                <div>
+                                    <button type="button" id="btnExtractCheque" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-magic me-1"></i> Extract Details (OCR)
+                                    </button>
+                                    <div id="ocrStatusMsg" class="small text-muted mt-1"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="col-md-3">
                     <label class="form-label fw-semibold">Deposit #</label>
                     <input type="text" name="deposit_number" class="form-control fw-bold bg-light" value="<?= esc($deposit_number) ?>" readonly>
@@ -110,34 +137,9 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
                     <input type="date" name="deposit_date" class="form-control" value="<?= esc($depositDate) ?>">
                 </div>
 
-                <div class="col-md-6">
+                <div class="col-12">
                     <label class="form-label fw-semibold">Notes</label>
                     <textarea name="notes" id="notesInput" rows="2" class="form-control" placeholder="Optional remarks..."><?= esc($notes) ?></textarea>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Cheque Image</label>
-                    <div class="input-group">
-                        <input type="file" name="cheque_image" id="chequeImageInput" class="form-control" accept="image/*">
-                        <button type="button" id="btnChequeCamera" class="btn btn-outline-secondary d-lg-none" title="Take Photo with Camera">
-                            <i class="fas fa-camera me-1"></i> Camera
-                        </button>
-                    </div>
-                    <input type="file" id="chequeCameraInput" class="d-none" accept="image/*" capture="environment">
-                    <div id="chequeImagePreviewWrap" class="mt-2 <?= empty($deposit['cheque_image']) ? 'd-none' : '' ?>">
-                        <?php $existingImgUrl = !empty($deposit['cheque_image']) ? base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) : ''; ?>
-                        <div class="d-flex align-items-start gap-2 flex-wrap">
-                            <a id="chequeImageLink" href="<?= esc($existingImgUrl ?: '#') ?>" target="_blank">
-                                <img id="chequeImagePreview" src="<?= esc($existingImgUrl) ?>" alt="Cheque Image" class="img-thumbnail" style="max-height: 110px;">
-                            </a>
-                            <div>
-                                <button type="button" id="btnExtractCheque" class="btn btn-sm btn-outline-primary">
-                                    <i class="fas fa-magic me-1"></i> Extract Details (OCR)
-                                </button>
-                                <div id="ocrStatusMsg" class="small text-muted mt-1"></div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>

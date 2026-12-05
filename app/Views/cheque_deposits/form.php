@@ -72,7 +72,22 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
                 </div>
                 <div class="col-md-3">
                     <label class="form-label fw-semibold">Customer's Bank</label>
-                    <input type="text" name="cheque_bank_name" class="form-control" value="<?= esc($chequeBankName) ?>" placeholder="e.g. KVB, CUB, HDFC">
+                    <?php
+                    $bankNamesList = array_column($indian_banks ?? [], 'bank_name');
+                    $isKnownBank = $chequeBankName !== '' && in_array($chequeBankName, $bankNamesList, true);
+                    $isOtherBank = $chequeBankName !== '' && !$isKnownBank;
+                    ?>
+                    <select id="chequeBankSelect" class="form-select select2">
+                        <option value="">-- Select Bank --</option>
+                        <?php foreach ($indian_banks ?? [] as $ib): ?>
+                            <option value="<?= esc($ib['bank_name']) ?>" <?= ($chequeBankName === $ib['bank_name']) ? 'selected' : '' ?>>
+                                <?= esc($ib['bank_name']) ?><?= !empty($ib['short_code']) ? ' (' . esc($ib['short_code']) . ')' : '' ?>
+                            </option>
+                        <?php endforeach; ?>
+                        <option value="__other__" <?= $isOtherBank ? 'selected' : '' ?>>Other (Enter Manually)</option>
+                    </select>
+                    <input type="text" id="chequeBankManual" class="form-control mt-2 <?= $isOtherBank ? '' : 'd-none' ?>" value="<?= esc($isOtherBank ? $chequeBankName : '') ?>" placeholder="Enter bank name manually...">
+                    <input type="hidden" name="cheque_bank_name" id="chequeBankValue" value="<?= esc($chequeBankName) ?>">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label fw-semibold">Amount (₹) <span class="text-danger">*</span></label>
@@ -152,4 +167,71 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
     </div>
 </div>
 <?php endif; ?>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const bankSelect = document.getElementById('chequeBankSelect');
+    const bankManual = document.getElementById('chequeBankManual');
+    const bankValue  = document.getElementById('chequeBankValue');
+    const custSelect = document.getElementById('customerIdSelect');
+    const isCreate   = <?= $isEdit ? 'false' : 'true' ?>;
+
+    function syncBankHidden() {
+        if (!bankSelect || !bankManual || !bankValue) return;
+        if (bankSelect.value === '__other__') {
+            bankManual.classList.remove('d-none');
+            bankValue.value = bankManual.value.trim();
+        } else {
+            bankManual.classList.add('d-none');
+            bankValue.value = bankSelect.value;
+        }
+    }
+
+    function setBankValue(name) {
+        if (!bankSelect || !bankManual || !bankValue) return;
+        const clean = (name || '').trim();
+        if (!clean) {
+            $(bankSelect).val('').trigger('change.select2');
+            bankManual.value = '';
+            syncBankHidden();
+            return;
+        }
+        const hasOption = Array.from(bankSelect.options).some(opt => opt.value === clean);
+        if (hasOption) {
+            $(bankSelect).val(clean).trigger('change.select2');
+            bankManual.value = '';
+        } else {
+            $(bankSelect).val('__other__').trigger('change.select2');
+            bankManual.value = clean;
+        }
+        syncBankHidden();
+    }
+
+    if (bankSelect && bankManual) {
+        $(bankSelect).on('change select2:select', function() {
+            syncBankHidden();
+            if (this.value === '__other__') {
+                bankManual.focus();
+            }
+        });
+        bankManual.addEventListener('input', syncBankHidden);
+        syncBankHidden();
+    }
+
+    if (isCreate && custSelect) {
+        $(custSelect).on('change select2:select', function() {
+            const custId = this.value;
+            if (!custId) return;
+            fetch('<?= site_url('cheque_deposits/customer-last-bank') ?>/' + custId)
+                .then(r => r.json())
+                .then(data => {
+                    if (data && data.bank_name) {
+                        setBankValue(data.bank_name);
+                    }
+                })
+                .catch(() => {});
+        });
+    }
+});
+</script>
 <?= $this->endSection() ?>

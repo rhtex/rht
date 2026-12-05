@@ -52,6 +52,8 @@ class ChequeDepositController extends BaseController
             $prefillPayment = $this->paymentModel->find($paymentId);
         }
 
+        $indianBankModel = new \App\Models\IndianBankModel();
+
         $data = [
             'title'            => 'New Cheque Deposit',
             'deposit'          => null,
@@ -60,6 +62,7 @@ class ChequeDepositController extends BaseController
             'pending_payments' => $this->chequeModel->getPendingChequePayments($paymentId),
             'customers'        => $this->customerModel->orderBy('name', 'ASC')->findAll(),
             'bank_accounts'    => $this->bankModel->where('account_type', 'Bank')->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
+            'indian_banks'     => $indianBankModel->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
         ];
 
         return view('cheque_deposits/form', $data);
@@ -174,6 +177,8 @@ class ChequeDepositController extends BaseController
             return redirect()->to(site_url('cheque_deposits'))->with('error', 'Cheque deposit record not found.');
         }
 
+        $indianBankModel = new \App\Models\IndianBankModel();
+
         $data = [
             'title'            => 'Edit Cheque Deposit ' . $deposit['deposit_number'],
             'deposit'          => $deposit,
@@ -182,6 +187,7 @@ class ChequeDepositController extends BaseController
             'pending_payments' => $this->chequeModel->getPendingChequePayments((int) ($deposit['invoice_payment_id'] ?? 0)),
             'customers'        => $this->customerModel->orderBy('name', 'ASC')->findAll(),
             'bank_accounts'    => $this->bankModel->where('account_type', 'Bank')->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
+            'indian_banks'     => $indianBankModel->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
             'history'          => $this->chequeModel->getHistoryForDeposit((int) $id),
         ];
 
@@ -468,6 +474,21 @@ class ChequeDepositController extends BaseController
         }
 
         return redirect()->to(site_url('cheque_deposits/view/' . $id))->with('success', 'Created payment ' . $paymentNumber . ' and linked to invoice ' . $invoice['invoice_number'] . '.');
+    }
+
+    public function customerLastBank($customerId)
+    {
+        $last = $this->chequeModel
+            ->select('cheque_bank_name')
+            ->where('customer_id', (int) $customerId)
+            ->where('cheque_bank_name IS NOT NULL')
+            ->where('cheque_bank_name !=', '')
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        return $this->response->setJSON([
+            'bank_name' => $last['cheque_bank_name'] ?? '',
+        ]);
     }
 
     public function history($id)

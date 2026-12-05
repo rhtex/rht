@@ -59,6 +59,14 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('transports/update/(:num)', 'TransportController::update/$1', ['filter' => 'permission:transport.edit']);
     $routes->get('transports/delete/(:num)', 'TransportController::delete/$1', ['filter' => 'permission:transport.delete']);
 
+    // Indian Banks (Operations)
+    $routes->get('indian_banks', 'IndianBankController::index', ['filter' => 'permission:indian_bank.view']);
+    $routes->get('indian_banks/create', 'IndianBankController::create', ['filter' => 'permission:indian_bank.create']);
+    $routes->post('indian_banks/store', 'IndianBankController::store', ['filter' => 'permission:indian_bank.create']);
+    $routes->get('indian_banks/edit/(:num)', 'IndianBankController::edit/$1', ['filter' => 'permission:indian_bank.edit']);
+    $routes->post('indian_banks/update/(:num)', 'IndianBankController::update/$1', ['filter' => 'permission:indian_bank.edit']);
+    $routes->get('indian_banks/delete/(:num)', 'IndianBankController::delete/$1', ['filter' => 'permission:indian_bank.delete']);
+
     // Cheque Deposits
     $routes->get('cheque_deposits', 'ChequeDepositController::index', ['filter' => 'permission:cheque_deposit.view']);
     $routes->get('cheque_deposits/create', 'ChequeDepositController::create', ['filter' => 'permission:cheque_deposit.create']);
@@ -69,6 +77,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('cheque_deposits/update-status/(:num)', 'ChequeDepositController::updateStatus/$1', ['filter' => 'permission:cheque_deposit.edit']);
     $routes->post('cheque_deposits/redeposit/(:num)', 'ChequeDepositController::redeposit/$1', ['filter' => 'permission:cheque_deposit.edit']);
     $routes->post('cheque_deposits/link-payment/(:num)', 'ChequeDepositController::linkPayment/$1', ['filter' => 'permission:cheque_deposit.edit']);
+    $routes->get('cheque_deposits/customer-last-bank/(:num)', 'ChequeDepositController::customerLastBank/$1', ['filter' => 'permission:cheque_deposit.view']);
     $routes->get('cheque_deposits/history/(:num)', 'ChequeDepositController::history/$1', ['filter' => 'permission:cheque_deposit.view']);
     $routes->get('cheque_deposits/delete/(:num)', 'ChequeDepositController::delete/$1', ['filter' => 'permission:cheque_deposit.delete']);
 

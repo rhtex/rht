@@ -257,10 +257,10 @@
                             <td><input type="number" name="items[0][rate]" class="form-control rate text-end" step="any" min="0" value="0" required></td>
                             <td>
                                 <select name="items[0][tax_percentage]" class="form-select text-end tax">
-                                    <option value="0">0%</option>
+                                    <option value="0">GST 0%</option>
                                     <?php foreach ($taxes ?? [] as $tax): ?>
                                         <?php $pctStr = rtrim(rtrim(number_format((float) $tax['percentage'], 2, '.', ''), '0'), '.'); ?>
-                                        <option value="<?= esc($pctStr) ?>"><?= esc($pctStr) ?>%</option>
+                                        <option value="<?= esc($pctStr) ?>">GST <?= esc($pctStr) ?>%</option>
                                     <?php endforeach; ?>
                                 </select>
                             </td>

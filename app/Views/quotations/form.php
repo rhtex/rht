@@ -308,10 +308,10 @@
                                     </td>
                                     <td>
                                         <select name="items[<?= $index ?>][tax_percentage]" class="form-select form-select-sm item-tax">
-                                            <option value="0" <?= ((float)$item['tax_percentage'] == 0) ? 'selected' : '' ?>>0% (Exempt)</option>
+                                            <option value="0" <?= ((float)$item['tax_percentage'] == 0) ? 'selected' : '' ?>>GST 0%</option>
                                             <?php foreach ($taxes as $tax): ?>
                                                 <option value="<?= $tax['percentage'] ?>" <?= ((float)$item['tax_percentage'] == (float)$tax['percentage']) ? 'selected' : '' ?>>
-                                                    <?= esc($tax['name']) ?> (<?= $tax['percentage'] + 0 ?>%)
+                                                    GST <?= $tax['percentage'] + 0 ?>%
                                                 </option>
                                             <?php endforeach; ?>
                                         </select>
@@ -355,10 +355,10 @@
                                 </td>
                                 <td>
                                     <select name="items[0][tax_percentage]" class="form-select form-select-sm item-tax">
-                                        <option value="0">0% (Exempt)</option>
+                                        <option value="0">GST 0%</option>
                                         <?php foreach ($taxes as $tax): ?>
                                             <option value="<?= $tax['percentage'] ?>" <?= ((float)$tax['percentage'] == 5) ? 'selected' : '' ?>>
-                                                <?= esc($tax['name']) ?> (<?= $tax['percentage'] + 0 ?>%)
+                                                GST <?= $tax['percentage'] + 0 ?>%
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
@@ -487,10 +487,10 @@
         </td>
         <td>
             <select class="form-select form-select-sm item-tax">
-                <option value="0">0% (Exempt)</option>
+                <option value="0">GST 0%</option>
                 <?php foreach ($taxes as $tax): ?>
                     <option value="<?= $tax['percentage'] ?>" <?= ((float)$tax['percentage'] == 5) ? 'selected' : '' ?>>
-                        <?= esc($tax['name']) ?> (<?= $tax['percentage'] + 0 ?>%)
+                        GST <?= $tax['percentage'] + 0 ?>%
                     </option>
                 <?php endforeach; ?>
             </select>

@@ -318,7 +318,7 @@
                                             <option value="0">0%</option>
                                             <?php foreach ($taxes as $tax): ?>
                                                 <option value="<?= $tax['percentage'] ?>" <?= ((float)$item['tax_percentage'] == (float)$tax['percentage']) ? 'selected' : '' ?>>
-                                                    <?= $tax['percentage'] ?>%
+                                                    GST <?= $tax['percentage'] + 0 ?>%
                                                 </option>
                                             <?php endforeach; ?>
                                         </select>
@@ -354,7 +354,7 @@
                                         <option value="0">0%</option>
                                         <?php foreach ($taxes as $tax): ?>
                                             <option value="<?= $tax['percentage'] ?>">
-                                                <?= $tax['percentage'] ?>%
+                                                GST <?= $tax['percentage'] + 0 ?>%
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
@@ -708,7 +708,7 @@
         for (let i = 0; i < select.options.length; i++) {
             const opt = select.options[i];
             const pct = opt.value ? parseFloat(opt.value) : 0;
-            opt.text = pct + '%';
+            opt.text = 'GST ' + pct + '%';
         }
         if (window.jQuery && $(select).data('select2')) {
             $(select).trigger('change.select2');

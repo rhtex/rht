@@ -24,6 +24,7 @@ class ChequeDepositModel extends Model
         'amount',
         'status',
         'notes',
+        'cheque_image',
         'created_by',
         'updated_by',
     ];

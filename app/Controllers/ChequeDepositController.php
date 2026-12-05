@@ -76,6 +76,7 @@ class ChequeDepositController extends BaseController
             'cheque_date'   => 'required|valid_date',
             'amount'        => 'required|decimal|greater_than[0]',
             'status'        => 'required|in_list[Received,Deposited,Cleared,Bounced]',
+            'cheque_image'  => 'permit_empty|max_size[cheque_image,5120]|is_image[cheque_image]',
         ];
 
         if (!$this->validate($rules)) {
@@ -112,6 +113,7 @@ class ChequeDepositController extends BaseController
             'amount'             => (float) $this->request->getPost('amount'),
             'status'             => $status,
             'notes'              => trim((string) ($this->request->getPost('notes') ?? '')) ?: null,
+            'cheque_image'       => $this->handleChequeImageUpload(),
             'created_by'         => session()->get('user_id') ? (int) session()->get('user_id') : null,
         ];
 
@@ -207,6 +209,7 @@ class ChequeDepositController extends BaseController
             'cheque_date'   => 'required|valid_date',
             'amount'        => 'required|decimal|greater_than[0]',
             'status'        => 'required|in_list[Received,Deposited,Cleared,Bounced]',
+            'cheque_image'  => 'permit_empty|max_size[cheque_image,5120]|is_image[cheque_image]',
         ];
 
         if (!$this->validate($rules)) {
@@ -237,6 +240,7 @@ class ChequeDepositController extends BaseController
             'amount'             => (float) $this->request->getPost('amount'),
             'status'             => $status,
             'notes'              => trim((string) ($this->request->getPost('notes') ?? '')) ?: null,
+            'cheque_image'       => $this->handleChequeImageUpload($deposit['cheque_image'] ?? null),
             'updated_by'         => session()->get('user_id') ? (int) session()->get('user_id') : null,
         ];
 
@@ -511,7 +515,39 @@ class ChequeDepositController extends BaseController
             return redirect()->to(site_url('cheque_deposits'))->with('error', 'Cheque deposit record not found.');
         }
 
+        if (!empty($deposit['cheque_image'])) {
+            $imgPath = ROOTPATH . 'public/uploads/cheque_deposits/' . $deposit['cheque_image'];
+            if (is_file($imgPath)) {
+                @unlink($imgPath);
+            }
+        }
+
         $this->chequeModel->delete((int) $id);
         return redirect()->to(site_url('cheque_deposits'))->with('success', 'Cheque deposit deleted.');
+    }
+
+    private function handleChequeImageUpload(?string $existingFilename = null): ?string
+    {
+        $img = $this->request->getFile('cheque_image');
+        if (!$img || !$img->isValid() || $img->hasMoved()) {
+            return $existingFilename;
+        }
+
+        $uploadDir = ROOTPATH . 'public/uploads/cheque_deposits';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        $newName = $img->getRandomName();
+        $img->move($uploadDir, $newName);
+
+        if ($existingFilename) {
+            $oldPath = $uploadDir . '/' . $existingFilename;
+            if (is_file($oldPath)) {
+                @unlink($oldPath);
+            }
+        }
+
+        return $newName;
     }
 }

@@ -34,7 +34,7 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
             <i class="fas fa-university me-1"></i> <?= $isEdit ? 'Update Cheque Deposit' : 'Deposit Received Cheque' ?>
         </h6>
     </div>
-    <form method="post" action="<?= $actionUrl ?>">
+    <form method="post" action="<?= $actionUrl ?>" enctype="multipart/form-data">
         <?= csrf_field() ?>
         <div class="card-body">
             <div class="row g-3">
@@ -110,9 +110,20 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
                     <input type="date" name="deposit_date" class="form-control" value="<?= esc($depositDate) ?>">
                 </div>
 
-                <div class="col-12">
+                <div class="col-md-6">
                     <label class="form-label fw-semibold">Notes</label>
                     <textarea name="notes" id="notesInput" rows="2" class="form-control" placeholder="Optional remarks..."><?= esc($notes) ?></textarea>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Cheque Image</label>
+                    <input type="file" name="cheque_image" id="chequeImageInput" class="form-control" accept="image/*">
+                    <div id="chequeImagePreviewWrap" class="mt-2 <?= empty($deposit['cheque_image']) ? 'd-none' : '' ?>">
+                        <?php $existingImgUrl = !empty($deposit['cheque_image']) ? base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) : ''; ?>
+                        <a id="chequeImageLink" href="<?= esc($existingImgUrl ?: '#') ?>" target="_blank">
+                            <img id="chequeImagePreview" src="<?= esc($existingImgUrl) ?>" alt="Cheque Image" class="img-thumbnail" style="max-height: 110px;">
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -230,6 +241,21 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 })
                 .catch(() => {});
+        });
+    }
+
+    const imgInput = document.getElementById('chequeImageInput');
+    const imgWrap  = document.getElementById('chequeImagePreviewWrap');
+    const imgPrev  = document.getElementById('chequeImagePreview');
+    const imgLink  = document.getElementById('chequeImageLink');
+    if (imgInput && imgWrap && imgPrev) {
+        imgInput.addEventListener('change', function() {
+            const file = this.files && this.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            imgPrev.src = url;
+            if (imgLink) imgLink.href = url;
+            imgWrap.classList.remove('d-none');
         });
     }
 });

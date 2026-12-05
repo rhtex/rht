@@ -358,6 +358,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div><?= nl2br(esc($deposit['notes'])) ?></div>
             </div>
             <?php endif; ?>
+
+            <?php if (!empty($deposit['cheque_image'])): ?>
+            <div class="col-12">
+                <div class="text-muted small mb-1">Cheque Image</div>
+                <a href="<?= base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) ?>" target="_blank" title="Click to view full image">
+                    <img src="<?= base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) ?>" alt="Cheque Image" class="img-thumbnail" style="max-height: 180px;">
+                </a>
+            </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

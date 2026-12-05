@@ -1151,14 +1151,6 @@ class InvoiceController extends BaseController
         }
         if ($doc_status !== null && $doc_status !== '') {
             $this->invoiceModel->where('invoices.doc_status', $doc_status);
-        } else {
-            // Default Document Tracking Condition: exclude Not Needed and completed Delivered docs
-            $this->invoiceModel->where('invoices.doc_status !=', 'Not Needed')
-                ->groupStart()
-                ->where('invoices.doc_status !=', 'Delivered')
-                ->orWhere('invoices.doc_tracking_number', null)
-                ->orWhere('invoices.doc_tracking_number', '')
-                ->groupEnd();
         }
         if ($search !== null && $search !== '') {
             $this->invoiceModel->like('invoices.invoice_number', $search);

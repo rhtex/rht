@@ -70,12 +70,17 @@ class BankAccountController extends BaseController
 
         if ($data['account_type'] === 'Bank') {
             $rules['ifsc_code'] = 'required|exact_length[11]|alpha_numeric';
+            $rules['bank_name'] = 'required|min_length[2]|max_length[100]';
             if (!empty($data['ifsc_code'])) {
                 $data['ifsc_code'] = strtoupper(trim($data['ifsc_code']));
             }
         } else {
             $rules['ifsc_code'] = 'permit_empty';
+            $rules['bank_name'] = 'permit_empty|max_length[100]';
             $data['ifsc_code'] = !empty($data['ifsc_code']) ? trim($data['ifsc_code']) : 'N/A';
+            if (trim((string) ($data['bank_name'] ?? '')) === '') {
+                $data['bank_name'] = 'Cash Account';
+            }
         }
 
         if (!$this->validateData($data, $rules, $this->bankAccountModel->getValidationMessages())) {
@@ -121,12 +126,17 @@ class BankAccountController extends BaseController
 
         if ($data['account_type'] === 'Bank') {
             $rules['ifsc_code'] = 'required|exact_length[11]|alpha_numeric';
+            $rules['bank_name'] = 'required|min_length[2]|max_length[100]';
             if (!empty($data['ifsc_code'])) {
                 $data['ifsc_code'] = strtoupper(trim($data['ifsc_code']));
             }
         } else {
             $rules['ifsc_code'] = 'permit_empty';
+            $rules['bank_name'] = 'permit_empty|max_length[100]';
             $data['ifsc_code'] = !empty($data['ifsc_code']) ? trim($data['ifsc_code']) : 'N/A';
+            if (trim((string) ($data['bank_name'] ?? '')) === '') {
+                $data['bank_name'] = 'Cash Account';
+            }
         }
 
         if (!$this->validateData($data, $rules, $this->bankAccountModel->getValidationMessages())) {

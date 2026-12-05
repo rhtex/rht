@@ -35,7 +35,7 @@
 
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label for="bank_name_select" class="form-label">Bank Name <span class="text-danger">*</span></label>
+                    <label for="bank_name_select" class="form-label">Bank Name <span class="text-danger" id="bank_name_required_star">*</span></label>
                     <?php
                     $currentBankName = trim((string) old('bank_name', $account['bank_name'] ?? ''));
                     $bankNamesList   = array_column($indian_banks ?? [], 'bank_name');
@@ -112,12 +112,18 @@ document.addEventListener('DOMContentLoaded', function () {
     const bankSelect = document.getElementById('bank_name_select');
     const bankManual = document.getElementById('bank_name_manual');
     const bankHidden = document.getElementById('bank_name');
+    const bankReqStar = document.getElementById('bank_name_required_star');
 
     function syncBankName() {
         if (!bankSelect || !bankManual || !bankHidden) return;
+        const isCash = accountTypeSelect && accountTypeSelect.value === 'Cash';
         if (bankSelect.value === '__other__') {
             bankManual.classList.remove('d-none');
-            bankManual.setAttribute('required', 'required');
+            if (isCash) {
+                bankManual.removeAttribute('required');
+            } else {
+                bankManual.setAttribute('required', 'required');
+            }
             bankHidden.value = bankManual.value.trim();
         } else {
             bankManual.classList.add('d-none');
@@ -144,10 +150,15 @@ document.addEventListener('DOMContentLoaded', function () {
             ifscContainer.style.display = 'none';
             ifscInput.removeAttribute('required');
             ifscInput.value = '';
+            if (bankSelect) bankSelect.removeAttribute('required');
+            if (bankReqStar) bankReqStar.style.display = 'none';
         } else {
             ifscContainer.style.display = '';
             ifscInput.setAttribute('required', 'required');
+            if (bankSelect) bankSelect.setAttribute('required', 'required');
+            if (bankReqStar) bankReqStar.style.display = '';
         }
+        syncBankName();
     }
 
     if (accountTypeSelect) {

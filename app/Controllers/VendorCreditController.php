@@ -503,11 +503,6 @@ class VendorCreditController extends BaseController
 
     private function generateReferenceNo(): string
     {
-        $last = $this->creditModel->select('reference_no')->orderBy('id', 'DESC')->first();
-        $next = 1;
-        if ($last && preg_match('/(\d+)$/', (string) $last['reference_no'], $m)) {
-            $next = (int) $m[1] + 1;
-        }
-        return 'DN-' . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+        return $this->creditModel->generateReferenceNumber();
     }
 }

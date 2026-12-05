@@ -135,4 +135,39 @@ class VendorCreditModel extends Model
 
         return $builder->findAll();
     }
+
+    /**
+     * Generate next Debit Note / Vendor Credit number in Zoho Books format (e.g. DN-00130).
+     */
+    public function generateReferenceNumber(): string
+    {
+        $settingModel  = new SettingModel();
+        $prefix        = (string) ($settingModel->getSetting('vendor_credit_prefix', 'DN-') ?: 'DN-');
+        $paddingDigits = (int) $settingModel->getSetting('vendor_credit_padding_digits', 5);
+        if ($paddingDigits < 1) {
+            $paddingDigits = 5;
+        }
+
+        $db    = \Config\Database::connect();
+        $query = $db->query('SELECT reference_no FROM vendor_credits WHERE reference_no LIKE ' . $db->escape($prefix . '%'));
+        $maxNum = 0;
+
+        if ($query) {
+            $prefixEscaped = preg_quote($prefix, '/');
+            foreach ($query->getResultArray() as $row) {
+                if (preg_match('/^' . $prefixEscaped . '(\d+)$/', trim((string) ($row['reference_no'] ?? '')), $matches)) {
+                    $num = (int) $matches[1];
+                    if ($num > $maxNum) {
+                        $maxNum = $num;
+                    }
+                }
+            }
+        }
+
+        $configuredNext    = $settingModel->getSetting('vendor_credit_next_number', '');
+        $configuredNextNum = is_numeric($configuredNext) ? (int) $configuredNext : 0;
+        $nextSequence      = max($maxNum + 1, $configuredNextNum, 1);
+
+        return $prefix . str_pad((string) $nextSequence, $paddingDigits, '0', STR_PAD_LEFT);
+    }
 }

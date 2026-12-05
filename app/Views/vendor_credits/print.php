@@ -1,30 +1,74 @@
 <?php
 $credit = $credit ?? [];
+$vcPrintInter = !empty($credit['is_inter_state']) || (
+    !empty($credit['vendor_state_id']) && (int) $credit['vendor_state_id'] !== (int) get_setting('company_state', 33)
+);
 
 $printItems = [];
+$itemTaxRates = [];
 if (!empty($credit['items'])) {
     foreach ($credit['items'] as $it) {
+        $qty     = (float) ($it['quantity'] ?? 1);
+        $rate    = (float) ($it['rate'] ?? ($it['amount'] ?? 0));
+        $taxable = round($qty * $rate, 2);
+        $taxPct  = (float) ($it['tax_percentage'] ?? 0);
+        $taxAmt  = isset($it['tax_amount']) ? (float) $it['tax_amount'] : round($taxable * ($taxPct / 100), 2);
+        if ($taxPct > 0) {
+            $itemTaxRates[(string) ($taxPct + 0)] = true;
+        }
+        $cgstRate = $vcPrintInter ? 0.0 : ($taxPct / 2);
+        $sgstRate = $vcPrintInter ? 0.0 : ($taxPct / 2);
+        $igstRate = $vcPrintInter ? $taxPct : 0.0;
+        $cgstAmt  = $vcPrintInter ? 0.0 : round($taxAmt / 2, 2);
+        $sgstAmt  = $vcPrintInter ? 0.0 : round($taxAmt - $cgstAmt, 2);
+        $igstAmt  = $vcPrintInter ? $taxAmt : 0.0;
+
         $printItems[] = [
-            'name'        => $it['description'] ?? ($it['product_name'] ?? 'Vendor Debit Item'),
-            'description' => $it['description'] ?? '',
-            'meters'      => $it['unit'] ?? '6.20',
-            'hsn_code'    => $it['hsn_code'] ?? '5208',
-            'quantity'    => $it['quantity'] ?? 1,
-            'rate'        => $it['rate'] ?? $it['amount'],
-            'amount'      => $it['amount'] ?? 0,
+            'name'           => $it['product_name'] ?: ($it['description'] ?? 'Vendor Debit Item'),
+            'description'    => $it['description'] ?? '',
+            'sku'            => $it['barcode'] ?? '-',
+            'barcode'        => $it['barcode'] ?? '',
+            'unit'           => !empty($it['unit']) ? $it['unit'] : '-',
+            'meters'         => !empty($it['unit']) ? $it['unit'] : '-',
+            'hsn_code'       => !empty($it['hsn_code']) ? $it['hsn_code'] : (!empty($it['product_hsn']) ? $it['product_hsn'] : '-'),
+            'quantity'       => $qty,
+            'rate'           => $rate,
+            'taxable'        => $taxable,
+            'tax_percentage' => $taxPct,
+            'tax_amount'     => $taxAmt,
+            'cgst_rate'      => $cgstRate,
+            'sgst_rate'      => $sgstRate,
+            'igst_rate'      => $igstRate,
+            'cgst_amount'    => $cgstAmt,
+            'sgst_amount'    => $sgstAmt,
+            'igst_amount'    => $igstAmt,
+            'amount'         => (float) ($it['amount'] ?? ($taxable + $taxAmt)),
         ];
     }
 } else {
+    $fallbackAmt = (float) ($credit['amount'] ?? 0);
     $printItems[] = [
-        'name'        => !empty($credit['notes']) ? $credit['notes'] : 'Debit adjustment for purchase return / vendor balance',
-        'description' => !empty($credit['bill_number']) ? 'Against Bill# ' . $credit['bill_number'] : '',
-        'meters'      => '-',
-        'hsn_code'    => '-',
-        'quantity'    => 1,
-        'rate'        => $credit['amount'] ?? 0,
-        'amount'      => $credit['amount'] ?? 0,
+        'name'           => !empty($credit['notes']) ? $credit['notes'] : 'Debit adjustment for purchase return / vendor balance',
+        'description'    => !empty($credit['bill_number']) ? 'Against Bill# ' . $credit['bill_number'] : '',
+        'sku'            => '-',
+        'unit'           => '-',
+        'meters'         => '-',
+        'hsn_code'       => '-',
+        'quantity'       => 1,
+        'rate'           => $fallbackAmt,
+        'taxable'        => $fallbackAmt,
+        'tax_percentage' => 0,
+        'tax_amount'     => 0,
+        'cgst_rate'      => 0,
+        'sgst_rate'      => 0,
+        'igst_rate'      => 0,
+        'cgst_amount'    => 0,
+        'sgst_amount'    => 0,
+        'igst_amount'    => 0,
+        'amount'         => $fallbackAmt,
     ];
 }
+$uniformTaxPct = count($itemTaxRates) === 1 ? (float) array_key_first($itemTaxRates) : null;
 
 $printData = [
     'document_type'         => 'debit_note',
@@ -43,7 +87,8 @@ $printData = [
     'billing_city'          => $credit['vendor_city'] ?? '',
     'billing_pincode'       => $credit['vendor_pincode'] ?? '',
     'billing_state'         => $credit['vendor_state'] ?? '',
-    'billing_phone'         => implode(', ', array_filter([$credit['vendor_phone'] ?? '', $credit['vendor_whatsapp'] ?? ''])),
+    'billing_phone'         => implode(', ', array_filter(array_unique([$credit['vendor_phone'] ?? '', $credit['vendor_whatsapp'] ?? '']))),
+    'billing_email'         => $credit['vendor_email'] ?? '',
 
     'ship_to_heading'       => 'From :',
     'shipping_name'         => get_setting('company_print_name', get_setting('org_name', get_setting('app_name', 'RASI HANDLOOM TEXTILES'))),
@@ -55,7 +100,10 @@ $printData = [
     'shipping_phone'        => get_setting('company_phone', ''),
 
     'place_of_supply'       => !empty($credit['vendor_state']) ? $credit['vendor_state'] : '',
-    'is_inter_state'        => ($vcPrintInter = !empty($credit['is_inter_state']) || (!empty($credit['vendor_state_id']) && (int) $credit['vendor_state_id'] !== (int) get_setting('company_state', 33))),
+    'is_inter_state'        => $vcPrintInter,
+    'cgst_rate'             => (!$vcPrintInter && $uniformTaxPct !== null) ? ($uniformTaxPct / 2) : null,
+    'sgst_rate'             => (!$vcPrintInter && $uniformTaxPct !== null) ? ($uniformTaxPct / 2) : null,
+    'igst_rate'             => ($vcPrintInter && $uniformTaxPct !== null) ? $uniformTaxPct : null,
     
     'items'                 => $printItems,
     

@@ -48,11 +48,14 @@ class BankAccountModel extends Model
         $rules = parent::cleanValidationRules($rules, $row);
 
         if (isset($row['account_type']) && $row['account_type'] === 'Cash') {
-            $rules['ifsc_code'] = 'permit_empty';
-            $rules['bank_name'] = 'permit_empty|max_length[100]';
+            $rules['ifsc_code']      = 'permit_empty';
+            $rules['bank_name']      = 'permit_empty|max_length[100]';
+            $rules['account_number'] = 'permit_empty|max_length[50]';
+            $rules['branch_name']    = 'permit_empty|max_length[100]';
         } elseif (isset($row['account_type']) && $row['account_type'] === 'Bank') {
-            $rules['ifsc_code'] = 'required|exact_length[11]|alpha_numeric';
-            $rules['bank_name'] = 'required|min_length[2]|max_length[100]';
+            $rules['ifsc_code']   = 'required|exact_length[11]|alpha_numeric';
+            $rules['bank_name']   = 'required|min_length[2]|max_length[100]';
+            $rules['branch_name'] = 'required|min_length[2]|max_length[100]';
         }
 
         return $rules;

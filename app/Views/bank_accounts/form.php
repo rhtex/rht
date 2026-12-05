@@ -64,13 +64,13 @@
                 </div>
                 
                 <div class="col-md-6 mb-3">
-                    <label for="account_number" class="form-label">Account Number <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" name="account_number" id="account_number" value="<?= old('account_number', $account['account_number'] ?? '') ?>" required>
+                    <label for="account_number" class="form-label">Account Number <span class="text-danger" id="account_number_required_star">*</span></label>
+                    <input type="text" class="form-control" name="account_number" id="account_number" value="<?= old('account_number', str_starts_with((string) ($account['account_number'] ?? ''), 'CASH-') ? '' : ($account['account_number'] ?? '')) ?>" required>
                 </div>
 
                 <div class="col-md-6 mb-3">
-                    <label for="branch_name" class="form-label">Branch Name <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" name="branch_name" id="branch_name" value="<?= old('branch_name', $account['branch_name'] ?? '') ?>" required>
+                    <label for="branch_name" class="form-label">Branch Name <span class="text-danger" id="branch_name_required_star">*</span></label>
+                    <input type="text" class="form-control" name="branch_name" id="branch_name" value="<?= old('branch_name', ($account['branch_name'] ?? '') === 'N/A' ? '' : ($account['branch_name'] ?? '')) ?>" required>
                 </div>
 
                 <div class="col-md-6 mb-3" id="ifsc_code_container">
@@ -108,6 +108,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const accountTypeSelect = document.getElementById('account_type');
     const ifscContainer = document.getElementById('ifsc_code_container');
     const ifscInput = document.getElementById('ifsc_code');
+    const accNoInput = document.getElementById('account_number');
+    const branchInput = document.getElementById('branch_name');
+    const accNoReqStar = document.getElementById('account_number_required_star');
+    const branchReqStar = document.getElementById('branch_name_required_star');
 
     const bankSelect = document.getElementById('bank_name_select');
     const bankManual = document.getElementById('bank_name_manual');
@@ -152,11 +156,19 @@ document.addEventListener('DOMContentLoaded', function () {
             ifscInput.value = '';
             if (bankSelect) bankSelect.removeAttribute('required');
             if (bankReqStar) bankReqStar.style.display = 'none';
+            if (accNoInput) accNoInput.removeAttribute('required');
+            if (accNoReqStar) accNoReqStar.style.display = 'none';
+            if (branchInput) branchInput.removeAttribute('required');
+            if (branchReqStar) branchReqStar.style.display = 'none';
         } else {
             ifscContainer.style.display = '';
             ifscInput.setAttribute('required', 'required');
             if (bankSelect) bankSelect.setAttribute('required', 'required');
             if (bankReqStar) bankReqStar.style.display = '';
+            if (accNoInput) accNoInput.setAttribute('required', 'required');
+            if (accNoReqStar) accNoReqStar.style.display = '';
+            if (branchInput) branchInput.setAttribute('required', 'required');
+            if (branchReqStar) branchReqStar.style.display = '';
         }
         syncBankName();
     }

@@ -170,6 +170,10 @@
                     <span>Output: <strong>₹<?= format_inr($currentMonthGst['payable']) ?></strong></span>
                     <span>-</span>
                     <span>Input: <strong>₹<?= format_inr($currentMonthGst['receivable']) ?></strong></span>
+                    <?php if (!empty($currentMonthGst['prev_credit'])): ?>
+                        <span>-</span>
+                        <span>Prev ITC: <strong>₹<?= format_inr($currentMonthGst['prev_credit']) ?></strong></span>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>

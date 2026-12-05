@@ -47,6 +47,9 @@ class Home extends BaseController
         $data['lastMonthLabel']    = date('M Y', strtotime('first day of last month'));
         $data['currentMonthGst']   = $this->getMonthlyGstSummary($db, $curMonthDay);
         $data['lastMonthGst']      = $this->getMonthlyGstSummary($db, $lastMonthDay);
+        $lastMonthCredit           = max(0.0, -(float) ($data['lastMonthGst']['to_pay'] ?? 0));
+        $data['currentMonthGst']['prev_credit'] = $lastMonthCredit;
+        $data['currentMonthGst']['to_pay']      = (float) $data['currentMonthGst']['to_pay'] - $lastMonthCredit;
 
         // 4. Accounts Receivable & Payable (Matching Zoho Books: Outstanding Invoice & Bill Balances)
         $today = date('Y-m-d');

@@ -170,10 +170,8 @@
                     <span>Output: <strong>₹<?= format_inr($currentMonthGst['payable']) ?></strong></span>
                     <span>-</span>
                     <span>Input: <strong>₹<?= format_inr($currentMonthGst['receivable']) ?></strong></span>
-                    <?php if (!empty($currentMonthGst['prev_credit'])): ?>
-                        <span>-</span>
-                        <span>Prev ITC: <strong>₹<?= format_inr($currentMonthGst['prev_credit']) ?></strong></span>
-                    <?php endif; ?>
+                    <span>-</span>
+                    <span>Prev ITC: <strong>₹<?= format_inr((float) ($currentMonthGst['prev_credit'] ?? 0)) ?></strong></span>
                 </div>
             </div>
         </div>
@@ -194,10 +192,8 @@
                     <span>Output: <strong>₹<?= format_inr($lastMonthGst['payable']) ?></strong></span>
                     <span>-</span>
                     <span>Input: <strong>₹<?= format_inr($lastMonthGst['receivable']) ?></strong></span>
-                    <?php if (!empty($lastMonthGst['prev_credit'])): ?>
-                        <span>-</span>
-                        <span>Prev ITC: <strong>₹<?= format_inr($lastMonthGst['prev_credit']) ?></strong></span>
-                    <?php endif; ?>
+                    <span>-</span>
+                    <span>Prev ITC: <strong>₹<?= format_inr((float) ($lastMonthGst['prev_credit'] ?? 0)) ?></strong></span>
                 </div>
             </div>
         </div>

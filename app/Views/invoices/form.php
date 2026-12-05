@@ -309,7 +309,7 @@
             <div class="d-flex justify-content-between align-items-center text-white border-bottom border-secondary-subtle p-2 px-3" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);">
                 <div class="d-flex align-items-center gap-2">
                     <h6 class="mb-0 text-uppercase fw-bold"><i class="fas fa-list me-1"></i> Item Details</h6>
-                    <span id="barcodeStatusMsg" class="badge bg-success-subtle text-success border border-success-subtle scan-feedback" style="display: none;"></span>
+                    <span id="barcodeStatusMsg" class="badge bg-success-subtle text-success scan-feedback d-none" style="display: none;"></span>
                 </div>
                 <div class="d-flex gap-2">
                     <div class="input-group input-group-sm" style="width: 280px;">
@@ -1031,15 +1031,17 @@
 
     function showBarcodeFeedback(msg, isError = false) {
         const $badge = $('#barcodeStatusMsg');
-        $badge.text(msg);
+        $badge.text(msg).removeClass('d-none');
         if (isError) {
-            $badge.removeClass('bg-success-subtle text-success border-success-subtle')
-                  .addClass('bg-danger-subtle text-danger border-danger-subtle');
+            $badge.removeClass('bg-success-subtle text-success')
+                  .addClass('bg-danger-subtle text-danger');
         } else {
-            $badge.removeClass('bg-danger-subtle text-danger border-danger-subtle')
-                  .addClass('bg-success-subtle text-success border-success-subtle');
+            $badge.removeClass('bg-danger-subtle text-danger')
+                  .addClass('bg-success-subtle text-success');
         }
-        $badge.stop(true, true).fadeIn().delay(2500).fadeOut();
+        $badge.stop(true, true).fadeIn().delay(2500).fadeOut(function () {
+            $(this).addClass('d-none');
+        });
     }
 
     function addProductByBarcodeData(product) {

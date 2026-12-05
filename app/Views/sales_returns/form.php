@@ -217,7 +217,7 @@
                         <span class="input-group-text bg-dark text-white"><i class="fas fa-barcode"></i></span>
                         <input type="text" id="barcodeScanner" class="form-control" placeholder="Scan barcode & press Enter...">
                     </div>
-                    <span id="barcodeStatusMsg" class="badge border" style="display: none;"></span>
+                    <span id="barcodeStatusMsg" class="badge d-none" style="display: none;"></span>
                     <button type="button" class="btn btn-sm btn-success" id="addItem">
                         <i class="fas fa-plus me-1"></i> Add Item
                     </button>
@@ -612,12 +612,14 @@
 
     function showBarcodeFeedback(msg, isError = false) {
         const $badge = $('#barcodeStatusMsg');
-        $badge.text(msg)
-            .removeClass('bg-success-subtle text-success border-success-subtle bg-danger-subtle text-danger border-danger-subtle')
+        $badge.text(msg).removeClass('d-none')
+            .removeClass('bg-success-subtle text-success bg-danger-subtle text-danger')
             .addClass(isError
-                ? 'bg-danger-subtle text-danger border-danger-subtle'
-                : 'bg-success-subtle text-success border-success-subtle')
-            .stop(true, true).fadeIn().delay(2500).fadeOut();
+                ? 'bg-danger-subtle text-danger'
+                : 'bg-success-subtle text-success')
+            .stop(true, true).fadeIn().delay(2500).fadeOut(function () {
+                $(this).addClass('d-none');
+            });
     }
 
     $(document).ready(function () {

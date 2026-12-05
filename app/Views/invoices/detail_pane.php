@@ -88,117 +88,120 @@
 
     <!-- Overview Details Cards -->
     <div class="row g-3 mb-3">
-        <!-- First Pane: Customer/Invoice Info & Waybill Details (separate columns) -->
-        <div class="col-lg-8">
+        <!-- Column 1: Invoice Details -->
+        <div class="col-lg-4">
             <div class="card card-outline card-primary h-100 shadow-none border">
                 <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%) !important;">
-                    <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-user me-1"></i> Customer, Invoice & Waybill Details</h6>
+                    <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-user me-1"></i> Customer & Invoice Details</h6>
                 </div>
                 <div class="card-body p-2">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold small">Invoice Details</h6>
-                            <table class="table table-sm table-borderless mb-0">
-                                <tr>
-                                    <th class="text-muted" width="42%">Customer:</th>
-                                    <td class="fw-bold text-dark">
-                                        <?php if (!empty($invoice['customer_id'])): ?>
-                                            <a href="<?= site_url('customers/view/' . $invoice['customer_id']) ?>" class="text-decoration-none text-primary" title="View Customer Details">
-                                                <?= esc($invoice['customer_name']) ?> <i class="fas fa-external-link-alt small ms-1" style="font-size: 0.72rem;"></i>
-                                            </a>
-                                        <?php else: ?>
-                                            <?= esc($invoice['customer_name']) ?>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                                <?php if (!empty($invoice['customer_state'])): ?>
-                                    <tr><th class="text-muted">Place of Supply:</th><td><?= esc($invoice['customer_state']) ?></td></tr>
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr>
+                            <th class="text-muted" width="42%">Customer:</th>
+                            <td class="fw-bold text-dark">
+                                <?php if (!empty($invoice['customer_id'])): ?>
+                                    <a href="<?= site_url('customers/view/' . $invoice['customer_id']) ?>" class="text-decoration-none text-primary" title="View Customer Details">
+                                        <?= esc($invoice['customer_name']) ?> <i class="fas fa-external-link-alt small ms-1" style="font-size: 0.72rem;"></i>
+                                    </a>
+                                <?php else: ?>
+                                    <?= esc($invoice['customer_name']) ?>
                                 <?php endif; ?>
-                                <tr><th class="text-muted">Invoice Date:</th><td class="fw-semibold"><?= date('d/m/Y', strtotime($invoice['invoice_date'])) ?></td></tr>
-                                <tr><th class="text-muted">Due Date:</th><td class="fw-semibold"><?= date('d/m/Y', strtotime($invoice['due_date'])) ?></td></tr>
-                                <tr><th class="text-muted">P.O Number:</th><td><?= esc($invoice['reference_number']) ?: '-' ?></td></tr>
-                                <tr><th class="text-muted">P.O Date:</th><td><?= $invoice['po_date'] ? date('d/m/Y', strtotime($invoice['po_date'])) : '-' ?></td></tr>
-                                <?php if (!empty($invoice['so_number'])): ?>
-                                    <tr><th class="text-muted">SO Number:</th><td>
-                                        <?php if (!empty($linked_sales_order)): ?>
-                                            <a href="<?= site_url('sales_orders/view/' . $linked_sales_order['id']) ?>" class="badge bg-primary text-decoration-none">
-                                                <i class="fas fa-shopping-cart me-1"></i> <?= esc($invoice['so_number']) ?>
-                                            </a>
-                                        <?php else: ?>
-                                            <span class="text-primary fw-bold"><?= esc($invoice['so_number']) ?></span>
-                                        <?php endif; ?>
-                                    </td></tr>
+                            </td>
+                        </tr>
+                        <?php if (!empty($invoice['customer_state'])): ?>
+                            <tr><th class="text-muted">Place of Supply:</th><td><?= esc($invoice['customer_state']) ?></td></tr>
+                        <?php endif; ?>
+                        <tr><th class="text-muted">Invoice Date:</th><td class="fw-semibold"><?= date('d/m/Y', strtotime($invoice['invoice_date'])) ?></td></tr>
+                        <tr><th class="text-muted">Due Date:</th><td class="fw-semibold"><?= date('d/m/Y', strtotime($invoice['due_date'])) ?></td></tr>
+                        <tr><th class="text-muted">P.O Number:</th><td><?= esc($invoice['reference_number']) ?: '-' ?></td></tr>
+                        <tr><th class="text-muted">P.O Date:</th><td><?= $invoice['po_date'] ? date('d/m/Y', strtotime($invoice['po_date'])) : '-' ?></td></tr>
+                        <?php if (!empty($invoice['so_number'])): ?>
+                            <tr><th class="text-muted">SO Number:</th><td>
+                                <?php if (!empty($linked_sales_order)): ?>
+                                    <a href="<?= site_url('sales_orders/view/' . $linked_sales_order['id']) ?>" class="badge bg-primary text-decoration-none">
+                                        <i class="fas fa-shopping-cart me-1"></i> <?= esc($invoice['so_number']) ?>
+                                    </a>
+                                <?php else: ?>
+                                    <span class="text-primary fw-bold"><?= esc($invoice['so_number']) ?></span>
                                 <?php endif; ?>
-                                <?php if (!empty($invoice['so_date'])): ?>
-                                    <tr><th class="text-muted">SO Date:</th><td><?= date('d/m/Y', strtotime($invoice['so_date'])) ?></td></tr>
-                                <?php endif; ?>
-                                <?php if (!empty($linked_quotation)): ?>
-                                    <tr><th class="text-muted">Source Quote:</th><td>
-                                        <a href="<?= site_url('quotations/view/' . $linked_quotation['id']) ?>" class="badge bg-info text-decoration-none">
-                                            <i class="fas fa-file-invoice me-1"></i> <?= esc($linked_quotation['quotation_number']) ?>
-                                        </a>
-                                    </td></tr>
-                                <?php endif; ?>
-                                <?php if (!empty($invoice['selection_type'])): ?>
-                                    <tr><th class="text-muted">Selection:</th><td><span class="badge bg-secondary"><?= esc($invoice['selection_type']) ?></span></td></tr>
-                                <?php endif; ?>
-                                <?php if (!empty($agent)): ?>
-                                    <tr><th class="text-muted">Agent:</th><td><?= esc($agent['agent_name']) ?></td></tr>
-                                <?php endif; ?>
-                            </table>
-                        </div>
-                        <div class="col-md-6">
-                            <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold small">Waybill Details</h6>
-                            <table class="table table-sm table-borderless mb-0">
-                                <tr><th class="text-muted" width="42%">Transport:</th><td><?= esc($invoice['transport_name']) ?: '-' ?></td></tr>
-                                <tr><th class="text-muted">Waybill / LR:</th><td><?= esc($invoice['waybill_number']) ?: '-' ?></td></tr>
-                                <tr><th class="text-muted">Waybill Date:</th><td><?= $invoice['waybill_date'] ? date('d/m/Y', strtotime($invoice['waybill_date'])) : '-' ?></td></tr>
-                                <tr>
-                                    <th class="text-muted">e-Way Bill No:</th>
-                                    <td>
-                                        <?php if (!empty($invoice['ewaybill_number'])): ?>
-                                            <span class="badge bg-success font-monospace">
-                                                <i class="fas fa-truck-loading me-1"></i><?= esc($invoice['ewaybill_number']) ?>
-                                            </span>
-                                        <?php else: ?>
-                                            <span class="text-muted">-</span>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th class="text-muted">Delivery:</th>
-                                    <td>
-                                        <?php
-                                        $delStatusColors = [
-                                            'Pending'    => 'secondary',
-                                            'Booked'     => 'info',
-                                            'In Transit' => 'primary',
-                                            'Delivered'  => 'success',
-                                            'Cancelled'  => 'danger'
-                                        ];
-                                        $delColor = $delStatusColors[$invoice['delivery_status']] ?? 'secondary';
-                                        ?>
-                                        <span class="badge bg-<?= $delColor ?>"><?= esc($invoice['delivery_status']) ?></span>
-                                    </td>
-                                </tr>
-                                <?php if (!empty($invoice['waybill_image'])): ?>
-                                    <tr>
-                                        <th class="text-muted">Waybill Img:</th>
-                                        <td>
-                                            <a href="<?= base_url('uploads/waybills/' . rawurlencode($invoice['waybill_image'])) ?>" target="_blank">
-                                                <img src="<?= base_url('uploads/waybills/' . rawurlencode($invoice['waybill_image'])) ?>" alt="Waybill" style="max-width: 110px; cursor: pointer;" class="img-thumbnail">
-                                            </a>
-                                        </td>
-                                    </tr>
-                                <?php endif; ?>
-                            </table>
-                        </div>
-                    </div>
+                            </td></tr>
+                        <?php endif; ?>
+                        <?php if (!empty($invoice['so_date'])): ?>
+                            <tr><th class="text-muted">SO Date:</th><td><?= date('d/m/Y', strtotime($invoice['so_date'])) ?></td></tr>
+                        <?php endif; ?>
+                        <?php if (!empty($linked_quotation)): ?>
+                            <tr><th class="text-muted">Source Quote:</th><td>
+                                <a href="<?= site_url('quotations/view/' . $linked_quotation['id']) ?>" class="badge bg-info text-decoration-none">
+                                    <i class="fas fa-file-invoice me-1"></i> <?= esc($linked_quotation['quotation_number']) ?>
+                                </a>
+                            </td></tr>
+                        <?php endif; ?>
+                        <?php if (!empty($invoice['selection_type'])): ?>
+                            <tr><th class="text-muted">Selection:</th><td><span class="badge bg-secondary"><?= esc($invoice['selection_type']) ?></span></td></tr>
+                        <?php endif; ?>
+                        <?php if (!empty($agent)): ?>
+                            <tr><th class="text-muted">Agent:</th><td><?= esc($agent['agent_name']) ?></td></tr>
+                        <?php endif; ?>
+                    </table>
                 </div>
             </div>
         </div>
 
-        <!-- Second Pane: Invoice Doc Details (separate column) -->
+        <!-- Column 2: Waybill Details -->
+        <div class="col-lg-4">
+            <div class="card card-outline card-success h-100 shadow-none border">
+                <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
+                    <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-truck me-1"></i> Waybill Details</h6>
+                </div>
+                <div class="card-body p-2">
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr><th class="text-muted" width="42%">Transport:</th><td><?= esc($invoice['transport_name']) ?: '-' ?></td></tr>
+                        <tr><th class="text-muted">Waybill / LR:</th><td><?= esc($invoice['waybill_number']) ?: '-' ?></td></tr>
+                        <tr><th class="text-muted">Waybill Date:</th><td><?= $invoice['waybill_date'] ? date('d/m/Y', strtotime($invoice['waybill_date'])) : '-' ?></td></tr>
+                        <tr>
+                            <th class="text-muted">e-Way Bill No:</th>
+                            <td>
+                                <?php if (!empty($invoice['ewaybill_number'])): ?>
+                                    <span class="badge bg-success font-monospace">
+                                        <i class="fas fa-truck-loading me-1"></i><?= esc($invoice['ewaybill_number']) ?>
+                                    </span>
+                                <?php else: ?>
+                                    <span class="text-muted">-</span>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Delivery:</th>
+                            <td>
+                                <?php
+                                $delStatusColors = [
+                                    'Pending'    => 'secondary',
+                                    'Booked'     => 'info',
+                                    'In Transit' => 'primary',
+                                    'Delivered'  => 'success',
+                                    'Cancelled'  => 'danger'
+                                ];
+                                $delColor = $delStatusColors[$invoice['delivery_status']] ?? 'secondary';
+                                ?>
+                                <span class="badge bg-<?= $delColor ?>"><?= esc($invoice['delivery_status']) ?></span>
+                            </td>
+                        </tr>
+                        <?php if (!empty($invoice['waybill_image'])): ?>
+                            <tr>
+                                <th class="text-muted">Waybill Img:</th>
+                                <td>
+                                    <a href="<?= base_url('uploads/waybills/' . rawurlencode($invoice['waybill_image'])) ?>" target="_blank">
+                                        <img src="<?= base_url('uploads/waybills/' . rawurlencode($invoice['waybill_image'])) ?>" alt="Waybill" style="max-width: 110px; cursor: pointer;" class="img-thumbnail">
+                                    </a>
+                                </td>
+                            </tr>
+                        <?php endif; ?>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Column 3: Invoice Doc Details -->
         <div class="col-lg-4">
             <div class="card card-outline card-info h-100 shadow-none border">
                 <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #9d174d 0%, #db2777 100%) !important;">

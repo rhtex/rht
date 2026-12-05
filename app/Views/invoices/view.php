@@ -137,12 +137,10 @@
         </div>
         <div class="card-body">
             <div class="row g-3">
-                <!-- First Pane: Invoice Info & Waybill Details (separate columns) -->
-                <div class="col-lg-8">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Invoice Details</h6>
-                            <table class="table table-sm mb-0">
+                <!-- Column 1: Invoice Details -->
+                <div class="col-lg-4">
+                    <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Invoice Details</h6>
+                    <table class="table table-sm mb-0">
                                 <tr><th width="42%">Invoice Number:</th><td class="fw-bold"><?= esc($invoice['invoice_number']) ?></td></tr>
                                 <tr>
                                     <th>Customer:</th>
@@ -203,7 +201,8 @@
                                 <?php endif; ?>
                             </table>
                         </div>
-                        <div class="col-md-6">
+                        <!-- Column 2: Waybill Details -->
+                        <div class="col-lg-4">
                             <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Waybill Details</h6>
                             <table class="table table-sm mb-0">
                                 <tr><th width="42%">Transport:</th><td><?= esc($invoice['transport_name']) ?: '-' ?></td></tr>
@@ -250,10 +249,8 @@
                                 <?php endif; ?>
                             </table>
                         </div>
-                    </div>
-                </div>
 
-                <!-- Second Pane: Invoice Doc Details (separate column) -->
+                <!-- Column 3: Invoice Doc Details -->
                 <div class="col-lg-4">
                     <?php
                     $docStatusColors = [

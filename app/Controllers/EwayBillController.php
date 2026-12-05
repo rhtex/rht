@@ -81,13 +81,13 @@ class EwayBillController extends BaseController
 
         // Summary counts (Current Month)
         $currentMonth = date('Y-m');
-        $monthExpr    = "DATE_FORMAT(COALESCE(ewaybill_date, document_date, created_at), '%Y-%m')";
+        $monthWhere   = "DATE_FORMAT(COALESCE(ewaybill_date, document_date, created_at), '%Y-%m') = " . $db->escape($currentMonth);
         $counts = [
-            'total'             => $db->table('eway_bills')->where($monthExpr, $currentMonth, false)->countAllResults(),
-            'generated'         => $db->table('eway_bills')->where($monthExpr, $currentMonth, false)->where('status', 'generated')->countAllResults(),
-            'part_a_generated'  => $db->table('eway_bills')->where($monthExpr, $currentMonth, false)->where('status', 'part_a_generated')->countAllResults(),
-            'cancelled'         => $db->table('eway_bills')->where($monthExpr, $currentMonth, false)->where('status', 'cancelled')->countAllResults(),
-            'failed'            => $db->table('eway_bills')->where($monthExpr, $currentMonth, false)->where('status', 'failed')->countAllResults(),
+            'total'             => $db->table('eway_bills')->where($monthWhere, null, false)->countAllResults(),
+            'generated'         => $db->table('eway_bills')->where($monthWhere, null, false)->where('status', 'generated')->countAllResults(),
+            'part_a_generated'  => $db->table('eway_bills')->where($monthWhere, null, false)->where('status', 'part_a_generated')->countAllResults(),
+            'cancelled'         => $db->table('eway_bills')->where($monthWhere, null, false)->where('status', 'cancelled')->countAllResults(),
+            'failed'            => $db->table('eway_bills')->where($monthWhere, null, false)->where('status', 'failed')->countAllResults(),
         ];
 
         return view('eway_bills/index', [

@@ -6,32 +6,43 @@
     <style>
         @page {
             size: A4 portrait;
-            margin: 8mm 8mm 10mm 8mm;
+            margin: 12mm 12mm 14mm 12mm;
         }
         * {
             box-sizing: border-box;
         }
         body {
-            font-family: "Times New Roman", Times, Georgia, serif;
-            font-size: 12px;
-            color: #000;
+            font-family: Times, serif;
+            font-size: 10.5pt;
+            color: #000000;
             margin: 0;
-            padding: 10px 14px;
-            line-height: 1.35;
+            padding: 0;
+            line-height: 1.3;
+        }
+        .ewb-outer-box {
+            border: 0.75pt solid #000000;
+            padding: 4.5pt;
+        }
+        .ewb-header-box {
+            border: 0.75pt solid #aaaaaa;
+            padding: 8pt 10pt 10pt 10pt;
+            text-align: center;
+            margin-bottom: 5pt;
         }
         .ewb-title {
             text-align: center;
-            font-size: 20px;
+            font-size: 18pt;
             font-weight: bold;
-            margin: 6px 0 10px 0;
+            margin: 0 0 8pt 0;
         }
         .qr-wrap {
             text-align: center;
-            margin-bottom: 12px;
+            margin: 0;
         }
         .qr-wrap img {
             width: 118px;
             height: 118px;
+            border: 0.75pt solid #cccccc;
         }
         table.ewb-grid {
             width: 100%;
@@ -40,11 +51,11 @@
         }
         table.ewb-grid td,
         table.ewb-grid th {
-            border: 1px solid #999;
-            padding: 5px 7px;
+            border: 0.75pt solid #aaaaaa;
+            padding: 4.5pt 6pt;
             vertical-align: middle;
             text-align: left;
-            font-size: 11.5px;
+            font-size: 10.5pt;
         }
         table.ewb-grid td.lbl {
             width: 28%;
@@ -54,39 +65,44 @@
             width: 72%;
             font-weight: bold;
         }
+        table.ewb-grid td.val-lg {
+            width: 72%;
+            font-weight: bold;
+            font-size: 12pt;
+        }
         table.ewb-grid tr.sec-hdr td {
             font-weight: bold;
-            font-size: 12px;
-            padding: 6px 7px;
-            background: #fff;
+            font-size: 10.5pt;
+            padding: 5pt 6pt;
+            background: #ffffff;
         }
         table.partb-grid {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 8px;
+            margin-top: 5pt;
         }
         table.partb-grid th,
         table.partb-grid td {
-            border: 1px solid #999;
-            padding: 5px 6px;
+            border: 0.75pt solid #aaaaaa;
+            padding: 4.5pt 6pt;
             text-align: left;
-            vertical-align: top;
-            font-size: 11px;
+            vertical-align: middle;
+            font-size: 10pt;
         }
         table.partb-grid th {
             font-weight: bold;
         }
         .barcode-wrap {
             text-align: center;
-            margin: 12px 0 8px 0;
+            margin: 10pt 0 4pt 0;
         }
         .barcode-wrap img {
             height: 36px;
-            max-width: 240px;
+            max-width: 220px;
         }
         .barcode-num {
-            font-size: 10.5px;
-            margin-top: 2px;
+            font-size: 9.5pt;
+            margin-top: 2pt;
             letter-spacing: 0.5px;
         }
         @media print {
@@ -102,19 +118,22 @@
         </div>
     <?php endif; ?>
 
-    <div class="ewb-title">E-Way Bill</div>
+    <div class="ewb-outer-box">
+        <div class="ewb-header-box">
+            <div class="ewb-title">E-Way Bill</div>
 
-    <?php if (!empty($qrDataUri)): ?>
-        <div class="qr-wrap">
-            <img src="<?= $qrDataUri ?>" alt="E-Way Bill QR Code">
+            <?php if (!empty($qrDataUri)): ?>
+                <div class="qr-wrap">
+                    <img src="<?= $qrDataUri ?>" alt="E-Way Bill QR Code">
+                </div>
+            <?php endif; ?>
         </div>
-    <?php endif; ?>
 
-    <table class="ewb-grid">
-        <tr>
-            <td class="lbl">E-Way Bill No.:</td>
-            <td class="val"><?= esc($ewbNo ?: '-') ?></td>
-        </tr>
+        <table class="ewb-grid">
+            <tr>
+                <td class="lbl">E-Way Bill No.:</td>
+                <td class="val-lg"><?= esc($ewbNo ?: '-') ?></td>
+            </tr>
         <tr>
             <td class="lbl">E-Way Bill Date:</td>
             <td class="val"><?= esc($ewbDateFormatted) ?></td>
@@ -214,6 +233,7 @@
             <div class="barcode-num"><?= esc($ewbNo) ?></div>
         </div>
     <?php endif; ?>
+    </div>
 
     <?php if (!empty($auto_print)): ?>
         <script>window.addEventListener('load', function() { window.print(); });</script>

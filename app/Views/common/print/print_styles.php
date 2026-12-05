@@ -328,40 +328,68 @@ $screenHeight  = $orientation === 'landscape' ? '210mm' : '297mm';
         font-weight: normal;
     }
 
-    /* Summary row: notes (left) | totals (right). Owns the bottom divider. */
-    .items-grid-table td.summary-notes-td {
-        padding: 7px !important;
-        font-size: 11px;
-        vertical-align: top !important;
-        border-right: 1px solid #000 !important;
-        border-bottom: 1px solid #000 !important;
+    /* Summary section: notes (left) | totals (right). Dedicated table so narrow item columns never squeeze totals. */
+    .summary-section-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        page-break-inside: avoid;
+        break-inside: avoid;
     }
 
-    .items-grid-table td.summary-totals-td {
-        padding: 0 !important;
-        vertical-align: top !important;
-        border-right: none !important;
-        border-bottom: 1px solid #000 !important;
+    .summary-section-table td.summary-notes-td {
+        width: 55%;
+        padding: 8px 10px;
+        font-size: 11px;
+        vertical-align: top;
+        border: none;
+        border-right: 1px solid #000;
+        border-bottom: 1px solid #000;
+        word-wrap: break-word;
+    }
+
+    .summary-section-table td.summary-totals-td {
+        width: 45%;
+        padding: 4px 0 0 0;
+        vertical-align: top;
+        border: none;
+        border-bottom: 1px solid #000;
+    }
+
+    .summary-section-table td.summary-totals-td.summary-full-td {
+        width: 100%;
     }
 
     .totals-inner-table {
         width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
     }
 
     .totals-inner-table td {
-        border: none !important;
-        padding: 4px 8px !important;
+        border: none;
+        padding: 4px 10px;
         font-size: 11px;
-        height: auto !important;
+        height: auto;
+        vertical-align: middle;
+    }
+
+    .totals-inner-table td.total-label {
+        width: 60%;
+        text-align: left;
+        word-wrap: break-word;
+    }
+
+    .totals-inner-table td.total-value {
+        width: 40%;
+        text-align: right;
         white-space: nowrap;
     }
 
-    .totals-inner-table td.total-value { text-align: right; }
-
     .totals-inner-table tr.total-row td {
-        border-top: 1px solid #000 !important;
+        border-top: 1px solid #000;
         font-size: 13px;
-        padding: 6px 8px !important;
+        padding: 6px 10px;
     }
 
     /* ---------- 5. TOTAL IN WORDS ---------- */

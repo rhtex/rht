@@ -621,51 +621,54 @@ $showBottomBox   = $showBottomLeft || $showBottomRight;
                     }
                 }
                 ?>
-                <?php if ($showNotesLeft || !empty($summaryRows)): ?>
-                <tr>
-                    <?php if (!empty($summaryRows) && $colCount > 1): ?>
-                    <td colspan="<?= $leftSpan ?>" class="summary-notes-td">
-                        <?php if ($isVis('total_items_qty')): ?>
-                            <div style="<?= $fldStyle('total_items_qty') ?>"><?= esc($f('total_items_qty')['label']) ?> <?= (int) $totalQty ?></div>
-                        <?php endif; ?>
-                        <?php if ($isVis('notes') && !empty($notes)): ?>
-                            <div style="<?= $fldStyle('notes') ?>margin-top:4px;"><?= esc($f('notes')['label']) ?> <?= nl2br(esc($notes)) ?></div>
-                        <?php endif; ?>
-                    </td>
-                    <td colspan="<?= $rightSpan ?>" class="summary-totals-td">
-                        <table class="totals-inner-table">
-                            <?php foreach ($summaryRows as $sr): ?>
-                                <tr class="<?= $sr['is_total'] ? 'total-row' : '' ?>">
-                                    <td class="total-label" style="<?= $fldStyle($sr['key']) ?>"><?= esc($sr['label']) ?></td>
-                                    <td class="total-value" style="<?= $fldStyle($sr['key']) ?>"><?= esc($sr['value']) ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </table>
-                    </td>
-                    <?php else: ?>
-                    <td colspan="<?= $colCount ?>" class="summary-totals-td">
-                        <?php if ($isVis('total_items_qty')): ?>
-                            <div style="padding:5px 7px;<?= $fldStyle('total_items_qty') ?>"><?= esc($f('total_items_qty')['label']) ?> <?= (int) $totalQty ?></div>
-                        <?php endif; ?>
-                        <?php if ($isVis('notes') && !empty($notes)): ?>
-                            <div style="padding:2px 7px;<?= $fldStyle('notes') ?>"><?= esc($f('notes')['label']) ?> <?= nl2br(esc($notes)) ?></div>
-                        <?php endif; ?>
-                        <?php if (!empty($summaryRows)): ?>
-                        <table class="totals-inner-table">
-                            <?php foreach ($summaryRows as $sr): ?>
-                                <tr class="<?= $sr['is_total'] ? 'total-row' : '' ?>">
-                                    <td class="total-label" style="<?= $fldStyle($sr['key']) ?>"><?= esc($sr['label']) ?></td>
-                                    <td class="total-value" style="<?= $fldStyle($sr['key']) ?>"><?= esc($sr['value']) ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </table>
-                        <?php endif; ?>
-                    </td>
-                    <?php endif; ?>
-                </tr>
-                <?php endif; ?>
             </tbody>
         </table>
+
+        <?php if ($showNotesLeft || !empty($summaryRows)): ?>
+        <table class="summary-section-table">
+            <tr>
+                <?php if (!empty($summaryRows) && $colCount > 1): ?>
+                <td class="summary-notes-td">
+                    <?php if ($isVis('total_items_qty')): ?>
+                        <div style="<?= $fldStyle('total_items_qty') ?>"><?= esc($f('total_items_qty')['label']) ?> <?= (int) $totalQty ?></div>
+                    <?php endif; ?>
+                    <?php if ($isVis('notes') && !empty($notes)): ?>
+                        <div style="<?= $fldStyle('notes') ?>margin-top:4px;"><?= esc($f('notes')['label']) ?> <?= nl2br(esc($notes)) ?></div>
+                    <?php endif; ?>
+                </td>
+                <td class="summary-totals-td">
+                    <table class="totals-inner-table">
+                        <?php foreach ($summaryRows as $sr): ?>
+                            <tr class="<?= $sr['is_total'] ? 'total-row' : '' ?>">
+                                <td class="total-label" style="<?= $fldStyle($sr['key']) ?>"><?= esc($sr['label']) ?></td>
+                                <td class="total-value" style="<?= $fldStyle($sr['key']) ?>"><?= esc($sr['value']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </table>
+                </td>
+                <?php else: ?>
+                <td class="summary-totals-td summary-full-td">
+                    <?php if ($isVis('total_items_qty')): ?>
+                        <div style="padding:5px 10px;<?= $fldStyle('total_items_qty') ?>"><?= esc($f('total_items_qty')['label']) ?> <?= (int) $totalQty ?></div>
+                    <?php endif; ?>
+                    <?php if ($isVis('notes') && !empty($notes)): ?>
+                        <div style="padding:2px 10px;<?= $fldStyle('notes') ?>"><?= esc($f('notes')['label']) ?> <?= nl2br(esc($notes)) ?></div>
+                    <?php endif; ?>
+                    <?php if (!empty($summaryRows)): ?>
+                    <table class="totals-inner-table">
+                        <?php foreach ($summaryRows as $sr): ?>
+                            <tr class="<?= $sr['is_total'] ? 'total-row' : '' ?>">
+                                <td class="total-label" style="<?= $fldStyle($sr['key']) ?>"><?= esc($sr['label']) ?></td>
+                                <td class="total-value" style="<?= $fldStyle($sr['key']) ?>"><?= esc($sr['value']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </table>
+                    <?php endif; ?>
+                </td>
+                <?php endif; ?>
+            </tr>
+        </table>
+        <?php endif; ?>
 
         <!-- 5 + 6 kept together on the last page -->
         <div class="keep-together">

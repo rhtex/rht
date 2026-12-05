@@ -359,7 +359,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const sw = Math.max(1, Math.floor(landW * rw));
                 const sh = Math.max(1, Math.floor(landH * rh));
 
-                const targetW = cropRect ? Math.min(1400, Math.max(sw * 2, 900)) : Math.min(1800, Math.max(landW, 1300));
+                const targetW = cropRect ? Math.min(1000, Math.max(sw, 700)) : Math.min(1150, Math.max(landW, 900));
                 const scale = targetW / sw;
                 const targetH = Math.max(1, Math.round(sh * scale));
 
@@ -550,63 +550,30 @@ document.addEventListener('DOMContentLoaded', function() {
             if (typeof Tesseract === 'undefined') return;
             const worker = await Tesseract.createWorker('eng');
 
-            async function scanOrientation(rotDeg) {
-                const [fullImg, dateImg, amtImg, micrImg] = await Promise.all([
-                    preprocessChequeImage(imageSrc, null, rotDeg),
-                    preprocessChequeImage(imageSrc, { x: 0.55, y: 0.0, w: 0.45, h: 0.30 }, rotDeg),
-                    preprocessChequeImage(imageSrc, { x: 0.58, y: 0.25, w: 0.42, h: 0.40 }, rotDeg),
-                    preprocessChequeImage(imageSrc, { x: 0.0, y: 0.65, w: 1.0, h: 0.35 }, rotDeg),
-                ]);
-                await worker.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '' });
-                const fullRes = await worker.recognize(fullImg);
+            const fullImg = await preprocessChequeImage(imageSrc, null, 0);
+            await worker.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '' });
+            const fullRes = await worker.recognize(fullImg);
+            const fullTxt = fullRes?.data?.text || '';
 
-                await worker.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '0123456789/- ' });
-                const dateRes = await worker.recognize(dateImg);
+            let parsed = parseChequeOcrText(fullTxt, '');
+            let micrTxt = '';
 
-                await worker.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '0123456789.,/- ' });
-                const amtRes = await worker.recognize(amtImg);
-
+            // Only run a quick MICR strip pass if the 6-digit cheque number was not found
+            if (!parsed.chequeNo) {
+                const micrImg = await preprocessChequeImage(imageSrc, { x: 0.0, y: 0.65, w: 1.0, h: 0.35 }, 0);
                 await worker.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '0123456789 ' });
                 const micrRes = await worker.recognize(micrImg);
-
-                const fullTxt = fullRes?.data?.text || '';
-                const dateTxt = dateRes?.data?.text || '';
-                const amtTxt  = amtRes?.data?.text || '';
-                const micrTxt = micrRes?.data?.text || '';
-
-                const parsed = parseChequeOcrText(fullTxt + '\n' + dateTxt + '\n' + amtTxt, micrTxt);
-                return { fullTxt, dateTxt, amtTxt, micrTxt, parsed };
-            }
-
-            let best = await scanOrientation(0);
-            const countFound = (p) => [p.bank, p.chequeNo, p.date, p.amount].filter(Boolean).length;
-            if (countFound(best.parsed) === 0) {
-                const imgDims = await new Promise((res) => {
-                    const im = new Image();
-                    im.onload = () => res({ w: im.naturalWidth, h: im.naturalHeight });
-                    im.onerror = () => res({ w: 1, h: 1 });
-                    im.src = imageSrc;
-                });
-                const altRot = imgDims.h > imgDims.w * 1.15 ? 270 : 180;
-                const alt = await scanOrientation(altRot);
-                if (countFound(alt.parsed) > countFound(best.parsed) || alt.fullTxt.length > best.fullTxt.length) {
-                    best = alt;
-                }
+                micrTxt = micrRes?.data?.text || '';
+                parsed = parseChequeOcrText(fullTxt, micrTxt);
             }
 
             await worker.terminate();
 
             if (debugWrap && debugText) {
-                debugText.textContent = [
-                    best.fullTxt.trim(),
-                    '--- DATE ZONE ---\n' + best.dateTxt.trim(),
-                    '--- AMOUNT ZONE ---\n' + best.amtTxt.trim(),
-                    '--- MICR ZONE ---\n' + best.micrTxt.trim(),
-                ].join('\n\n') || '(No text detected)';
+                debugText.textContent = (fullTxt.trim() + (micrTxt.trim() ? '\n--- MICR ---\n' + micrTxt.trim() : '')).trim() || '(No text detected)';
                 debugWrap.classList.remove('d-none');
             }
 
-            const parsed = best.parsed;
             const filled = [];
 
             if (parsed.bank) {

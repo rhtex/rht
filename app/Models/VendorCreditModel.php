@@ -88,4 +88,47 @@ class VendorCreditModel extends Model
         
         return ($remaining == 0);
     }
+
+    /**
+     * Get vendor credits joined with vendor name and linked bill number, supporting filters and pagination.
+     */
+    public function getCreditsWithVendor(array $filters = []): array
+    {
+        $builder = $this->select('vendor_credits.*, vendors.name as vendor_name, bills.bill_number')
+            ->join('vendors', 'vendors.id = vendor_credits.vendor_id', 'left')
+            ->join('bills', 'bills.id = vendor_credits.bill_id', 'left');
+
+        if (!empty($filters['reference_no'])) {
+            $builder->like('vendor_credits.reference_no', trim((string) $filters['reference_no']));
+        }
+        if (!empty($filters['vendor_id'])) {
+            $builder->where('vendor_credits.vendor_id', (int) $filters['vendor_id']);
+        }
+        if (!empty($filters['status'])) {
+            if ($filters['status'] === 'Open') {
+                $builder->whereIn('vendor_credits.status', ['Open', 'Unused', 'Partial']);
+            } elseif ($filters['status'] === 'Closed') {
+                $builder->whereIn('vendor_credits.status', ['Closed', 'Used']);
+            } else {
+                $builder->where('vendor_credits.status', $filters['status']);
+            }
+        }
+        if (!empty($filters['date_from'])) {
+            $builder->where('vendor_credits.credit_note_date >=', $filters['date_from']);
+        }
+        if (!empty($filters['date_to'])) {
+            $builder->where('vendor_credits.credit_note_date <=', $filters['date_to']);
+        }
+
+        $builder->orderBy('vendor_credits.credit_note_date', 'DESC')
+                ->orderBy('vendor_credits.id', 'DESC');
+
+        $limit  = isset($filters['limit']) ? (int) $filters['limit'] : 0;
+        $offset = isset($filters['offset']) ? (int) $filters['offset'] : 0;
+        if ($limit > 0) {
+            return $builder->findAll($limit, $offset);
+        }
+
+        return $builder->findAll();
+    }
 }

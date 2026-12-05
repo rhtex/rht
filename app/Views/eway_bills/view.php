@@ -33,9 +33,9 @@ $statusBadge = match ($ewayBill['status'] ?? '') {
                     <i class="fas fa-cloud-download-alt me-1"></i> Pull from Zoho
                 </a>
             <?php endif; ?>
-            <button type="button" onclick="window.print()" class="btn btn-sm btn-dark">
+            <a href="<?= site_url('eway_bills/print/' . $ewayBill['id']) ?>" target="_blank" class="btn btn-sm btn-dark">
                 <i class="fas fa-print me-1"></i> Print
-            </button>
+            </a>
         </div>
     </div>
 

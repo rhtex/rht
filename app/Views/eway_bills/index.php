@@ -266,6 +266,9 @@
                                                     <a href="<?= site_url('eway_bills/view/' . $row['id']) ?>" class="btn btn-outline-info" title="View e-Way Bill Details">
                                                         <i class="fas fa-eye"></i>
                                                     </a>
+                                                    <a href="<?= site_url('eway_bills/print/' . $row['id']) ?>" target="_blank" class="btn btn-outline-dark" title="Print e-Way Bill PDF">
+                                                        <i class="fas fa-print"></i>
+                                                    </a>
                                                 <?php endif; ?>
 
                                                 <!-- Update Part B / Vehicle -->

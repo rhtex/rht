@@ -612,6 +612,151 @@ class EwayBillController extends BaseController
     }
 
     /**
+     * Print / PDF e-Way Bill in standard NIC / Zoho Books format
+     */
+    public function print($id)
+    {
+        $ewayBill = $this->ewayModel->find((int) $id);
+        if (!$ewayBill) {
+            return redirect()->to(site_url('eway_bills'))->with('error', 'e-Way Bill record not found.');
+        }
+
+        $db = \Config\Database::connect();
+        $ewbNo = trim((string) ($ewayBill['ewaybill_number'] ?? ''));
+
+        // Resolve linked invoice, customer, and HSN codes
+        $invoice = null;
+        $customer = null;
+        $hsnDisplay = '-';
+        if (($ewayBill['document_type'] ?? '') === 'invoice' && !empty($ewayBill['document_id'])) {
+            $invoice = $this->invoiceModel->getInvoiceById((int) $ewayBill['document_id']);
+            if ($invoice) {
+                if ($ewbNo === '' && !empty($invoice['ewaybill_number'])) {
+                    $ewbNo = trim((string) $invoice['ewaybill_number']);
+                }
+                if (!empty($invoice['customer_id'])) {
+                    $customer = $this->customerModel->find((int) $invoice['customer_id']);
+                }
+                $hsnRows = $db->table('invoice_items')
+                    ->select('hsn_code')
+                    ->where('invoice_id', (int) $ewayBill['document_id'])
+                    ->where('hsn_code IS NOT NULL')
+                    ->where('hsn_code !=', '')
+                    ->get()
+                    ->getResultArray();
+                $distinctHsns = array_values(array_unique(array_filter(array_map(static fn($r) => trim((string) $r['hsn_code']), $hsnRows))));
+                if (!empty($distinctHsns)) {
+                    $extra = count($distinctHsns) - 1;
+                    $hsnDisplay = $extra > 0 ? "{$distinctHsns[0]} - ( +{$extra} )" : $distinctHsns[0];
+                }
+            }
+        }
+
+        // State lookup by GST state code
+        $stateNamesByCode = [];
+        foreach ($this->stateModel->findAll() as $st) {
+            if (!empty($st['gst_state_code'])) {
+                $stateNamesByCode[str_pad((string) $st['gst_state_code'], 2, '0', STR_PAD_LEFT)] = strtoupper((string) $st['name']);
+            }
+        }
+
+        $fromStateCode = str_pad((string) ($ewayBill['from_state_code'] ?: '33'), 2, '0', STR_PAD_LEFT);
+        $toStateCode   = !empty($ewayBill['to_state_code']) ? str_pad((string) $ewayBill['to_state_code'], 2, '0', STR_PAD_LEFT) : '';
+
+        $fromPlace   = trim((string) ($ewayBill['from_place'] ?: get_setting('company_city', 'Namakkal')));
+        $fromState   = $stateNamesByCode[$fromStateCode] ?? '';
+        $fromPin     = trim((string) ($ewayBill['from_pincode'] ?: get_setting('company_pincode', '')));
+        $dispatchDisplay = trim($fromPlace . ($fromState !== '' ? ', ' . $fromState : '') . ($fromPin !== '' ? '-' . $fromPin : ''));
+
+        $toPlace   = trim((string) ($ewayBill['to_place'] ?: ($invoice['shipping_city'] ?? ($invoice['customer_city'] ?? ''))));
+        $toState   = $toStateCode !== '' ? ($stateNamesByCode[$toStateCode] ?? '') : '';
+        $toPin     = trim((string) ($ewayBill['to_pincode'] ?: ($invoice['shipping_pincode'] ?? ($invoice['customer_pincode'] ?? ''))));
+        $deliveryDisplay = trim($toPlace . ($toState !== '' ? ', ' . $toState : '') . ($toPin !== '' ? '-' . $toPin : '')) ?: '-';
+
+        $supplierGstin = trim((string) get_setting('company_gstin', ''));
+        $supplierPlace = strtoupper(trim((string) get_setting('company_city', get_setting('company_print_name', get_setting('app_name', '')))));
+        $supplierDisplay = trim($supplierGstin . ($supplierPlace !== '' ? ' - ' . $supplierPlace : ''), ' -') ?: '-';
+
+        $recipientGstin = trim((string) ($customer['gstin'] ?? ($invoice['customer_gstin'] ?? '')));
+        $recipientName  = trim((string) ($customer['name'] ?? ($invoice['customer_name'] ?? '')));
+        $recipientDisplay = trim(($recipientGstin !== '' ? $recipientGstin . ' - ' : '') . $recipientName) ?: '-';
+
+        $transGstin = trim((string) ($ewayBill['transporter_registration_id'] ?? ''));
+        $transName  = trim((string) ($ewayBill['transporter_name'] ?? ''));
+        $transporterDisplay = trim(($transGstin !== '' ? $transGstin . ' - ' : '') . $transName) ?: '-';
+
+        $ewbDateTs    = !empty($ewayBill['ewaybill_date']) ? strtotime((string) $ewayBill['ewaybill_date']) : false;
+        $validUntilTs = !empty($ewayBill['valid_until']) ? strtotime((string) $ewayBill['valid_until']) : false;
+        $docDateTs    = !empty($ewayBill['document_date']) ? strtotime((string) $ewayBill['document_date']) : false;
+
+        $ewbDateFormatted    = $ewbDateTs !== false ? date('d/m/Y h:i:s A', $ewbDateTs) : '-';
+        $validUntilFormatted = $validUntilTs !== false ? date('d/m/Y h:i:s A', $validUntilTs) : '-';
+        $docDateFormatted    = $docDateTs !== false ? date('d/m/Y', $docDateTs) : '-';
+        $distKm              = (int) ($ewayBill['distance_km'] ?? 0);
+        $validFromFormatted  = $ewbDateTs !== false ? ($ewbDateFormatted . ($distKm > 0 ? " [{$distKm}Kms]" : '')) : '-';
+
+        $statusMap = [
+            'generated'        => 'Generated',
+            'part_a_generated' => 'Part-A Generated',
+            'cancelled'        => 'Cancelled',
+            'expired'          => 'Expired',
+            'draft'            => 'Draft',
+            'failed'           => 'Failed',
+        ];
+        $ewbStatusFormatted = $statusMap[$ewayBill['status'] ?? ''] ?? ucfirst((string) ($ewayBill['status'] ?? '-'));
+
+        $partBParts = array_filter([
+            trim((string) ($ewayBill['vehicle_number'] ?? '')),
+            trim((string) ($ewayBill['transporter_doc_number'] ?? '')) !== '' && trim((string) ($ewayBill['transporter_doc_number'] ?? '')) !== '-'
+                ? trim((string) $ewayBill['transporter_doc_number']) . (!empty($ewayBill['transporter_doc_date']) ? ' (' . date('d/m/Y', strtotime((string) $ewayBill['transporter_doc_date'])) . ')' : '')
+                : '',
+        ]);
+        $partBVehicleDoc = !empty($partBParts) ? implode(' / ', $partBParts) : '-';
+
+        $reasonDisplay = trim(ucfirst((string) ($ewayBill['supply_type'] ?: 'Outward')) . ' - ' . ucfirst((string) ($ewayBill['sub_supply_type'] ?: 'Supply')));
+
+        $qrText = $ewbNo !== ''
+            ? ($ewbNo . '/' . ($supplierGstin ?: 'EWB') . '/' . ($ewbDateTs !== false ? date('d/m/Y', $ewbDateTs) : date('d/m/Y')))
+            : ($ewayBill['document_number'] ?? 'EWB');
+        $qrDataUri      = \App\Libraries\QrCodeGenerator::toDataUri($qrText, 4, 2);
+        $barcodeDataUri = $ewbNo !== '' ? \App\Libraries\QrCodeGenerator::toCode128DataUri($ewbNo, 38, 2) : '';
+
+        $viewData = [
+            'ewayBill'            => $ewayBill,
+            'ewbNo'               => $ewbNo,
+            'ewbDateFormatted'    => $ewbDateFormatted,
+            'ewbStatusFormatted'  => $ewbStatusFormatted,
+            'validFromFormatted'  => $validFromFormatted,
+            'validUntilFormatted' => $validUntilFormatted,
+            'supplierDisplay'     => $supplierDisplay,
+            'dispatchDisplay'     => $dispatchDisplay,
+            'recipientDisplay'    => $recipientDisplay,
+            'deliveryDisplay'     => $deliveryDisplay,
+            'docDateFormatted'    => $docDateFormatted,
+            'hsnDisplay'          => $hsnDisplay,
+            'reasonDisplay'       => $reasonDisplay,
+            'transporterDisplay'  => $transporterDisplay,
+            'partBVehicleDoc'     => $partBVehicleDoc,
+            'qrDataUri'           => $qrDataUri,
+            'barcodeDataUri'      => $barcodeDataUri,
+            'auto_print'          => $this->request->getGet('format') === 'html',
+        ];
+
+        if ($this->request->getGet('format') === 'html') {
+            return view('eway_bills/print', $viewData);
+        }
+
+        try {
+            $html = view('eway_bills/print', $viewData);
+            return \App\Libraries\PdfRenderer::streamDocument('eway_bill', $html, 'EWayBill_' . ($ewbNo ?: $ewayBill['document_number']));
+        } catch (\Throwable $e) {
+            log_message('error', 'e-Way Bill PDF error: ' . $e->getMessage());
+            $viewData['auto_print'] = true;
+            return view('eway_bills/print', $viewData);
+        }
+    }
+
+    /**
      * Extend e-Way Bill Validity
      */
     public function extendValidity($id)

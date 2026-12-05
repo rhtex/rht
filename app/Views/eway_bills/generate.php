@@ -10,7 +10,7 @@
                 <h1 class="m-0 text-dark fw-bold">
                     <i class="fas fa-file-invoice text-primary me-2"></i> Generate e-Way Bill
                 </h1>
-                <p class="text-muted small mb-0">Create government e-Way Bill (Part-A / Part-B) directly via API Sathi (NIC Gateway)</p>
+                <p class="text-muted small mb-0">Create e-Way Bill (Part-A / Part-B)</p>
             </div>
             <div class="col-sm-6 text-end">
                 <a href="<?= site_url('eway_bills') ?>" class="btn btn-outline-secondary">

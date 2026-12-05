@@ -120,9 +120,17 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
                     <input type="file" name="cheque_image" id="chequeImageInput" class="form-control" accept="image/*">
                     <div id="chequeImagePreviewWrap" class="mt-2 <?= empty($deposit['cheque_image']) ? 'd-none' : '' ?>">
                         <?php $existingImgUrl = !empty($deposit['cheque_image']) ? base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) : ''; ?>
-                        <a id="chequeImageLink" href="<?= esc($existingImgUrl ?: '#') ?>" target="_blank">
-                            <img id="chequeImagePreview" src="<?= esc($existingImgUrl) ?>" alt="Cheque Image" class="img-thumbnail" style="max-height: 110px;">
-                        </a>
+                        <div class="d-flex align-items-start gap-2 flex-wrap">
+                            <a id="chequeImageLink" href="<?= esc($existingImgUrl ?: '#') ?>" target="_blank">
+                                <img id="chequeImagePreview" src="<?= esc($existingImgUrl) ?>" alt="Cheque Image" class="img-thumbnail" style="max-height: 110px;">
+                            </a>
+                            <div>
+                                <button type="button" id="btnExtractCheque" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-magic me-1"></i> Extract Details (OCR)
+                                </button>
+                                <div id="ocrStatusMsg" class="small text-muted mt-1"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -179,6 +187,7 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
 </div>
 <?php endif; ?>
 
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const bankSelect = document.getElementById('chequeBankSelect');
@@ -244,10 +253,126 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    const imgInput = document.getElementById('chequeImageInput');
-    const imgWrap  = document.getElementById('chequeImagePreviewWrap');
-    const imgPrev  = document.getElementById('chequeImagePreview');
-    const imgLink  = document.getElementById('chequeImageLink');
+    const imgInput   = document.getElementById('chequeImageInput');
+    const imgWrap    = document.getElementById('chequeImagePreviewWrap');
+    const imgPrev    = document.getElementById('chequeImagePreview');
+    const imgLink    = document.getElementById('chequeImageLink');
+    const btnExtract = document.getElementById('btnExtractCheque');
+    const ocrStatus  = document.getElementById('ocrStatusMsg');
+    const indianBanksCatalog = <?= json_encode(array_map(static fn($b) => [
+        'bank_name'  => (string) ($b['bank_name'] ?? ''),
+        'short_code' => (string) ($b['short_code'] ?? ''),
+    ], $indian_banks ?? [])) ?>;
+
+    function parseChequeOcrText(rawText) {
+        const text = (rawText || '').replace(/\r/g, '\n');
+        const upper = text.toUpperCase();
+        const found = { bank: '', chequeNo: '', date: '', amount: '' };
+
+        // 1. Match Bank Name or Short Code against Indian Banks catalog
+        for (const b of indianBanksCatalog) {
+            const bUpper = b.bank_name.toUpperCase();
+            if (bUpper && upper.includes(bUpper)) {
+                found.bank = b.bank_name;
+                break;
+            }
+        }
+        if (!found.bank) {
+            for (const b of indianBanksCatalog) {
+                const code = b.short_code.toUpperCase().trim();
+                if (code.length >= 3 && new RegExp('\\b' + code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(upper)) {
+                    found.bank = b.bank_name;
+                    break;
+                }
+            }
+        }
+
+        // 2. Match 6-digit Cheque Number (prefer MICR pattern: 6 digits followed by 9-digit MICR code, or bottom lines)
+        const micrMatch = text.match(/[^\d](\d{6})[^\d]+\d{9}/);
+        if (micrMatch) {
+            found.chequeNo = micrMatch[1];
+        } else {
+            const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+            for (let i = lines.length - 1; i >= 0; i--) {
+                const m = lines[i].match(/\b(\d{6})\b/);
+                if (m) {
+                    found.chequeNo = m[1];
+                    break;
+                }
+            }
+        }
+
+        // 3. Match Cheque Date (DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY)
+        const dateMatch = text.match(/\b(0?[1-9]|[12]\d|3[01])[\/\-.](0?[1-9]|1[0-2])[\/\-.](20\d{2})\b/);
+        if (dateMatch) {
+            const dd = dateMatch[1].padStart(2, '0');
+            const mm = dateMatch[2].padStart(2, '0');
+            const yyyy = dateMatch[3];
+            found.date = `${yyyy}-${mm}-${dd}`;
+        }
+
+        // 4. Match Amount (Rs / INR / ₹ or /- or decimal .00)
+        const amtMatch = text.match(/(?:RS\.?|INR|₹)\s*([\d,]+(?:\.\d{1,2})?)/i)
+            || text.match(/\b([\d,]{3,}(?:\.\d{2})?)\s*\/-/);
+        if (amtMatch) {
+            const num = parseFloat(amtMatch[1].replace(/,/g, ''));
+            if (!isNaN(num) && num > 0) {
+                found.amount = num.toFixed(2);
+            }
+        }
+
+        return found;
+    }
+
+    async function runChequeOcr(imageSrc) {
+        if (!imageSrc || typeof Tesseract === 'undefined') return;
+        if (btnExtract) btnExtract.disabled = true;
+        if (ocrStatus) {
+            ocrStatus.className = 'small text-primary mt-1';
+            ocrStatus.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Reading cheque details (OCR)...';
+        }
+
+        try {
+            const result = await Tesseract.recognize(imageSrc, 'eng');
+            const parsed = parseChequeOcrText(result?.data?.text || '');
+            const filled = [];
+
+            if (parsed.bank) {
+                setBankValue(parsed.bank);
+                filled.push('Bank');
+            }
+            if (parsed.chequeNo) {
+                document.getElementById('chequeNumberInput').value = parsed.chequeNo;
+                filled.push('Cheque #');
+            }
+            if (parsed.date) {
+                document.getElementById('chequeDateInput').value = parsed.date;
+                filled.push('Date');
+            }
+            if (parsed.amount) {
+                document.getElementById('amountInput').value = parsed.amount;
+                filled.push('Amount');
+            }
+
+            if (ocrStatus) {
+                if (filled.length > 0) {
+                    ocrStatus.className = 'small text-success mt-1';
+                    ocrStatus.innerHTML = '<i class="fas fa-check-circle me-1"></i> Extracted: <strong>' + filled.join(', ') + '</strong> (please verify).';
+                } else {
+                    ocrStatus.className = 'small text-warning mt-1';
+                    ocrStatus.innerHTML = '<i class="fas fa-exclamation-circle me-1"></i> Could not auto-detect fields cleanly. Please enter manually.';
+                }
+            }
+        } catch (err) {
+            if (ocrStatus) {
+                ocrStatus.className = 'small text-danger mt-1';
+                ocrStatus.textContent = 'OCR failed on this image. Please enter details manually.';
+            }
+        } finally {
+            if (btnExtract) btnExtract.disabled = false;
+        }
+    }
+
     if (imgInput && imgWrap && imgPrev) {
         imgInput.addEventListener('change', function() {
             const file = this.files && this.files[0];
@@ -256,6 +381,15 @@ document.addEventListener('DOMContentLoaded', function() {
             imgPrev.src = url;
             if (imgLink) imgLink.href = url;
             imgWrap.classList.remove('d-none');
+            runChequeOcr(url);
+        });
+    }
+
+    if (btnExtract && imgPrev) {
+        btnExtract.addEventListener('click', function() {
+            if (imgPrev.src) {
+                runChequeOcr(imgPrev.src);
+            }
         });
     }
 });

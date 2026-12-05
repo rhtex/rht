@@ -37,33 +37,6 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
     <form method="post" action="<?= $actionUrl ?>">
         <?= csrf_field() ?>
         <div class="card-body">
-            <?php if (!empty($pending_payments)): ?>
-            <div class="alert alert-light border mb-3">
-                <label class="form-label fw-bold text-primary mb-1">
-                    <i class="fas fa-link me-1"></i> Link Received Customer Cheque Payment (Optional)
-                </label>
-                <select name="invoice_payment_id" id="invoicePaymentSelect" class="form-select select2">
-                    <option value="">-- Manual Entry / Select Received Cheque Payment --</option>
-                    <?php foreach ($pending_payments as $pmt): ?>
-                        <option value="<?= (int) $pmt['id'] ?>"
-                            data-customer="<?= (int) $pmt['customer_id'] ?>"
-                            data-cheque="<?= esc($pmt['reference_number'] ?? '') ?>"
-                            data-date="<?= esc($pmt['payment_date'] ?? '') ?>"
-                            data-amount="<?= esc($pmt['amount'] ?? '') ?>"
-                            data-notes="<?= esc($pmt['notes'] ?? '') ?>"
-                            <?= ((string) $selectedPaymentId === (string) $pmt['id']) ? 'selected' : '' ?>>
-                            <?= esc($pmt['customer_name'] ?? 'Customer') ?> |
-                            Chq: <?= esc($pmt['reference_number'] ?: $pmt['payment_number']) ?> |
-                            <?= date('d M Y', strtotime($pmt['payment_date'])) ?> |
-                            ₹<?= number_format((float) $pmt['amount'], 2) ?>
-                            <?= !empty($pmt['invoice_number']) ? ' (' . esc($pmt['invoice_number']) . ')' : '' ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <div class="form-text">Selecting a received cheque payment auto-fills Customer, Cheque Number, Date, and Amount.</div>
-            </div>
-            <?php endif; ?>
-
             <div class="row g-3">
                 <div class="col-md-3">
                     <label class="form-label fw-semibold">Deposit #</label>
@@ -136,29 +109,4 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
         </div>
     </form>
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const pmtSelect = document.getElementById('invoicePaymentSelect');
-    if (pmtSelect) {
-        $(pmtSelect).on('change select2:select', function() {
-            const opt = this.options[this.selectedIndex];
-            if (!opt || !opt.value) return;
-            const custId = opt.getAttribute('data-customer') || '';
-            const cheque = opt.getAttribute('data-cheque') || '';
-            const dt     = opt.getAttribute('data-date') || '';
-            const amt    = opt.getAttribute('data-amount') || '';
-            const notes  = opt.getAttribute('data-notes') || '';
-
-            if (custId) {
-                $('#customerIdSelect').val(custId).trigger('change.select2');
-            }
-            if (cheque) document.getElementById('chequeNumberInput').value = cheque;
-            if (dt) document.getElementById('chequeDateInput').value = dt;
-            if (amt) document.getElementById('amountInput').value = amt;
-            if (notes) document.getElementById('notesInput').value = notes;
-        });
-    }
-});
-</script>
 <?= $this->endSection() ?>

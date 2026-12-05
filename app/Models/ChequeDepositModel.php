@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+class ChequeDepositModel extends Model
+{
+    protected $table            = 'cheque_deposits';
+    protected $primaryKey       = 'id';
+    protected $useAutoIncrement = true;
+    protected $returnType       = 'array';
+    protected $useSoftDeletes   = false;
+    protected $protectFields    = true;
+    protected $allowedFields    = [
+        'deposit_number',
+        'customer_id',
+        'invoice_payment_id',
+        'bank_account_id',
+        'cheque_number',
+        'cheque_date',
+        'cheque_bank_name',
+        'deposit_date',
+        'amount',
+        'status',
+        'notes',
+        'created_by',
+        'updated_by',
+    ];
+
+    protected $useTimestamps = true;
+    protected $dateFormat    = 'datetime';
+    protected $createdField  = 'created_at';
+    protected $updatedField  = 'updated_at';
+
+    public function generateDepositNumber(): string
+    {
+        $last = $this->select('deposit_number')
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        $nextNum = 1;
+        if ($last && preg_match('/(\d+)$/', (string) $last['deposit_number'], $m)) {
+            $nextNum = (int) $m[1] + 1;
+        }
+
+        return 'CD-' . str_pad((string) $nextNum, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function getDepositsWithDetails(array $filters = []): array
+    {
+        $builder = $this->select('cheque_deposits.*, customers.name as customer_name, bank_accounts.bank_name, bank_accounts.account_number, invoice_payments.payment_number, invoices.invoice_number')
+            ->join('customers', 'customers.id = cheque_deposits.customer_id', 'left')
+            ->join('bank_accounts', 'bank_accounts.id = cheque_deposits.bank_account_id', 'left')
+            ->join('invoice_payments', 'invoice_payments.id = cheque_deposits.invoice_payment_id', 'left')
+            ->join('invoices', 'invoices.id = invoice_payments.invoice_id', 'left');
+
+        if (!empty($filters['status']) && $filters['status'] !== 'all') {
+            $builder->where('cheque_deposits.status', $filters['status']);
+        }
+        if (!empty($filters['customer_id'])) {
+            $builder->where('cheque_deposits.customer_id', (int) $filters['customer_id']);
+        }
+        if (!empty($filters['bank_account_id'])) {
+            $builder->where('cheque_deposits.bank_account_id', (int) $filters['bank_account_id']);
+        }
+        if (!empty($filters['search'])) {
+            $s = trim((string) $filters['search']);
+            $builder->groupStart()
+                ->like('cheque_deposits.deposit_number', $s)
+                ->orLike('cheque_deposits.cheque_number', $s)
+                ->orLike('cheque_deposits.cheque_bank_name', $s)
+                ->orLike('customers.name', $s)
+                ->groupEnd();
+        }
+
+        return $builder->orderBy('cheque_deposits.id', 'DESC')->findAll();
+    }
+
+    public function getStats(): array
+    {
+        $rows = $this->select('status, COUNT(*) as cnt, COALESCE(SUM(amount), 0) as total_amt')
+            ->groupBy('status')
+            ->findAll();
+
+        $stats = [
+            'total_count'     => 0,
+            'total_amount'    => 0.0,
+            'received_count'  => 0,
+            'received_amount' => 0.0,
+            'deposited_count' => 0,
+            'deposited_amount'=> 0.0,
+            'cleared_count'   => 0,
+            'cleared_amount'  => 0.0,
+            'bounced_count'   => 0,
+            'bounced_amount'  => 0.0,
+        ];
+
+        foreach ($rows as $r) {
+            $cnt = (int) $r['cnt'];
+            $amt = (float) $r['total_amt'];
+            $stats['total_count']  += $cnt;
+            $stats['total_amount'] += $amt;
+            $key = strtolower((string) $r['status']);
+            if (isset($stats[$key . '_count'])) {
+                $stats[$key . '_count']  = $cnt;
+                $stats[$key . '_amount'] = $amt;
+            }
+        }
+
+        return $stats;
+    }
+
+    /**
+     * Fetch received customer cheque payments from invoice_payments that are not yet deposited.
+     */
+    public function getPendingChequePayments(int $includePaymentId = 0): array
+    {
+        $db = \Config\Database::connect();
+        $sql = "SELECT ip.id, ip.customer_id, ip.invoice_id, ip.payment_number, ip.payment_date, ip.amount, ip.reference_number, ip.notes,
+                       c.name AS customer_name, inv.invoice_number
+                FROM invoice_payments ip
+                LEFT JOIN customers c ON c.id = ip.customer_id
+                LEFT JOIN invoices inv ON inv.id = ip.invoice_id
+                LEFT JOIN cheque_deposits cd ON cd.invoice_payment_id = ip.id
+                WHERE ip.payment_mode IN ('Check', 'Cheque')
+                  AND (cd.id IS NULL OR ip.id = ?)
+                ORDER BY ip.payment_date DESC, ip.id DESC
+                LIMIT 200";
+
+        return $db->query($sql, [$includePaymentId])->getResultArray();
+    }
+}

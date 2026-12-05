@@ -59,6 +59,15 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('transports/update/(:num)', 'TransportController::update/$1', ['filter' => 'permission:transport.edit']);
     $routes->get('transports/delete/(:num)', 'TransportController::delete/$1', ['filter' => 'permission:transport.delete']);
 
+    // Cheque Deposits
+    $routes->get('cheque_deposits', 'ChequeDepositController::index', ['filter' => 'permission:cheque_deposit.view']);
+    $routes->get('cheque_deposits/create', 'ChequeDepositController::create', ['filter' => 'permission:cheque_deposit.create']);
+    $routes->post('cheque_deposits/store', 'ChequeDepositController::store', ['filter' => 'permission:cheque_deposit.create']);
+    $routes->get('cheque_deposits/edit/(:num)', 'ChequeDepositController::edit/$1', ['filter' => 'permission:cheque_deposit.edit']);
+    $routes->post('cheque_deposits/update/(:num)', 'ChequeDepositController::update/$1', ['filter' => 'permission:cheque_deposit.edit']);
+    $routes->post('cheque_deposits/update-status/(:num)', 'ChequeDepositController::updateStatus/$1', ['filter' => 'permission:cheque_deposit.edit']);
+    $routes->get('cheque_deposits/delete/(:num)', 'ChequeDepositController::delete/$1', ['filter' => 'permission:cheque_deposit.delete']);
+
     // Vehicles
     $routes->get('vehicles', 'VehicleController::index', ['filter' => 'permission:vehicle.view']);
     $routes->get('vehicles/create', 'VehicleController::create', ['filter' => 'permission:vehicle.create']);

@@ -21,7 +21,7 @@
                 $isPurchases = in_array($segment1, ['vendors', 'bills', 'vendor_credits', 'payments', 'expenses', 'expense_categories']);
                 $isInventory = in_array($segment1, ['products', 'product_categories']);
                 $isProduction = in_array($segment1, ['production', 'weavers']) || ($segment1 === 'production' && $segment2 === 'colors');
-                $isOperations = in_array($segment1, ['transports', 'vehicles']);
+                $isOperations = in_array($segment1, ['transports', 'vehicles', 'cheque_deposits']);
                 $isFinance = in_array($segment1, ['bank_accounts', 'reconciliation']);
                 $isHR = in_array($segment1, ['employees', 'attendance', 'loans', 'salaries']);
                 $isCalendar = in_array($segment1, ['calendar']);
@@ -433,7 +433,7 @@
                 <?php endif; ?>
 
                 <!-- OPERATIONS -->
-                <?php if(can('transport.view') || can('vehicle.view')): ?>
+                <?php if(can('transport.view') || can('vehicle.view') || can('cheque_deposit.view')): ?>
                 <li class="nav-item <?= $isOperations ? 'menu-open' : '' ?>">
                     <a href="#" class="nav-link <?= $isOperations ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-shipping-fast text-danger"></i>
@@ -459,6 +459,15 @@
                                 <p>Vehicles</p>
                             </a>
                             <?= $quickAdd('vehicles/create', 'vehicle.create', 'Add Vehicle') ?>
+                        </li>
+                        <?php endif; ?>
+                        <?php if(can('cheque_deposit.view')): ?>
+                        <li class="nav-item has-quick-add">
+                            <a href="<?= site_url('cheque_deposits') ?>" class="nav-link <?= ($segment1 === 'cheque_deposits') ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-money-check-alt text-info"></i>
+                                <p>Cheque Deposit</p>
+                            </a>
+                            <?= $quickAdd('cheque_deposits/create', 'cheque_deposit.create', 'Add Cheque Deposit') ?>
                         </li>
                         <?php endif; ?>
                     </ul>

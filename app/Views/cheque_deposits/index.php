@@ -1,0 +1,284 @@
+<?= $this->extend('layouts/master') ?>
+
+<?= $this->section('title') ?><?= esc($title) ?><?= $this->endSection() ?>
+
+<?= $this->section('header') ?>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h1 class="m-0"><i class="fas fa-money-check-alt text-primary me-2"></i><?= esc($title) ?></h1>
+    <?php if (can('cheque_deposit.create')): ?>
+        <a href="<?= site_url('cheque_deposits/create') ?>" class="btn btn-primary btn-sm">
+            <i class="fas fa-plus me-1"></i> New Cheque Deposit
+        </a>
+    <?php endif; ?>
+</div>
+<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<!-- Summary Stat Cards -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+        <div class="bt-stat bt-g-blue">
+            <div class="bt-stat-label">Total Cheques</div>
+            <div class="bt-stat-value"><?= (int) ($stats['total_count'] ?? 0) ?></div>
+            <div class="small opacity-75">₹<?= format_inr((float) ($stats['total_amount'] ?? 0)) ?></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="bt-stat bt-g-amber">
+            <div class="bt-stat-label">Received (To Deposit)</div>
+            <div class="bt-stat-value"><?= (int) ($stats['received_count'] ?? 0) ?></div>
+            <div class="small opacity-75">₹<?= format_inr((float) ($stats['received_amount'] ?? 0)) ?></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="bt-stat bt-g-purple">
+            <div class="bt-stat-label">Deposited</div>
+            <div class="bt-stat-value"><?= (int) ($stats['deposited_count'] ?? 0) ?></div>
+            <div class="small opacity-75">₹<?= format_inr((float) ($stats['deposited_amount'] ?? 0)) ?></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="bt-stat bt-g-green">
+            <div class="bt-stat-label">Cleared</div>
+            <div class="bt-stat-value"><?= (int) ($stats['cleared_count'] ?? 0) ?></div>
+            <div class="small opacity-75">₹<?= format_inr((float) ($stats['cleared_amount'] ?? 0)) ?></div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Card -->
+<div class="card shadow-sm mb-3">
+    <div class="card-header py-2 text-white d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false">
+        <span><i class="fas fa-filter me-1"></i> Filters</span>
+        <i class="fas fa-plus filter-toggle-icon"></i>
+    </div>
+    <div id="filterCollapse" class="collapse <?= (!empty($filters['search']) || ($filters['status'] ?? 'all') !== 'all' || !empty($filters['customer_id']) || !empty($filters['bank_account_id'])) ? 'show' : '' ?>">
+        <div class="card-body py-2">
+            <form method="get" action="<?= site_url('cheque_deposits') ?>" class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label mb-1">Search</label>
+                    <input type="text" name="search" class="form-control form-control-sm" value="<?= esc($filters['search'] ?? '') ?>" placeholder="Deposit #, Cheque #, Customer...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label mb-1">Status</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="all" <?= ($filters['status'] ?? 'all') === 'all' ? 'selected' : '' ?>>All Statuses</option>
+                        <?php foreach (['Received', 'Deposited', 'Cleared', 'Bounced'] as $st): ?>
+                            <option value="<?= $st ?>" <?= ($filters['status'] ?? '') === $st ? 'selected' : '' ?>><?= $st ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label mb-1">Customer</label>
+                    <select name="customer_id" class="form-select form-select-sm select2">
+                        <option value="">All Customers</option>
+                        <?php foreach ($customers as $c): ?>
+                            <option value="<?= $c['id'] ?>" <?= ((string) ($filters['customer_id'] ?? '') === (string) $c['id']) ? 'selected' : '' ?>><?= esc($c['name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label mb-1">Deposit Bank</label>
+                    <select name="bank_account_id" class="form-select form-select-sm select2">
+                        <option value="">All Banks</option>
+                        <?php foreach ($bank_accounts as $b): ?>
+                            <option value="<?= $b['id'] ?>" <?= ((string) ($filters['bank_account_id'] ?? '') === (string) $b['id']) ? 'selected' : '' ?>><?= esc($b['bank_name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-1">
+                    <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fas fa-search me-1"></i> Apply</button>
+                    <a href="<?= site_url('cheque_deposits') ?>" class="btn btn-outline-secondary btn-sm">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Deposits List -->
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <!-- Mobile List -->
+        <div class="erp-mobile-list p-2 bg-light">
+            <?php if (empty($deposits)): ?>
+                <div class="text-center py-4 text-muted">No cheque deposit records found.</div>
+            <?php else: ?>
+                <?php foreach ($deposits as $row): ?>
+                    <a href="<?= can('cheque_deposit.edit') ? site_url('cheque_deposits/edit/' . $row['id']) : '#' ?>" class="erp-mobile-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold text-dark"><?= esc($row['deposit_number']) ?> &middot; Chq #<?= esc($row['cheque_number']) ?></span>
+                            <?php
+                            $badgeClass = match ($row['status']) {
+                                'Cleared'   => 'bg-success',
+                                'Deposited' => 'bg-primary',
+                                'Bounced'   => 'bg-danger',
+                                default     => 'bg-warning text-dark',
+                            };
+                            ?>
+                            <span class="badge <?= $badgeClass ?>"><?= esc($row['status']) ?></span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-1 small text-muted">
+                            <span><?= esc($row['customer_name'] ?? '-') ?> &middot; <?= date('d M Y', strtotime($row['cheque_date'])) ?></span>
+                            <span class="fw-bold text-dark">₹<?= format_inr((float) $row['amount']) ?></span>
+                        </div>
+                    </a>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="table-responsive erp-desktop-wrap">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 45px;">#</th>
+                        <th>Deposit #</th>
+                        <th>Customer</th>
+                        <th>Cheque Details</th>
+                        <th>Deposit Bank & Date</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-end" style="width: 190px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($deposits)): ?>
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="fas fa-money-check-alt fa-3x mb-3 text-secondary"></i>
+                                <p class="mb-2">No cheque deposit records found.</p>
+                                <?php if (can('cheque_deposit.create')): ?>
+                                    <a href="<?= site_url('cheque_deposits/create') ?>" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-plus me-1"></i> Record First Cheque Deposit
+                                    </a>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach ($deposits as $i => $row): ?>
+                            <tr>
+                                <td class="text-muted"><?= $i + 1 ?></td>
+                                <td>
+                                    <span class="fw-bold font-monospace text-primary"><?= esc($row['deposit_number']) ?></span>
+                                    <?php if (!empty($row['invoice_number'])): ?>
+                                        <div class="small text-muted">Inv: <?= esc($row['invoice_number']) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="fw-semibold"><?= esc($row['customer_name'] ?? '-') ?></td>
+                                <td>
+                                    <div class="fw-bold font-monospace"><?= esc($row['cheque_number']) ?></div>
+                                    <div class="small text-muted">
+                                        <?= date('d M Y', strtotime($row['cheque_date'])) ?>
+                                        <?php if (!empty($row['cheque_bank_name'])): ?>
+                                            &middot; <?= esc($row['cheque_bank_name']) ?>
+                                        <?php endif; ?>
+                                    </div>
+                                </td>
+                                <td>
+                                    <?php if (!empty($row['bank_name'])): ?>
+                                        <div class="fw-semibold"><?= esc($row['bank_name']) ?></div>
+                                        <div class="small text-muted"><?= !empty($row['deposit_date']) ? date('d M Y', strtotime($row['deposit_date'])) : '-' ?></div>
+                                    <?php else: ?>
+                                        <span class="text-muted small">Not deposited yet</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end fw-bold">₹<?= format_inr((float) $row['amount']) ?></td>
+                                <td class="text-center">
+                                    <?php
+                                    $badgeClass = match ($row['status']) {
+                                        'Cleared'   => 'bg-success',
+                                        'Deposited' => 'bg-primary',
+                                        'Bounced'   => 'bg-danger',
+                                        default     => 'bg-warning text-dark',
+                                    };
+                                    ?>
+                                    <span class="badge <?= $badgeClass ?>"><?= esc($row['status']) ?></span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        <?php if (can('cheque_deposit.edit')): ?>
+                                            <?php if ($row['status'] === 'Received'): ?>
+                                                <button type="button" class="btn btn-outline-primary" title="Deposit to Bank"
+                                                    onclick="openDepositModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>')">
+                                                    <i class="fas fa-university"></i>
+                                                </button>
+                                            <?php elseif ($row['status'] === 'Deposited'): ?>
+                                                <form method="post" action="<?= site_url('cheque_deposits/update-status/' . $row['id']) ?>" class="d-inline">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="status" value="Cleared">
+                                                    <button type="submit" class="btn btn-outline-success" title="Mark Cleared">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                </form>
+                                                <form method="post" action="<?= site_url('cheque_deposits/update-status/' . $row['id']) ?>" class="d-inline">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="status" value="Bounced">
+                                                    <button type="submit" class="btn btn-outline-danger" title="Mark Bounced">
+                                                        <i class="fas fa-times"></i>
+                                                    </button>
+                                                </form>
+                                            <?php endif; ?>
+                                            <a href="<?= site_url('cheque_deposits/edit/' . $row['id']) ?>" class="btn btn-outline-secondary" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        <?php endif; ?>
+                                        <?php if (can('cheque_deposit.delete')): ?>
+                                            <a href="<?= site_url('cheque_deposits/delete/' . $row['id']) ?>" class="btn btn-outline-danger" title="Delete"
+                                               onclick="return confirm('Delete this cheque deposit record?')">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        <?php endif; ?>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Deposit Modal -->
+<div class="modal fade" id="depositModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form method="post" id="depositForm" action="">
+            <?= csrf_field() ?>
+            <input type="hidden" name="status" value="Deposited">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fas fa-university me-2"></i> Deposit Cheque <span id="modalChequeNo"></span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Deposit To Bank Account <span class="text-danger">*</span></label>
+                        <select name="bank_account_id" class="form-select" required>
+                            <option value="">-- Select Bank Account --</option>
+                            <?php foreach ($bank_accounts as $b): ?>
+                                <option value="<?= $b['id'] ?>"><?= esc($b['bank_name']) ?> (<?= esc($b['account_number']) ?>)</option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Deposit Date <span class="text-danger">*</span></label>
+                        <input type="date" name="deposit_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Mark Deposited</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openDepositModal(id, chequeNo) {
+    document.getElementById('depositForm').action = '<?= site_url('cheque_deposits/update-status') ?>/' + id;
+    document.getElementById('modalChequeNo').textContent = '#' + chequeNo;
+    new bootstrap.Modal(document.getElementById('depositModal')).show();
+}
+</script>
+<?= $this->endSection() ?>

@@ -208,6 +208,13 @@
     text-transform: capitalize;
 }
 
+.badge.d-none,
+.badge[style*="display: none"],
+.badge[style*="display:none"],
+.badge:empty {
+    display: none !important;
+}
+
 .badge.bg-success, .badge.text-bg-success {
     background-color: #dcfce7 !important;
     color: #15803d !important;

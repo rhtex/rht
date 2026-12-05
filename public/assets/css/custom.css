@@ -859,13 +859,15 @@ table.dataTable thead > tr > th.dt-orderable-desc span.dt-column-order:after {
     #billDetailCol,
     #quotationDetailCol,
     #orderDetailCol,
-    #returnDetailCol {
+    #returnDetailCol,
+    #creditDetailCol {
         display: none !important;
     }
 
     /* Expand list columns to full width */
     #invoiceListCol,
     #billListCol,
+    #creditListCol,
     #quotationListCol,
     #orderListCol,
     #returnListCol {

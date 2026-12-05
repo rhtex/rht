@@ -5,6 +5,11 @@
             <h4 class="d-inline mb-0 fw-bold"><?= esc($credit['reference_no']) ?></h4>
         </div>
         <div class="d-flex gap-2 align-items-center">
+            <?php if (empty($_GET['mode']) || $_GET['mode'] !== 'single'): ?>
+                <a href="<?= site_url('vendor_credits/view/' . $credit['id']) ?>?mode=single" target="_blank" class="btn btn-sm btn-light border fw-semibold shadow-sm text-dark" title="Open in standalone full page">
+                    <i class="fas fa-external-link-alt me-1 text-primary"></i> Full View
+                </a>
+            <?php endif; ?>
             <?php if (can('vendor_credit.edit')): ?>
                 <a href="<?= site_url('vendor_credits/edit/' . $credit['id']) ?>" class="btn btn-sm btn-outline-secondary" title="Edit">
                     <i class="fas fa-edit me-1"></i> Edit

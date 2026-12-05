@@ -220,7 +220,8 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     let activeCreditId = null;
-    let isSplitOn = true;
+    const isMobile = window.innerWidth < 992;
+    let isSplitOn = !isMobile;
     let currentOffset = <?= count($credits) ?>;
     let hasMoreRows = <?= count($credits) >= 50 ? 'true' : 'false' ?>;
     let isLoadingMore = false;
@@ -237,6 +238,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function syncPaneHeights() {
         if (!scrollContainer) return;
+        if (!isSplitOn || window.innerWidth < 992) {
+            scrollContainer.style.height = '';
+            scrollContainer.style.maxHeight = '';
+            return;
+        }
         const availableHeight = Math.max(500, window.innerHeight - 240);
         scrollContainer.style.height = availableHeight + 'px';
         scrollContainer.style.maxHeight = availableHeight + 'px';
@@ -283,15 +289,20 @@ document.addEventListener('DOMContentLoaded', function() {
         (scope || document).querySelectorAll('.credit-row:not([data-bound])').forEach(row => {
             row.setAttribute('data-bound', '1');
             row.addEventListener('click', function() {
-                loadCreditDetail(this.getAttribute('data-id'));
+                const id = this.getAttribute('data-id');
+                if (window.innerWidth < 992 || !isSplitOn) {
+                    window.location.href = '<?= site_url('vendor_credits/view/') ?>' + id + '?mode=single';
+                } else {
+                    loadCreditDetail(id);
+                }
             });
         });
     }
     bindRowClicks();
 
-    // Select first row by default
+    // Select first row by default in Split View
     const firstRow = document.querySelector('.credit-row');
-    if (firstRow) {
+    if (firstRow && window.innerWidth >= 992 && isSplitOn) {
         loadCreditDetail(firstRow.getAttribute('data-id'));
     }
 
@@ -393,6 +404,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 splitIcon.className = 'fas fa-expand me-1';
                 splitBtn.classList.remove('btn-primary');
                 splitBtn.classList.add('btn-outline-primary');
+                syncPaneHeights();
                 if (activeCreditId) loadCreditDetail(activeCreditId);
             } else {
                 listCol.className = 'col-12 transition-col';
@@ -402,6 +414,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 splitIcon.className = 'fas fa-columns me-1';
                 splitBtn.classList.remove('btn-outline-primary');
                 splitBtn.classList.add('btn-primary');
+                syncPaneHeights();
             }
         });
     }

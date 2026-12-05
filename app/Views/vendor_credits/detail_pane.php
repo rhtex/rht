@@ -31,79 +31,113 @@
         </div>
     </div>
     <div class="card-body">
+        <?php
+        $statusColors = [
+            'Open'    => 'primary',
+            'Unused'  => 'primary',
+            'Partial' => 'warning',
+            'Closed'  => 'success',
+            'Used'    => 'success',
+            'Void'    => 'dark',
+            'Draft'   => 'secondary',
+        ];
+        $badgeColor = $statusColors[$credit['status'] ?? ''] ?? 'secondary';
+        $addrParts = array_filter([
+            trim((string) ($credit['vendor_address1'] ?? '')),
+            trim((string) ($credit['vendor_address2'] ?? '')),
+            trim((string) ($credit['vendor_city'] ?? '')),
+            trim((string) ($credit['vendor_state'] ?? '')),
+            trim((string) ($credit['vendor_pincode'] ?? '')),
+        ]);
+        $vcIsInter = !empty($credit['is_inter_state']) || (
+            !empty($credit['vendor_state_id']) && !empty($company_state_id) && (int) $credit['vendor_state_id'] !== (int) $company_state_id
+        );
+        ?>
         <div class="row g-3 mb-4">
-            <div class="col-sm-6">
-                <small class="text-muted d-block text-uppercase fw-bold">Vendor</small>
-                <div class="fs-5 fw-bold text-dark">
-                    <?php if (!empty($credit['vendor_id'])): ?>
-                        <a href="<?= site_url('vendors/view/' . $credit['vendor_id']) ?>" class="text-decoration-none text-primary" title="View Vendor Details">
-                            <?= esc($credit['vendor_name'] ?? 'N/A') ?> <i class="fas fa-external-link-alt small ms-1" style="font-size: 0.72rem;"></i>
-                        </a>
-                    <?php else: ?>
-                        <?= esc($credit['vendor_name'] ?? 'N/A') ?>
-                    <?php endif; ?>
-                </div>
-                <?php
-                $addrParts = array_filter([
-                    trim((string) ($credit['vendor_address1'] ?? '')),
-                    trim((string) ($credit['vendor_address2'] ?? '')),
-                    trim((string) ($credit['vendor_city'] ?? '')),
-                    trim((string) ($credit['vendor_state'] ?? '')),
-                    trim((string) ($credit['vendor_pincode'] ?? '')),
-                ]);
-                ?>
-                <?php if (!empty($addrParts)): ?>
-                    <div class="small text-muted mt-1"><i class="fas fa-map-marker-alt me-1"></i><?= esc(implode(', ', $addrParts)) ?></div>
-                <?php endif; ?>
-                <?php if (!empty($credit['vendor_phone'])): ?>
-                    <div class="small text-muted"><i class="fas fa-phone me-1"></i><?= esc($credit['vendor_phone']) ?></div>
-                <?php endif; ?>
-                <?php if (!empty($credit['vendor_whatsapp']) && $credit['vendor_whatsapp'] !== ($credit['vendor_phone'] ?? '')): ?>
-                    <div class="small text-muted"><i class="fab fa-whatsapp text-success me-1"></i><?= esc($credit['vendor_whatsapp']) ?></div>
-                <?php endif; ?>
-                <?php if (!empty($credit['vendor_email'])): ?>
-                    <div class="small text-muted"><i class="fas fa-envelope me-1"></i><?= esc($credit['vendor_email']) ?></div>
-                <?php endif; ?>
-                <?php if (!empty($credit['vendor_gstin'])): ?>
-                    <div class="small text-muted">
-                        <i class="fas fa-id-card me-1"></i>GSTIN: <?= esc($credit['vendor_gstin']) ?>
-                        <?php if (!empty($credit['vendor_gst_type'])): ?>
-                            <span class="badge bg-secondary ms-1"><?= esc($credit['vendor_gst_type']) ?></span>
-                        <?php endif; ?>
-                    </div>
-                <?php endif; ?>
-                <?php
-                $vcIsInter = !empty($credit['is_inter_state']) || (
-                    !empty($credit['vendor_state_id']) && !empty($company_state_id) && (int) $credit['vendor_state_id'] !== (int) $company_state_id
-                );
-                ?>
-                <div class="mt-1">
-                    <span class="badge <?= $vcIsInter ? 'bg-info text-dark' : 'bg-light text-dark border' ?>">
-                        <?= $vcIsInter ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)' ?>
-                    </span>
-                </div>
+            <!-- Column 1: Debit Note Details -->
+            <div class="col-md-4">
+                <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Debit Note Details</h6>
+                <table class="table table-sm mb-0 small">
+                    <tr><th width="42%">Reference #:</th><td class="fw-bold"><?= esc($credit['reference_no']) ?></td></tr>
+                    <tr>
+                        <th>Vendor:</th>
+                        <td>
+                            <?php if (!empty($credit['vendor_id'])): ?>
+                                <a href="<?= site_url('vendors/view/' . $credit['vendor_id']) ?>" class="text-decoration-none text-primary fw-bold">
+                                    <?= esc($credit['vendor_name'] ?? 'N/A') ?> <i class="fas fa-external-link-alt small ms-1" style="font-size: 0.7rem;"></i>
+                                </a>
+                            <?php else: ?>
+                                <?= esc($credit['vendor_name'] ?? 'N/A') ?>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <tr><th>Credit Date:</th><td><?= !empty($credit['credit_note_date']) ? date('d M Y', strtotime($credit['credit_note_date'])) : 'N/A' ?></td></tr>
+                    <tr>
+                        <th>Status:</th>
+                        <td>
+                            <span class="badge bg-<?= $badgeColor ?>"><?= esc($credit['status']) ?></span>
+                            <?= function_exists('zoho_sync_badge') ? zoho_sync_badge('vendor_credits', (int) $credit['id']) : '' ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Tax Mode:</th>
+                        <td>
+                            <span class="badge <?= $vcIsInter ? 'bg-info text-dark' : 'bg-light text-dark border' ?>">
+                                <?= $vcIsInter ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)' ?>
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Linked Bill:</th>
+                        <td>
+                            <?php if (!empty($credit['bill_number'])): ?>
+                                <a href="<?= site_url('bills') ?>?bill_number=<?= urlencode($credit['bill_number']) ?>" class="text-decoration-none fw-semibold">
+                                    #<?= esc($credit['bill_number']) ?>
+                                </a>
+                            <?php else: ?>
+                                <span class="text-muted">-</span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                </table>
             </div>
-            <div class="col-sm-6 text-sm-end">
-                <small class="text-muted d-block text-uppercase fw-bold">Credit / Debit Note Date</small>
-                <div class="fs-6 fw-semibold text-dark">
-                    <?= !empty($credit['credit_note_date']) ? date('d M Y', strtotime($credit['credit_note_date'])) : 'N/A' ?>
-                </div>
-                <div class="mt-2">
-                    <small class="text-muted d-block text-uppercase fw-bold">Applied / Linked Bill</small>
-                    <?php if (!empty($credit['bill_number'])): ?>
-                        <a href="<?= site_url('bills') ?>?bill_number=<?= urlencode($credit['bill_number']) ?>" class="badge bg-light text-primary border text-decoration-none">
-                            <i class="fas fa-file-invoice-dollar me-1"></i>Bill #<?= esc($credit['bill_number']) ?>
-                        </a>
-                        <?php if (!empty($credit['bill_date']) || !empty($credit['bill_total_amount'])): ?>
-                            <div class="small text-muted mt-1">
-                                <?= !empty($credit['bill_date']) ? date('d M Y', strtotime($credit['bill_date'])) : '' ?>
-                                <?= !empty($credit['bill_total_amount']) ? ' &middot; ₹' . number_format((float) $credit['bill_total_amount'], 2) : '' ?>
-                            </div>
-                        <?php endif; ?>
-                    <?php else: ?>
-                        <span class="small text-muted">Not linked to a specific bill</span>
-                    <?php endif; ?>
-                </div>
+
+            <!-- Column 2: Vendor Details -->
+            <div class="col-md-4">
+                <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Vendor Details</h6>
+                <table class="table table-sm mb-0 small">
+                    <tr><th width="36%">Address:</th><td><?= !empty($addrParts) ? esc(implode(', ', $addrParts)) : '<span class="text-muted">-</span>' ?></td></tr>
+                    <tr><th>Phone:</th><td><?= !empty($credit['vendor_phone']) ? esc($credit['vendor_phone']) : '<span class="text-muted">-</span>' ?></td></tr>
+                    <tr><th>WhatsApp:</th><td><?= !empty($credit['vendor_whatsapp']) ? esc($credit['vendor_whatsapp']) : '<span class="text-muted">-</span>' ?></td></tr>
+                    <tr><th>Email:</th><td><?= !empty($credit['vendor_email']) ? esc($credit['vendor_email']) : '<span class="text-muted">-</span>' ?></td></tr>
+                    <tr>
+                        <th>GSTIN:</th>
+                        <td>
+                            <code><?= esc($credit['vendor_gstin'] ?: '-') ?></code>
+                            <?php if (!empty($credit['vendor_gst_type'])): ?>
+                                <span class="badge bg-secondary ms-1"><?= esc($credit['vendor_gst_type']) ?></span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <tr><th>State:</th><td><?= !empty($credit['vendor_state']) ? esc($credit['vendor_state']) : '<span class="text-muted">-</span>' ?></td></tr>
+                </table>
+            </div>
+
+            <!-- Column 3: Amount & Audit -->
+            <div class="col-md-4">
+                <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Amount &amp; Audit</h6>
+                <table class="table table-sm mb-0 small">
+                    <tr><th width="48%">Credit Amount:</th><td class="fw-bold text-primary text-end">₹<?= number_format((float) ($credit['amount'] ?? 0), 2) ?></td></tr>
+                    <tr><th>Used Amount:</th><td class="fw-bold text-success text-end">₹<?= number_format((float) ($credit['used_amount'] ?? 0), 2) ?></td></tr>
+                    <tr>
+                        <th>Remaining Balance:</th>
+                        <td class="fw-bold text-end <?= (float) ($credit['balance'] ?? 0) > 0.01 ? 'text-danger' : 'text-muted' ?>">
+                            ₹<?= number_format((float) ($credit['balance'] ?? 0), 2) ?>
+                        </td>
+                    </tr>
+                    <tr><th>Created:</th><td class="text-muted text-end"><?= !empty($credit['created_at']) ? date('d M Y, h:i A', strtotime($credit['created_at'])) : '-' ?></td></tr>
+                    <tr><th>Created By:</th><td class="text-muted text-end"><?= esc($credit['created_by_name'] ?? 'System / Zoho Sync') ?></td></tr>
+                </table>
             </div>
         </div>
 
@@ -253,27 +287,6 @@
                         </tr>
                     </tfoot>
                 </table>
-            </div>
-        </div>
-
-        <div class="card bg-light border-0 mb-4">
-            <div class="card-body p-3">
-                <div class="row text-center">
-                    <div class="col-4 border-end">
-                        <small class="text-muted text-uppercase fw-bold d-block">Credit Amount</small>
-                        <span class="fs-4 fw-bold text-primary">₹<?= number_format((float) ($credit['amount'] ?? 0), 2) ?></span>
-                    </div>
-                    <div class="col-4 border-end">
-                        <small class="text-muted text-uppercase fw-bold d-block">Used Amount</small>
-                        <span class="fs-4 fw-bold text-success">₹<?= number_format((float) ($credit['used_amount'] ?? 0), 2) ?></span>
-                    </div>
-                    <div class="col-4">
-                        <small class="text-muted text-uppercase fw-bold d-block">Remaining Balance</small>
-                        <span class="fs-4 fw-bold <?= (float) ($credit['balance'] ?? 0) > 0.01 ? 'text-danger' : 'text-muted' ?>">
-                            ₹<?= number_format((float) ($credit['balance'] ?? 0), 2) ?>
-                        </span>
-                    </div>
-                </div>
             </div>
         </div>
 

@@ -811,6 +811,9 @@ class InvoiceSyncService extends AbstractModuleSyncService
         $rawMode = strtolower(trim((string) ($merged['transportation_mode'] ?? ($merged['transport_mode'] ?? ''))));
         $transportMode = $modeMap[$rawMode] ?? ($rawMode !== '' ? ucfirst($rawMode) : null);
 
+        $fromStateRaw = $merged['from_state_code'] ?? ($dispatchAddr['state_code'] ?? ($dispatchAddr['state'] ?? get_setting('company_state_code', '33')));
+        $toStateRaw   = $merged['to_state_code'] ?? ($destAddr['state_code'] ?? ($destAddr['state'] ?? ($zohoInv['place_of_supply'] ?? null)));
+
         return [
             'ewaybill_number'             => $ewbNumber ? trim((string) $ewbNumber) : null,
             'ewaybill_id'                 => $ewbId,
@@ -818,15 +821,15 @@ class InvoiceSyncService extends AbstractModuleSyncService
             'date'                        => $ewbDate,
             'status'                      => $ewbStatus,
             // Part-A
-            'supply_type'                 => $merged['supply_type'] ?? 'Outward',
-            'sub_supply_type'             => $merged['sub_supply_type'] ?? 'Supply',
+            'supply_type'                 => ucfirst(trim((string) ($merged['supply_type'] ?? 'Outward'))),
+            'sub_supply_type'             => ucfirst(trim((string) ($merged['sub_supply_type'] ?? 'Supply'))),
             'transaction_type'            => $merged['transaction_type'] ?? null,
             'distance_km'                 => $merged['distance'] ?? ($merged['distance_km'] ?? null),
             'from_place'                  => $merged['from_place'] ?? ($dispatchAddr['city'] ?? get_setting('company_city', '')),
-            'from_state_code'             => $merged['from_state_code'] ?? ($dispatchAddr['state_code'] ?? get_setting('company_state_code', '33')),
+            'from_state_code'             => $this->resolveGstStateCode($fromStateRaw),
             'from_pincode'                => $merged['from_pincode'] ?? ($dispatchAddr['zip'] ?? get_setting('company_pincode', '')),
             'to_place'                    => $merged['to_place'] ?? ($destAddr['city'] ?? null),
-            'to_state_code'               => $merged['to_state_code'] ?? ($destAddr['state_code'] ?? null),
+            'to_state_code'               => $this->resolveGstStateCode($toStateRaw),
             'to_pincode'                  => $merged['to_pincode'] ?? ($destAddr['zip'] ?? null),
             // Part-B
             'transport_mode'              => $transportMode,
@@ -837,6 +840,33 @@ class InvoiceSyncService extends AbstractModuleSyncService
             'transporter_doc_number'      => $merged['transporter_doc_number'] ?? ($merged['document_number'] ?? ($merged['lr_number'] ?? null)),
             'transporter_doc_date'        => $merged['transporter_doc_date'] ?? ($merged['document_date'] ?? null),
         ];
+    }
+
+    protected function resolveGstStateCode($value): ?string
+    {
+        $val = trim((string) ($value ?? ''));
+        if ($val === '') {
+            return null;
+        }
+        if (ctype_digit($val)) {
+            return str_pad($val, 2, '0', STR_PAD_LEFT);
+        }
+
+        try {
+            $stateModel = new \App\Models\StateModel();
+            $row = $stateModel->groupStart()
+                ->where('UPPER(state_code)', strtoupper($val))
+                ->orWhere('LOWER(name)', strtolower($val))
+                ->groupEnd()
+                ->first();
+            if (!empty($row['gst_state_code'])) {
+                return str_pad((string) $row['gst_state_code'], 2, '0', STR_PAD_LEFT);
+            }
+        } catch (\Throwable $e) {
+            // Fall through to returning raw value
+        }
+
+        return $val;
     }
 
     protected function syncEwayBillDetails(int $localId, array $invoiceRow, array $ewbData): void

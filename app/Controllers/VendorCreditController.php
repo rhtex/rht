@@ -2,21 +2,26 @@
 
 namespace App\Controllers;
 
+use App\Models\VendorCreditItemModel;
 use App\Models\VendorCreditModel;
 use App\Models\VendorModel;
 use App\Models\BillModel;
+use App\Models\ProductModel;
+use App\Models\TaxModel;
 
 class VendorCreditController extends BaseController
 {
     protected $creditModel;
+    protected $creditItemModel;
     protected $vendorModel;
     protected $billModel;
 
     public function __construct()
     {
-        $this->creditModel = new VendorCreditModel();
-        $this->vendorModel = new VendorModel();
-        $this->billModel   = new BillModel();
+        $this->creditModel     = new VendorCreditModel();
+        $this->creditItemModel = new VendorCreditItemModel();
+        $this->vendorModel     = new VendorModel();
+        $this->billModel       = new BillModel();
     }
 
     public function index()
@@ -117,6 +122,8 @@ class VendorCreditController extends BaseController
             return redirect()->to(site_url('vendor_credits'))->with('error', 'Vendor Credit not found.');
         }
 
+        $credit['items'] = $this->creditItemModel->getItemsByCredit((int) $id);
+
         if ($this->request->isAJAX()) {
             return view('vendor_credits/detail_pane', ['credit' => $credit]);
         }
@@ -137,6 +144,7 @@ class VendorCreditController extends BaseController
             return redirect()->to(site_url('vendor_credits'))->with('error', 'Debit note not found.');
         }
 
+        $credit['items'] = $this->creditItemModel->getItemsByCredit((int) $id);
         $printData = ['credit' => $credit, 'title' => 'Debit Note ' . $credit['reference_no']];
 
         if ($this->request->getGet('format') !== 'html') {
@@ -170,12 +178,17 @@ class VendorCreditController extends BaseController
             ? $this->billModel->where('vendor_id', $vendorId)->whereNotIn('status', ['Void', 'Draft'])->orderBy('bill_date', 'DESC')->findAll(100)
             : [];
 
+        $productModel = new ProductModel();
+        $taxModel     = new TaxModel();
+
         return view('vendor_credits/form', [
             'title'             => 'New Vendor Credit',
             'credit'            => null,
             'reference_no'      => $this->generateReferenceNo(),
             'vendors'           => $this->vendorModel->orderBy('name', 'ASC')->findAll(),
             'bills'             => $bills,
+            'products'          => $productModel->orderBy('product_name', 'ASC')->findAll(),
+            'taxes'             => $taxModel->orderBy('percentage', 'ASC')->findAll(),
             'prefill_vendor_id' => $vendorId,
             'prefill_bill_id'   => $billId,
         ]);
@@ -199,7 +212,10 @@ class VendorCreditController extends BaseController
             $refNo = $this->generateReferenceNo();
         }
 
-        $amount = (float) $this->request->getPost('amount');
+        $parsedItems = $this->parsePostedItems($this->request->getPost('items') ?? []);
+        $amount = !empty($parsedItems)
+            ? array_sum(array_column($parsedItems, 'amount'))
+            : (float) $this->request->getPost('amount');
         $billId = (int) ($this->request->getPost('bill_id') ?? 0);
 
         $id = (int) $this->creditModel->insert([
@@ -215,6 +231,13 @@ class VendorCreditController extends BaseController
             'created_by'       => session()->get('user_id') ? (int) session()->get('user_id') : null,
         ], true);
 
+        if ($id > 0 && !empty($parsedItems)) {
+            foreach ($parsedItems as $it) {
+                $it['vendor_credit_id'] = $id;
+                $this->creditItemModel->insert($it);
+            }
+        }
+
         if (function_exists('zoho_auto_sync') && $id > 0) {
             zoho_auto_sync('vendor_credits', $id, 'CREATE');
         }
@@ -229,11 +252,15 @@ class VendorCreditController extends BaseController
             return redirect()->to(site_url('vendor_credits'))->with('error', 'Vendor credit not found.');
         }
 
+        $credit['items'] = $this->creditItemModel->getItemsByCredit((int) $id);
         $bills = $this->billModel
             ->where('vendor_id', (int) $credit['vendor_id'])
             ->whereNotIn('status', ['Void', 'Draft'])
             ->orderBy('bill_date', 'DESC')
             ->findAll(100);
+
+        $productModel = new ProductModel();
+        $taxModel     = new TaxModel();
 
         return view('vendor_credits/form', [
             'title'             => 'Edit Vendor Credit ' . $credit['reference_no'],
@@ -241,6 +268,8 @@ class VendorCreditController extends BaseController
             'reference_no'      => $credit['reference_no'],
             'vendors'           => $this->vendorModel->orderBy('name', 'ASC')->findAll(),
             'bills'             => $bills,
+            'products'          => $productModel->orderBy('product_name', 'ASC')->findAll(),
+            'taxes'             => $taxModel->orderBy('percentage', 'ASC')->findAll(),
             'prefill_vendor_id' => (int) $credit['vendor_id'],
             'prefill_bill_id'   => (int) ($credit['bill_id'] ?? 0),
         ]);
@@ -264,7 +293,10 @@ class VendorCreditController extends BaseController
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $amount     = (float) $this->request->getPost('amount');
+        $parsedItems = $this->parsePostedItems($this->request->getPost('items') ?? []);
+        $amount = !empty($parsedItems)
+            ? array_sum(array_column($parsedItems, 'amount'))
+            : (float) $this->request->getPost('amount');
         $usedAmount = (float) ($credit['used_amount'] ?? 0);
         if ($amount < $usedAmount) {
             return redirect()->back()->withInput()->with('error', 'Amount cannot be less than already used amount (₹' . number_format($usedAmount, 2) . ').');
@@ -286,6 +318,12 @@ class VendorCreditController extends BaseController
             'updated_by'       => session()->get('user_id') ? (int) session()->get('user_id') : null,
         ]);
 
+        $this->creditItemModel->where('vendor_credit_id', (int) $id)->delete();
+        foreach ($parsedItems as $it) {
+            $it['vendor_credit_id'] = (int) $id;
+            $this->creditItemModel->insert($it);
+        }
+
         if (function_exists('zoho_auto_sync')) {
             zoho_auto_sync('vendor_credits', (int) $id, 'UPDATE');
         }
@@ -303,8 +341,49 @@ class VendorCreditController extends BaseController
             return redirect()->back()->with('error', 'Cannot delete a vendor credit that has already been applied to a bill.');
         }
 
+        $this->creditItemModel->where('vendor_credit_id', (int) $id)->delete();
         $this->creditModel->delete((int) $id);
         return redirect()->to(site_url('vendor_credits'))->with('success', 'Vendor credit deleted.');
+    }
+
+    private function parsePostedItems($rawItems): array
+    {
+        if (!is_array($rawItems)) {
+            return [];
+        }
+        $rows = [];
+        foreach ($rawItems as $it) {
+            $desc = trim((string) ($it['description'] ?? ''));
+            $pid  = (int) ($it['product_id'] ?? 0);
+            $qty  = (float) ($it['quantity'] ?? 0);
+            $rate = (float) ($it['rate'] ?? 0);
+            $taxPct = (float) ($it['tax_percentage'] ?? 0);
+
+            if ($desc === '' && $pid <= 0 && $rate <= 0) {
+                continue;
+            }
+            if ($desc === '' && $pid > 0) {
+                $prod = (new ProductModel())->find($pid);
+                $desc = $prod['product_name'] ?? 'Item';
+            }
+
+            $base   = $qty * $rate;
+            $taxAmt = round($base * ($taxPct / 100), 2);
+            $amt    = round($base + $taxAmt, 2);
+
+            $rows[] = [
+                'product_id'     => $pid > 0 ? $pid : null,
+                'description'    => $desc ?: 'Vendor Credit Item',
+                'hsn_code'       => trim((string) ($it['hsn_code'] ?? '')) ?: null,
+                'unit'           => trim((string) ($it['unit'] ?? '')) ?: null,
+                'quantity'       => $qty > 0 ? $qty : 1,
+                'rate'           => $rate,
+                'tax_percentage' => $taxPct,
+                'tax_amount'     => $taxAmt,
+                'amount'         => $amt,
+            ];
+        }
+        return $rows;
     }
 
     public function vendorBills($vendorId)

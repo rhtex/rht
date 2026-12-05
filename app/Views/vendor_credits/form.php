@@ -65,8 +65,74 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                     </select>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Credit Amount (₹) <span class="text-danger">*</span></label>
-                    <input type="number" step="0.01" min="0.01" name="amount" class="form-control text-end fw-bold" value="<?= esc($amountVal) ?>" required>
+                    <label class="form-label fw-semibold">Total Credit Amount (₹) <span class="text-danger">*</span></label>
+                    <input type="number" step="0.01" min="0.01" name="amount" id="totalCreditAmount" class="form-control text-end fw-bold" value="<?= esc($amountVal) ?>" required>
+                </div>
+
+                <!-- Line Items -->
+                <div class="col-12">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold mb-0"><i class="fas fa-list me-1 text-primary"></i> Line Items (Optional)</label>
+                        <button type="button" id="btnAddVcItem" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-plus me-1"></i> Add Item
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered align-middle mb-0" id="vcItemsTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 24%;">Product</th>
+                                    <th style="width: 24%;">Description</th>
+                                    <th style="width: 11%;">HSN</th>
+                                    <th style="width: 10%;" class="text-center">Qty</th>
+                                    <th style="width: 12%;" class="text-end">Rate</th>
+                                    <th style="width: 11%;">GST %</th>
+                                    <th style="width: 12%;" class="text-end">Amount</th>
+                                    <th style="width: 4%;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="vcItemsBody">
+                                <?php
+                                $existingItems = !empty($credit['items']) ? $credit['items'] : [];
+                                foreach ($existingItems as $idx => $it):
+                                ?>
+                                <tr class="vc-item-row">
+                                    <td>
+                                        <select name="items[<?= $idx ?>][product_id]" class="form-select form-select-sm vc-prod-select select2">
+                                            <option value="">-- Custom --</option>
+                                            <?php foreach ($products ?? [] as $p): ?>
+                                                <option value="<?= (int) $p['id'] ?>"
+                                                    data-name="<?= esc($p['product_name']) ?>"
+                                                    data-hsn="<?= esc($p['hsn_code'] ?? '') ?>"
+                                                    data-rate="<?= esc($p['purchase_rate'] ?? ($p['rate'] ?? 0)) ?>"
+                                                    data-tax="<?= esc($p['tax_percentage'] ?? 0) ?>"
+                                                    <?= ((int) ($it['product_id'] ?? 0) === (int) $p['id']) ? 'selected' : '' ?>>
+                                                    <?= esc($p['product_name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </td>
+                                    <td><input type="text" name="items[<?= $idx ?>][description]" class="form-control form-control-sm vc-desc" value="<?= esc($it['description'] ?? '') ?>"></td>
+                                    <td><input type="text" name="items[<?= $idx ?>][hsn_code]" class="form-control form-control-sm vc-hsn" value="<?= esc($it['hsn_code'] ?? '') ?>"></td>
+                                    <td><input type="number" step="any" min="0.01" name="items[<?= $idx ?>][quantity]" class="form-control form-control-sm text-center vc-qty" value="<?= esc($it['quantity'] ?? 1) ?>"></td>
+                                    <td><input type="number" step="any" min="0" name="items[<?= $idx ?>][rate]" class="form-control form-control-sm text-end vc-rate" value="<?= esc($it['rate'] ?? 0) ?>"></td>
+                                    <td>
+                                        <select name="items[<?= $idx ?>][tax_percentage]" class="form-select form-select-sm vc-tax">
+                                            <option value="0">GST 0%</option>
+                                            <?php foreach ($taxes ?? [] as $tx): ?>
+                                                <option value="<?= $tx['percentage'] ?>" <?= ((float) ($it['tax_percentage'] ?? 0) == (float) $tx['percentage']) ? 'selected' : '' ?>>
+                                                    GST <?= $tx['percentage'] + 0 ?>%
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </td>
+                                    <td><input type="text" class="form-control form-control-sm text-end fw-bold vc-amt bg-light" value="<?= number_format((float) ($it['amount'] ?? 0), 2, '.', '') ?>" readonly></td>
+                                    <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0 vc-del-row"><i class="fas fa-times"></i></button></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <div class="col-12">
@@ -108,6 +174,72 @@ document.addEventListener('DOMContentLoaded', function() {
                     $(billSel).trigger('change.select2');
                 })
                 .catch(() => {});
+        });
+    }
+    const itemsBody = document.getElementById('vcItemsBody');
+    const btnAddItem = document.getElementById('btnAddVcItem');
+    const totalAmountInp = document.getElementById('totalCreditAmount');
+    let rowIdx = <?= !empty($credit['items']) ? count($credit['items']) : 0 ?>;
+
+    const prodOptionsHtml = `<option value="">-- Custom --</option><?php foreach ($products ?? [] as $p): ?><option value="<?= (int) $p['id'] ?>" data-name="<?= esc($p['product_name']) ?>" data-hsn="<?= esc($p['hsn_code'] ?? '') ?>" data-rate="<?= esc($p['purchase_rate'] ?? ($p['rate'] ?? 0)) ?>" data-tax="<?= esc($p['tax_percentage'] ?? 0) ?>"><?= esc($p['product_name']) ?></option><?php endforeach; ?>`;
+    const taxOptionsHtml = `<option value="0">GST 0%</option><?php foreach ($taxes ?? [] as $tx): ?><option value="<?= $tx['percentage'] ?>">GST <?= $tx['percentage'] + 0 ?>%</option><?php endforeach; ?>`;
+
+    function recalcVcItems() {
+        let sum = 0;
+        let hasRows = false;
+        itemsBody.querySelectorAll('.vc-item-row').forEach(tr => {
+            hasRows = true;
+            const qty  = parseFloat(tr.querySelector('.vc-qty')?.value || 0) || 0;
+            const rate = parseFloat(tr.querySelector('.vc-rate')?.value || 0) || 0;
+            const tax  = parseFloat(tr.querySelector('.vc-tax')?.value || 0) || 0;
+            const base = qty * rate;
+            const amt  = base + (base * (tax / 100));
+            const amtEl = tr.querySelector('.vc-amt');
+            if (amtEl) amtEl.value = amt.toFixed(2);
+            sum += amt;
+        });
+        if (hasRows && totalAmountInp && sum > 0) {
+            totalAmountInp.value = sum.toFixed(2);
+        }
+    }
+
+    if (btnAddItem && itemsBody) {
+        btnAddItem.addEventListener('click', function() {
+            const idx = rowIdx++;
+            const tr = document.createElement('tr');
+            tr.className = 'vc-item-row';
+            tr.innerHTML = `
+                <td><select name="items[${idx}][product_id]" class="form-select form-select-sm vc-prod-select select2">${prodOptionsHtml}</select></td>
+                <td><input type="text" name="items[${idx}][description]" class="form-control form-control-sm vc-desc" placeholder="Item description"></td>
+                <td><input type="text" name="items[${idx}][hsn_code]" class="form-control form-control-sm vc-hsn"></td>
+                <td><input type="number" step="any" min="0.01" name="items[${idx}][quantity]" class="form-control form-control-sm text-center vc-qty" value="1"></td>
+                <td><input type="number" step="any" min="0" name="items[${idx}][rate]" class="form-control form-control-sm text-end vc-rate" value="0"></td>
+                <td><select name="items[${idx}][tax_percentage]" class="form-select form-select-sm vc-tax">${taxOptionsHtml}</select></td>
+                <td><input type="text" class="form-control form-control-sm text-end fw-bold vc-amt bg-light" value="0.00" readonly></td>
+                <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0 vc-del-row"><i class="fas fa-times"></i></button></td>
+            `;
+            itemsBody.appendChild(tr);
+            if (window.initStyledSelects) window.initStyledSelects(tr);
+        });
+
+        $(document).on('change select2:select', '.vc-prod-select', function() {
+            const opt = this.options[this.selectedIndex];
+            const tr = this.closest('tr');
+            if (!opt || !opt.value || !tr) return;
+            tr.querySelector('.vc-desc').value = opt.getAttribute('data-name') || '';
+            tr.querySelector('.vc-hsn').value  = opt.getAttribute('data-hsn') || '';
+            tr.querySelector('.vc-rate').value = opt.getAttribute('data-rate') || '0';
+            const taxSel = tr.querySelector('.vc-tax');
+            if (taxSel) {
+                $(taxSel).val(opt.getAttribute('data-tax') || '0').trigger('change.select2');
+            }
+            recalcVcItems();
+        });
+
+        $(document).on('input change', '.vc-qty, .vc-rate, .vc-tax', recalcVcItems);
+        $(document).on('click', '.vc-del-row', function() {
+            this.closest('tr').remove();
+            recalcVcItems();
         });
     }
 });

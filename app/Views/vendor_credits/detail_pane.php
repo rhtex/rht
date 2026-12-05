@@ -91,6 +91,61 @@
             </div>
         </div>
 
+        <!-- Line Items -->
+        <div class="mb-4">
+            <small class="text-muted text-uppercase fw-bold d-block mb-2"><i class="fas fa-list me-1"></i> Line Items</small>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 40px;">#</th>
+                            <th>Item / Description</th>
+                            <th>HSN</th>
+                            <th class="text-center">Qty</th>
+                            <th class="text-end">Rate</th>
+                            <th class="text-center">GST %</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (!empty($credit['items'])): ?>
+                            <?php foreach ($credit['items'] as $idx => $it): ?>
+                                <tr>
+                                    <td class="text-muted"><?= $idx + 1 ?></td>
+                                    <td>
+                                        <div class="fw-semibold"><?= esc($it['product_name'] ?: $it['description']) ?></div>
+                                        <?php if (!empty($it['product_name']) && !empty($it['description']) && $it['description'] !== $it['product_name']): ?>
+                                            <div class="small text-muted"><?= esc($it['description']) ?></div>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="small"><?= esc($it['hsn_code'] ?: '-') ?></td>
+                                    <td class="text-center"><?= rtrim(rtrim(number_format((float) $it['quantity'], 2, '.', ''), '0'), '.') ?></td>
+                                    <td class="text-end">₹<?= number_format((float) $it['rate'], 2) ?></td>
+                                    <td class="text-center"><?= (float) $it['tax_percentage'] ?>%</td>
+                                    <td class="text-end fw-bold">₹<?= number_format((float) $it['amount'], 2) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <tr>
+                                <td class="text-muted">1</td>
+                                <td>
+                                    <div class="fw-semibold"><?= esc(!empty($credit['notes']) ? $credit['notes'] : 'Vendor Credit / Debit Adjustment') ?></div>
+                                    <?php if (!empty($credit['bill_number'])): ?>
+                                        <div class="small text-muted">Against Bill #<?= esc($credit['bill_number']) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="small">-</td>
+                                <td class="text-center">1</td>
+                                <td class="text-end">₹<?= number_format((float) ($credit['amount'] ?? 0), 2) ?></td>
+                                <td class="text-center">-</td>
+                                <td class="text-end fw-bold">₹<?= number_format((float) ($credit['amount'] ?? 0), 2) ?></td>
+                            </tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
         <div class="card bg-light border-0 mb-4">
             <div class="card-body p-3">
                 <div class="row text-center">

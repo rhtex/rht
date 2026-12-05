@@ -141,7 +141,7 @@ $totalColWidth = $totalColWidth > 0 ? $totalColWidth : 100;
 foreach ($visibleItemCols as $colKey => &$colDef) {
     $colDef['norm_width'] = round(((float) ($colDef['width'] ?? 10) / $totalColWidth) * 100, 2);
     if (!empty($colDef['font_size']) && preg_match('/^([\d.]+)\s*(px|pt)?$/i', trim((string) $colDef['font_size']), $fm)) {
-        $colDef['font_size'] = ((float) $fm[1] + 2) . (!empty($fm[2]) ? $fm[2] : 'px');
+        $colDef['font_size'] = ((float) $fm[1] + 1) . (!empty($fm[2]) ? $fm[2] : 'px');
     }
 }
 unset($colDef);

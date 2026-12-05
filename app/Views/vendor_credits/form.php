@@ -75,11 +75,11 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
         <?= csrf_field() ?>
         <input type="hidden" name="is_inter_state" id="isInterStateField" value="<?= (int) ($credit['is_inter_state'] ?? 0) ?>">
         <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
-            <div class="card-header text-white py-3 px-4 d-flex justify-content-between align-items-center">
+            <div class="card-header text-white py-3 px-4 d-flex align-items-center">
                 <h5 class="mb-0 fw-bold">
                     <i class="fas fa-undo-alt me-2"></i><?= $isEdit ? 'Edit Vendor Credit / Debit Note' : 'Create Vendor Credit / Debit Note' ?>
                 </h5>
-                <a href="<?= site_url('vendor_credits') ?>" class="btn btn-sm btn-light text-dark fw-semibold">
+                <a href="<?= site_url('vendor_credits') ?>" class="btn btn-sm btn-light text-dark fw-semibold ms-auto">
                     <i class="fas fa-arrow-left me-1"></i> Back
                 </a>
             </div>

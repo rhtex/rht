@@ -496,7 +496,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     if (vendorSel && billSel) {
-        $(vendorSel).on('change select2:select', function() {
+        let billFetchSeq = 0;
+        $(vendorSel).on('change', function() {
             const vid = this.value;
             loadVendorDetails(vid);
             billSel.innerHTML = '<option value="">-- None / General Vendor Credit --</option>';
@@ -504,10 +505,16 @@ document.addEventListener('DOMContentLoaded', function() {
                 $(billSel).trigger('change.select2');
                 return;
             }
+            const seq = ++billFetchSeq;
             fetch('<?= site_url('vendor_credits/vendor-bills') ?>/' + vid)
                 .then(r => r.json())
                 .then(rows => {
-                    rows.forEach(b => {
+                    if (seq !== billFetchSeq) return;
+                    billSel.innerHTML = '<option value="">-- None / General Vendor Credit --</option>';
+                    const seen = new Set();
+                    (Array.isArray(rows) ? rows : []).forEach(b => {
+                        if (seen.has(String(b.id))) return;
+                        seen.add(String(b.id));
                         const opt = document.createElement('option');
                         opt.value = b.id;
                         opt.textContent = `${b.bill_number} | ${b.bill_date} | ₹${Number(b.total_amount || 0).toFixed(2)}`;

@@ -339,7 +339,23 @@ class EwayBillController extends BaseController
             return redirect()->back()->withInput()->with('error', implode('<br>', $this->validator->getErrors()));
         }
 
-        return redirect()->back()->withInput()->with('error', 'E-Way Bill API integration has been removed. Please enter the E-Way Bill number manually on the invoice.');
+        if ($input['document_type'] !== 'invoice') {
+            return redirect()->back()->withInput()->with('error', 'Saving to Zoho e-Way Bills is currently supported for Invoices only.');
+        }
+
+        try {
+            $syncService = new \App\Services\Zoho\Modules\InvoiceSyncService();
+            $res = $syncService->saveEwayBillToZoho((int) $input['document_id'], $input);
+
+            if (!empty($res['success'])) {
+                $targetUrl = !empty($res['eway_bill_id']) ? site_url('eway_bills/view/' . $res['eway_bill_id']) : site_url('eway_bills');
+                return redirect()->to($targetUrl)->with('success', $res['message'] ?? 'e-Way Bill details saved in Zoho Books.');
+            }
+
+            return redirect()->back()->withInput()->with('error', $res['message'] ?? 'Failed to save e-Way Bill in Zoho Books.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', 'Zoho e-Way Bill Error: ' . $e->getMessage());
+        }
     }
 
     /**

@@ -402,7 +402,7 @@
 
                         <div class="card-footer bg-light p-3">
                             <button type="submit" id="btnGenerateEwb" class="btn btn-success btn-lg w-100 shadow-sm fw-bold" <?= $hasExistingEwb ? 'disabled' : '' ?>>
-                                <i class="fas fa-paper-plane me-2"></i> Submit & Generate via API Sathi
+                                <i class="fas fa-cloud-upload-alt me-2"></i> Save to Zoho e-Way Bills
                             </button>
                         </div>
                     </div>

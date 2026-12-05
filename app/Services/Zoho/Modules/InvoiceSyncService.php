@@ -774,6 +774,151 @@ class InvoiceSyncService extends AbstractModuleSyncService
         ];
     }
 
+    /**
+     * Save e-Way Bill details in Zoho Books (without NIC generation) and record locally.
+     */
+    public function saveEwayBillToZoho(int $localId, array $input): array
+    {
+        $invoice = $this->invoiceModel->getInvoiceById($localId);
+        if (!$invoice) {
+            return ['success' => false, 'message' => 'Invoice not found.'];
+        }
+
+        $mapping = $this->mappingModel->findByLocal('invoices', $localId);
+        $zohoId  = $mapping['zoho_record_id'] ?? '';
+
+        if ($zohoId === '') {
+            $invNum = trim((string) ($invoice['invoice_number'] ?? ''));
+            if ($invNum !== '') {
+                $searchRes = $this->client->get('/invoices', ['invoice_number' => $invNum], [
+                    'module'          => 'invoices',
+                    'local_record_id' => $localId,
+                    'direction'       => 'FROM_ZOHO',
+                    'operation'       => 'SEARCH_BY_NUMBER',
+                ]);
+                if (!empty($searchRes['success']) && !empty($searchRes['data']['invoices'])) {
+                    foreach ($searchRes['data']['invoices'] as $item) {
+                        if (strcasecmp((string) ($item['invoice_number'] ?? ''), $invNum) === 0) {
+                            $zohoId = (string) ($item['invoice_id'] ?? '');
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($zohoId === '') {
+            return [
+                'success' => false,
+                'message' => "Invoice #{$invoice['invoice_number']} is not synced/found in Zoho Books.",
+            ];
+        }
+
+        $modeMap = ['1' => 'road', 'road' => 'road', '2' => 'rail', 'rail' => 'rail', '3' => 'air', 'air' => 'air', '4' => 'ship', 'ship' => 'ship'];
+        $rawMode = strtolower(trim((string) ($input['transport_mode'] ?? 'road')));
+        $zohoMode = $modeMap[$rawMode] ?? 'road';
+
+        $payload = [
+            'document_type'       => 'invoice',
+            'document_id'         => $zohoId,
+            'transportation_mode' => $zohoMode,
+            'distance'            => (int) ($input['distance_km'] ?? 0),
+        ];
+
+        if (!empty($input['vehicle_number'])) {
+            $payload['vehicle_number'] = strtoupper(trim((string) $input['vehicle_number']));
+            $payload['vehicle_type']   = (($input['vehicle_type'] ?? '') === 'Over Dimensional Cargo') ? 'O' : 'R';
+        }
+        if (!empty($input['transporter_id'])) {
+            $payload['transporter_id'] = trim((string) $input['transporter_id']);
+        }
+        if (!empty($input['transporter_name'])) {
+            $payload['transporter_name'] = trim((string) $input['transporter_name']);
+        }
+        if (!empty($input['transporter_gstin'])) {
+            $payload['transporter_registration_id'] = strtoupper(trim((string) $input['transporter_gstin']));
+        }
+        if (!empty($input['transporter_doc_number'])) {
+            $payload['transporter_doc_number'] = trim((string) $input['transporter_doc_number']);
+        }
+        if (!empty($input['transporter_doc_date'])) {
+            $payload['transporter_doc_date'] = trim((string) $input['transporter_doc_date']);
+        }
+
+        $res = $this->client->post('/ewaybills', $payload, [], [
+            'module'          => 'invoices',
+            'local_record_id' => $localId,
+            'zoho_record_id'  => $zohoId,
+            'direction'       => 'TO_ZOHO',
+            'operation'       => 'CREATE_EWAYBILL',
+        ]);
+
+        if (empty($res['success'])) {
+            return [
+                'success' => false,
+                'message' => $res['message'] ?? 'Failed to save e-Way Bill details in Zoho Books.',
+            ];
+        }
+
+        $zohoEwb = $res['data']['ewaybill'] ?? ($res['data']['eway_bill'] ?? []);
+        $ewbNumber = !empty($zohoEwb['ewaybill_number']) ? trim((string) $zohoEwb['ewaybill_number']) : null;
+        $zohoEwbId = !empty($zohoEwb['ewaybill_id']) ? (string) $zohoEwb['ewaybill_id'] : null;
+
+        $ewayModel   = new \App\Models\EwayBillModel();
+        $existingEwb = $ewayModel->where('document_type', 'invoice')->where('document_id', $localId)->first();
+
+        $localData = [
+            'document_type'               => 'invoice',
+            'document_id'                 => $localId,
+            'document_number'             => $invoice['invoice_number'],
+            'document_date'               => $invoice['invoice_date'],
+            'zoho_ewaybill_id'            => $zohoEwbId,
+            'ewaybill_number'             => $ewbNumber,
+            'status'                      => $ewbNumber ? 'generated' : 'draft',
+            'supply_type'                 => $input['supply_type'] ?? 'Outward',
+            'sub_supply_type'             => $input['sub_supply_type'] ?? 'Supply',
+            'transaction_type'            => $input['transaction_type'] ?? 'Regular',
+            'transport_mode'              => ucfirst($zohoMode),
+            'distance_km'                 => (int) ($input['distance_km'] ?? 0),
+            'transporter_id'              => !empty($input['transporter_id']) ? (string) $input['transporter_id'] : null,
+            'transporter_name'            => !empty($input['transporter_name']) ? (string) $input['transporter_name'] : null,
+            'transporter_registration_id' => !empty($input['transporter_gstin']) ? strtoupper((string) $input['transporter_gstin']) : null,
+            'transporter_doc_number'      => !empty($input['transporter_doc_number']) ? (string) $input['transporter_doc_number'] : null,
+            'transporter_doc_date'        => !empty($input['transporter_doc_date']) ? (string) $input['transporter_doc_date'] : null,
+            'vehicle_number'              => !empty($input['vehicle_number']) ? strtoupper((string) $input['vehicle_number']) : null,
+            'vehicle_type'                => $input['vehicle_type'] ?? 'Regular',
+            'from_place'                  => $input['from_place'] ?? null,
+            'from_state_code'             => $this->resolveGstStateCode($input['from_state_code'] ?? null),
+            'from_pincode'                => $input['from_pincode'] ?? null,
+            'to_place'                    => $input['to_place'] ?? null,
+            'to_state_code'               => $this->resolveGstStateCode($input['to_state_code'] ?? null),
+            'to_pincode'                  => $input['to_pincode'] ?? null,
+            'total_amount'                => $invoice['total_amount'],
+            'cgst_amount'                 => $invoice['cgst_amount'],
+            'sgst_amount'                 => $invoice['sgst_amount'],
+            'igst_amount'                 => $invoice['igst_amount'],
+            'last_sync_at'                => date('Y-m-d H:i:s'),
+        ];
+
+        if ($existingEwb) {
+            $ewayModel->update($existingEwb['id'], $localData);
+            $localEwbId = (int) $existingEwb['id'];
+        } else {
+            $ewayModel->insert($localData);
+            $localEwbId = (int) $ewayModel->getInsertID();
+        }
+
+        if ($ewbNumber) {
+            $this->invoiceModel->skipValidation(true)->update($localId, ['ewaybill_number' => $ewbNumber]);
+        }
+
+        return [
+            'success'      => true,
+            'eway_bill_id' => $localEwbId,
+            'message'      => 'e-Way Bill details saved in Zoho Books.',
+        ];
+    }
+
     protected function extractEwayBillData(array $zohoInv, array $zohoEwbDetail = []): array
     {
         $zohoEwaybillNumber = !empty($zohoInv['ewaybill_number']) ? trim((string) $zohoInv['ewaybill_number']) : null;

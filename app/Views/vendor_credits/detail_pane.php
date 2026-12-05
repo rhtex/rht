@@ -55,7 +55,7 @@
         ?>
         <div class="row g-3 mb-4">
             <!-- Column 1: Debit Note Details -->
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Debit Note Details</h6>
                 <table class="table table-sm mb-0 small">
                     <tr><th width="42%">Reference #:</th><td class="fw-bold"><?= esc($credit['reference_no']) ?></td></tr>
@@ -103,7 +103,7 @@
             </div>
 
             <!-- Column 2: Vendor Details -->
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Vendor Details</h6>
                 <table class="table table-sm mb-0 small">
                     <tr><th width="36%">Address:</th><td><?= !empty($addrParts) ? esc(implode(', ', $addrParts)) : '<span class="text-muted">-</span>' ?></td></tr>
@@ -124,7 +124,7 @@
             </div>
 
             <!-- Column 3: Amount & Audit -->
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Amount &amp; Audit</h6>
                 <table class="table table-sm mb-0 small">
                     <tr><th width="48%">Credit Amount:</th><td class="fw-bold text-primary text-end">₹<?= number_format((float) ($credit['amount'] ?? 0), 2) ?></td></tr>

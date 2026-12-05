@@ -42,26 +42,52 @@
                         <?= esc($credit['vendor_name'] ?? 'N/A') ?>
                     <?php endif; ?>
                 </div>
+                <?php
+                $addrParts = array_filter([
+                    trim((string) ($credit['vendor_address1'] ?? '')),
+                    trim((string) ($credit['vendor_address2'] ?? '')),
+                    trim((string) ($credit['vendor_city'] ?? '')),
+                    trim((string) ($credit['vendor_state'] ?? '')),
+                    trim((string) ($credit['vendor_pincode'] ?? '')),
+                ]);
+                ?>
+                <?php if (!empty($addrParts)): ?>
+                    <div class="small text-muted mt-1"><i class="fas fa-map-marker-alt me-1"></i><?= esc(implode(', ', $addrParts)) ?></div>
+                <?php endif; ?>
                 <?php if (!empty($credit['vendor_phone'])): ?>
                     <div class="small text-muted"><i class="fas fa-phone me-1"></i><?= esc($credit['vendor_phone']) ?></div>
+                <?php endif; ?>
+                <?php if (!empty($credit['vendor_whatsapp']) && $credit['vendor_whatsapp'] !== ($credit['vendor_phone'] ?? '')): ?>
+                    <div class="small text-muted"><i class="fab fa-whatsapp text-success me-1"></i><?= esc($credit['vendor_whatsapp']) ?></div>
+                <?php endif; ?>
+                <?php if (!empty($credit['vendor_email'])): ?>
+                    <div class="small text-muted"><i class="fas fa-envelope me-1"></i><?= esc($credit['vendor_email']) ?></div>
                 <?php endif; ?>
                 <?php if (!empty($credit['vendor_gstin'])): ?>
                     <div class="small text-muted"><i class="fas fa-id-card me-1"></i>GSTIN: <?= esc($credit['vendor_gstin']) ?></div>
                 <?php endif; ?>
             </div>
             <div class="col-sm-6 text-sm-end">
-                <small class="text-muted d-block text-uppercase fw-bold">Credit Date</small>
+                <small class="text-muted d-block text-uppercase fw-bold">Credit / Debit Note Date</small>
                 <div class="fs-6 fw-semibold text-dark">
                     <?= !empty($credit['credit_note_date']) ? date('d M Y', strtotime($credit['credit_note_date'])) : 'N/A' ?>
                 </div>
-                <?php if (!empty($credit['bill_number'])): ?>
-                    <div class="mt-2">
-                        <small class="text-muted d-block text-uppercase fw-bold">Applied / Linked Bill</small>
+                <div class="mt-2">
+                    <small class="text-muted d-block text-uppercase fw-bold">Applied / Linked Bill</small>
+                    <?php if (!empty($credit['bill_number'])): ?>
                         <a href="<?= site_url('bills') ?>?bill_number=<?= urlencode($credit['bill_number']) ?>" class="badge bg-light text-primary border text-decoration-none">
                             <i class="fas fa-file-invoice-dollar me-1"></i>Bill #<?= esc($credit['bill_number']) ?>
                         </a>
-                    </div>
-                <?php endif; ?>
+                        <?php if (!empty($credit['bill_date']) || !empty($credit['bill_total_amount'])): ?>
+                            <div class="small text-muted mt-1">
+                                <?= !empty($credit['bill_date']) ? date('d M Y', strtotime($credit['bill_date'])) : '' ?>
+                                <?= !empty($credit['bill_total_amount']) ? ' &middot; ₹' . number_format((float) $credit['bill_total_amount'], 2) : '' ?>
+                            </div>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <span class="small text-muted">Not linked to a specific bill</span>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
 
@@ -86,17 +112,21 @@
             </div>
         </div>
 
-        <?php if (!empty($credit['notes'])): ?>
-            <div class="mb-3">
-                <small class="text-muted d-block text-uppercase fw-bold mb-1">Notes / Description</small>
-                <div class="p-3 bg-white border rounded small">
-                    <?= nl2br(esc($credit['notes'])) ?>
-                </div>
-            </div>
-        <?php endif; ?>
+        <div class="mb-3">
+            <small class="text-muted text-uppercase fw-bold d-block mb-1">Notes / Remarks</small>
+            <div class="p-2 bg-light rounded border small text-dark"><?= !empty($credit['notes']) ? nl2br(esc($credit['notes'])) : '<span class="text-muted">No notes</span>' ?></div>
+        </div>
 
-        <div class="text-muted small border-top pt-3 mt-4">
-            <div><i class="fas fa-clock me-1"></i>Recorded: <?= date('d M Y, h:i A', strtotime($credit['created_at'])) ?></div>
+        <div class="row g-2 pt-2 border-top small text-muted">
+            <div class="col-sm-4">
+                <strong>Created:</strong> <?= !empty($credit['created_at']) ? date('d M Y, h:i A', strtotime($credit['created_at'])) : '-' ?>
+            </div>
+            <div class="col-sm-4">
+                <strong>Updated:</strong> <?= !empty($credit['updated_at']) ? date('d M Y, h:i A', strtotime($credit['updated_at'])) : '-' ?>
+            </div>
+            <div class="col-sm-4 text-sm-end">
+                <strong>Created By:</strong> <?= esc($credit['created_by_name'] ?? 'System / Zoho Sync') ?>
+            </div>
         </div>
     </div>
 </div>

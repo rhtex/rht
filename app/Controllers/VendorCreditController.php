@@ -102,9 +102,12 @@ class VendorCreditController extends BaseController
 
     public function view($id)
     {
-        $credit = $this->creditModel->select('vendor_credits.*, vendors.name as vendor_name, vendors.phone as vendor_phone, vendors.gstin as vendor_gstin, bills.bill_number')
+        $credit = $this->creditModel->select('vendor_credits.*, vendors.name as vendor_name, vendors.phone as vendor_phone, vendors.whatsapp_number as vendor_whatsapp, vendors.email as vendor_email, vendors.gstin as vendor_gstin, bills.bill_number, bills.bill_date, bills.total_amount as bill_total_amount, addresses.address_line1 as vendor_address1, addresses.address_line2 as vendor_address2, addresses.city as vendor_city, addresses.pincode as vendor_pincode, states.name as vendor_state, u.name as created_by_name')
             ->join('vendors', 'vendors.id = vendor_credits.vendor_id', 'left')
             ->join('bills', 'bills.id = vendor_credits.bill_id', 'left')
+            ->join('addresses', 'addresses.owner_id = vendors.id AND addresses.owner_type = "vendor" AND addresses.address_type = "billing" AND addresses.is_active = 1', 'left')
+            ->join('states', 'states.id = addresses.state_id', 'left')
+            ->join('users u', 'u.id = vendor_credits.created_by', 'left')
             ->find($id);
 
         if (!$credit) {

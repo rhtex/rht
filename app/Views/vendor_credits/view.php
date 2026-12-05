@@ -17,7 +17,7 @@
 
 <?= $this->section('content') ?>
 <div class="row justify-content-center">
-    <div class="col-lg-8">
+    <div class="col-lg-10">
         <?= view('vendor_credits/detail_pane', ['credit' => $credit]) ?>
     </div>
 </div>

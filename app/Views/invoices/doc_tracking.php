@@ -198,6 +198,31 @@
     </div>
 </div>
 
+<!-- Doc Tracking Details Modal -->
+<div class="modal fade" id="docTrackingDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-file-contract text-primary me-2"></i>Document Tracking Details: <span id="dtdInvoiceNumber"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="docTrackingDetailBody"></div>
+            <div class="modal-footer d-flex flex-wrap justify-content-between gap-2">
+                <div class="d-flex flex-wrap gap-2">
+                    <a id="dtdViewInvoiceLink" href="#" class="btn btn-outline-dark btn-sm"><i class="fas fa-external-link-alt me-1"></i> View Invoice</a>
+                    <a id="dtdPrintDispatchLink" href="#" target="_blank" class="btn btn-dark btn-sm"><i class="fas fa-print me-1"></i> Print</a>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary btn-sm" id="dtdOpenDispatchBtn"><i class="fas fa-paper-plane me-1"></i> Dispatch</button>
+                    <button type="button" class="btn btn-success btn-sm" id="dtdOpenStatusBtn"><i class="fas fa-check-double me-1"></i> Status</button>
+                    <button type="button" class="btn btn-info btn-sm text-white" id="dtdOpenHistoryBtn"><i class="fas fa-history me-1"></i> History</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- History Modal (Reused) -->
 <div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg">
@@ -260,6 +285,18 @@ $(document).ready(function() {
                 alert('Error loading more records.');
             }
         });
+    });
+
+    // Click row to view all document tracking details
+    $('#doc-tracking-tbody').on('click', 'tr.doc-tracking-row', function(e) {
+        if ($(e.target).closest('a, button, input, select, textarea, label, form, .btn').length) return;
+        const raw = $(this).attr('data-doc-tracking');
+        if (!raw) return;
+        try {
+            openDocTrackingDetailModal(JSON.parse(raw));
+        } catch (err) {
+            console.error('Failed to parse doc tracking data', err);
+        }
     });
 
     // Camera capture for LR / Document image upload
@@ -377,6 +414,96 @@ function openHistoryModal(data) {
             }
         });
         
+    modal.show();
+}
+
+function escDocTrackingHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+
+function fmtDocTrackingDate(val) {
+    if (!val) return '-';
+    const parts = String(val).split('-');
+    return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : val;
+}
+
+function openDocTrackingDetailModal(data) {
+    const modalEl = document.getElementById('docTrackingDetailModal');
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    document.getElementById('dtdInvoiceNumber').textContent = data.invoice_number || '';
+    document.getElementById('dtdViewInvoiceLink').href = '<?= site_url('invoices/view') ?>/' + data.id + '?mode=single';
+    document.getElementById('dtdPrintDispatchLink').href = '<?= site_url('invoices/print-dispatch') ?>/' + data.id;
+
+    const docImgHtml = data.doc_image
+        ? `<div class="mt-2"><a href="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" target="_blank"><img src="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" alt="Document LR Image" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
+        : '<span class="text-muted">Not Uploaded</span>';
+
+    document.getElementById('docTrackingDetailBody').innerHTML = `
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="card h-100 border">
+                    <div class="card-header py-2 bg-light fw-bold">Invoice & Transport</div>
+                    <div class="card-body p-2">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr><th class="text-muted" width="44%">Invoice #</th><td class="fw-bold">${escDocTrackingHtml(data.invoice_number)} (${escDocTrackingHtml(data.status || '-')})</td></tr>
+                            <tr><th class="text-muted">Invoice Date</th><td>${fmtDocTrackingDate(data.invoice_date)}</td></tr>
+                            <tr><th class="text-muted">Customer</th><td>${escDocTrackingHtml(data.customer_name || 'N/A')}</td></tr>
+                            <tr><th class="text-muted">Transport</th><td>${escDocTrackingHtml(data.transport_name || 'Not Selected')}</td></tr>
+                            <tr><th class="text-muted">Bales / Pkgs</th><td>${escDocTrackingHtml(data.bales_count || '-')}</td></tr>
+                            <tr><th class="text-muted">E-Way Bill #</th><td>${escDocTrackingHtml(data.ewaybill_number || '-')}</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100 border">
+                    <div class="card-header py-2 bg-light fw-bold">Document Dispatch & Status</div>
+                    <div class="card-body p-2">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr><th class="text-muted" width="44%">Courier</th><td>${escDocTrackingHtml(data.doc_courier_name || '-')}</td></tr>
+                            <tr><th class="text-muted">Doc Tracking #</th><td class="fw-bold">${escDocTrackingHtml(data.doc_tracking_number || '-')}</td></tr>
+                            <tr><th class="text-muted">Dispatched Date</th><td>${fmtDocTrackingDate(data.doc_dispatched_date)}</td></tr>
+                            <tr><th class="text-muted">Doc Status</th><td><span class="badge bg-info text-dark">${escDocTrackingHtml(data.doc_status || 'Pending')}</span></td></tr>
+                            <tr><th class="text-muted">Received Date</th><td>${fmtDocTrackingDate(data.doc_received_date)}</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100 border">
+                    <div class="card-header py-2 bg-light fw-bold">Waybill & Delivery</div>
+                    <div class="card-body p-2">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr><th class="text-muted" width="44%">Waybill / LR #</th><td class="fw-bold">${escDocTrackingHtml(data.waybill_number || '-')}</td></tr>
+                            <tr><th class="text-muted">Waybill Date</th><td>${fmtDocTrackingDate(data.waybill_date)}</td></tr>
+                            <tr><th class="text-muted">Delivery Status</th><td><span class="badge bg-secondary">${escDocTrackingHtml(data.delivery_status || 'Pending')}</span></td></tr>
+                            <tr><th class="text-muted">Delivered Date</th><td>${fmtDocTrackingDate(data.delivered_date)}</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100 border">
+                    <div class="card-header py-2 bg-light fw-bold">Document LR Image</div>
+                    <div class="card-body p-2 text-center">${docImgHtml}</div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.getElementById('dtdOpenDispatchBtn').onclick = function() {
+        modal.hide();
+        openDocDetailsModal(data);
+    };
+    document.getElementById('dtdOpenStatusBtn').onclick = function() {
+        modal.hide();
+        openDocStatusModal(data);
+    };
+    document.getElementById('dtdOpenHistoryBtn').onclick = function() {
+        modal.hide();
+        openHistoryModal(data);
+    };
+
     modal.show();
 }
 </script>

@@ -1,5 +1,27 @@
 <?php foreach ($invoices as $inv): ?>
-    <tr>
+    <?php
+    $docTrackingPayload = [
+        'id' => $inv['id'],
+        'invoice_number' => $inv['invoice_number'],
+        'invoice_date' => $inv['invoice_date'] ?? '',
+        'status' => $inv['status'] ?? '',
+        'customer_name' => $inv['customer_name'] ?? 'N/A',
+        'transport_name' => $inv['transport_name'] ?? '',
+        'waybill_number' => $inv['waybill_number'] ?? '',
+        'waybill_date' => $inv['waybill_date'] ?? '',
+        'delivery_status' => $inv['delivery_status'] ?? 'Pending',
+        'delivered_date' => $inv['delivered_date'] ?? '',
+        'ewaybill_number' => $inv['ewaybill_number'] ?? '',
+        'bales_count' => $inv['bales_count'] ?? ($inv['packages_count'] ?? ''),
+        'doc_courier_name' => $inv['doc_courier_name'] ?? '',
+        'doc_tracking_number' => $inv['doc_tracking_number'] ?? '',
+        'doc_dispatched_date' => $inv['doc_dispatched_date'] ?? '',
+        'doc_status' => $inv['doc_status'] ?? 'Pending',
+        'doc_received_date' => $inv['doc_received_date'] ?? '',
+        'doc_image' => $inv['doc_image'] ?? '',
+    ];
+    ?>
+    <tr class="doc-tracking-row" style="cursor: pointer;" data-doc-tracking="<?= htmlspecialchars(json_encode($docTrackingPayload), ENT_QUOTES, 'UTF-8') ?>">
         <td class="fw-bold"><?= esc($inv['invoice_number']) ?></td>
         <td><?= date('d/m/Y', strtotime($inv['invoice_date'])) ?></td>
         <td><?= esc($inv['customer_name'] ?? 'N/A') ?></td>

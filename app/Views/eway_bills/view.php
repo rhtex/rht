@@ -12,7 +12,6 @@ $statusBadge = match ($ewayBill['status'] ?? '') {
     'failed'           => 'warning',
     default            => 'secondary',
 };
-$decodedResp = !empty($ewayBill['response_payload']) ? json_decode($ewayBill['response_payload'], true) : null;
 ?>
 <div class="container-fluid">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -107,20 +106,9 @@ $decodedResp = !empty($ewayBill['response_payload']) ? json_decode($ewayBill['re
         </div>
     </div>
 
-    <!-- Stored API Sathi Response -->
-    <div class="card card-warning">
-        <div class="card-header"><h6 class="card-title mb-0"><i class="fas fa-code me-1"></i> Stored API Sathi Response</h6></div>
-        <div class="card-body">
-            <?php if (!empty($ewayBill['error_message'])): ?>
-                <div class="alert alert-danger py-2"><?= esc($ewayBill['error_message']) ?></div>
-            <?php endif; ?>
-            <?php if (!empty($ewayBill['response_payload'])): ?>
-                <pre class="bg-light border rounded p-3 mb-0 small" style="max-height: 360px; overflow: auto;"><?= esc($decodedResp ? json_encode($decodedResp, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : $ewayBill['response_payload']) ?></pre>
-            <?php else: ?>
-                <div class="text-muted small">No response payload stored yet.</div>
-            <?php endif; ?>
-        </div>
-    </div>
+    <?php if (!empty($ewayBill['error_message'])): ?>
+        <div class="alert alert-danger py-2"><?= esc($ewayBill['error_message']) ?></div>
+    <?php endif; ?>
 </div>
 
 <?php if (in_array($ewayBill['status'] ?? '', ['generated', 'part_a_generated']) && can('eway_bill.edit')): ?>

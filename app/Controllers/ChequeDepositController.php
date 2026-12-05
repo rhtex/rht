@@ -141,11 +141,27 @@ class ChequeDepositController extends BaseController
             return redirect()->to(site_url('cheque_deposits'))->with('error', 'Cheque deposit record not found.');
         }
 
+        $invoiceModel = new \App\Models\InvoiceModel();
+        $openInvoices = $invoiceModel->where('customer_id', (int) $deposit['customer_id'])
+            ->where('balance >', 0)
+            ->where('status !=', 'Void')
+            ->orderBy('invoice_date', 'DESC')
+            ->findAll();
+
+        $customerPayments = $this->paymentModel->select('invoice_payments.*, invoices.invoice_number')
+            ->join('invoices', 'invoices.id = invoice_payments.invoice_id', 'left')
+            ->where('invoice_payments.customer_id', (int) $deposit['customer_id'])
+            ->orderBy('invoice_payments.payment_date', 'DESC')
+            ->orderBy('invoice_payments.id', 'DESC')
+            ->findAll(100);
+
         $data = [
-            'title'         => 'Cheque Deposit ' . $deposit['deposit_number'],
-            'deposit'       => $deposit,
-            'history'       => $this->chequeModel->getHistoryForDeposit((int) $id),
-            'bank_accounts' => $this->bankModel->where('account_type', 'Bank')->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
+            'title'             => 'Cheque Deposit ' . $deposit['deposit_number'],
+            'deposit'           => $deposit,
+            'history'           => $this->chequeModel->getHistoryForDeposit((int) $id),
+            'bank_accounts'     => $this->bankModel->where('account_type', 'Bank')->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
+            'open_invoices'     => $openInvoices,
+            'customer_payments' => $customerPayments,
         ];
 
         return view('cheque_deposits/view', $data);
@@ -331,6 +347,127 @@ class ChequeDepositController extends BaseController
         );
 
         return redirect()->to(site_url('cheque_deposits'))->with('success', 'Cheque ' . $deposit['cheque_number'] . ' redeposited successfully.');
+    }
+
+    public function linkPayment($id)
+    {
+        $deposit = $this->chequeModel->find((int) $id);
+        if (!$deposit) {
+            return redirect()->to(site_url('cheque_deposits'))->with('error', 'Cheque deposit record not found.');
+        }
+
+        if ($deposit['status'] !== 'Cleared') {
+            return redirect()->back()->with('error', 'Only cleared cheques can be linked to an invoice or payment.');
+        }
+
+        $linkMode = (string) ($this->request->getPost('link_mode') ?? 'invoice');
+
+        if ($linkMode === 'existing') {
+            $paymentId = (int) ($this->request->getPost('invoice_payment_id') ?? 0);
+            if ($paymentId <= 0) {
+                return redirect()->back()->with('error', 'Please select an existing payment.');
+            }
+            $pmt = $this->paymentModel->find($paymentId);
+            if (!$pmt || (int) $pmt['customer_id'] !== (int) $deposit['customer_id']) {
+                return redirect()->back()->with('error', 'Selected payment does not belong to this customer.');
+            }
+
+            $this->chequeModel->update((int) $id, [
+                'invoice_payment_id' => $paymentId,
+                'updated_by'         => session()->get('user_id') ? (int) session()->get('user_id') : null,
+            ]);
+
+            if (!empty($deposit['bank_account_id']) && empty($pmt['bank_account_id'])) {
+                $this->paymentModel->update($paymentId, ['bank_account_id' => (int) $deposit['bank_account_id']]);
+            }
+
+            $this->chequeModel->logHistory(
+                (int) $id,
+                'Linked Payment',
+                $deposit['status'],
+                $deposit['status'],
+                !empty($deposit['bank_account_id']) ? (int) $deposit['bank_account_id'] : null,
+                $deposit['deposit_date'] ?: null,
+                'Linked to existing payment ' . ($pmt['payment_number'] ?? ('#' . $paymentId))
+            );
+
+            return redirect()->to(site_url('cheque_deposits/view/' . $id))->with('success', 'Cheque linked to payment ' . ($pmt['payment_number'] ?? '') . '.');
+        }
+
+        // Create new invoice payment and apply to selected invoice
+        $invoiceId   = (int) ($this->request->getPost('invoice_id') ?? 0);
+        $payAmount   = (float) ($this->request->getPost('amount') ?? $deposit['amount']);
+        $paymentDate = trim((string) ($this->request->getPost('payment_date') ?? ''));
+        if ($paymentDate === '') {
+            $paymentDate = !empty($deposit['deposit_date']) ? $deposit['deposit_date'] : date('Y-m-d');
+        }
+
+        $invoiceModel = new \App\Models\InvoiceModel();
+        $invoice = $invoiceModel->find($invoiceId);
+        if (!$invoice || (int) $invoice['customer_id'] !== (int) $deposit['customer_id']) {
+            return redirect()->back()->with('error', 'Please select a valid invoice for this customer.');
+        }
+
+        if ($payAmount <= 0 || $payAmount > ((float) $invoice['balance'] + 0.01)) {
+            return redirect()->back()->with('error', 'Payment amount must be greater than 0 and cannot exceed invoice balance (₹' . number_format((float) $invoice['balance'], 2) . ').');
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $paymentNumber = $this->paymentModel->generatePaymentNumber();
+        $paymentData = [
+            'invoice_id'       => $invoiceId,
+            'customer_id'      => (int) $deposit['customer_id'],
+            'payment_type'     => 'invoice_payment',
+            'payment_number'   => $paymentNumber,
+            'payment_date'     => $paymentDate,
+            'payment_mode'     => 'Check',
+            'amount'           => $payAmount,
+            'discount_amount'  => 0,
+            'mahimai_amount'   => 0,
+            'postal_charges'   => 0,
+            'reference_number' => $deposit['cheque_number'],
+            'bank_account_id'  => !empty($deposit['bank_account_id']) ? (int) $deposit['bank_account_id'] : null,
+            'notes'            => 'Cheque Deposit ' . $deposit['deposit_number'] . ' (Chq #' . $deposit['cheque_number'] . ')',
+            'created_by'       => session()->get('user_id') ? (int) session()->get('user_id') : null,
+            'updated_by'       => session()->get('user_id') ? (int) session()->get('user_id') : null,
+        ];
+
+        $this->paymentModel->insert($paymentData);
+        $paymentId = (int) $this->paymentModel->getInsertID();
+
+        $accountingModel = new \App\Models\AccountingModel();
+        $paymentRef = 'Payment: ' . $paymentNumber . ' (Ref: ' . $invoice['invoice_number'] . ')';
+        $accountingModel->postEntry('Bank Account', $paymentDate, $payAmount, 0, $paymentRef, 'invoice_payment', $paymentId);
+        $accountingModel->postEntry('Accounts Receivable', $paymentDate, 0, $payAmount, 'Gross settlement for ' . $paymentNumber, 'invoice_payment', $paymentId);
+
+        $newPaidAmount = (float) $invoice['paid_amount'] + $payAmount;
+        $invoiceModel->update($invoiceId, ['paid_amount' => $newPaidAmount]);
+        $invoiceModel->updateBalance($invoiceId);
+
+        $this->chequeModel->update((int) $id, [
+            'invoice_payment_id' => $paymentId,
+            'updated_by'         => session()->get('user_id') ? (int) session()->get('user_id') : null,
+        ]);
+
+        $this->chequeModel->logHistory(
+            (int) $id,
+            'Linked to Invoice',
+            $deposit['status'],
+            $deposit['status'],
+            !empty($deposit['bank_account_id']) ? (int) $deposit['bank_account_id'] : null,
+            $deposit['deposit_date'] ?: null,
+            'Applied ₹' . number_format($payAmount, 2) . ' to ' . $invoice['invoice_number'] . ' via Payment ' . $paymentNumber
+        );
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            return redirect()->back()->with('error', 'Failed to link invoice and create payment.');
+        }
+
+        return redirect()->to(site_url('cheque_deposits/view/' . $id))->with('success', 'Created payment ' . $paymentNumber . ' and linked to invoice ' . $invoice['invoice_number'] . '.');
     }
 
     public function history($id)

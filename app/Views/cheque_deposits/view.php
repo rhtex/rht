@@ -1,6 +1,113 @@
 <?= $this->extend('layouts/master') ?>
 
-<?= $this->section('title') ?><?= esc($title) ?><?= $this->endSection() ?>
+<?= $this->section('title') ?><?= esc($title) ?><!-- Link Invoice / Payment Modal (after Cleared) -->
+<div class="modal fade" id="linkPaymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-link me-2"></i> Link Invoice / Payment for Cheque #<?= esc($deposit['cheque_number']) ?></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <ul class="nav nav-tabs mb-3" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabCreateInvPayment" type="button" role="tab">
+                            <i class="fas fa-file-invoice-dollar me-1"></i> Apply to Invoice (Create Payment)
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabExistingPayment" type="button" role="tab">
+                            <i class="fas fa-receipt me-1"></i> Link Existing Payment
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tabCreateInvPayment" role="tabpanel">
+                        <form method="post" action="<?= site_url('cheque_deposits/link-payment/' . $deposit['id']) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="link_mode" value="invoice">
+                            <?php if (empty($open_invoices)): ?>
+                                <div class="alert alert-info mb-0">No unpaid invoices found for <?= esc($deposit['customer_name'] ?? 'this customer') ?>. You can link an existing payment from the second tab.</div>
+                            <?php else: ?>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Select Open Invoice <span class="text-danger">*</span></label>
+                                    <select name="invoice_id" id="linkInvoiceSelect" class="form-select" required>
+                                        <option value="">-- Select Invoice --</option>
+                                        <?php foreach ($open_invoices as $inv): ?>
+                                            <option value="<?= (int) $inv['id'] ?>" data-balance="<?= (float) $inv['balance'] ?>">
+                                                <?= esc($inv['invoice_number']) ?> | <?= date('d M Y', strtotime($inv['invoice_date'])) ?> | Total: ₹<?= number_format((float) $inv['total_amount'], 2) ?> | Balance: ₹<?= number_format((float) $inv['balance'], 2) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Payment Amount (₹) <span class="text-danger">*</span></label>
+                                        <input type="number" step="0.01" min="0.01" name="amount" id="linkPaymentAmount" class="form-control fw-bold text-end" value="<?= esc($deposit['amount']) ?>" required>
+                                        <div class="form-text">Cheque amount: ₹<?= format_inr((float) $deposit['amount']) ?></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Payment Date <span class="text-danger">*</span></label>
+                                        <input type="date" name="payment_date" class="form-control" value="<?= esc(!empty($deposit['deposit_date']) ? $deposit['deposit_date'] : date('Y-m-d')) ?>" required>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-check me-1"></i> Create Payment &amp; Link</button>
+                                </div>
+                            <?php endif; ?>
+                        </form>
+                    </div>
+
+                    <div class="tab-pane fade" id="tabExistingPayment" role="tabpanel">
+                        <form method="post" action="<?= site_url('cheque_deposits/link-payment/' . $deposit['id']) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="link_mode" value="existing">
+                            <?php if (empty($customer_payments)): ?>
+                                <div class="alert alert-info mb-0">No existing payments found for <?= esc($deposit['customer_name'] ?? 'this customer') ?>.</div>
+                            <?php else: ?>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Select Customer Payment <span class="text-danger">*</span></label>
+                                    <select name="invoice_payment_id" class="form-select" required>
+                                        <option value="">-- Select Payment --</option>
+                                        <?php foreach ($customer_payments as $cp): ?>
+                                            <option value="<?= (int) $cp['id'] ?>">
+                                                <?= esc($cp['payment_number']) ?> | <?= date('d M Y', strtotime($cp['payment_date'])) ?> | <?= esc($cp['payment_mode']) ?> | ₹<?= number_format((float) $cp['amount'], 2) ?><?= !empty($cp['invoice_number']) ? ' (' . esc($cp['invoice_number']) . ')' : '' ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="text-end">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-link me-1"></i> Link Selected Payment</button>
+                                </div>
+                            <?php endif; ?>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const invSel = document.getElementById('linkInvoiceSelect');
+    const amtInp = document.getElementById('linkPaymentAmount');
+    const chequeAmt = <?= (float) $deposit['amount'] ?>;
+    if (invSel && amtInp) {
+        invSel.addEventListener('change', function() {
+            const opt = this.options[this.selectedIndex];
+            const bal = opt ? parseFloat(opt.getAttribute('data-balance') || '0') : 0;
+            if (bal > 0) {
+                amtInp.value = Math.min(chequeAmt, bal).toFixed(2);
+            }
+        });
+    }
+});
+</script>
+<?= $this->endSection() ?>
 
 <?= $this->section('header') ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -40,6 +147,10 @@
                 <button type="button" class="btn btn-sm btn-warning text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#redepositModal">
                     <i class="fas fa-redo me-1"></i> Redeposit Cheque
                 </button>
+            <?php elseif ($deposit['status'] === 'Cleared' && empty($deposit['invoice_payment_id'])): ?>
+                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#linkPaymentModal">
+                    <i class="fas fa-link me-1"></i> Link Invoice / Payment
+                </button>
             <?php endif; ?>
             <a href="<?= site_url('cheque_deposits/edit/' . $deposit['id']) ?>" class="btn btn-sm btn-outline-secondary">
                 <i class="fas fa-edit me-1"></i> Edit
@@ -56,6 +167,113 @@
         </a>
     </div>
 </div>
+<!-- Link Invoice / Payment Modal (after Cleared) -->
+<div class="modal fade" id="linkPaymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-link me-2"></i> Link Invoice / Payment for Cheque #<?= esc($deposit['cheque_number']) ?></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <ul class="nav nav-tabs mb-3" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabCreateInvPayment" type="button" role="tab">
+                            <i class="fas fa-file-invoice-dollar me-1"></i> Apply to Invoice (Create Payment)
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabExistingPayment" type="button" role="tab">
+                            <i class="fas fa-receipt me-1"></i> Link Existing Payment
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tabCreateInvPayment" role="tabpanel">
+                        <form method="post" action="<?= site_url('cheque_deposits/link-payment/' . $deposit['id']) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="link_mode" value="invoice">
+                            <?php if (empty($open_invoices)): ?>
+                                <div class="alert alert-info mb-0">No unpaid invoices found for <?= esc($deposit['customer_name'] ?? 'this customer') ?>. You can link an existing payment from the second tab.</div>
+                            <?php else: ?>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Select Open Invoice <span class="text-danger">*</span></label>
+                                    <select name="invoice_id" id="linkInvoiceSelect" class="form-select" required>
+                                        <option value="">-- Select Invoice --</option>
+                                        <?php foreach ($open_invoices as $inv): ?>
+                                            <option value="<?= (int) $inv['id'] ?>" data-balance="<?= (float) $inv['balance'] ?>">
+                                                <?= esc($inv['invoice_number']) ?> | <?= date('d M Y', strtotime($inv['invoice_date'])) ?> | Total: ₹<?= number_format((float) $inv['total_amount'], 2) ?> | Balance: ₹<?= number_format((float) $inv['balance'], 2) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Payment Amount (₹) <span class="text-danger">*</span></label>
+                                        <input type="number" step="0.01" min="0.01" name="amount" id="linkPaymentAmount" class="form-control fw-bold text-end" value="<?= esc($deposit['amount']) ?>" required>
+                                        <div class="form-text">Cheque amount: ₹<?= format_inr((float) $deposit['amount']) ?></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Payment Date <span class="text-danger">*</span></label>
+                                        <input type="date" name="payment_date" class="form-control" value="<?= esc(!empty($deposit['deposit_date']) ? $deposit['deposit_date'] : date('Y-m-d')) ?>" required>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-check me-1"></i> Create Payment &amp; Link</button>
+                                </div>
+                            <?php endif; ?>
+                        </form>
+                    </div>
+
+                    <div class="tab-pane fade" id="tabExistingPayment" role="tabpanel">
+                        <form method="post" action="<?= site_url('cheque_deposits/link-payment/' . $deposit['id']) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="link_mode" value="existing">
+                            <?php if (empty($customer_payments)): ?>
+                                <div class="alert alert-info mb-0">No existing payments found for <?= esc($deposit['customer_name'] ?? 'this customer') ?>.</div>
+                            <?php else: ?>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Select Customer Payment <span class="text-danger">*</span></label>
+                                    <select name="invoice_payment_id" class="form-select" required>
+                                        <option value="">-- Select Payment --</option>
+                                        <?php foreach ($customer_payments as $cp): ?>
+                                            <option value="<?= (int) $cp['id'] ?>">
+                                                <?= esc($cp['payment_number']) ?> | <?= date('d M Y', strtotime($cp['payment_date'])) ?> | <?= esc($cp['payment_mode']) ?> | ₹<?= number_format((float) $cp['amount'], 2) ?><?= !empty($cp['invoice_number']) ? ' (' . esc($cp['invoice_number']) . ')' : '' ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="text-end">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-link me-1"></i> Link Selected Payment</button>
+                                </div>
+                            <?php endif; ?>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const invSel = document.getElementById('linkInvoiceSelect');
+    const amtInp = document.getElementById('linkPaymentAmount');
+    const chequeAmt = <?= (float) $deposit['amount'] ?>;
+    if (invSel && amtInp) {
+        invSel.addEventListener('change', function() {
+            const opt = this.options[this.selectedIndex];
+            const bal = opt ? parseFloat(opt.getAttribute('data-balance') || '0') : 0;
+            if (bal > 0) {
+                amtInp.value = Math.min(chequeAmt, bal).toFixed(2);
+            }
+        });
+    }
+});
+</script>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -96,8 +314,26 @@
                 <div class="fw-semibold"><?= esc($deposit['cheque_bank_name'] ?: '-') ?></div>
             </div>
             <div class="col-md-3">
-                <div class="text-muted small">Linked Invoice</div>
-                <div class="fw-semibold"><?= esc($deposit['invoice_number'] ?: '-') ?></div>
+                <div class="text-muted small">Linked Invoice / Payment</div>
+                <div class="fw-semibold">
+                    <?php if (!empty($deposit['invoice_payment_id'])): ?>
+                        <?php if (!empty($deposit['linked_invoice_id']) && !empty($deposit['invoice_number'])): ?>
+                            <a href="<?= site_url('invoices/view/' . $deposit['linked_invoice_id']) ?>" class="text-decoration-none">
+                                <?= esc($deposit['invoice_number']) ?>
+                            </a>
+                            <span class="text-muted">&middot;</span>
+                        <?php endif; ?>
+                        <a href="<?= site_url('invoice_payments/view/' . $deposit['invoice_payment_id']) ?>" class="text-decoration-none">
+                            <?= esc($deposit['payment_number'] ?: ('Payment #' . $deposit['invoice_payment_id'])) ?>
+                        </a>
+                    <?php elseif ($deposit['status'] === 'Cleared' && can('cheque_deposit.edit')): ?>
+                        <a href="javascript:void(0)" class="text-primary text-decoration-none" data-bs-toggle="modal" data-bs-target="#linkPaymentModal">
+                            <i class="fas fa-link me-1"></i> Link Invoice / Payment
+                        </a>
+                    <?php else: ?>
+                        <span class="text-muted">-</span>
+                    <?php endif; ?>
+                </div>
             </div>
 
             <div class="col-md-6">
@@ -274,4 +510,111 @@
         </form>
     </div>
 </div>
+<!-- Link Invoice / Payment Modal (after Cleared) -->
+<div class="modal fade" id="linkPaymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-link me-2"></i> Link Invoice / Payment for Cheque #<?= esc($deposit['cheque_number']) ?></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <ul class="nav nav-tabs mb-3" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabCreateInvPayment" type="button" role="tab">
+                            <i class="fas fa-file-invoice-dollar me-1"></i> Apply to Invoice (Create Payment)
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabExistingPayment" type="button" role="tab">
+                            <i class="fas fa-receipt me-1"></i> Link Existing Payment
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tabCreateInvPayment" role="tabpanel">
+                        <form method="post" action="<?= site_url('cheque_deposits/link-payment/' . $deposit['id']) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="link_mode" value="invoice">
+                            <?php if (empty($open_invoices)): ?>
+                                <div class="alert alert-info mb-0">No unpaid invoices found for <?= esc($deposit['customer_name'] ?? 'this customer') ?>. You can link an existing payment from the second tab.</div>
+                            <?php else: ?>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Select Open Invoice <span class="text-danger">*</span></label>
+                                    <select name="invoice_id" id="linkInvoiceSelect" class="form-select" required>
+                                        <option value="">-- Select Invoice --</option>
+                                        <?php foreach ($open_invoices as $inv): ?>
+                                            <option value="<?= (int) $inv['id'] ?>" data-balance="<?= (float) $inv['balance'] ?>">
+                                                <?= esc($inv['invoice_number']) ?> | <?= date('d M Y', strtotime($inv['invoice_date'])) ?> | Total: ₹<?= number_format((float) $inv['total_amount'], 2) ?> | Balance: ₹<?= number_format((float) $inv['balance'], 2) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Payment Amount (₹) <span class="text-danger">*</span></label>
+                                        <input type="number" step="0.01" min="0.01" name="amount" id="linkPaymentAmount" class="form-control fw-bold text-end" value="<?= esc($deposit['amount']) ?>" required>
+                                        <div class="form-text">Cheque amount: ₹<?= format_inr((float) $deposit['amount']) ?></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Payment Date <span class="text-danger">*</span></label>
+                                        <input type="date" name="payment_date" class="form-control" value="<?= esc(!empty($deposit['deposit_date']) ? $deposit['deposit_date'] : date('Y-m-d')) ?>" required>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-check me-1"></i> Create Payment &amp; Link</button>
+                                </div>
+                            <?php endif; ?>
+                        </form>
+                    </div>
+
+                    <div class="tab-pane fade" id="tabExistingPayment" role="tabpanel">
+                        <form method="post" action="<?= site_url('cheque_deposits/link-payment/' . $deposit['id']) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="link_mode" value="existing">
+                            <?php if (empty($customer_payments)): ?>
+                                <div class="alert alert-info mb-0">No existing payments found for <?= esc($deposit['customer_name'] ?? 'this customer') ?>.</div>
+                            <?php else: ?>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Select Customer Payment <span class="text-danger">*</span></label>
+                                    <select name="invoice_payment_id" class="form-select" required>
+                                        <option value="">-- Select Payment --</option>
+                                        <?php foreach ($customer_payments as $cp): ?>
+                                            <option value="<?= (int) $cp['id'] ?>">
+                                                <?= esc($cp['payment_number']) ?> | <?= date('d M Y', strtotime($cp['payment_date'])) ?> | <?= esc($cp['payment_mode']) ?> | ₹<?= number_format((float) $cp['amount'], 2) ?><?= !empty($cp['invoice_number']) ? ' (' . esc($cp['invoice_number']) . ')' : '' ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="text-end">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-link me-1"></i> Link Selected Payment</button>
+                                </div>
+                            <?php endif; ?>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const invSel = document.getElementById('linkInvoiceSelect');
+    const amtInp = document.getElementById('linkPaymentAmount');
+    const chequeAmt = <?= (float) $deposit['amount'] ?>;
+    if (invSel && amtInp) {
+        invSel.addEventListener('change', function() {
+            const opt = this.options[this.selectedIndex];
+            const bal = opt ? parseFloat(opt.getAttribute('data-balance') || '0') : 0;
+            if (bal > 0) {
+                amtInp.value = Math.min(chequeAmt, bal).toFixed(2);
+            }
+        });
+    }
+});
+</script>
 <?= $this->endSection() ?>

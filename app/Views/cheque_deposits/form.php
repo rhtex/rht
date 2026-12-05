@@ -321,7 +321,7 @@ document.addEventListener('DOMContentLoaded', function() {
         'SRCB': 'Saraswat Co-operative Bank',
     };
 
-    function preprocessChequeImage(imageSrc, cropBottomRatio = 0, rotateDeg = 0) {
+    function preprocessChequeImage(imageSrc, cropRect = null, rotateDeg = 0) {
         return new Promise((resolve) => {
             const img = new Image();
             if (!/^blob:|^data:/i.test(imageSrc)) {
@@ -349,17 +349,25 @@ document.addEventListener('DOMContentLoaded', function() {
                 tctx.rotate(rotRad);
                 tctx.drawImage(img, -srcW / 2, -srcH / 2);
 
-                const sy = cropBottomRatio > 0 ? Math.floor(landH * (1 - cropBottomRatio)) : 0;
-                const sh = landH - sy;
-                const targetW = Math.min(1800, Math.max(landW, 1300));
-                const scale = targetW / landW;
-                const targetH = Math.round(sh * scale);
+                const rx = cropRect ? cropRect.x : 0;
+                const ry = cropRect ? cropRect.y : 0;
+                const rw = cropRect ? cropRect.w : 1;
+                const rh = cropRect ? cropRect.h : 1;
+
+                const sx = Math.floor(landW * rx);
+                const sy = Math.floor(landH * ry);
+                const sw = Math.max(1, Math.floor(landW * rw));
+                const sh = Math.max(1, Math.floor(landH * rh));
+
+                const targetW = cropRect ? Math.min(1400, Math.max(sw * 2, 900)) : Math.min(1800, Math.max(landW, 1300));
+                const scale = targetW / sw;
+                const targetH = Math.max(1, Math.round(sh * scale));
 
                 const canvas = document.createElement('canvas');
                 canvas.width = targetW;
                 canvas.height = targetH;
                 const ctx = canvas.getContext('2d');
-                ctx.drawImage(tempCanvas, 0, sy, landW, sh, 0, 0, targetW, targetH);
+                ctx.drawImage(tempCanvas, sx, sy, sw, sh, 0, 0, targetW, targetH);
 
                 // Integral-image adaptive thresholding to remove mobile camera shadows & uneven lighting
                 const imgData = ctx.getImageData(0, 0, targetW, targetH);
@@ -496,37 +504,83 @@ document.addEventListener('DOMContentLoaded', function() {
     let ocrRunning = false;
 
     async function runChequeOcr(imageSrc) {
-        if (!imageSrc || typeof Tesseract === 'undefined' || ocrRunning) return;
+        if (!imageSrc || ocrRunning) return;
         ocrRunning = true;
         if (btnExtract) btnExtract.disabled = true;
         const debugWrap = document.getElementById('ocrDebugWrap');
         const debugText = document.getElementById('ocrDebugText');
         if (ocrStatus) {
             ocrStatus.className = 'small text-primary mt-1';
-            ocrStatus.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Enhancing mobile photo &amp; reading cheque (OCR)...';
+            ocrStatus.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Reading cheque details...';
         }
 
         try {
+            // 1. Try server-side Gemini Vision API if GEMINI_API_KEY is configured
+            const currentFile = imgInput && imgInput.files && imgInput.files[0] ? imgInput.files[0] : null;
+            if (currentFile) {
+                try {
+                    const fd = new FormData();
+                    fd.append('cheque_image', currentFile);
+                    const csrfInput = document.querySelector('input[name="<?= csrf_token() ?>"]');
+                    if (csrfInput) fd.append(csrfInput.name, csrfInput.value);
+
+                    const apiRes = await fetch('<?= site_url('cheque_deposits/extract-ocr') ?>', {
+                        method: 'POST',
+                        body: fd,
+                    });
+                    if (apiRes.ok) {
+                        const apiJson = await apiRes.json();
+                        if (apiJson && apiJson.mode === 'gemini' && apiJson.data) {
+                            const d = apiJson.data;
+                            const filled = [];
+                            if (d.bank_name) { setBankValue(d.bank_name); filled.push('Bank'); }
+                            if (d.cheque_number) { document.getElementById('chequeNumberInput').value = d.cheque_number; filled.push('Cheque #'); }
+                            if (d.cheque_date) { document.getElementById('chequeDateInput').value = d.cheque_date; filled.push('Date'); }
+                            if (d.amount) { document.getElementById('amountInput').value = d.amount; filled.push('Amount'); }
+                            if (ocrStatus) {
+                                ocrStatus.className = 'small text-success mt-1';
+                                ocrStatus.innerHTML = '<i class="fas fa-check-circle me-1"></i> Extracted (AI): <strong>' + (filled.join(', ') || 'Done') + '</strong> (please verify).';
+                            }
+                            return;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            if (typeof Tesseract === 'undefined') return;
             const worker = await Tesseract.createWorker('eng');
 
             async function scanOrientation(rotDeg) {
-                const [fullImg, micrImg] = await Promise.all([
-                    preprocessChequeImage(imageSrc, 0, rotDeg),
-                    preprocessChequeImage(imageSrc, 0.40, rotDeg),
+                const [fullImg, dateImg, amtImg, micrImg] = await Promise.all([
+                    preprocessChequeImage(imageSrc, null, rotDeg),
+                    preprocessChequeImage(imageSrc, { x: 0.55, y: 0.0, w: 0.45, h: 0.30 }, rotDeg),
+                    preprocessChequeImage(imageSrc, { x: 0.58, y: 0.25, w: 0.42, h: 0.40 }, rotDeg),
+                    preprocessChequeImage(imageSrc, { x: 0.0, y: 0.65, w: 1.0, h: 0.35 }, rotDeg),
                 ]);
                 await worker.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '' });
                 const fullRes = await worker.recognize(fullImg);
+
+                await worker.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '0123456789/- ' });
+                const dateRes = await worker.recognize(dateImg);
+
+                await worker.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '0123456789.,/- ' });
+                const amtRes = await worker.recognize(amtImg);
+
                 await worker.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '0123456789 ' });
                 const micrRes = await worker.recognize(micrImg);
+
                 const fullTxt = fullRes?.data?.text || '';
+                const dateTxt = dateRes?.data?.text || '';
+                const amtTxt  = amtRes?.data?.text || '';
                 const micrTxt = micrRes?.data?.text || '';
-                return { fullTxt, micrTxt, parsed: parseChequeOcrText(fullTxt, micrTxt) };
+
+                const parsed = parseChequeOcrText(fullTxt + '\n' + dateTxt + '\n' + amtTxt, micrTxt);
+                return { fullTxt, dateTxt, amtTxt, micrTxt, parsed };
             }
 
             let best = await scanOrientation(0);
             const countFound = (p) => [p.bank, p.chequeNo, p.date, p.amount].filter(Boolean).length;
             if (countFound(best.parsed) === 0) {
-                // Retry flipped orientation (handles upside-down or opposite-sideways mobile shots)
                 const imgDims = await new Promise((res) => {
                     const im = new Image();
                     im.onload = () => res({ w: im.naturalWidth, h: im.naturalHeight });
@@ -543,7 +597,12 @@ document.addEventListener('DOMContentLoaded', function() {
             await worker.terminate();
 
             if (debugWrap && debugText) {
-                debugText.textContent = (best.fullTxt.trim() + '\n--- MICR ---\n' + best.micrTxt.trim()).trim() || '(No text detected)';
+                debugText.textContent = [
+                    best.fullTxt.trim(),
+                    '--- DATE ZONE ---\n' + best.dateTxt.trim(),
+                    '--- AMOUNT ZONE ---\n' + best.amtTxt.trim(),
+                    '--- MICR ZONE ---\n' + best.micrTxt.trim(),
+                ].join('\n\n') || '(No text detected)';
                 debugWrap.classList.remove('d-none');
             }
 

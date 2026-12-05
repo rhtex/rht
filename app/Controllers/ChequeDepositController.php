@@ -495,6 +495,77 @@ class ChequeDepositController extends BaseController
         ]);
     }
 
+    public function extractOcr()
+    {
+        $apiKey = trim((string) (env('GEMINI_API_KEY') ?: get_setting('gemini_api_key', '')));
+        if ($apiKey === '') {
+            return $this->response->setJSON(['mode' => 'client_ocr']);
+        }
+
+        $img = $this->request->getFile('cheque_image');
+        if (!$img || !$img->isValid()) {
+            return $this->response->setStatusCode(400)->setJSON(['error' => 'Invalid cheque image']);
+        }
+
+        $mime = $img->getMimeType() ?: 'image/jpeg';
+        $b64  = base64_encode((string) file_get_contents($img->getTempName()));
+
+        $prompt = 'Extract these fields from this Indian bank cheque image and return strict JSON with keys: '
+            . 'bank_name (string, full bank name), '
+            . 'cheque_number (string, 6-digit cheque number from bottom MICR band), '
+            . 'cheque_date (string in YYYY-MM-DD format, or empty string if unreadable), '
+            . 'amount (number or string numeric value without commas/symbols, or empty string), '
+            . 'payee_name (string, name on the Pay line, or empty string). '
+            . 'If a field is not legible, return empty string.';
+
+        $payload = json_encode([
+            'contents' => [[
+                'parts' => [
+                    ['text' => $prompt],
+                    ['inline_data' => ['mime_type' => $mime, 'data' => $b64]],
+                ],
+            ]],
+            'generationConfig' => [
+                'responseMimeType' => 'application/json',
+                'temperature'      => 0.1,
+            ],
+        ]);
+
+        $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' . urlencode($apiKey));
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_TIMEOUT        => 25,
+        ]);
+        $resp = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($code < 200 || $code >= 300 || !$resp) {
+            return $this->response->setJSON(['mode' => 'client_ocr', 'fallback_reason' => 'API error ' . $code]);
+        }
+
+        $decoded = json_decode($resp, true);
+        $jsonText = $decoded['candidates'][0]['content']['parts'][0]['text'] ?? '';
+        $fields = json_decode($jsonText, true);
+        if (!is_array($fields)) {
+            return $this->response->setJSON(['mode' => 'client_ocr']);
+        }
+
+        return $this->response->setJSON([
+            'mode' => 'gemini',
+            'data' => [
+                'bank_name'     => trim((string) ($fields['bank_name'] ?? '')),
+                'cheque_number' => preg_replace('/\D/', '', (string) ($fields['cheque_number'] ?? '')),
+                'cheque_date'   => trim((string) ($fields['cheque_date'] ?? '')),
+                'amount'        => is_numeric($fields['amount'] ?? null) ? number_format((float) $fields['amount'], 2, '.', '') : '',
+                'payee_name'    => trim((string) ($fields['payee_name'] ?? '')),
+            ],
+        ]);
+    }
+
     public function history($id)
     {
         $deposit = $this->chequeModel->find((int) $id);

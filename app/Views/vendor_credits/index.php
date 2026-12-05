@@ -14,9 +14,6 @@
                     <i class="fas fa-plus me-1"></i> New Vendor Credit
                 </a>
             <?php endif; ?>
-            <button type="button" id="btnToggleSplit" class="btn btn-sm btn-outline-primary fw-semibold shadow-sm" title="Toggle between Split View and Full View">
-                <i class="fas fa-expand me-1" id="splitToggleIcon"></i> <span id="splitToggleText">Full View</span>
-            </button>
             <a href="<?= site_url('vendor_credits/sync-zoho') ?>" class="btn btn-sm btn-outline-info" title="Pull updates from Zoho Books">
                 <i class="fas fa-sync-alt me-1"></i> Sync from Zoho
             </a>
@@ -228,9 +225,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const listCol = document.getElementById('creditListCol');
     const detailCol = document.getElementById('creditDetailCol');
-    const splitBtn = document.getElementById('btnToggleSplit');
-    const splitText = document.getElementById('splitToggleText');
-    const splitIcon = document.getElementById('splitToggleIcon');
     const scrollContainer = document.getElementById('creditListScrollContainer');
     const tbody = document.getElementById('creditsMasterTbody');
     const countBadge = document.getElementById('loadedCreditsCount');
@@ -392,32 +386,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Toggle View Mode
-    if (splitBtn) {
-        splitBtn.addEventListener('click', function() {
-            isSplitOn = !isSplitOn;
-            if (isSplitOn) {
-                listCol.className = 'col-12 col-lg-5 col-xl-5 transition-col';
-                detailCol.classList.remove('d-none');
-                detailCol.style.display = 'block';
-                splitText.textContent = 'Full View';
-                splitIcon.className = 'fas fa-expand me-1';
-                splitBtn.classList.remove('btn-primary');
-                splitBtn.classList.add('btn-outline-primary');
-                syncPaneHeights();
-                if (activeCreditId) loadCreditDetail(activeCreditId);
-            } else {
-                listCol.className = 'col-12 transition-col';
-                detailCol.classList.add('d-none');
-                detailCol.style.display = 'none';
-                splitText.textContent = 'Split View';
-                splitIcon.className = 'fas fa-columns me-1';
-                splitBtn.classList.remove('btn-outline-primary');
-                splitBtn.classList.add('btn-primary');
-                syncPaneHeights();
-            }
-        });
-    }
 });
 </script>
 <?= $this->endSection() ?>

@@ -48,6 +48,9 @@ class EwayBillController extends BaseController
 
         if (!empty($statusFilter)) {
             $builder->where('eway_bills.status', $statusFilter);
+        } else {
+            // Hide failed error-history rows from the default list
+            $builder->where('eway_bills.status !=', 'failed');
         }
 
         if (!empty($search)) {
@@ -60,7 +63,27 @@ class EwayBillController extends BaseController
                 ->groupEnd();
         }
 
-        $records = $builder->orderBy('eway_bills.document_number', 'DESC')->orderBy('eway_bills.id', 'DESC')->limit(100)->get()->getResultArray();
+        // Order so active/non-cancelled rows and latest IDs come first per invoice, then deduplicate per invoice
+        $allRows = $builder
+            ->orderBy('eway_bills.document_number', 'DESC')
+            ->orderBy("CASE WHEN eway_bills.status IN ('generated','part_a_generated','draft') THEN 0 ELSE 1 END", 'ASC', false)
+            ->orderBy('eway_bills.id', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        $records = [];
+        $seenDocs = [];
+        foreach ($allRows as $r) {
+            $docKey = ($r['document_type'] ?? 'invoice') . ':' . (int) ($r['document_id'] ?? 0);
+            if ($docKey !== 'invoice:0' && isset($seenDocs[$docKey])) {
+                continue;
+            }
+            $seenDocs[$docKey] = true;
+            $records[] = $r;
+            if (count($records) >= 100) {
+                break;
+            }
+        }
 
         // Track documents that already have an active (non-cancelled) E-Way Bill
         $activeDocKeys = [];
@@ -82,11 +105,11 @@ class EwayBillController extends BaseController
             $activeDocKeys['invoice:' . (int) $ir['id']] = true;
         }
 
-        // Summary counts (Current Month)
+        // Summary counts (Current Month, excluding failed error history)
         $currentMonth = date('Y-m');
         $monthWhere   = "DATE_FORMAT(COALESCE(ewaybill_date, document_date, created_at), '%Y-%m') = " . $db->escape($currentMonth);
         $counts = [
-            'total'             => $db->table('eway_bills')->where($monthWhere, null, false)->countAllResults(),
+            'total'             => $db->table('eway_bills')->where($monthWhere, null, false)->where('status !=', 'failed')->countAllResults(),
             'generated'         => $db->table('eway_bills')->where($monthWhere, null, false)->where('status', 'generated')->countAllResults(),
             'part_a_generated'  => $db->table('eway_bills')->where($monthWhere, null, false)->where('status', 'part_a_generated')->countAllResults(),
             'cancelled'         => $db->table('eway_bills')->where($monthWhere, null, false)->where('status', 'cancelled')->countAllResults(),

@@ -131,13 +131,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const bankSubTypes = ['Current Account', 'Savings Account', 'Overdraft (OD)', 'Cash Credit (CC)', 'Loan Account', 'Fixed Deposit'];
     const cashSubTypes = ['Cash in Hand', 'Petty Cash', 'Undeposited Funds'];
-    let accountNameManuallyEdited = <?= !empty($account['account_name']) ? 'true' : 'false' ?>;
-
-    if (accountNameInput) {
-        accountNameInput.addEventListener('input', function () {
-            accountNameManuallyEdited = this.value.trim() !== '';
-        });
-    }
 
     function populateSubTypes() {
         if (!accountTypeSelect || !subTypeSelect) return;
@@ -156,25 +149,6 @@ document.addEventListener('DOMContentLoaded', function () {
             subTypeSelect.value = list[0];
         }
         subTypeSelect.dataset.selected = subTypeSelect.value;
-    }
-
-    function autoPopulateAccountName() {
-        if (!accountNameInput || accountNameManuallyEdited) return;
-        const isCash = accountTypeSelect && accountTypeSelect.value === 'Cash';
-        const subType = subTypeSelect ? subTypeSelect.value : '';
-        if (isCash) {
-            accountNameInput.value = subType || 'Cash in Hand';
-            return;
-        }
-        const bName = bankHidden ? bankHidden.value.trim() : '';
-        const brName = branchInput ? branchInput.value.trim() : '';
-        if (bName && brName) {
-            accountNameInput.value = `${bName} - ${brName}`;
-        } else if (bName && subType) {
-            accountNameInput.value = `${bName} (${subType})`;
-        } else if (bName) {
-            accountNameInput.value = bName;
-        }
     }
 
     const bankSelect = document.getElementById('bank_name_select');
@@ -200,29 +174,21 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-        if (bankSelect && bankManual) {
-            $(bankSelect).on('change select2:select', function () {
-                syncBankName();
-                autoPopulateAccountName();
-                if (this.value === '__other__') {
-                    bankManual.focus();
-                }
-            });
-            bankManual.addEventListener('input', function () {
-                syncBankName();
-                autoPopulateAccountName();
-            });
+    if (bankSelect && bankManual) {
+        $(bankSelect).on('change select2:select', function () {
             syncBankName();
-        }
-        if (branchInput) {
-            branchInput.addEventListener('input', autoPopulateAccountName);
-        }
-        if (subTypeSelect) {
-            subTypeSelect.addEventListener('change', function () {
-                subTypeSelect.dataset.selected = this.value;
-                autoPopulateAccountName();
-            });
-        }
+            if (this.value === '__other__') {
+                bankManual.focus();
+            }
+        });
+        bankManual.addEventListener('input', syncBankName);
+        syncBankName();
+    }
+    if (subTypeSelect) {
+        subTypeSelect.addEventListener('change', function () {
+            subTypeSelect.dataset.selected = this.value;
+        });
+    }
 
     function toggleIfscField() {
         if (!accountTypeSelect || !ifscContainer || !ifscInput) return;
@@ -249,7 +215,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         populateSubTypes();
         syncBankName();
-        autoPopulateAccountName();
     }
 
     if (accountTypeSelect) {

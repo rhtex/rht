@@ -289,7 +289,7 @@ $screenHeight  = $orientation === 'landscape' ? '210mm' : '297mm';
 
     .items-grid-table th {
         padding: 5px 5px;
-        font-size: 10.5px;
+        font-size: 12.5px;
         text-align: left;
         background: #fff;
         border: none;
@@ -299,7 +299,7 @@ $screenHeight  = $orientation === 'landscape' ? '210mm' : '297mm';
 
     .items-grid-table td {
         padding: 3px 5px;
-        font-size: 10px;
+        font-size: 12px;
         vertical-align: top;
         height: 18px;
         border: none;
@@ -324,7 +324,7 @@ $screenHeight  = $orientation === 'landscape' ? '210mm' : '297mm';
     }
 
     .item-extra-notes {
-        font-size: 9.5px;
+        font-size: 11.5px;
         font-weight: normal;
     }
 

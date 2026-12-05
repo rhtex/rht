@@ -674,8 +674,8 @@ class EwayBillController extends BaseController
         $deliveryDisplay = trim($toPlace . ($toState !== '' ? ', ' . $toState : '') . ($toPin !== '' ? '-' . $toPin : '')) ?: '-';
 
         $supplierGstin = trim((string) get_setting('company_gstin', ''));
-        $supplierPlace = strtoupper(trim((string) get_setting('company_city', get_setting('company_print_name', get_setting('app_name', '')))));
-        $supplierDisplay = trim($supplierGstin . ($supplierPlace !== '' ? ' - ' . $supplierPlace : ''), ' -') ?: '-';
+        $supplierName  = strtoupper(trim((string) get_setting('company_print_name', get_setting('org_name', get_setting('app_name', 'RASI HANDLOOM TEXTILES')))));
+        $supplierDisplay = trim($supplierGstin . ($supplierName !== '' ? ' - ' . $supplierName : ''), ' -') ?: '-';
 
         $recipientGstin = trim((string) ($customer['gstin'] ?? ($invoice['customer_gstin'] ?? '')));
         $recipientName  = trim((string) ($customer['name'] ?? ($invoice['customer_name'] ?? '')));

@@ -1109,9 +1109,22 @@ class InvoiceController extends BaseController
         }
     }
 
+    /**
+     * Ensure invoices.doc_status ENUM includes 'Not Needed'.
+     */
+    private function ensureNotNeededDocStatusEnum(): void
+    {
+        $db = \Config\Database::connect();
+        $col = $db->query("SHOW COLUMNS FROM `invoices` LIKE 'doc_status'")->getRowArray();
+        if ($col && stripos((string) ($col['Type'] ?? ''), "'Not Needed'") === false) {
+            $db->query("ALTER TABLE `invoices` MODIFY COLUMN `doc_status` ENUM('Pending','Dispatched','Delivered','Returned','Not Needed') NULL DEFAULT 'Pending'");
+        }
+    }
+
     public function docTracking()
     {
         $this->ensureDocImageColumn();
+        $this->ensureNotNeededDocStatusEnum();
         $limit = 25;
         $offset = intval($this->request->getGet('offset') ?? 0);
 
@@ -1122,19 +1135,20 @@ class InvoiceController extends BaseController
         $this->invoiceModel->select('invoices.*, customers.name as customer_name')
             ->join('customers', 'customers.id = invoices.customer_id', 'left');
 
-        // Document Tracking Condition: (Incomplete Doc Info OR Not Received)
-        $this->invoiceModel->groupStart()
-            ->where('invoices.doc_status !=', 'Delivered')
-            ->orWhere('invoices.doc_tracking_number', null)
-            ->orWhere('invoices.doc_tracking_number', '')
-            ->groupEnd();
-
         // Dynamic Filters
         if ($customer_id !== null && $customer_id !== '') {
             $this->invoiceModel->where('invoices.customer_id', $customer_id);
         }
         if ($doc_status !== null && $doc_status !== '') {
             $this->invoiceModel->where('invoices.doc_status', $doc_status);
+        } else {
+            // Default Document Tracking Condition: exclude Not Needed and completed Delivered docs
+            $this->invoiceModel->where('invoices.doc_status !=', 'Not Needed')
+                ->groupStart()
+                ->where('invoices.doc_status !=', 'Delivered')
+                ->orWhere('invoices.doc_tracking_number', null)
+                ->orWhere('invoices.doc_tracking_number', '')
+                ->groupEnd();
         }
         if ($search !== null && $search !== '') {
             $this->invoiceModel->like('invoices.invoice_number', $search);
@@ -1260,13 +1274,14 @@ class InvoiceController extends BaseController
 
     public function updateDocStatus($id)
     {
+        $this->ensureNotNeededDocStatusEnum();
         $invoice = $this->invoiceModel->find($id);
         if (!$invoice) {
             return redirect()->back()->with('error', 'Invoice not found.');
         }
 
         $validationRules = [
-            'doc_status' => 'required|in_list[Pending,Dispatched,Delivered,Returned]',
+            'doc_status' => 'required|in_list[Pending,Dispatched,Delivered,Returned,Not Needed]',
             'doc_received_date' => 'permit_empty|valid_date'
         ];
 

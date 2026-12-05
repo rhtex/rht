@@ -165,6 +165,7 @@
                                 'Dispatched' => 'primary',
                                 'Delivered'  => 'success',
                                 'Returned'   => 'danger',
+                                'Not Needed' => 'dark',
                             ];
                             $docStatus = $invoice['doc_status'] ?? 'Pending';
                             $docColor  = $docStatusColors[$docStatus] ?? 'secondary';

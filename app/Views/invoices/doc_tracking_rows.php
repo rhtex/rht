@@ -21,7 +21,8 @@
                 'Pending' => 'secondary',
                 'Dispatched' => 'primary',
                 'Delivered' => 'success',
-                'Returned' => 'danger'
+                'Returned' => 'danger',
+                'Not Needed' => 'dark'
             ];
             $color = $statusColors[$inv['doc_status']] ?? 'secondary';
             ?>

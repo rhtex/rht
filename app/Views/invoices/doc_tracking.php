@@ -48,6 +48,7 @@
                         <option value="Dispatched" <?= ($filters['doc_status'] == 'Dispatched') ? 'selected' : '' ?>>Dispatched</option>
                         <option value="Delivered" <?= ($filters['doc_status'] == 'Delivered') ? 'selected' : '' ?>>Delivered</option>
                         <option value="Returned" <?= ($filters['doc_status'] == 'Returned') ? 'selected' : '' ?>>Returned</option>
+                        <option value="Not Needed" <?= ($filters['doc_status'] == 'Not Needed') ? 'selected' : '' ?>>Not Needed</option>
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -179,6 +180,7 @@
                             <option value="Dispatched">Dispatched</option>
                             <option value="Delivered">Delivered</option>
                             <option value="Returned">Returned</option>
+                            <option value="Not Needed">Not Needed</option>
                         </select>
                     </div>
                     <div class="mb-3" id="docReceivedDateGroup" style="display: none;">

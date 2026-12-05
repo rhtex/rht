@@ -332,7 +332,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const srcH = img.naturalHeight || img.height;
                 if (!srcW || !srcH) return resolve(imageSrc);
 
-                // If portrait photo (height > width) and no explicit rotation given, rotate 90 deg to landscape
+                // Mobile portrait photo of landscape cheque -> rotate to landscape
                 let rot = rotateDeg;
                 if (rot === 0 && srcH > srcW * 1.15) {
                     rot = 90;
@@ -351,7 +351,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 const sy = cropBottomRatio > 0 ? Math.floor(landH * (1 - cropBottomRatio)) : 0;
                 const sh = landH - sy;
-                const targetW = Math.min(1800, Math.max(landW, 1200));
+                const targetW = Math.min(1800, Math.max(landW, 1300));
                 const scale = targetW / landW;
                 const targetH = Math.round(sh * scale);
 
@@ -361,16 +361,46 @@ document.addEventListener('DOMContentLoaded', function() {
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(tempCanvas, 0, sy, landW, sh, 0, 0, targetW, targetH);
 
-                // Grayscale + moderate contrast boost
+                // Integral-image adaptive thresholding to remove mobile camera shadows & uneven lighting
                 const imgData = ctx.getImageData(0, 0, targetW, targetH);
                 const d = imgData.data;
-                const contrast = 1.35;
-                for (let i = 0; i < d.length; i += 4) {
-                    const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                    let val = ((gray - 128) * contrast) + 128;
-                    val = Math.max(0, Math.min(255, val));
-                    d[i] = d[i + 1] = d[i + 2] = val;
+                const total = targetW * targetH;
+                const gray = new Uint8Array(total);
+                for (let i = 0, p = 0; i < total; i++, p += 4) {
+                    gray[i] = Math.round(0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]);
                 }
+
+                const integral = new Uint32Array(total);
+                for (let y = 0; y < targetH; y++) {
+                    let rowSum = 0;
+                    const rowOffset = y * targetW;
+                    for (let x = 0; x < targetW; x++) {
+                        rowSum += gray[rowOffset + x];
+                        integral[rowOffset + x] = (y > 0 ? integral[(y - 1) * targetW + x] : 0) + rowSum;
+                    }
+                }
+
+                const radius = Math.max(12, Math.round(targetW / 45));
+                const thresholdBias = 10;
+                for (let y = 0; y < targetH; y++) {
+                    const y1 = Math.max(0, y - radius);
+                    const y2 = Math.min(targetH - 1, y + radius);
+                    const rowOffset = y * targetW;
+                    for (let x = 0; x < targetW; x++) {
+                        const x1 = Math.max(0, x - radius);
+                        const x2 = Math.min(targetW - 1, x + radius);
+                        const count = (x2 - x1 + 1) * (y2 - y1 + 1);
+                        const sum = integral[y2 * targetW + x2]
+                            - (y1 > 0 ? integral[(y1 - 1) * targetW + x2] : 0)
+                            - (x1 > 0 ? integral[y2 * targetW + (x1 - 1)] : 0)
+                            + (y1 > 0 && x1 > 0 ? integral[(y1 - 1) * targetW + (x1 - 1)] : 0);
+                        const localMean = sum / count;
+                        const val = gray[rowOffset + x] < (localMean - thresholdBias) ? 0 : 255;
+                        const p = (rowOffset + x) * 4;
+                        d[p] = d[p + 1] = d[p + 2] = val;
+                    }
+                }
+
                 ctx.putImageData(imgData, 0, 0);
                 resolve(canvas.toDataURL('image/png'));
             };
@@ -463,41 +493,61 @@ document.addEventListener('DOMContentLoaded', function() {
         return found;
     }
 
+    let ocrRunning = false;
+
     async function runChequeOcr(imageSrc) {
-        if (!imageSrc || typeof Tesseract === 'undefined') return;
+        if (!imageSrc || typeof Tesseract === 'undefined' || ocrRunning) return;
+        ocrRunning = true;
         if (btnExtract) btnExtract.disabled = true;
         const debugWrap = document.getElementById('ocrDebugWrap');
         const debugText = document.getElementById('ocrDebugText');
         if (ocrStatus) {
             ocrStatus.className = 'small text-primary mt-1';
-            ocrStatus.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Enhancing image &amp; reading cheque (OCR)...';
+            ocrStatus.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Enhancing mobile photo &amp; reading cheque (OCR)...';
         }
 
         try {
-            const [fullProcessed, micrProcessed] = await Promise.all([
-                preprocessChequeImage(imageSrc, 0),
-                preprocessChequeImage(imageSrc, 0.30),
-            ]);
-
             const worker = await Tesseract.createWorker('eng');
-            await worker.setParameters({ tessedit_pageseg_mode: '11' }); // SPARSE_TEXT for cheque fields
-            const fullRes = await worker.recognize(fullProcessed);
 
-            await worker.setParameters({
-                tessedit_pageseg_mode: '6', // Uniform block for MICR strip
-                tessedit_char_whitelist: '0123456789 ',
-            });
-            const micrRes = await worker.recognize(micrProcessed);
+            async function scanOrientation(rotDeg) {
+                const [fullImg, micrImg] = await Promise.all([
+                    preprocessChequeImage(imageSrc, 0, rotDeg),
+                    preprocessChequeImage(imageSrc, 0.40, rotDeg),
+                ]);
+                await worker.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '' });
+                const fullRes = await worker.recognize(fullImg);
+                await worker.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '0123456789 ' });
+                const micrRes = await worker.recognize(micrImg);
+                const fullTxt = fullRes?.data?.text || '';
+                const micrTxt = micrRes?.data?.text || '';
+                return { fullTxt, micrTxt, parsed: parseChequeOcrText(fullTxt, micrTxt) };
+            }
+
+            let best = await scanOrientation(0);
+            const countFound = (p) => [p.bank, p.chequeNo, p.date, p.amount].filter(Boolean).length;
+            if (countFound(best.parsed) === 0) {
+                // Retry flipped orientation (handles upside-down or opposite-sideways mobile shots)
+                const imgDims = await new Promise((res) => {
+                    const im = new Image();
+                    im.onload = () => res({ w: im.naturalWidth, h: im.naturalHeight });
+                    im.onerror = () => res({ w: 1, h: 1 });
+                    im.src = imageSrc;
+                });
+                const altRot = imgDims.h > imgDims.w * 1.15 ? 270 : 180;
+                const alt = await scanOrientation(altRot);
+                if (countFound(alt.parsed) > countFound(best.parsed) || alt.fullTxt.length > best.fullTxt.length) {
+                    best = alt;
+                }
+            }
+
             await worker.terminate();
 
-            const fullTxt = fullRes?.data?.text || '';
-            const micrTxt = micrRes?.data?.text || '';
             if (debugWrap && debugText) {
-                debugText.textContent = (fullTxt.trim() + '\n--- MICR ---\n' + micrTxt.trim()).trim() || '(No text detected)';
+                debugText.textContent = (best.fullTxt.trim() + '\n--- MICR ---\n' + best.micrTxt.trim()).trim() || '(No text detected)';
                 debugWrap.classList.remove('d-none');
             }
 
-            const parsed = parseChequeOcrText(fullTxt, micrTxt);
+            const parsed = best.parsed;
             const filled = [];
 
             if (parsed.bank) {
@@ -532,6 +582,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 ocrStatus.textContent = 'OCR failed on this image. Please enter details manually.';
             }
         } finally {
+            ocrRunning = false;
             if (btnExtract) btnExtract.disabled = false;
         }
     }

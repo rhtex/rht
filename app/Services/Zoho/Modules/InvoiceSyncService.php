@@ -887,6 +887,7 @@ class InvoiceSyncService extends AbstractModuleSyncService
             'zoho_ewaybill_id'            => $zohoEwbId,
             'ewaybill_number'             => $ewbNumber,
             'status'                      => $ewbNumber ? 'generated' : 'draft',
+            'error_message'               => null,
             'supply_type'                 => $input['supply_type'] ?? 'Outward',
             'sub_supply_type'             => $input['sub_supply_type'] ?? 'Supply',
             'transaction_type'            => $input['transaction_type'] ?? 'Regular',
@@ -1063,6 +1064,7 @@ class InvoiceSyncService extends AbstractModuleSyncService
             $ewbPayload = [
                 'ewaybill_number' => $ewbNumber,
                 'status'          => $ewbStatusNormalized,
+                'error_message'   => null,
                 'last_sync_at'    => date('Y-m-d H:i:s'),
             ];
             if (!empty($ewbData['ewaybill_id'])) {

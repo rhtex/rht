@@ -101,7 +101,7 @@ $statusBadge = match ($ewayBill['status'] ?? '') {
         </div>
     </div>
 
-    <?php if (!empty($ewayBill['error_message'])): ?>
+    <?php if (!empty($ewayBill['error_message']) && ($ewayBill['status'] ?? '') !== 'generated'): ?>
         <div class="alert alert-danger py-2"><?= esc($ewayBill['error_message']) ?></div>
     <?php endif; ?>
 </div>

@@ -826,6 +826,9 @@ class InvoiceController extends BaseController
 
         $customer_id = $this->request->getGet('customer_id');
         $delivery_status = $this->request->getGet('delivery_status');
+        if ($delivery_status === null || $delivery_status === '') {
+            $delivery_status = 'pending_active';
+        }
         $search = $this->request->getGet('search');
 
         $this->invoiceModel->select('invoices.*, customers.name as customer_name')
@@ -841,7 +844,9 @@ class InvoiceController extends BaseController
         if ($customer_id !== null && $customer_id !== '') {
             $this->invoiceModel->where('invoices.customer_id', $customer_id);
         }
-        if ($delivery_status !== null && $delivery_status !== '') {
+        if ($delivery_status === 'pending_active') {
+            $this->invoiceModel->whereIn('invoices.delivery_status', ['Pending', 'Booked', 'In Transit']);
+        } elseif ($delivery_status !== 'all') {
             $this->invoiceModel->where('invoices.delivery_status', $delivery_status);
         }
         if ($search !== null && $search !== '') {

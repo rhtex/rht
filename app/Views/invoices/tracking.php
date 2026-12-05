@@ -18,7 +18,7 @@
     </div>
 
     <!-- Filters -->
-    <?php $hasActiveFilters = !empty($filters['customer_id']) || !empty($filters['delivery_status']) || !empty($filters['search']); ?>
+    <?php $hasActiveFilters = !empty($filters['customer_id']) || (!empty($filters['delivery_status']) && $filters['delivery_status'] !== 'pending_active') || !empty($filters['search']); ?>
     <div class="card card-outline card-info mb-4">
         <div class="card-header d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#trackingFilterCollapse" aria-expanded="<?= $hasActiveFilters ? 'true' : 'false' ?>">
             <h3 class="card-title mb-0"><i class="fas fa-filter me-2"></i>Filters</h3>
@@ -43,7 +43,8 @@
                 <div class="col-md-3">
                     <label class="form-label">Delivery Status</label>
                     <select name="delivery_status" class="form-select">
-                        <option value="">All Statuses</option>
+                        <option value="pending_active" <?= ($filters['delivery_status'] == 'pending_active') ? 'selected' : '' ?>>Pending, Booked & In Transit</option>
+                        <option value="all" <?= ($filters['delivery_status'] == 'all') ? 'selected' : '' ?>>All Statuses</option>
                         <option value="Pending" <?= ($filters['delivery_status'] == 'Pending') ? 'selected' : '' ?>>Pending</option>
                         <option value="Booked" <?= ($filters['delivery_status'] == 'Booked') ? 'selected' : '' ?>>Booked</option>
                         <option value="In Transit" <?= ($filters['delivery_status'] == 'In Transit') ? 'selected' : '' ?>>In Transit</option>

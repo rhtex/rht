@@ -274,17 +274,117 @@ document.addEventListener('DOMContentLoaded', function() {
         'short_code' => (string) ($b['short_code'] ?? ''),
     ], $indian_banks ?? [])) ?>;
 
-    function parseChequeOcrText(rawText) {
+    const ifscBankMap = {
+        'SBIN': 'State Bank of India',
+        'HDFC': 'HDFC Bank',
+        'ICIC': 'ICICI Bank',
+        'UTIB': 'Axis Bank',
+        'KKBK': 'Kotak Mahindra Bank',
+        'KVBL': 'Karur Vysya Bank',
+        'CIUB': 'City Union Bank',
+        'TMBL': 'Tamilnad Mercantile Bank',
+        'IDIB': 'Indian Bank',
+        'IOBA': 'Indian Overseas Bank',
+        'CNRB': 'Canara Bank',
+        'BARB': 'Bank of Baroda',
+        'PUNB': 'Punjab National Bank',
+        'UBIN': 'Union Bank of India',
+        'FDRL': 'Federal Bank',
+        'SIBL': 'South Indian Bank',
+        'INDB': 'IndusInd Bank',
+        'IBKL': 'IDBI Bank',
+        'YESB': 'Yes Bank',
+        'IDFB': 'IDFC First Bank',
+        'BKID': 'Bank of India',
+        'CBIN': 'Central Bank of India',
+        'UCBA': 'UCO Bank',
+        'MAHB': 'Bank of Maharashtra',
+        'PSIB': 'Punjab & Sind Bank',
+        'BDBL': 'Bandhan Bank',
+        'RATN': 'RBL Bank',
+        'KARB': 'Karnataka Bank',
+        'CSBK': 'CSB Bank',
+        'DLXB': 'Dhanlaxmi Bank',
+        'DBSS': 'DBS Bank India',
+        'ESFB': 'Equitas Small Finance Bank',
+        'AUBL': 'AU Small Finance Bank',
+        'UJVN': 'Ujjivan Small Finance Bank',
+        'ESMF': 'ESAF Small Finance Bank',
+        'SCBL': 'Standard Chartered Bank',
+        'HSBC': 'HSBC Bank',
+        'CITI': 'Citibank',
+        'DEUT': 'Deutsche Bank',
+        'SRCB': 'Saraswat Co-operative Bank',
+    };
+
+    function preprocessChequeImage(imageSrc, cropBottomRatio = 0) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = function() {
+                const srcW = img.naturalWidth || img.width;
+                const srcH = img.naturalHeight || img.height;
+                if (!srcW || !srcH) return resolve(imageSrc);
+
+                const sy = cropBottomRatio > 0 ? Math.floor(srcH * (1 - cropBottomRatio)) : 0;
+                const sh = srcH - sy;
+                const targetW = Math.min(1800, Math.max(srcW, 1200));
+                const scale = targetW / srcW;
+                const targetH = Math.round(sh * scale);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = targetW;
+                canvas.height = targetH;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, sy, srcW, sh, 0, 0, targetW, targetH);
+
+                // Grayscale + contrast boost to suppress colored CTS cheque backgrounds
+                const imgData = ctx.getImageData(0, 0, targetW, targetH);
+                const d = imgData.data;
+                const contrast = 1.55;
+                for (let i = 0; i < d.length; i += 4) {
+                    const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                    let val = ((gray - 128) * contrast) + 128;
+                    val = Math.max(0, Math.min(255, val));
+                    d[i] = d[i + 1] = d[i + 2] = val;
+                }
+                ctx.putImageData(imgData, 0, 0);
+                resolve(canvas.toDataURL('image/png'));
+            };
+            img.onerror = () => resolve(imageSrc);
+            img.src = imageSrc;
+        });
+    }
+
+    function parseChequeOcrText(rawText, micrText = '') {
         const text = (rawText || '').replace(/\r/g, '\n');
-        const upper = text.toUpperCase();
+        const combined = text + '\n' + (micrText || '');
+        const upper = combined.toUpperCase();
         const found = { bank: '', chequeNo: '', date: '', amount: '' };
 
-        // 1. Match Bank Name or Short Code against Indian Banks catalog
-        for (const b of indianBanksCatalog) {
-            const bUpper = b.bank_name.toUpperCase();
-            if (bUpper && upper.includes(bUpper)) {
-                found.bank = b.bank_name;
-                break;
+        // 1. Match Bank via IFSC code prefix (e.g. SBIN0..., KVBL0..., HDFC0...)
+        const ifscMatch = upper.match(/\b([A-Z]{4})0[A-Z0-9]{6}\b/);
+        if (ifscMatch && ifscBankMap[ifscMatch[1]]) {
+            found.bank = ifscBankMap[ifscMatch[1]];
+        }
+
+        // Fallback: Match Bank Name or Short Code against Indian Banks catalog
+        if (!found.bank) {
+            for (const b of indianBanksCatalog) {
+                const bUpper = b.bank_name.toUpperCase();
+                if (bUpper && upper.includes(bUpper)) {
+                    found.bank = b.bank_name;
+                    break;
+                }
+            }
+        }
+        if (!found.bank) {
+            for (const b of indianBanksCatalog) {
+                const core = b.bank_name.toUpperCase().replace(/\b(BANK|OF|INDIA|LIMITED|LTD)\b/g, ' ').replace(/\s+/g, ' ').trim();
+                if (core.length >= 4 && upper.includes(core)) {
+                    found.bank = b.bank_name;
+                    break;
+                }
             }
         }
         if (!found.bank) {
@@ -297,12 +397,13 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
 
-        // 2. Match 6-digit Cheque Number (prefer MICR pattern: 6 digits followed by 9-digit MICR code, or bottom lines)
-        const micrMatch = text.match(/[^\d](\d{6})[^\d]+\d{9}/);
+        // 2. Match 6-digit Cheque Number (prefer MICR strip first, then full text)
+        const micrSource = micrText || text;
+        const micrMatch = micrSource.match(/(?:^|[^\d])(\d{6})[^\d]{1,6}\d{6,9}/);
         if (micrMatch) {
             found.chequeNo = micrMatch[1];
         } else {
-            const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+            const lines = micrSource.split('\n').map(l => l.trim()).filter(Boolean);
             for (let i = lines.length - 1; i >= 0; i--) {
                 const m = lines[i].match(/\b(\d{6})\b/);
                 if (m) {
@@ -312,18 +413,23 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
 
-        // 3. Match Cheque Date (DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY)
-        const dateMatch = text.match(/\b(0?[1-9]|[12]\d|3[01])[\/\-.](0?[1-9]|1[0-2])[\/\-.](20\d{2})\b/);
-        if (dateMatch) {
-            const dd = dateMatch[1].padStart(2, '0');
-            const mm = dateMatch[2].padStart(2, '0');
-            const yyyy = dateMatch[3];
-            found.date = `${yyyy}-${mm}-${dd}`;
+        // 3. Match Cheque Date (DD/MM/YYYY, DD-MM-YYYY, DD MM YYYY, or 8-digit CTS boxes DDMMYYYY)
+        const dateSepMatch = text.match(/\b(0?[1-9]|[12]\d|3[01])\s*[\/\-. ]\s*(0?[1-9]|1[0-2])\s*[\/\-. ]\s*(20[1-3]\d)\b/);
+        if (dateSepMatch) {
+            const dd = dateSepMatch[1].padStart(2, '0');
+            const mm = dateSepMatch[2].padStart(2, '0');
+            found.date = `${dateSepMatch[3]}-${mm}-${dd}`;
+        } else {
+            const compactDate = text.match(/\b(0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])(20[1-3]\d)\b/);
+            if (compactDate) {
+                found.date = `${compactDate[3]}-${compactDate[2]}-${compactDate[1]}`;
+            }
         }
 
-        // 4. Match Amount (Rs / INR / ₹ or /- or decimal .00)
-        const amtMatch = text.match(/(?:RS\.?|INR|₹)\s*([\d,]+(?:\.\d{1,2})?)/i)
-            || text.match(/\b([\d,]{3,}(?:\.\d{2})?)\s*\/-/);
+        // 4. Match Amount (Rs / INR / ₹ / ** prefix, /- suffix, or Indian comma-formatted decimal)
+        const amtMatch = text.match(/(?:RS\.?|INR|₹|¥|\*\*)\s*([\d,]+(?:\.\d{1,2})?)/i)
+            || text.match(/\b([\d,]{3,}(?:\.\d{1,2})?)\s*\/[-=]/i)
+            || text.match(/\b(\d{1,3}(?:,\d{2,3})+\.\d{2})\b/);
         if (amtMatch) {
             const num = parseFloat(amtMatch[1].replace(/,/g, ''));
             if (!isNaN(num) && num > 0) {
@@ -339,12 +445,19 @@ document.addEventListener('DOMContentLoaded', function() {
         if (btnExtract) btnExtract.disabled = true;
         if (ocrStatus) {
             ocrStatus.className = 'small text-primary mt-1';
-            ocrStatus.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Reading cheque details (OCR)...';
+            ocrStatus.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Enhancing image &amp; reading cheque (OCR)...';
         }
 
         try {
-            const result = await Tesseract.recognize(imageSrc, 'eng');
-            const parsed = parseChequeOcrText(result?.data?.text || '');
+            const [fullProcessed, micrProcessed] = await Promise.all([
+                preprocessChequeImage(imageSrc, 0),
+                preprocessChequeImage(imageSrc, 0.28),
+            ]);
+            const [fullRes, micrRes] = await Promise.all([
+                Tesseract.recognize(fullProcessed, 'eng'),
+                Tesseract.recognize(micrProcessed, 'eng'),
+            ]);
+            const parsed = parseChequeOcrText(fullRes?.data?.text || '', micrRes?.data?.text || '');
             const filled = [];
 
             if (parsed.bank) {

@@ -711,9 +711,9 @@ $showBottomBox   = $showBottomLeft || $showBottomRight;
 
                         <?php if ($showTerms): ?>
                             <div class="terms-wrap" style="<?= $fldStyle('terms_conditions') ?><?= (!$showBank && !$showUpi) ? 'border-top:none;margin-top:0;padding-top:0;' : '' ?>">
-                                <strong><?= esc($f('terms_conditions')['label']) ?> </strong>
+                                <div style="margin-bottom:2px;"><strong><?= esc($f('terms_conditions')['label']) ?></strong></div>
                                 <?php foreach ($termsList as $termLine): ?>
-                                    <span><?= esc($termLine) ?> </span>
+                                    <div><?= esc($termLine) ?></div>
                                 <?php endforeach; ?>
                             </div>
                         <?php endif; ?>

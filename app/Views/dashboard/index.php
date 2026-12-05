@@ -162,7 +162,7 @@
                         <?php if ($currentMonthGst['to_pay'] >= 0): ?>
                             ₹<?= format_inr($currentMonthGst['to_pay']) ?>
                         <?php else: ?>
-                            ₹<?= format_inr(abs($currentMonthGst['to_pay'])) ?> <small class="fs-6 fw-normal">(Credit)</small>
+                            -₹<?= format_inr(abs($currentMonthGst['to_pay'])) ?>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -182,7 +182,7 @@
                         <?php if ($lastMonthGst['to_pay'] >= 0): ?>
                             ₹<?= format_inr($lastMonthGst['to_pay']) ?>
                         <?php else: ?>
-                            ₹<?= format_inr(abs($lastMonthGst['to_pay'])) ?> <small class="fs-6 fw-normal">(Credit)</small>
+                            -₹<?= format_inr(abs($lastMonthGst['to_pay'])) ?>
                         <?php endif; ?>
                     </div>
                 </div>

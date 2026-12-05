@@ -21,8 +21,8 @@
                 $isPurchases = in_array($segment1, ['vendors', 'bills', 'vendor_credits', 'payments', 'expenses', 'expense_categories']);
                 $isInventory = in_array($segment1, ['products', 'product_categories']);
                 $isProduction = in_array($segment1, ['production', 'weavers']) || ($segment1 === 'production' && $segment2 === 'colors');
-                $isOperations = in_array($segment1, ['transports', 'vehicles', 'cheque_deposits']);
-                $isFinance = in_array($segment1, ['bank_accounts', 'reconciliation']);
+                $isOperations = in_array($segment1, ['transports', 'vehicles']);
+                $isFinance = in_array($segment1, ['bank_accounts', 'reconciliation', 'cheque_deposits']);
                 $isHR = in_array($segment1, ['employees', 'attendance', 'loans', 'salaries']);
                 $isCalendar = in_array($segment1, ['calendar']);
                 $isReports = ($segment1 === 'reports');
@@ -433,7 +433,7 @@
                 <?php endif; ?>
 
                 <!-- OPERATIONS -->
-                <?php if(can('transport.view') || can('vehicle.view') || can('cheque_deposit.view')): ?>
+                <?php if(can('transport.view') || can('vehicle.view')): ?>
                 <li class="nav-item <?= $isOperations ? 'menu-open' : '' ?>">
                     <a href="#" class="nav-link <?= $isOperations ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-shipping-fast text-danger"></i>
@@ -461,21 +461,12 @@
                             <?= $quickAdd('vehicles/create', 'vehicle.create', 'Add Vehicle') ?>
                         </li>
                         <?php endif; ?>
-                        <?php if(can('cheque_deposit.view')): ?>
-                        <li class="nav-item has-quick-add">
-                            <a href="<?= site_url('cheque_deposits') ?>" class="nav-link <?= ($segment1 === 'cheque_deposits') ? 'active' : '' ?>">
-                                <i class="nav-icon fas fa-money-check-alt text-info"></i>
-                                <p>Cheque Deposit</p>
-                            </a>
-                            <?= $quickAdd('cheque_deposits/create', 'cheque_deposit.create', 'Add Cheque Deposit') ?>
-                        </li>
-                        <?php endif; ?>
                     </ul>
                 </li>
                 <?php endif; ?>
 
                 <!-- FINANCE -->
-                <?php if(can('bank_account.view')): ?>
+                <?php if(can('bank_account.view') || can('cheque_deposit.view')): ?>
                 <li class="nav-item <?= $isFinance ? 'menu-open' : '' ?>">
                     <a href="#" class="nav-link <?= $isFinance ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-university text-primary"></i>
@@ -485,19 +476,30 @@
                         </p>
                     </a>
                     <ul class="nav nav-treeview">
+                        <?php if(can('bank_account.view')): ?>
                         <li class="nav-item has-quick-add">
-                            <a href="<?= site_url('bank_accounts') ?>" class="nav-link">
+                            <a href="<?= site_url('bank_accounts') ?>" class="nav-link <?= ($segment1 === 'bank_accounts') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-university text-primary"></i>
                                 <p><?= lang("App.bank_accounts") ?></p>
                             </a>
                             <?= $quickAdd('bank_accounts/create', 'bank_account.create', 'Add Bank Account') ?>
                         </li>
                         <li class="nav-item">
-                            <a href="<?= site_url('reconciliation') ?>" class="nav-link">
+                            <a href="<?= site_url('reconciliation') ?>" class="nav-link <?= ($segment1 === 'reconciliation') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-check-double text-success"></i>
                                 <p><?= lang("App.reconciliation") ?></p>
                             </a>
                         </li>
+                        <?php endif; ?>
+                        <?php if(can('cheque_deposit.view')): ?>
+                        <li class="nav-item has-quick-add">
+                            <a href="<?= site_url('cheque_deposits') ?>" class="nav-link <?= ($segment1 === 'cheque_deposits') ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-money-check-alt text-info"></i>
+                                <p>Cheque Deposit</p>
+                            </a>
+                            <?= $quickAdd('cheque_deposits/create', 'cheque_deposit.create', 'Add Cheque Deposit') ?>
+                        </li>
+                        <?php endif; ?>
                     </ul>
                 </li>
                 <?php endif; ?>

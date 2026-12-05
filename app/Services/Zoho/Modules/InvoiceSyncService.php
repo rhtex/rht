@@ -819,15 +819,15 @@ class InvoiceSyncService extends AbstractModuleSyncService
         $zohoMode = $modeMap[$rawMode] ?? 'road';
 
         $payload = [
-            'document_type'       => 'invoice',
-            'document_id'         => $zohoId,
+            'entity_type'         => 'invoice',
+            'entity_id'           => $zohoId,
             'transportation_mode' => $zohoMode,
             'distance'            => (int) ($input['distance_km'] ?? 0),
         ];
 
         if (!empty($input['vehicle_number'])) {
             $payload['vehicle_number'] = strtoupper(trim((string) $input['vehicle_number']));
-            $payload['vehicle_type']   = (($input['vehicle_type'] ?? '') === 'Over Dimensional Cargo') ? 'O' : 'R';
+            $payload['vehicle_type']   = (($input['vehicle_type'] ?? '') === 'Over Dimensional Cargo') ? 'over_dimensional_cargo' : 'regular';
         }
         if (!empty($input['transporter_id'])) {
             $payload['transporter_id'] = trim((string) $input['transporter_id']);
@@ -839,10 +839,10 @@ class InvoiceSyncService extends AbstractModuleSyncService
             $payload['transporter_registration_id'] = strtoupper(trim((string) $input['transporter_gstin']));
         }
         if (!empty($input['transporter_doc_number'])) {
-            $payload['transporter_doc_number'] = trim((string) $input['transporter_doc_number']);
+            $payload['transporter_document_number'] = trim((string) $input['transporter_doc_number']);
         }
         if (!empty($input['transporter_doc_date'])) {
-            $payload['transporter_doc_date'] = trim((string) $input['transporter_doc_date']);
+            $payload['transporter_document_date'] = trim((string) $input['transporter_doc_date']);
         }
 
         $res = $this->client->post('/ewaybills', $payload, [], [
@@ -956,8 +956,9 @@ class InvoiceSyncService extends AbstractModuleSyncService
         $rawMode = strtolower(trim((string) ($merged['transportation_mode'] ?? ($merged['transport_mode'] ?? ''))));
         $transportMode = $modeMap[$rawMode] ?? ($rawMode !== '' ? ucfirst($rawMode) : null);
 
-        $fromStateRaw = $merged['from_state_code'] ?? ($dispatchAddr['state_code'] ?? ($dispatchAddr['state'] ?? get_setting('company_state_code', '33')));
-        $toStateRaw   = $merged['to_state_code'] ?? ($destAddr['state_code'] ?? ($destAddr['state'] ?? ($zohoInv['place_of_supply'] ?? null)));
+        $firstVeh     = is_array($merged['vehicle_details'][0] ?? null) ? $merged['vehicle_details'][0] : [];
+        $fromStateRaw = $merged['from_state_code'] ?? ($firstVeh['from_state'] ?? ($dispatchAddr['state_code'] ?? ($dispatchAddr['state'] ?? get_setting('company_state_code', '33'))));
+        $toStateRaw   = $merged['ship_to_state_code'] ?? ($merged['to_state_code'] ?? ($destAddr['state_code'] ?? ($destAddr['state'] ?? ($zohoInv['place_of_supply'] ?? null))));
 
         return [
             'ewaybill_number'             => $ewbNumber ? trim((string) $ewbNumber) : null,
@@ -970,7 +971,7 @@ class InvoiceSyncService extends AbstractModuleSyncService
             'sub_supply_type'             => ucfirst(trim((string) ($merged['sub_supply_type'] ?? 'Supply'))),
             'transaction_type'            => $merged['transaction_type'] ?? null,
             'distance_km'                 => $merged['distance'] ?? ($merged['distance_km'] ?? null),
-            'from_place'                  => $merged['from_place'] ?? ($dispatchAddr['city'] ?? get_setting('company_city', '')),
+            'from_place'                  => $merged['from_place'] ?? ($firstVeh['from_place'] ?? ($dispatchAddr['city'] ?? get_setting('company_city', ''))),
             'from_state_code'             => $this->resolveGstStateCode($fromStateRaw),
             'from_pincode'                => $merged['from_pincode'] ?? ($dispatchAddr['zip'] ?? get_setting('company_pincode', '')),
             'to_place'                    => $merged['to_place'] ?? ($destAddr['city'] ?? null),
@@ -978,12 +979,12 @@ class InvoiceSyncService extends AbstractModuleSyncService
             'to_pincode'                  => $merged['to_pincode'] ?? ($destAddr['zip'] ?? null),
             // Part-B
             'transport_mode'              => $transportMode,
-            'vehicle_number'              => $merged['vehicle_number'] ?? null,
-            'vehicle_type'                => $merged['vehicle_type'] ?? null,
+            'vehicle_number'              => $merged['vehicle_number'] ?? ($firstVeh['vehicle_number'] ?? null),
+            'vehicle_type'                => $merged['vehicle_type'] ?? ($firstVeh['vehicle_type'] ?? null),
             'transporter_name'            => $merged['transporter_name'] ?? null,
             'transporter_registration_id' => $merged['transporter_registration_id'] ?? ($merged['transporter_gstin'] ?? null),
-            'transporter_doc_number'      => $merged['transporter_doc_number'] ?? ($merged['document_number'] ?? ($merged['lr_number'] ?? null)),
-            'transporter_doc_date'        => $merged['transporter_doc_date'] ?? ($merged['document_date'] ?? null),
+            'transporter_doc_number'      => $merged['transporter_document_number'] ?? ($merged['transporter_doc_number'] ?? ($firstVeh['transporter_document_number'] ?? ($merged['document_number'] ?? ($merged['lr_number'] ?? null)))),
+            'transporter_doc_date'        => $merged['transporter_document_date'] ?? ($merged['transporter_doc_date'] ?? ($firstVeh['transporter_document_date'] ?? ($merged['document_date'] ?? null))),
         ];
     }
 

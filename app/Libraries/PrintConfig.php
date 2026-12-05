@@ -229,7 +229,7 @@ class PrintConfig
             'item_sku' => [
                 'section' => 'items', 'name' => 'Product Code / SKU', 'label' => 'SKU',
                 'visible' => false, 'bold' => true, 'align' => 'left', 'font_size' => '10px', 'width' => 10,
-                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'credit_note'],
+                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => $allDocs,
             ],
             'item_description' => [
                 'section' => 'items', 'name' => 'Description', 'label' => 'Description',
@@ -259,7 +259,7 @@ class PrintConfig
             'item_discount' => [
                 'section' => 'items', 'name' => 'Discount', 'label' => 'Disc',
                 'visible' => false, 'bold' => true, 'align' => 'right', 'font_size' => '10px', 'width' => 8,
-                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation'],
+                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'debit_note'],
             ],
             'item_taxable' => [
                 'section' => 'items', 'name' => 'Taxable Amount', 'label' => 'Taxable',
@@ -269,32 +269,32 @@ class PrintConfig
             'item_cgst_pct' => [
                 'section' => 'items', 'name' => 'CGST %', 'label' => 'CGST%',
                 'visible' => false, 'bold' => true, 'align' => 'center', 'font_size' => '9.5px', 'width' => 7,
-                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'credit_note'],
+                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => $allDocs,
             ],
             'item_cgst_amt' => [
                 'section' => 'items', 'name' => 'CGST Amount', 'label' => 'CGST',
                 'visible' => false, 'bold' => true, 'align' => 'right', 'font_size' => '9.5px', 'width' => 9,
-                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'credit_note'],
+                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => $allDocs,
             ],
             'item_sgst_pct' => [
                 'section' => 'items', 'name' => 'SGST %', 'label' => 'SGST%',
                 'visible' => false, 'bold' => true, 'align' => 'center', 'font_size' => '9.5px', 'width' => 7,
-                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'credit_note'],
+                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => $allDocs,
             ],
             'item_sgst_amt' => [
                 'section' => 'items', 'name' => 'SGST Amount', 'label' => 'SGST',
                 'visible' => false, 'bold' => true, 'align' => 'right', 'font_size' => '9.5px', 'width' => 9,
-                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'credit_note'],
+                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => $allDocs,
             ],
             'item_igst_pct' => [
                 'section' => 'items', 'name' => 'IGST %', 'label' => 'IGST%',
                 'visible' => false, 'bold' => true, 'align' => 'center', 'font_size' => '9.5px', 'width' => 7,
-                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'credit_note'],
+                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => $allDocs,
             ],
             'item_igst_amt' => [
                 'section' => 'items', 'name' => 'IGST Amount', 'label' => 'IGST',
                 'visible' => false, 'bold' => true, 'align' => 'right', 'font_size' => '9.5px', 'width' => 9,
-                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'credit_note'],
+                'has_align' => true, 'has_label' => true, 'has_width' => true, 'mandatory' => false, 'docs' => $allDocs,
             ],
             'item_cess' => [
                 'section' => 'items', 'name' => 'Cess', 'label' => 'Cess',
@@ -321,7 +321,7 @@ class PrintConfig
             'total_discount' => [
                 'section' => 'summary', 'name' => 'Total Discount', 'label' => 'Discount',
                 'visible' => true, 'bold' => true, 'align' => 'right', 'font_size' => '11px',
-                'has_align' => false, 'has_label' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation'],
+                'has_align' => false, 'has_label' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'debit_note'],
             ],
             'taxable_value' => [
                 'section' => 'summary', 'name' => 'Total Taxable Amount', 'label' => 'Total Taxable Amount',
@@ -336,7 +336,7 @@ class PrintConfig
             'shipping_charge' => [
                 'section' => 'summary', 'name' => 'Transport / Shipping Charges', 'label' => 'Shipping Charge',
                 'visible' => true, 'bold' => true, 'align' => 'right', 'font_size' => '11px',
-                'has_align' => false, 'has_label' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation'],
+                'has_align' => false, 'has_label' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'debit_note'],
             ],
             'other_charges' => [
                 'section' => 'summary', 'name' => 'Other Charges', 'label' => 'Other Charges',
@@ -346,22 +346,22 @@ class PrintConfig
             'cgst_total' => [
                 'section' => 'summary', 'name' => 'CGST Total', 'label' => 'CGST',
                 'visible' => true, 'bold' => true, 'align' => 'right', 'font_size' => '11px',
-                'has_align' => false, 'has_label' => true, 'mandatory' => true, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'credit_note'],
+                'has_align' => false, 'has_label' => true, 'mandatory' => true, 'docs' => $allDocs,
             ],
             'sgst_total' => [
                 'section' => 'summary', 'name' => 'SGST Total', 'label' => 'SGST',
                 'visible' => true, 'bold' => true, 'align' => 'right', 'font_size' => '11px',
-                'has_align' => false, 'has_label' => true, 'mandatory' => true, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'credit_note'],
+                'has_align' => false, 'has_label' => true, 'mandatory' => true, 'docs' => $allDocs,
             ],
             'igst_total' => [
                 'section' => 'summary', 'name' => 'IGST Total', 'label' => 'IGST',
                 'visible' => true, 'bold' => true, 'align' => 'right', 'font_size' => '11px',
-                'has_align' => false, 'has_label' => true, 'mandatory' => true, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'credit_note'],
+                'has_align' => false, 'has_label' => true, 'mandatory' => true, 'docs' => $allDocs,
             ],
             'roundoff_amount' => [
                 'section' => 'summary', 'name' => 'Round Off', 'label' => 'Round Off',
                 'visible' => true, 'bold' => true, 'align' => 'right', 'font_size' => '11px',
-                'has_align' => false, 'has_label' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation'],
+                'has_align' => false, 'has_label' => true, 'mandatory' => false, 'docs' => ['invoice', 'bill', 'sales_order', 'quotation', 'debit_note'],
             ],
             'grand_total' => [
                 'section' => 'summary', 'name' => 'Grand Total', 'label' => 'Total',

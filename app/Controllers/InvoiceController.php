@@ -1140,6 +1140,9 @@ class InvoiceController extends BaseController
 
         $customer_id = $this->request->getGet('customer_id');
         $doc_status = $this->request->getGet('doc_status');
+        if ($doc_status === null || $doc_status === '') {
+            $doc_status = 'pending_active';
+        }
         $search = $this->request->getGet('search');
 
         $this->invoiceModel->select('invoices.*, customers.name as customer_name')
@@ -1149,7 +1152,9 @@ class InvoiceController extends BaseController
         if ($customer_id !== null && $customer_id !== '') {
             $this->invoiceModel->where('invoices.customer_id', $customer_id);
         }
-        if ($doc_status !== null && $doc_status !== '') {
+        if ($doc_status === 'pending_active') {
+            $this->invoiceModel->whereIn('invoices.doc_status', ['Pending', 'Dispatched', 'Returned']);
+        } elseif ($doc_status !== 'all') {
             $this->invoiceModel->where('invoices.doc_status', $doc_status);
         }
         if ($search !== null && $search !== '') {

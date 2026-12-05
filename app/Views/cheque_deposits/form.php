@@ -59,6 +59,10 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
                                         <i class="fas fa-magic me-1"></i> Extract Details (OCR)
                                     </button>
                                     <div id="ocrStatusMsg" class="small text-muted mt-1"></div>
+                                    <details id="ocrDebugWrap" class="mt-1 d-none">
+                                        <summary class="small text-muted" style="cursor:pointer;">View detected text</summary>
+                                        <pre id="ocrDebugText" class="small bg-white border rounded p-2 mt-1 mb-0" style="max-height:110px;overflow:auto;white-space:pre-wrap;font-size:11px;"></pre>
+                                    </details>
                                 </div>
                             </div>
                         </div>
@@ -317,31 +321,50 @@ document.addEventListener('DOMContentLoaded', function() {
         'SRCB': 'Saraswat Co-operative Bank',
     };
 
-    function preprocessChequeImage(imageSrc, cropBottomRatio = 0) {
-        return new Promise((resolve, reject) => {
+    function preprocessChequeImage(imageSrc, cropBottomRatio = 0, rotateDeg = 0) {
+        return new Promise((resolve) => {
             const img = new Image();
-            img.crossOrigin = 'anonymous';
+            if (!/^blob:|^data:/i.test(imageSrc)) {
+                img.crossOrigin = 'anonymous';
+            }
             img.onload = function() {
                 const srcW = img.naturalWidth || img.width;
                 const srcH = img.naturalHeight || img.height;
                 if (!srcW || !srcH) return resolve(imageSrc);
 
-                const sy = cropBottomRatio > 0 ? Math.floor(srcH * (1 - cropBottomRatio)) : 0;
-                const sh = srcH - sy;
-                const targetW = Math.min(1800, Math.max(srcW, 1200));
-                const scale = targetW / srcW;
+                // If portrait photo (height > width) and no explicit rotation given, rotate 90 deg to landscape
+                let rot = rotateDeg;
+                if (rot === 0 && srcH > srcW * 1.15) {
+                    rot = 90;
+                }
+
+                const tempCanvas = document.createElement('canvas');
+                const rotRad = (rot * Math.PI) / 180;
+                const landW = (rot === 90 || rot === 270) ? srcH : srcW;
+                const landH = (rot === 90 || rot === 270) ? srcW : srcH;
+                tempCanvas.width = landW;
+                tempCanvas.height = landH;
+                const tctx = tempCanvas.getContext('2d');
+                tctx.translate(landW / 2, landH / 2);
+                tctx.rotate(rotRad);
+                tctx.drawImage(img, -srcW / 2, -srcH / 2);
+
+                const sy = cropBottomRatio > 0 ? Math.floor(landH * (1 - cropBottomRatio)) : 0;
+                const sh = landH - sy;
+                const targetW = Math.min(1800, Math.max(landW, 1200));
+                const scale = targetW / landW;
                 const targetH = Math.round(sh * scale);
 
                 const canvas = document.createElement('canvas');
                 canvas.width = targetW;
                 canvas.height = targetH;
                 const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, sy, srcW, sh, 0, 0, targetW, targetH);
+                ctx.drawImage(tempCanvas, 0, sy, landW, sh, 0, 0, targetW, targetH);
 
-                // Grayscale + contrast boost to suppress colored CTS cheque backgrounds
+                // Grayscale + moderate contrast boost
                 const imgData = ctx.getImageData(0, 0, targetW, targetH);
                 const d = imgData.data;
-                const contrast = 1.55;
+                const contrast = 1.35;
                 for (let i = 0; i < d.length; i += 4) {
                     const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
                     let val = ((gray - 128) * contrast) + 128;
@@ -443,6 +466,8 @@ document.addEventListener('DOMContentLoaded', function() {
     async function runChequeOcr(imageSrc) {
         if (!imageSrc || typeof Tesseract === 'undefined') return;
         if (btnExtract) btnExtract.disabled = true;
+        const debugWrap = document.getElementById('ocrDebugWrap');
+        const debugText = document.getElementById('ocrDebugText');
         if (ocrStatus) {
             ocrStatus.className = 'small text-primary mt-1';
             ocrStatus.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Enhancing image &amp; reading cheque (OCR)...';
@@ -451,13 +476,28 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             const [fullProcessed, micrProcessed] = await Promise.all([
                 preprocessChequeImage(imageSrc, 0),
-                preprocessChequeImage(imageSrc, 0.28),
+                preprocessChequeImage(imageSrc, 0.30),
             ]);
-            const [fullRes, micrRes] = await Promise.all([
-                Tesseract.recognize(fullProcessed, 'eng'),
-                Tesseract.recognize(micrProcessed, 'eng'),
-            ]);
-            const parsed = parseChequeOcrText(fullRes?.data?.text || '', micrRes?.data?.text || '');
+
+            const worker = await Tesseract.createWorker('eng');
+            await worker.setParameters({ tessedit_pageseg_mode: '11' }); // SPARSE_TEXT for cheque fields
+            const fullRes = await worker.recognize(fullProcessed);
+
+            await worker.setParameters({
+                tessedit_pageseg_mode: '6', // Uniform block for MICR strip
+                tessedit_char_whitelist: '0123456789 ',
+            });
+            const micrRes = await worker.recognize(micrProcessed);
+            await worker.terminate();
+
+            const fullTxt = fullRes?.data?.text || '';
+            const micrTxt = micrRes?.data?.text || '';
+            if (debugWrap && debugText) {
+                debugText.textContent = (fullTxt.trim() + '\n--- MICR ---\n' + micrTxt.trim()).trim() || '(No text detected)';
+                debugWrap.classList.remove('d-none');
+            }
+
+            const parsed = parseChequeOcrText(fullTxt, micrTxt);
             const filled = [];
 
             if (parsed.bank) {

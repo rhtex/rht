@@ -49,7 +49,7 @@ class ChequeDepositModel extends Model
 
     public function getDepositsWithDetails(array $filters = []): array
     {
-        $builder = $this->select('cheque_deposits.*, customers.name as customer_name, bank_accounts.bank_name, bank_accounts.account_number, invoice_payments.payment_number, invoices.invoice_number')
+        $builder = $this->select('cheque_deposits.*, customers.name as customer_name, bank_accounts.bank_name, bank_accounts.account_number, invoice_payments.payment_number, invoices.invoice_number, (SELECT COUNT(*) FROM cheque_deposit_history cdh WHERE cdh.cheque_deposit_id = cheque_deposits.id AND cdh.action = "Redeposited") as redeposit_count, (SELECT COUNT(*) FROM cheque_deposit_history cdh WHERE cdh.cheque_deposit_id = cheque_deposits.id) as history_count')
             ->join('customers', 'customers.id = cheque_deposits.customer_id', 'left')
             ->join('bank_accounts', 'bank_accounts.id = cheque_deposits.bank_account_id', 'left')
             ->join('invoice_payments', 'invoice_payments.id = cheque_deposits.invoice_payment_id', 'left')
@@ -129,5 +129,41 @@ class ChequeDepositModel extends Model
                 LIMIT 200";
 
         return $db->query($sql, [$includePaymentId])->getResultArray();
+    }
+
+    public function logHistory(
+        int $depositId,
+        string $action,
+        ?string $statusFrom,
+        string $statusTo,
+        ?int $bankAccountId = null,
+        ?string $depositDate = null,
+        ?string $remarks = null
+    ): void {
+        $db = \Config\Database::connect();
+        $db->table('cheque_deposit_history')->insert([
+            'cheque_deposit_id' => $depositId,
+            'action'            => $action,
+            'status_from'       => $statusFrom,
+            'status_to'         => $statusTo,
+            'bank_account_id'   => $bankAccountId ?: null,
+            'deposit_date'      => $depositDate ?: null,
+            'remarks'           => $remarks ?: null,
+            'created_by'        => session()->get('user_id') ? (int) session()->get('user_id') : null,
+            'created_at'        => date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    public function getHistoryForDeposit(int $depositId): array
+    {
+        $db = \Config\Database::connect();
+        return $db->table('cheque_deposit_history cdh')
+            ->select('cdh.*, ba.bank_name, ba.account_number, u.name as user_name')
+            ->join('bank_accounts ba', 'ba.id = cdh.bank_account_id', 'left')
+            ->join('users u', 'u.id = cdh.created_by', 'left')
+            ->where('cdh.cheque_deposit_id', $depositId)
+            ->orderBy('cdh.id', 'DESC')
+            ->get()
+            ->getResultArray();
     }
 }

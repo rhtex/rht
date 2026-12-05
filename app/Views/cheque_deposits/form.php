@@ -109,4 +109,47 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
         </div>
     </form>
 </div>
+
+<?php if ($isEdit && !empty($history)): ?>
+<div class="card shadow-sm mt-3">
+    <div class="card-header bg-light py-2 px-3">
+        <h6 class="mb-0 fw-bold text-uppercase text-dark"><i class="fas fa-history me-1 text-primary"></i> Cheque Deposit History</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date / Time</th>
+                        <th>Action</th>
+                        <th>Status</th>
+                        <th>Bank Account</th>
+                        <th>Deposit Date</th>
+                        <th>Remarks</th>
+                        <th>By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($history as $h): ?>
+                        <tr>
+                            <td class="small text-muted"><?= esc($h['created_at'] ?? '-') ?></td>
+                            <td class="fw-semibold"><?= esc($h['action']) ?></td>
+                            <td>
+                                <?php if (!empty($h['status_from'])): ?>
+                                    <span class="text-muted small"><?= esc($h['status_from']) ?> &rarr;</span>
+                                <?php endif; ?>
+                                <span class="fw-bold"><?= esc($h['status_to']) ?></span>
+                            </td>
+                            <td><?= !empty($h['bank_name']) ? esc($h['bank_name'] . (!empty($h['account_number']) ? ' (' . $h['account_number'] . ')' : '')) : '-' ?></td>
+                            <td><?= !empty($h['deposit_date']) ? date('d M Y', strtotime($h['deposit_date'])) : '-' ?></td>
+                            <td class="small"><?= esc($h['remarks'] ?? '-') ?></td>
+                            <td class="small text-muted"><?= esc($h['user_name'] ?? '-') ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 <?= $this->endSection() ?>

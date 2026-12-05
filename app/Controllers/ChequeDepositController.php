@@ -112,7 +112,16 @@ class ChequeDepositController extends BaseController
             'created_by'         => session()->get('user_id') ? (int) session()->get('user_id') : null,
         ];
 
-        $this->chequeModel->insert($payload);
+        $newId = (int) $this->chequeModel->insert($payload, true);
+        $this->chequeModel->logHistory(
+            $newId,
+            $status === 'Received' ? 'Created' : $status,
+            null,
+            $status,
+            $bankAccountId > 0 ? $bankAccountId : null,
+            $depositDate !== '' ? $depositDate : null,
+            $payload['notes']
+        );
 
         // Sync bank_account_id back to linked invoice_payment if deposited/cleared and currently unset
         if ($invoicePaymentId > 0 && $bankAccountId > 0 && in_array($status, ['Deposited', 'Cleared'], true)) {
@@ -140,6 +149,7 @@ class ChequeDepositController extends BaseController
             'pending_payments' => $this->chequeModel->getPendingChequePayments((int) ($deposit['invoice_payment_id'] ?? 0)),
             'customers'        => $this->customerModel->orderBy('name', 'ASC')->findAll(),
             'bank_accounts'    => $this->bankModel->where('account_type', 'Bank')->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
+            'history'          => $this->chequeModel->getHistoryForDeposit((int) $id),
         ];
 
         return view('cheque_deposits/form', $data);
@@ -193,6 +203,23 @@ class ChequeDepositController extends BaseController
 
         $this->chequeModel->update((int) $id, $payload);
 
+        if (
+            $deposit['status'] !== $status
+            || (int) ($deposit['bank_account_id'] ?? 0) !== $bankAccountId
+            || (string) ($deposit['deposit_date'] ?? '') !== $depositDate
+        ) {
+            $action = ($deposit['status'] === 'Bounced' && $status === 'Deposited') ? 'Redeposited' : 'Updated';
+            $this->chequeModel->logHistory(
+                (int) $id,
+                $action,
+                $deposit['status'],
+                $status,
+                $bankAccountId > 0 ? $bankAccountId : null,
+                $depositDate !== '' ? $depositDate : null,
+                $payload['notes']
+            );
+        }
+
         if ($invoicePaymentId > 0 && $bankAccountId > 0 && in_array($status, ['Deposited', 'Cleared'], true)) {
             $pmt = $this->paymentModel->find($invoicePaymentId);
             if ($pmt && empty($pmt['bank_account_id'])) {
@@ -225,6 +252,8 @@ class ChequeDepositController extends BaseController
             $depositDate = date('Y-m-d');
         }
 
+        $remarks = trim((string) ($this->request->getPost('remarks') ?? ''));
+
         $this->chequeModel->update((int) $id, [
             'status'          => $newStatus,
             'bank_account_id' => $bankAccountId > 0 ? $bankAccountId : null,
@@ -232,7 +261,72 @@ class ChequeDepositController extends BaseController
             'updated_by'      => session()->get('user_id') ? (int) session()->get('user_id') : null,
         ]);
 
+        $this->chequeModel->logHistory(
+            (int) $id,
+            $newStatus,
+            $deposit['status'],
+            $newStatus,
+            $bankAccountId > 0 ? $bankAccountId : null,
+            $depositDate !== '' ? $depositDate : null,
+            $remarks !== '' ? $remarks : null
+        );
+
         return redirect()->to(site_url('cheque_deposits'))->with('success', 'Cheque ' . $deposit['cheque_number'] . ' marked as ' . $newStatus . '.');
+    }
+
+    public function redeposit($id)
+    {
+        $deposit = $this->chequeModel->find((int) $id);
+        if (!$deposit) {
+            return redirect()->to(site_url('cheque_deposits'))->with('error', 'Cheque deposit record not found.');
+        }
+
+        if ($deposit['status'] !== 'Bounced') {
+            return redirect()->back()->with('error', 'Only bounced cheques can be redeposited.');
+        }
+
+        $bankAccountId = (int) ($this->request->getPost('bank_account_id') ?? 0);
+        $depositDate   = trim((string) ($this->request->getPost('deposit_date') ?? ''));
+        $remarks       = trim((string) ($this->request->getPost('remarks') ?? ''));
+
+        if ($bankAccountId <= 0) {
+            return redirect()->back()->with('error', 'Please select a Bank Account to redeposit this cheque.');
+        }
+        if ($depositDate === '') {
+            $depositDate = date('Y-m-d');
+        }
+
+        $this->chequeModel->update((int) $id, [
+            'status'          => 'Deposited',
+            'bank_account_id' => $bankAccountId,
+            'deposit_date'    => $depositDate,
+            'updated_by'      => session()->get('user_id') ? (int) session()->get('user_id') : null,
+        ]);
+
+        $this->chequeModel->logHistory(
+            (int) $id,
+            'Redeposited',
+            'Bounced',
+            'Deposited',
+            $bankAccountId,
+            $depositDate,
+            $remarks !== '' ? $remarks : 'Cheque redeposited after bounce'
+        );
+
+        return redirect()->to(site_url('cheque_deposits'))->with('success', 'Cheque ' . $deposit['cheque_number'] . ' redeposited successfully.');
+    }
+
+    public function history($id)
+    {
+        $deposit = $this->chequeModel->find((int) $id);
+        if (!$deposit) {
+            return $this->response->setStatusCode(404)->setJSON(['error' => 'Not found']);
+        }
+
+        return $this->response->setJSON([
+            'deposit' => $deposit,
+            'history' => $this->chequeModel->getHistoryForDeposit((int) $id),
+        ]);
     }
 
     public function delete($id)

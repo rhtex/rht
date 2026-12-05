@@ -193,6 +193,9 @@
                                     };
                                     ?>
                                     <span class="badge <?= $badgeClass ?>"><?= esc($row['status']) ?></span>
+                                    <?php if ((int) ($row['redeposit_count'] ?? 0) > 0): ?>
+                                        <div class="mt-1"><span class="badge bg-info text-dark">Redeposited x<?= (int) $row['redeposit_count'] ?></span></div>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="text-end">
                                     <div class="btn-group btn-group-sm">
@@ -210,18 +213,24 @@
                                                         <i class="fas fa-check"></i>
                                                     </button>
                                                 </form>
-                                                <form method="post" action="<?= site_url('cheque_deposits/update-status/' . $row['id']) ?>" class="d-inline">
-                                                    <?= csrf_field() ?>
-                                                    <input type="hidden" name="status" value="Bounced">
-                                                    <button type="submit" class="btn btn-outline-danger" title="Mark Bounced">
-                                                        <i class="fas fa-times"></i>
-                                                    </button>
-                                                </form>
+                                                <button type="button" class="btn btn-outline-danger" title="Mark Bounced"
+                                                    onclick="openBounceModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>')">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            <?php elseif ($row['status'] === 'Bounced'): ?>
+                                                <button type="button" class="btn btn-outline-warning text-dark" title="Redeposit Cheque"
+                                                    onclick="openRedepositModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', <?= (int) ($row['bank_account_id'] ?? 0) ?>)">
+                                                    <i class="fas fa-redo"></i>
+                                                </button>
                                             <?php endif; ?>
                                             <a href="<?= site_url('cheque_deposits/edit/' . $row['id']) ?>" class="btn btn-outline-secondary" title="Edit">
                                                 <i class="fas fa-edit"></i>
                                             </a>
                                         <?php endif; ?>
+                                        <button type="button" class="btn btn-outline-info" title="View History"
+                                            onclick="openHistoryModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>')">
+                                            <i class="fas fa-history"></i>
+                                        </button>
                                         <?php if (can('cheque_deposit.delete')): ?>
                                             <a href="<?= site_url('cheque_deposits/delete/' . $row['id']) ?>" class="btn btn-outline-danger" title="Delete"
                                                onclick="return confirm('Delete this cheque deposit record?')">
@@ -280,5 +289,144 @@ function openDepositModal(id, chequeNo) {
     document.getElementById('modalChequeNo').textContent = '#' + chequeNo;
     new bootstrap.Modal(document.getElementById('depositModal')).show();
 }
+
+function openBounceModal(id, chequeNo) {
+    document.getElementById('bounceForm').action = '<?= site_url('cheque_deposits/update-status') ?>/' + id;
+    document.getElementById('bounceChequeNo').textContent = '#' + chequeNo;
+    document.getElementById('bounceRemarks').value = '';
+    new bootstrap.Modal(document.getElementById('bounceModal')).show();
+}
+
+function openRedepositModal(id, chequeNo, bankId) {
+    document.getElementById('redepositForm').action = '<?= site_url('cheque_deposits/redeposit') ?>/' + id;
+    document.getElementById('redepositChequeNo').textContent = '#' + chequeNo;
+    document.getElementById('redepositBankId').value = bankId > 0 ? String(bankId) : '';
+    document.getElementById('redepositRemarks').value = '';
+    new bootstrap.Modal(document.getElementById('redepositModal')).show();
+}
+
+function openHistoryModal(id, chequeNo) {
+    document.getElementById('historyChequeNo').textContent = '#' + chequeNo;
+    const body = document.getElementById('historyModalBody');
+    body.innerHTML = '<div class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin me-1"></i> Loading history...</div>';
+    new bootstrap.Modal(document.getElementById('historyModal')).show();
+
+    fetch('<?= site_url('cheque_deposits/history') ?>/' + id)
+        .then(r => r.json())
+        .then(data => {
+            const items = data.history || [];
+            if (!items.length) {
+                body.innerHTML = '<div class="text-center py-4 text-muted">No history recorded yet.</div>';
+                return;
+            }
+            let html = '<div class="list-group list-group-flush">';
+            items.forEach(item => {
+                const bank = item.bank_name ? `${item.bank_name}${item.account_number ? ' (' + item.account_number + ')' : ''}` : '-';
+                const depDate = item.deposit_date || '-';
+                const transition = item.status_from ? `${item.status_from} &rarr; <strong>${item.status_to}</strong>` : `<strong>${item.status_to}</strong>`;
+                const remarks = item.remarks ? `<div class="small text-muted mt-1"><i class="fas fa-comment-alt me-1"></i>${escapeHtml(item.remarks)}</div>` : '';
+                html += `<div class="list-group-item px-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-dark">${escapeHtml(item.action)} <span class="fw-normal small text-muted ms-1">(${transition})</span></span>
+                        <span class="small text-muted">${escapeHtml(item.created_at || '')}</span>
+                    </div>
+                    <div class="small text-muted mt-1">
+                        Bank: <strong>${escapeHtml(bank)}</strong> &middot; Deposit Date: <strong>${escapeHtml(depDate)}</strong>
+                        ${item.user_name ? ' &middot; By: ' + escapeHtml(item.user_name) : ''}
+                    </div>
+                    ${remarks}
+                </div>`;
+            });
+            html += '</div>';
+            body.innerHTML = html;
+        })
+        .catch(() => {
+            body.innerHTML = '<div class="text-center py-4 text-danger">Failed to load history.</div>';
+        });
+}
+
+function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
 </script>
+
+<!-- Mark Bounced Modal -->
+<div class="modal fade" id="bounceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form method="post" id="bounceForm" action="">
+            <?= csrf_field() ?>
+            <input type="hidden" name="status" value="Bounced">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-2"></i> Mark Cheque Bounced <span id="bounceChequeNo"></span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Bounce Reason / Remarks</label>
+                        <textarea name="remarks" id="bounceRemarks" rows="2" class="form-control" placeholder="e.g. Insufficient funds, signature mismatch..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger"><i class="fas fa-times me-1"></i> Mark Bounced</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Redeposit Modal -->
+<div class="modal fade" id="redepositModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form method="post" id="redepositForm" action="">
+            <?= csrf_field() ?>
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title"><i class="fas fa-redo me-2"></i> Redeposit Cheque <span id="redepositChequeNo"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Deposit To Bank Account <span class="text-danger">*</span></label>
+                        <select name="bank_account_id" id="redepositBankId" class="form-select" required>
+                            <option value="">-- Select Bank Account --</option>
+                            <?php foreach ($bank_accounts as $b): ?>
+                                <option value="<?= $b['id'] ?>"><?= esc($b['bank_name']) ?> (<?= esc($b['account_number']) ?>)</option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Redeposit Date <span class="text-danger">*</span></label>
+                        <input type="date" name="deposit_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Remarks</label>
+                        <textarea name="remarks" id="redepositRemarks" rows="2" class="form-control" placeholder="Optional redeposit note..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning text-dark fw-semibold"><i class="fas fa-redo me-1"></i> Redeposit Cheque</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- History Modal -->
+<div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title"><i class="fas fa-history me-2"></i> Cheque History <span id="historyChequeNo"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="historyModalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 <?= $this->endSection() ?>

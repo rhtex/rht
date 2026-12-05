@@ -123,6 +123,28 @@ h4,
     font-size: 0.78rem;
 }
 
+.input-group-sm > .input-group-text {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.55rem;
+    min-height: 31px;
+    border-radius: 7px;
+}
+
+.input-group-sm > .form-control {
+    min-height: 31px;
+}
+
+.input-group > :not(:first-child):not(.dropdown-menu):not(.valid-tooltip):not(.valid-feedback):not(.invalid-tooltip):not(.invalid-feedback) {
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+}
+
+.input-group:not(.has-validation) > :not(:last-child):not(.dropdown-toggle):not(.dropdown-menu):not(.form-floating),
+.input-group.has-validation > :nth-last-child(n+3):not(.dropdown-toggle):not(.dropdown-menu):not(.form-floating) {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+
 .form-label {
     font-size: 0.74rem;
 }

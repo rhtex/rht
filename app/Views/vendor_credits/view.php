@@ -115,7 +115,26 @@ $addrParts = array_filter([
                             </td>
                         </tr>
                         <tr><th>Credit Date:</th><td><?= !empty($credit['credit_note_date']) ? date('d M Y', strtotime($credit['credit_note_date'])) : 'N/A' ?></td></tr>
-                        <tr><th>Status:</th><td><span class="badge bg-<?= $badgeColor ?>"><?= esc($credit['status']) ?></span></td></tr>
+                        <tr>
+                            <th>Status:</th>
+                            <td>
+                                <span class="badge bg-<?= $badgeColor ?>"><?= esc($credit['status']) ?></span>
+                                <?= function_exists('zoho_sync_badge') ? zoho_sync_badge('vendor_credits', (int) $credit['id']) : '' ?>
+                            </td>
+                        </tr>
+                        <?php
+                            $vcIsInter = !empty($credit['is_inter_state']) || (
+                                !empty($credit['vendor_state_id']) && !empty($company_state_id) && (int) $credit['vendor_state_id'] !== (int) $company_state_id
+                            );
+                        ?>
+                        <tr>
+                            <th>Tax Mode:</th>
+                            <td>
+                                <span class="badge <?= $vcIsInter ? 'bg-info text-dark' : 'bg-light text-dark border' ?>">
+                                    <?= $vcIsInter ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)' ?>
+                                </span>
+                            </td>
+                        </tr>
                         <tr>
                             <th>Linked Bill:</th>
                             <td>
@@ -138,8 +157,17 @@ $addrParts = array_filter([
                         <tr><th width="36%">Address:</th><td><?= !empty($addrParts) ? esc(implode(', ', $addrParts)) : '<span class="text-muted">-</span>' ?></td></tr>
                         <tr><th>Phone:</th><td><?= esc($credit['vendor_phone'] ?? '-') ?></td></tr>
                         <tr><th>WhatsApp:</th><td><?= esc($credit['vendor_whatsapp'] ?? '-') ?></td></tr>
-                        <tr><th>Email:</th><td><?= esc($credit['vendor_email'] ?? '-') ?></td></tr>
-                        <tr><th>GSTIN:</th><td><code><?= esc($credit['vendor_gstin'] ?: '-') ?></code></td></tr>
+                        <tr><th>Email:</th><td><?= !empty($credit['vendor_email']) ? esc($credit['vendor_email']) : '<span class="text-muted">-</span>' ?></td></tr>
+                        <tr>
+                            <th>GSTIN:</th>
+                            <td>
+                                <code><?= esc($credit['vendor_gstin'] ?: '-') ?></code>
+                                <?php if (!empty($credit['vendor_gst_type'])): ?>
+                                    <span class="badge bg-secondary ms-1"><?= esc($credit['vendor_gst_type']) ?></span>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <tr><th>State:</th><td><?= !empty($credit['vendor_state']) ? esc($credit['vendor_state']) : '<span class="text-muted">-</span>' ?></td></tr>
                     </table>
                 </div>
 
@@ -232,6 +260,29 @@ $addrParts = array_filter([
                             $vcTaxTotal  = (float) ($credit['tax_amount'] ?? ($vcCgst + $vcSgst + $vcIgst));
                             $vcShipping  = (float) ($credit['shipping_charge'] ?? 0);
                             $vcRoundoff  = (float) ($credit['roundoff_amount'] ?? 0);
+
+                            // Fallback for legacy/Zoho-imported rows whose header financial columns were 0
+                            if ($vcSubtotal <= 0 && !empty($credit['items'])) {
+                                $calcSub = 0.0;
+                                $calcTax = 0.0;
+                                foreach ($credit['items'] as $it) {
+                                    $calcSub += (float) ($it['quantity'] ?? 0) * (float) ($it['rate'] ?? 0);
+                                    $calcTax += (float) ($it['tax_amount'] ?? 0);
+                                }
+                                $vcSubtotal = round($calcSub, 2);
+                                if ($vcTaxTotal <= 0 && $calcTax > 0) {
+                                    $vcTaxTotal = round($calcTax, 2);
+                                    if ($vcIsInter) {
+                                        $vcIgst = $vcTaxTotal;
+                                    } else {
+                                        $vcCgst = round($vcTaxTotal / 2, 2);
+                                        $vcSgst = round($vcTaxTotal - $vcCgst, 2);
+                                    }
+                                }
+                                if (abs($vcRoundoff) < 0.001) {
+                                    $vcRoundoff = round((float) ($credit['amount'] ?? 0) - ($vcSubtotal - $vcDiscVal + $vcTaxTotal + $vcShipping), 2);
+                                }
+                            }
                             $hasBreakdown = $vcSubtotal > 0 || $vcDiscVal > 0 || $vcTaxTotal > 0 || $vcShipping > 0 || abs($vcRoundoff) > 0.001;
                         ?>
                         <?php if ($hasBreakdown): ?>

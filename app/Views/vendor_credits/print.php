@@ -55,18 +55,30 @@ $printData = [
     'shipping_phone'        => get_setting('company_phone', ''),
 
     'place_of_supply'       => !empty($credit['vendor_state']) ? $credit['vendor_state'] : '',
-    'is_inter_state'        => !empty($credit['is_inter_state']),
+    'is_inter_state'        => ($vcPrintInter = !empty($credit['is_inter_state']) || (!empty($credit['vendor_state_id']) && (int) $credit['vendor_state_id'] !== (int) get_setting('company_state', 33))),
     
     'items'                 => $printItems,
     
-    'subtotal'              => ($vcPrintSubtotal = (!empty($credit['subtotal']) && (float) $credit['subtotal'] > 0) ? (float) $credit['subtotal'] : (float) ($credit['amount'] ?? 0)),
+    'subtotal'              => ($vcPrintSubtotal = (!empty($credit['subtotal']) && (float) $credit['subtotal'] > 0)
+        ? (float) $credit['subtotal']
+        : (!empty($credit['items'])
+            ? round(array_reduce($credit['items'], fn($s, $i) => $s + ((float) ($i['quantity'] ?? 0) * (float) ($i['rate'] ?? 0)), 0.0), 2)
+            : (float) ($credit['amount'] ?? 0))),
     'discount_amount'       => ($vcPrintDisc = (($credit['discount_type'] ?? 'Fixed') === 'Percentage') ? round($vcPrintSubtotal * ((float) ($credit['discount_amount'] ?? 0) / 100), 2) : (float) ($credit['discount_amount'] ?? 0)),
-    'taxable_value'         => max(0, $vcPrintSubtotal - $vcPrintDisc),
-    'cgst_amount'           => (float) ($credit['cgst_amount'] ?? 0),
-    'sgst_amount'           => (float) ($credit['sgst_amount'] ?? 0),
-    'igst_amount'           => (float) ($credit['igst_amount'] ?? 0),
-    'shipping_charge'       => (float) ($credit['shipping_charge'] ?? 0),
-    'roundoff_amount'       => (float) ($credit['roundoff_amount'] ?? 0),
+    'taxable_value'         => ($vcPrintTaxable = max(0, $vcPrintSubtotal - $vcPrintDisc)),
+    'cgst_amount'           => ($vcPrintCgst = ((float) ($credit['cgst_amount'] ?? 0) > 0 || (float) ($credit['igst_amount'] ?? 0) > 0)
+        ? (float) ($credit['cgst_amount'] ?? 0)
+        : (!$vcPrintInter && !empty($credit['items']) ? round(array_reduce($credit['items'], fn($s, $i) => $s + (float) ($i['tax_amount'] ?? 0), 0.0) / 2, 2) : 0.0)),
+    'sgst_amount'           => ($vcPrintSgst = ((float) ($credit['sgst_amount'] ?? 0) > 0 || (float) ($credit['igst_amount'] ?? 0) > 0)
+        ? (float) ($credit['sgst_amount'] ?? 0)
+        : (!$vcPrintInter && !empty($credit['items']) ? round(array_reduce($credit['items'], fn($s, $i) => $s + (float) ($i['tax_amount'] ?? 0), 0.0) - $vcPrintCgst, 2) : 0.0)),
+    'igst_amount'           => ($vcPrintIgst = ((float) ($credit['igst_amount'] ?? 0) > 0)
+        ? (float) ($credit['igst_amount'] ?? 0)
+        : ($vcPrintInter && !empty($credit['items']) ? round(array_reduce($credit['items'], fn($s, $i) => $s + (float) ($i['tax_amount'] ?? 0), 0.0), 2) : 0.0)),
+    'shipping_charge'       => ($vcPrintShip = (float) ($credit['shipping_charge'] ?? 0)),
+    'roundoff_amount'       => (abs((float) ($credit['roundoff_amount'] ?? 0)) > 0.001
+        ? (float) $credit['roundoff_amount']
+        : round((float) ($credit['amount'] ?? 0) - ($vcPrintTaxable + $vcPrintCgst + $vcPrintSgst + $vcPrintIgst + $vcPrintShip), 2)),
     'total_amount'          => (float) ($credit['amount'] ?? 0),
 
     'notes'                 => $credit['notes'] ?? 'Debit note recorded in books.',

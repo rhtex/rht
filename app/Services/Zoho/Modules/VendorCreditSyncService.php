@@ -294,7 +294,8 @@ class VendorCreditSyncService extends AbstractModuleSyncService
 
             $creditDate = !empty($zohoVc['date']) ? $zohoVc['date'] : date('Y-m-d');
 
-            $vcData = [
+            $finData = $this->extractFinancialsFromZoho($zohoVc, $localVendorId);
+            $vcData = array_merge([
                 'vendor_id'        => $localVendorId,
                 'credit_note_date' => $creditDate,
                 'bill_id'          => $localBillId,
@@ -304,7 +305,7 @@ class VendorCreditSyncService extends AbstractModuleSyncService
                 'reference_no'     => trim((string) ($zohoVc['vendor_credit_number'] ?? ($localCredit['reference_no'] ?? ('VCN-' . substr($zohoId, -6))))),
                 'notes'            => trim((string) ($zohoVc['notes'] ?? '')) ?: null,
                 'status'           => $status,
-            ];
+            ], $finData);
 
             if ($localCredit) {
                 $localId = (int) $localCredit['id'];
@@ -375,11 +376,61 @@ class VendorCreditSyncService extends AbstractModuleSyncService
         }
 
         $zohoVc = $res['data']['vendor_credit'];
+        $credit = $this->creditModel->find($localId);
+        if ($credit) {
+            $finData = $this->extractFinancialsFromZoho($zohoVc, (int) $credit['vendor_id']);
+            $this->creditModel->update($localId, $finData);
+        }
         if (!empty($zohoVc['line_items'])) {
             $this->saveZohoLineItems($localId, $zohoVc['line_items']);
         }
 
         return ['success' => true, 'items_count' => count($zohoVc['line_items'] ?? [])];
+    }
+
+    private function extractFinancialsFromZoho(array $zohoVc, int $localVendorId): array
+    {
+        $companyState = $this->taxMapper->getCompanyStateCode();
+        $sourceState  = $this->resolveVendorSourceOfSupply($localVendorId, false);
+        $isInter      = ($sourceState !== '' && $companyState !== '' && strtoupper($sourceState) !== strtoupper($companyState)) ? 1 : 0;
+
+        $subTotal = (float) ($zohoVc['sub_total'] ?? 0);
+        $taxTotal = (float) ($zohoVc['tax_total'] ?? 0);
+        if ($subTotal <= 0 && !empty($zohoVc['line_items']) && is_array($zohoVc['line_items'])) {
+            foreach ($zohoVc['line_items'] as $li) {
+                $qty      = (float) ($li['quantity'] ?? 1);
+                $rate     = (float) ($li['rate'] ?? 0);
+                $subTotal += (float) ($li['item_total'] ?? ($qty * $rate));
+                $taxTotal += (float) ($li['tax_amount'] ?? 0);
+            }
+            $subTotal = round($subTotal, 2);
+            $taxTotal = round($taxTotal, 2);
+        }
+
+        $discAmt  = (float) ($zohoVc['discount_total'] ?? ($zohoVc['discount'] ?? 0));
+        $discType = (!empty($zohoVc['discount_type']) && stripos((string) $zohoVc['discount_type'], 'percent') !== false)
+            ? 'Percentage' : 'Fixed';
+        $shipping = (float) ($zohoVc['shipping_charge'] ?? 0);
+        $cgst     = $isInter ? 0.0 : round($taxTotal / 2, 2);
+        $sgst     = $isInter ? 0.0 : round($taxTotal - $cgst, 2);
+        $igst     = $isInter ? $taxTotal : 0.0;
+        $total    = (float) ($zohoVc['total'] ?? 0);
+        $roundoff = isset($zohoVc['adjustment'])
+            ? (float) $zohoVc['adjustment']
+            : ($subTotal > 0 ? round($total - ($subTotal - $discAmt + $taxTotal + $shipping), 2) : 0.0);
+
+        return [
+            'is_inter_state'  => $isInter,
+            'subtotal'        => $subTotal,
+            'discount_amount' => $discAmt,
+            'discount_type'   => $discType,
+            'shipping_charge' => $shipping,
+            'roundoff_amount' => $roundoff,
+            'cgst_amount'     => $cgst,
+            'sgst_amount'     => $sgst,
+            'igst_amount'     => $igst,
+            'tax_amount'      => $taxTotal,
+        ];
     }
 
     private function saveZohoLineItems(int $localId, array $lineItems): void

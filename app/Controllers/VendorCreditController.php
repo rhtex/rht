@@ -107,7 +107,7 @@ class VendorCreditController extends BaseController
 
     public function view($id)
     {
-        $credit = $this->creditModel->select('vendor_credits.*, vendors.name as vendor_name, vendors.phone as vendor_phone, vendors.whatsapp_number as vendor_whatsapp, vendors.email as vendor_email, vendors.gstin as vendor_gstin, bills.bill_number, bills.bill_date, bills.total_amount as bill_total_amount, addresses.address_line1 as vendor_address1, addresses.address_line2 as vendor_address2, addresses.city as vendor_city, addresses.pincode as vendor_pincode, states.name as vendor_state, u.name as created_by_name')
+        $credit = $this->creditModel->select('vendor_credits.*, vendors.name as vendor_name, vendors.phone as vendor_phone, vendors.whatsapp_number as vendor_whatsapp, vendors.email as vendor_email, vendors.gstin as vendor_gstin, vendors.gst_type as vendor_gst_type, bills.bill_number, bills.bill_date, bills.total_amount as bill_total_amount, addresses.address_line1 as vendor_address1, addresses.address_line2 as vendor_address2, addresses.city as vendor_city, addresses.pincode as vendor_pincode, addresses.state_id as vendor_state_id, states.name as vendor_state, u.name as created_by_name')
             ->join('vendors', 'vendors.id = vendor_credits.vendor_id', 'left')
             ->join('bills', 'bills.id = vendor_credits.bill_id', 'left')
             ->join('addresses', 'addresses.owner_id = vendors.id AND addresses.owner_type = "vendor" AND addresses.address_type = "billing" AND addresses.is_active = 1', 'left')
@@ -139,12 +139,16 @@ class VendorCreditController extends BaseController
             return view('vendor_credits/detail_pane', ['credit' => $credit]);
         }
 
-        return view('vendor_credits/view', ['credit' => $credit, 'title' => 'Vendor Credit ' . $credit['reference_no']]);
+        return view('vendor_credits/view', [
+            'credit'           => $credit,
+            'title'            => 'Vendor Credit ' . $credit['reference_no'],
+            'company_state_id' => (int) get_setting('company_state', 33),
+        ]);
     }
 
     public function print($id)
     {
-        $credit = $this->creditModel->select('vendor_credits.*, vendors.name as vendor_name, vendors.phone as vendor_phone, vendors.whatsapp_number as vendor_whatsapp, vendors.gstin as vendor_gstin, bills.bill_number, addresses.address_line1 as vendor_address1, addresses.address_line2 as vendor_address2, addresses.city as vendor_city, addresses.pincode as vendor_pincode, states.name as vendor_state')
+        $credit = $this->creditModel->select('vendor_credits.*, vendors.name as vendor_name, vendors.phone as vendor_phone, vendors.whatsapp_number as vendor_whatsapp, vendors.gstin as vendor_gstin, vendors.gst_type as vendor_gst_type, bills.bill_number, addresses.address_line1 as vendor_address1, addresses.address_line2 as vendor_address2, addresses.city as vendor_city, addresses.pincode as vendor_pincode, addresses.state_id as vendor_state_id, states.name as vendor_state')
             ->join('vendors', 'vendors.id = vendor_credits.vendor_id', 'left')
             ->join('bills', 'bills.id = vendor_credits.bill_id', 'left')
             ->join('addresses', 'addresses.owner_id = vendors.id AND addresses.owner_type = "vendor" AND addresses.address_type = "billing" AND addresses.is_active = 1', 'left')

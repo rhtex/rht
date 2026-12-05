@@ -394,6 +394,10 @@ function openTrackingDetailModal(data) {
         ? `<div class="mt-2"><a href="<?= base_url('uploads/waybills') ?>/${encodeURIComponent(data.waybill_image)}" target="_blank"><img src="<?= base_url('uploads/waybills') ?>/${encodeURIComponent(data.waybill_image)}" alt="Waybill" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
         : '<span class="text-muted">Not Uploaded</span>';
 
+    const docImgHtml = data.doc_image
+        ? `<div class="mt-2"><a href="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" target="_blank"><img src="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" alt="Document LR Image" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
+        : '<span class="text-muted">Not Uploaded</span>';
+
     document.getElementById('trackingDetailBody').innerHTML = `
         <div class="row g-3">
             <div class="col-md-6">
@@ -444,6 +448,12 @@ function openTrackingDetailModal(data) {
                 <div class="card h-100 border">
                     <div class="card-header py-2 bg-light fw-bold">Waybill Image</div>
                     <div class="card-body p-2 text-center">${waybillImgHtml}</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100 border">
+                    <div class="card-header py-2 bg-light fw-bold">Document LR Image</div>
+                    <div class="card-body p-2 text-center">${docImgHtml}</div>
                 </div>
             </div>
         </div>

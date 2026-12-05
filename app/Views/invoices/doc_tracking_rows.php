@@ -9,6 +9,7 @@
         'transport_name' => $inv['transport_name'] ?? '',
         'waybill_number' => $inv['waybill_number'] ?? '',
         'waybill_date' => $inv['waybill_date'] ?? '',
+        'waybill_image' => $inv['waybill_image'] ?? '',
         'delivery_status' => $inv['delivery_status'] ?? 'Pending',
         'delivered_date' => $inv['delivered_date'] ?? '',
         'ewaybill_number' => $inv['ewaybill_number'] ?? '',

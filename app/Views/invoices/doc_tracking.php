@@ -434,6 +434,10 @@ function openDocTrackingDetailModal(data) {
     document.getElementById('dtdViewInvoiceLink').href = '<?= site_url('invoices/view') ?>/' + data.id + '?mode=single';
     document.getElementById('dtdPrintDispatchLink').href = '<?= site_url('invoices/print-dispatch') ?>/' + data.id;
 
+    const waybillImgHtml = data.waybill_image
+        ? `<div class="mt-2"><a href="<?= base_url('uploads/waybills') ?>/${encodeURIComponent(data.waybill_image)}" target="_blank"><img src="<?= base_url('uploads/waybills') ?>/${encodeURIComponent(data.waybill_image)}" alt="Waybill LR Image" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
+        : '<span class="text-muted">Not Uploaded</span>';
+
     const docImgHtml = data.doc_image
         ? `<div class="mt-2"><a href="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" target="_blank"><img src="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" alt="Document LR Image" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
         : '<span class="text-muted">Not Uploaded</span>';
@@ -480,6 +484,12 @@ function openDocTrackingDetailModal(data) {
                             <tr><th class="text-muted">Delivered Date</th><td>${fmtDocTrackingDate(data.delivered_date)}</td></tr>
                         </table>
                     </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100 border">
+                    <div class="card-header py-2 bg-light fw-bold">Waybill LR Image</div>
+                    <div class="card-body p-2 text-center">${waybillImgHtml}</div>
                 </div>
             </div>
             <div class="col-md-6">

@@ -22,6 +22,7 @@
         'doc_dispatched_date' => $inv['doc_dispatched_date'] ?? '',
         'doc_status' => $inv['doc_status'] ?? '',
         'doc_received_date' => $inv['doc_received_date'] ?? '',
+        'doc_image' => $inv['doc_image'] ?? '',
     ];
     ?>
     <tr class="tracking-row" style="cursor: pointer;" data-tracking="<?= htmlspecialchars(json_encode($trackingPayload), ENT_QUOTES, 'UTF-8') ?>">

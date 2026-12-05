@@ -24,7 +24,7 @@ $chequeDate        = old('cheque_date', $deposit['cheque_date'] ?? ($prefill_pay
 $chequeBankName    = old('cheque_bank_name', $deposit['cheque_bank_name'] ?? '');
 $depositDate       = old('deposit_date', $deposit['deposit_date'] ?? date('Y-m-d'));
 $amount            = old('amount', $deposit['amount'] ?? ($prefill_payment['amount'] ?? ''));
-$status            = old('status', $deposit['status'] ?? 'Deposited');
+$status            = old('status', $deposit['status'] ?? 'Received');
 $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'] ?? ''));
 ?>
 

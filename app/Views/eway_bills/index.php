@@ -303,7 +303,7 @@
                                                 <?php endif; ?>
                                             <?php else: ?>
                                                 <?php if (can('eway_bill.create')): ?>
-                                                    <a href="<?= site_url('eway_bills/create') ?>" class="btn btn-outline-primary" title="Save to Zoho e-Way Bills">
+                                                    <a href="<?= site_url('eway_bills/create?doc_type=' . urlencode($row['document_type'] ?? 'invoice') . '&doc_id=' . (int) $row['document_id']) ?>" class="btn btn-outline-primary" title="Save to Zoho e-Way Bills">
                                                         <i class="fas fa-plus-circle"></i>
                                                     </a>
                                                 <?php endif; ?>

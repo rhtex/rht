@@ -1110,7 +1110,7 @@ class InvoiceController extends BaseController
     }
 
     /**
-     * Ensure invoices.doc_status ENUM includes 'Not Needed'.
+     * Ensure invoices.doc_status ENUM includes 'Not Needed' and backfill up to INV-001942.
      */
     private function ensureNotNeededDocStatusEnum(): void
     {
@@ -1118,6 +1118,16 @@ class InvoiceController extends BaseController
         $col = $db->query("SHOW COLUMNS FROM `invoices` LIKE 'doc_status'")->getRowArray();
         if ($col && stripos((string) ($col['Type'] ?? ''), "'Not Needed'") === false) {
             $db->query("ALTER TABLE `invoices` MODIFY COLUMN `doc_status` ENUM('Pending','Dispatched','Delivered','Returned','Not Needed') NULL DEFAULT 'Pending'");
+            $rows = $db->table('invoices')->select('id, invoice_number')->get()->getResultArray();
+            $ids = [];
+            foreach ($rows as $row) {
+                if (preg_match('/(\d+)$/', (string) ($row['invoice_number'] ?? ''), $m) && (int) $m[1] <= 1942) {
+                    $ids[] = (int) $row['id'];
+                }
+            }
+            foreach (array_chunk($ids, 500) as $chunk) {
+                $db->table('invoices')->whereIn('id', $chunk)->update(['doc_status' => 'Not Needed']);
+            }
         }
     }
 

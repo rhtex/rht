@@ -741,6 +741,27 @@ class InvoiceSyncService extends AbstractModuleSyncService
             ];
         }
 
+        // Fetch full e-Way Bill details (Part-A & Part-B) from Zoho if ewaybill_id is available
+        if (!empty($ewbData['ewaybill_id'])) {
+            try {
+                $ewbDetailRes = $this->client->get("/ewaybills/{$ewbData['ewaybill_id']}", [], [
+                    'module'          => 'invoices',
+                    'local_record_id' => $localId,
+                    'zoho_record_id'  => (string) $ewbData['ewaybill_id'],
+                    'direction'       => 'FROM_ZOHO',
+                    'operation'       => 'PULL_EWAYBILL_DETAIL',
+                ]);
+                if (!empty($ewbDetailRes['success'])) {
+                    $zohoEwbDetail = $ewbDetailRes['data']['ewaybill'] ?? ($ewbDetailRes['data']['eway_bill'] ?? []);
+                    if (is_array($zohoEwbDetail) && !empty($zohoEwbDetail)) {
+                        $ewbData = $this->extractEwayBillData($zohoInv, $zohoEwbDetail);
+                    }
+                }
+            } catch (\Throwable $e) {
+                log_message('warning', 'Zoho e-Way Bill detail fetch fallback: ' . $e->getMessage());
+            }
+        }
+
         $this->invoiceModel->skipValidation(true)->update($localId, [
             'ewaybill_number' => $ewbData['ewaybill_number'],
         ]);
@@ -749,41 +770,72 @@ class InvoiceSyncService extends AbstractModuleSyncService
         return [
             'success'         => true,
             'ewaybill_number' => $ewbData['ewaybill_number'],
-            'message'         => "Pulled e-Way Bill #{$ewbData['ewaybill_number']} from Zoho Books.",
+            'message'         => "Pulled e-Way Bill #{$ewbData['ewaybill_number']} (Part-A & Part-B) from Zoho Books.",
         ];
     }
 
-    protected function extractEwayBillData(array $zohoInv): array
+    protected function extractEwayBillData(array $zohoInv, array $zohoEwbDetail = []): array
     {
         $zohoEwaybillNumber = !empty($zohoInv['ewaybill_number']) ? trim((string) $zohoInv['ewaybill_number']) : null;
         $zohoEwbDetails     = !empty($zohoInv['eway_bill_details']) && is_array($zohoInv['eway_bill_details']) ? $zohoInv['eway_bill_details'] : [];
         $zohoEwbList        = !empty($zohoInv['ewaybills']) && is_array($zohoInv['ewaybills']) ? $zohoInv['ewaybills'] : [];
 
-        $ewbNumber = $zohoEwaybillNumber ?: ($zohoEwbDetails['ewaybill_number'] ?? null);
-        $ewbId     = $zohoEwbDetails['ewaybill_id'] ?? null;
-        $ewbExpiry = $zohoEwbDetails['ewaybill_expiry_date'] ?? ($zohoEwbDetails['valid_until'] ?? null);
-        $ewbDate   = $zohoEwbDetails['ewaybill_date'] ?? null;
-        $ewbStatus = $zohoEwbDetails['ewaybill_status'] ?? ($zohoEwbDetails['status'] ?? null);
-
-        if (empty($ewbNumber) && !empty($zohoEwbList)) {
-            foreach ($zohoEwbList as $ewbItem) {
-                if (!empty($ewbItem['ewaybill_number'])) {
-                    $ewbNumber = trim((string) $ewbItem['ewaybill_number']);
-                    $ewbId     = $ewbItem['ewaybill_id'] ?? $ewbId;
-                    $ewbExpiry = $ewbItem['ewaybill_expiry_date'] ?? ($ewbItem['valid_until'] ?? $ewbExpiry);
-                    $ewbDate   = $ewbItem['ewaybill_date'] ?? $ewbDate;
-                    $ewbStatus = $ewbItem['ewaybill_status'] ?? ($ewbItem['status'] ?? $ewbStatus);
-                    break;
-                }
+        $firstListEwb = [];
+        foreach ($zohoEwbList as $ewbItem) {
+            if (is_array($ewbItem) && !empty($ewbItem['ewaybill_number'])) {
+                $firstListEwb = $ewbItem;
+                break;
             }
         }
 
+        // Merge sources in priority order: invoice list item < invoice eway_bill_details < dedicated ewaybill detail
+        $merged = array_merge($firstListEwb, $zohoEwbDetails, $zohoEwbDetail);
+
+        $ewbNumber = $zohoEwaybillNumber ?: ($merged['ewaybill_number'] ?? null);
+        $ewbId     = $merged['ewaybill_id'] ?? null;
+        $ewbExpiry = $merged['ewaybill_expiry_date'] ?? ($merged['valid_until'] ?? ($merged['expiry_date'] ?? null));
+        $ewbDate   = $merged['ewaybill_date'] ?? ($merged['generated_date'] ?? null);
+        $ewbStatus = $merged['ewaybill_status'] ?? ($merged['status'] ?? null);
+
+        $dispatchAddr = is_array($merged['dispatch_from_address'] ?? null) ? $merged['dispatch_from_address'] : [];
+        $shipAddr     = is_array($merged['shipping_address'] ?? null) ? $merged['shipping_address'] : (is_array($zohoInv['shipping_address'] ?? null) ? $zohoInv['shipping_address'] : []);
+        $billAddr     = is_array($zohoInv['billing_address'] ?? null) ? $zohoInv['billing_address'] : [];
+        $destAddr     = !empty($shipAddr) ? $shipAddr : $billAddr;
+
+        $modeMap = [
+            '1' => 'Road', 'road' => 'Road',
+            '2' => 'Rail', 'rail' => 'Rail',
+            '3' => 'Air',  'air' => 'Air',
+            '4' => 'Ship', 'ship' => 'Ship',
+        ];
+        $rawMode = strtolower(trim((string) ($merged['transportation_mode'] ?? ($merged['transport_mode'] ?? ''))));
+        $transportMode = $modeMap[$rawMode] ?? ($rawMode !== '' ? ucfirst($rawMode) : null);
+
         return [
-            'ewaybill_number' => $ewbNumber ? trim((string) $ewbNumber) : null,
-            'ewaybill_id'     => $ewbId,
-            'expiry'          => $ewbExpiry,
-            'date'            => $ewbDate,
-            'status'          => $ewbStatus,
+            'ewaybill_number'             => $ewbNumber ? trim((string) $ewbNumber) : null,
+            'ewaybill_id'                 => $ewbId,
+            'expiry'                      => $ewbExpiry,
+            'date'                        => $ewbDate,
+            'status'                      => $ewbStatus,
+            // Part-A
+            'supply_type'                 => $merged['supply_type'] ?? 'Outward',
+            'sub_supply_type'             => $merged['sub_supply_type'] ?? 'Supply',
+            'transaction_type'            => $merged['transaction_type'] ?? null,
+            'distance_km'                 => $merged['distance'] ?? ($merged['distance_km'] ?? null),
+            'from_place'                  => $merged['from_place'] ?? ($dispatchAddr['city'] ?? get_setting('company_city', '')),
+            'from_state_code'             => $merged['from_state_code'] ?? ($dispatchAddr['state_code'] ?? get_setting('company_state_code', '33')),
+            'from_pincode'                => $merged['from_pincode'] ?? ($dispatchAddr['zip'] ?? get_setting('company_pincode', '')),
+            'to_place'                    => $merged['to_place'] ?? ($destAddr['city'] ?? null),
+            'to_state_code'               => $merged['to_state_code'] ?? ($destAddr['state_code'] ?? null),
+            'to_pincode'                  => $merged['to_pincode'] ?? ($destAddr['zip'] ?? null),
+            // Part-B
+            'transport_mode'              => $transportMode,
+            'vehicle_number'              => $merged['vehicle_number'] ?? null,
+            'vehicle_type'                => $merged['vehicle_type'] ?? null,
+            'transporter_name'            => $merged['transporter_name'] ?? null,
+            'transporter_registration_id' => $merged['transporter_registration_id'] ?? ($merged['transporter_gstin'] ?? null),
+            'transporter_doc_number'      => $merged['transporter_doc_number'] ?? ($merged['document_number'] ?? ($merged['lr_number'] ?? null)),
+            'transporter_doc_date'        => $merged['transporter_doc_date'] ?? ($merged['document_date'] ?? null),
         ];
     }
 
@@ -833,6 +885,30 @@ class InvoiceSyncService extends AbstractModuleSyncService
             }
             if ($ewbDateFormatted) {
                 $ewbPayload['ewaybill_date'] = $ewbDateFormatted;
+            }
+
+            // Map Part-A & Part-B fields when available
+            $partFields = [
+                'supply_type', 'sub_supply_type', 'transaction_type',
+                'from_place', 'from_state_code', 'from_pincode',
+                'to_place', 'to_state_code', 'to_pincode',
+                'transport_mode', 'vehicle_number', 'vehicle_type',
+                'transporter_name', 'transporter_registration_id',
+                'transporter_doc_number',
+            ];
+            foreach ($partFields as $field) {
+                if (!empty($ewbData[$field])) {
+                    $ewbPayload[$field] = (string) $ewbData[$field];
+                }
+            }
+            if (isset($ewbData['distance_km']) && $ewbData['distance_km'] !== '' && $ewbData['distance_km'] !== null) {
+                $ewbPayload['distance_km'] = (int) $ewbData['distance_km'];
+            }
+            if (!empty($ewbData['transporter_doc_date'])) {
+                $parsedDocDate = strtotime((string) $ewbData['transporter_doc_date']);
+                if ($parsedDocDate !== false) {
+                    $ewbPayload['transporter_doc_date'] = date('Y-m-d', $parsedDocDate);
+                }
             }
 
             if ($existingEwb) {

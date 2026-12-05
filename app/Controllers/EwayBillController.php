@@ -506,11 +506,37 @@ class EwayBillController extends BaseController
     }
 
     /**
+     * Pull e-Way Bill (Part-A & Part-B) from Zoho Books
+     */
+    public function pullFromZoho($id)
+    {
+        $ewayBill = $this->ewayBillModel->find($id);
+        if (!$ewayBill) {
+            return redirect()->back()->with('error', 'e-Way Bill record not found.');
+        }
+
+        if (($ewayBill['document_type'] ?? '') !== 'invoice' || empty($ewayBill['document_id'])) {
+            return redirect()->back()->with('error', 'Pull from Zoho is only supported for Invoice e-Way Bills.');
+        }
+
+        try {
+            $syncService = new \App\Services\Zoho\Modules\InvoiceSyncService();
+            $res = $syncService->pullEwayBillForInvoice((int) $ewayBill['document_id']);
+            if (!empty($res['success'])) {
+                return redirect()->back()->with('success', $res['message'] ?? 'e-Way Bill pulled from Zoho Books.');
+            }
+            return redirect()->back()->with('error', $res['message'] ?? 'Failed to pull e-Way Bill from Zoho Books.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', 'Zoho Pull Error: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Sync Status
      */
     public function sync($id)
     {
-        return redirect()->back()->with('error', 'E-Way Bill API integration has been removed.');
+        return $this->pullFromZoho($id);
     }
 }
 

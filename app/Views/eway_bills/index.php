@@ -181,8 +181,13 @@
                                 <tr>
                                     <td class="text-muted"><?= $i + 1 ?></td>
                                     <td>
+                                        <?php
+                                        $displayEwbNo = !empty($row['ewaybill_number'])
+                                            ? $row['ewaybill_number']
+                                            : ((!in_array($row['status'] ?? '', ['cancelled', 'failed'], true) && !empty($row['invoice_ewaybill_number'])) ? $row['invoice_ewaybill_number'] : '');
+                                        ?>
                                         <span class="fw-bold font-monospace text-primary fs-6">
-                                            <?= esc($row['ewaybill_number'] ?: 'PENDING / PART-A') ?>
+                                            <?= esc($displayEwbNo ?: 'PENDING / PART-A') ?>
                                         </span>
                                         <div class="text-muted small">
                                             <i class="far fa-calendar-alt me-1"></i>

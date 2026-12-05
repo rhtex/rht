@@ -877,7 +877,17 @@ class InvoiceSyncService extends AbstractModuleSyncService
         $zohoEwbId = !empty($zohoEwb['ewaybill_id']) ? (string) $zohoEwb['ewaybill_id'] : null;
 
         $ewayModel   = new \App\Models\EwayBillModel();
-        $existingEwb = $ewayModel->where('document_type', 'invoice')->where('document_id', $localId)->first();
+        $existingEwb = $ewayModel->where('document_type', 'invoice')
+            ->where('document_id', $localId)
+            ->whereNotIn('status', ['cancelled', 'failed'])
+            ->orderBy('id', 'DESC')
+            ->first();
+        if (!$existingEwb) {
+            $existingEwb = $ewayModel->where('document_type', 'invoice')
+                ->where('document_id', $localId)
+                ->orderBy('id', 'DESC')
+                ->first();
+        }
 
         $localData = [
             'document_type'               => 'invoice',
@@ -1039,7 +1049,15 @@ class InvoiceSyncService extends AbstractModuleSyncService
             $ewayModel   = new \App\Models\EwayBillModel();
             $existingEwb = $ewayModel->where('document_type', 'invoice')
                 ->where('document_id', $localId)
+                ->whereNotIn('status', ['cancelled', 'failed'])
+                ->orderBy('id', 'DESC')
                 ->first();
+            if (!$existingEwb) {
+                $existingEwb = $ewayModel->where('document_type', 'invoice')
+                    ->where('document_id', $localId)
+                    ->orderBy('id', 'DESC')
+                    ->first();
+            }
 
             $validUntil = null;
             if (!empty($ewbData['expiry'])) {

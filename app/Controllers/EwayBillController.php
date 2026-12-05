@@ -42,22 +42,25 @@ class EwayBillController extends BaseController
         $statusFilter = $this->request->getGet('status');
         $search       = $this->request->getGet('search');
 
-        $builder = $db->table('eway_bills');
+        $builder = $db->table('eway_bills')
+            ->select('eway_bills.*, invoices.ewaybill_number AS invoice_ewaybill_number')
+            ->join('invoices', "invoices.id = eway_bills.document_id AND eway_bills.document_type = 'invoice'", 'left');
 
         if (!empty($statusFilter)) {
-            $builder->where('status', $statusFilter);
+            $builder->where('eway_bills.status', $statusFilter);
         }
 
         if (!empty($search)) {
             $builder->groupStart()
-                ->like('ewaybill_number', $search)
-                ->orLike('document_number', $search)
-                ->orLike('vehicle_number', $search)
-                ->orLike('transporter_name', $search)
+                ->like('eway_bills.ewaybill_number', $search)
+                ->orLike('eway_bills.document_number', $search)
+                ->orLike('eway_bills.vehicle_number', $search)
+                ->orLike('eway_bills.transporter_name', $search)
+                ->orLike('invoices.ewaybill_number', $search)
                 ->groupEnd();
         }
 
-        $records = $builder->orderBy('document_number', 'DESC')->orderBy('id', 'DESC')->limit(100)->get()->getResultArray();
+        $records = $builder->orderBy('eway_bills.document_number', 'DESC')->orderBy('eway_bills.id', 'DESC')->limit(100)->get()->getResultArray();
 
         // Track documents that already have an active (non-cancelled) E-Way Bill
         $activeDocKeys = [];

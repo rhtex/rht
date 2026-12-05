@@ -157,7 +157,7 @@
             <div class="dash-kpi-card grad-blue flex-fill d-flex flex-column justify-content-between">
                 <i class="fas fa-landmark dash-kpi-icon"></i>
                 <div>
-                    <div class="dash-kpi-label">GST To Pay (<?= esc($currentMonthLabel) ?>)</div>
+                    <div class="dash-kpi-label">Approx GST To Pay (<?= esc($currentMonthLabel) ?>)</div>
                     <div class="dash-kpi-num">
                         <?php if ($currentMonthGst['to_pay'] >= 0): ?>
                             ₹<?= format_inr($currentMonthGst['to_pay']) ?>
@@ -181,7 +181,7 @@
             <div class="dash-kpi-card grad-emerald flex-fill d-flex flex-column justify-content-between">
                 <i class="fas fa-calendar-check dash-kpi-icon"></i>
                 <div>
-                    <div class="dash-kpi-label">GST To Pay (<?= esc($lastMonthLabel) ?>)</div>
+                    <div class="dash-kpi-label">Approx GST To Pay (<?= esc($lastMonthLabel) ?>)</div>
                     <div class="dash-kpi-num">
                         <?php if ($lastMonthGst['to_pay'] >= 0): ?>
                             ₹<?= format_inr($lastMonthGst['to_pay']) ?>
@@ -194,6 +194,10 @@
                     <span>Output: <strong>₹<?= format_inr($lastMonthGst['payable']) ?></strong></span>
                     <span>-</span>
                     <span>Input: <strong>₹<?= format_inr($lastMonthGst['receivable']) ?></strong></span>
+                    <?php if (!empty($lastMonthGst['prev_credit'])): ?>
+                        <span>-</span>
+                        <span>Prev ITC: <strong>₹<?= format_inr($lastMonthGst['prev_credit']) ?></strong></span>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>

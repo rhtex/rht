@@ -40,14 +40,22 @@ class Home extends BaseController
         $fyStartDate  = "{$fyStartYear}-04-01";
         $fyEndDate    = "{$fyEndYear}-03-31";
 
-        $curMonthDay  = date('Y-m');
-        $lastMonthDay = date('Y-m', strtotime('first day of last month'));
+        $curMonthDay     = date('Y-m');
+        $lastMonthDay    = date('Y-m', strtotime('first day of last month'));
+        $twoMonthsAgoDay = date('Y-m', strtotime('first day of -2 months'));
 
         $data['currentMonthLabel'] = date('M Y');
         $data['lastMonthLabel']    = date('M Y', strtotime('first day of last month'));
-        $data['currentMonthGst']   = $this->getMonthlyGstSummary($db, $curMonthDay);
+
+        $twoMonthsAgoGst           = $this->getMonthlyGstSummary($db, $twoMonthsAgoDay);
+        $twoMonthsAgoCredit        = max(0.0, -(float) ($twoMonthsAgoGst['to_pay'] ?? 0));
+
         $data['lastMonthGst']      = $this->getMonthlyGstSummary($db, $lastMonthDay);
+        $data['lastMonthGst']['prev_credit'] = $twoMonthsAgoCredit;
+        $data['lastMonthGst']['to_pay']      = (float) $data['lastMonthGst']['to_pay'] - $twoMonthsAgoCredit;
+
         $lastMonthCredit           = max(0.0, -(float) ($data['lastMonthGst']['to_pay'] ?? 0));
+        $data['currentMonthGst']   = $this->getMonthlyGstSummary($db, $curMonthDay);
         $data['currentMonthGst']['prev_credit'] = $lastMonthCredit;
         $data['currentMonthGst']['to_pay']      = (float) $data['currentMonthGst']['to_pay'] - $lastMonthCredit;
 

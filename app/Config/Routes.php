@@ -78,7 +78,6 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('cheque_deposits/redeposit/(:num)', 'ChequeDepositController::redeposit/$1', ['filter' => 'permission:cheque_deposit.edit']);
     $routes->post('cheque_deposits/link-payment/(:num)', 'ChequeDepositController::linkPayment/$1', ['filter' => 'permission:cheque_deposit.edit']);
     $routes->get('cheque_deposits/customer-last-bank/(:num)', 'ChequeDepositController::customerLastBank/$1', ['filter' => 'permission:cheque_deposit.view']);
-    $routes->post('cheque_deposits/extract-ocr', 'ChequeDepositController::extractOcr', ['filter' => 'permission:cheque_deposit.create']);
     $routes->get('cheque_deposits/history/(:num)', 'ChequeDepositController::history/$1', ['filter' => 'permission:cheque_deposit.view']);
     $routes->get('cheque_deposits/delete/(:num)', 'ChequeDepositController::delete/$1', ['filter' => 'permission:cheque_deposit.delete']);
 

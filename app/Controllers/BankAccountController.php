@@ -50,7 +50,9 @@ class BankAccountController extends BaseController
 
     public function create()
     {
+        $indianBankModel = new \App\Models\IndianBankModel();
         $data['title'] = 'Add New Bank Account';
+        $data['indian_banks'] = $indianBankModel->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll();
         return view('bank_accounts/form', $data);
     }
 
@@ -91,7 +93,9 @@ class BankAccountController extends BaseController
             return redirect()->to('bank_accounts')->with('error', 'Bank account not found.');
         }
 
+        $indianBankModel = new \App\Models\IndianBankModel();
         $data['title'] = 'Edit Bank Account';
+        $data['indian_banks'] = $indianBankModel->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll();
         return view('bank_accounts/form', $data);
     }
 

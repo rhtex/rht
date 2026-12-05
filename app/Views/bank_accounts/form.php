@@ -35,8 +35,24 @@
 
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label for="bank_name" class="form-label">Bank Name <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" name="bank_name" id="bank_name" value="<?= old('bank_name', $account['bank_name'] ?? '') ?>" required>
+                    <label for="bank_name_select" class="form-label">Bank Name <span class="text-danger">*</span></label>
+                    <?php
+                    $currentBankName = trim((string) old('bank_name', $account['bank_name'] ?? ''));
+                    $bankNamesList   = array_column($indian_banks ?? [], 'bank_name');
+                    $isKnownBank     = $currentBankName !== '' && in_array($currentBankName, $bankNamesList, true);
+                    $isOtherBank     = $currentBankName !== '' && !$isKnownBank;
+                    ?>
+                    <select id="bank_name_select" class="form-select select2" required>
+                        <option value="">-- Select Bank --</option>
+                        <?php foreach ($indian_banks ?? [] as $ib): ?>
+                            <option value="<?= esc($ib['bank_name']) ?>" <?= ($currentBankName === $ib['bank_name']) ? 'selected' : '' ?>>
+                                <?= esc($ib['bank_name']) ?><?= !empty($ib['short_code']) ? ' (' . esc($ib['short_code']) . ')' : '' ?>
+                            </option>
+                        <?php endforeach; ?>
+                        <option value="__other__" <?= $isOtherBank ? 'selected' : '' ?>>Other (Enter Manually)</option>
+                    </select>
+                    <input type="text" id="bank_name_manual" class="form-control mt-2 <?= $isOtherBank ? '' : 'd-none' ?>" value="<?= esc($isOtherBank ? $currentBankName : '') ?>" placeholder="Enter bank name manually..." <?= $isOtherBank ? 'required' : '' ?>>
+                    <input type="hidden" name="bank_name" id="bank_name" value="<?= esc($currentBankName) ?>">
                 </div>
 
                 <div class="col-md-6 mb-3">
@@ -92,6 +108,34 @@ document.addEventListener('DOMContentLoaded', function () {
     const accountTypeSelect = document.getElementById('account_type');
     const ifscContainer = document.getElementById('ifsc_code_container');
     const ifscInput = document.getElementById('ifsc_code');
+
+    const bankSelect = document.getElementById('bank_name_select');
+    const bankManual = document.getElementById('bank_name_manual');
+    const bankHidden = document.getElementById('bank_name');
+
+    function syncBankName() {
+        if (!bankSelect || !bankManual || !bankHidden) return;
+        if (bankSelect.value === '__other__') {
+            bankManual.classList.remove('d-none');
+            bankManual.setAttribute('required', 'required');
+            bankHidden.value = bankManual.value.trim();
+        } else {
+            bankManual.classList.add('d-none');
+            bankManual.removeAttribute('required');
+            bankHidden.value = bankSelect.value;
+        }
+    }
+
+    if (bankSelect && bankManual) {
+        $(bankSelect).on('change select2:select', function () {
+            syncBankName();
+            if (this.value === '__other__') {
+                bankManual.focus();
+            }
+        });
+        bankManual.addEventListener('input', syncBankName);
+        syncBankName();
+    }
 
     function toggleIfscField() {
         if (!accountTypeSelect || !ifscContainer || !ifscInput) return;

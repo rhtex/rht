@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\AmazonProductModel;
+use App\Services\Amazon\AmazonSchemaService;
 
 class AmazonProductController extends BaseController
 {
@@ -10,6 +11,7 @@ class AmazonProductController extends BaseController
 
     public function __construct()
     {
+        AmazonSchemaService::ensureTablesExist();
         $this->productModel = new AmazonProductModel();
     }
 

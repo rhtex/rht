@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\AmazonCreditNoteItemModel;
 use App\Models\AmazonCreditNoteModel;
 use App\Models\AmazonOrderModel;
+use App\Services\Amazon\AmazonSchemaService;
 
 class AmazonCreditNoteController extends BaseController
 {
@@ -14,6 +15,7 @@ class AmazonCreditNoteController extends BaseController
 
     public function __construct()
     {
+        AmazonSchemaService::ensureTablesExist();
         $this->noteModel  = new AmazonCreditNoteModel();
         $this->itemModel  = new AmazonCreditNoteItemModel();
         $this->orderModel = new AmazonOrderModel();

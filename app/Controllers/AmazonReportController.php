@@ -2,8 +2,15 @@
 
 namespace App\Controllers;
 
+use App\Services\Amazon\AmazonSchemaService;
+
 class AmazonReportController extends BaseController
 {
+    public function __construct()
+    {
+        AmazonSchemaService::ensureTablesExist();
+    }
+
     public function index()
     {
         $fromDate = $this->request->getGet('from_date') ?: date('Y-m-01');

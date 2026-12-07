@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\AmazonOrderItemModel;
 use App\Models\AmazonOrderModel;
+use App\Services\Amazon\AmazonSchemaService;
 use App\Services\Amazon\AmazonSpApiService;
 
 class AmazonOrderController extends BaseController
@@ -14,6 +15,7 @@ class AmazonOrderController extends BaseController
 
     public function __construct()
     {
+        AmazonSchemaService::ensureTablesExist();
         $this->orderModel    = new AmazonOrderModel();
         $this->itemModel     = new AmazonOrderItemModel();
         $this->amazonService = new AmazonSpApiService();

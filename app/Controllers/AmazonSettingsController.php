@@ -18,19 +18,11 @@ class AmazonSettingsController extends BaseController
 
     public function index()
     {
-        $db = db_connect();
-        $customers = $db->table('customers')
-            ->select('id, name, contact_person')
-            ->orderBy('name', 'ASC')
-            ->get()
-            ->getResultArray();
-
         return view('settings/amazon', [
             'title'        => 'Amazon Seller Integration Settings',
             'config'       => $this->amazonService->getConfig(),
             'regions'      => AmazonSpApiService::getRegions(),
             'marketplaces' => AmazonSpApiService::getMarketplaces(),
-            'customers'    => $customers,
         ]);
     }
 
@@ -54,7 +46,6 @@ class AmazonSettingsController extends BaseController
             $this->settingModel->updateSetting('amazon_refresh_token', $refreshToken);
         }
 
-        $this->settingModel->updateSetting('amazon_default_customer_id', trim((string) ($post['amazon_default_customer_id'] ?? '')));
         $this->settingModel->updateSetting('amazon_auto_sync_enabled', !empty($post['amazon_auto_sync_enabled']) ? '1' : '0');
 
         return redirect()->to('settings/integrations/amazon')->with('success', 'Amazon integration settings saved successfully.');

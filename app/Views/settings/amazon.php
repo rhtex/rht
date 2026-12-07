@@ -74,23 +74,12 @@
                     </div>
 
                     <div class="row g-3 mb-3">
-                        <div class="col-md-6">
+                        <div class="col-md-12">
                             <label class="form-label fw-semibold small">SP-API Region</label>
                             <select name="amazon_region" id="amazon_region" class="form-select">
                                 <?php foreach ($regions as $rKey => $rInfo): ?>
                                     <option value="<?= esc($rKey) ?>" <?= ($config['amazon_region'] ?? 'eu') === $rKey ? 'selected' : '' ?>>
                                         <?= esc($rInfo['label']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Default ERP Customer (for Invoicing)</label>
-                            <select name="amazon_default_customer_id" class="form-select">
-                                <option value="">-- Match / Select at Invoice Creation --</option>
-                                <?php foreach ($customers as $cust): ?>
-                                    <option value="<?= (int) $cust['id'] ?>" <?= ((string) ($config['amazon_default_customer_id'] ?? '') === (string) $cust['id']) ? 'selected' : '' ?>>
-                                        <?= esc($cust['name'] . (!empty($cust['contact_person']) ? ' (' . $cust['contact_person'] . ')' : '')) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>

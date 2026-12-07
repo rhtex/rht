@@ -60,7 +60,6 @@ class AmazonSpApiService
             'amazon_lwa_client_id'       => get_setting('amazon_lwa_client_id', ''),
             'amazon_lwa_client_secret'   => get_setting('amazon_lwa_client_secret', ''),
             'amazon_refresh_token'       => get_setting('amazon_refresh_token', ''),
-            'amazon_default_customer_id' => get_setting('amazon_default_customer_id', ''),
             'amazon_auto_sync_enabled'   => get_setting('amazon_auto_sync_enabled', '0'),
             'amazon_last_sync_at'        => get_setting('amazon_last_sync_at', ''),
         ];
@@ -283,7 +282,7 @@ class AmazonSpApiService
                 'order_item_id'      => $item['OrderItemId'] ?? null,
                 'asin'               => $item['ASIN'] ?? null,
                 'seller_sku'         => $sku ?: null,
-                'product_id'         => $this->matchProductId($sku, $title),
+                'product_id'         => null,
                 'title'              => $title ?: null,
                 'quantity_ordered'   => $qtyOrdered,
                 'quantity_shipped'   => $qtyShipped,
@@ -440,7 +439,7 @@ class AmazonSpApiService
                     'order_item_id'      => $r['order-item-id'] ?? null,
                     'asin'               => $r['asin'] ?? null,
                     'seller_sku'         => $sku ?: null,
-                    'product_id'         => $this->matchProductId($sku, $title),
+                    'product_id'         => null,
                     'title'              => $title ?: null,
                     'quantity_ordered'   => max(1, $qty),
                     'quantity_shipped'   => ($orderStatus === 'Shipped') ? max(1, $qty) : 0,
@@ -462,34 +461,6 @@ class AmazonSpApiService
             'imported' => $imported,
             'updated'  => $updated,
         ];
-    }
-
-    protected function matchProductId(string $sku, string $title): ?int
-    {
-        $db = db_connect();
-        if ($sku !== '') {
-            $row = $db->table('products')
-                ->select('id')
-                ->where('product_code', $sku)
-                ->get()
-                ->getRowArray();
-            if ($row) {
-                return (int) $row['id'];
-            }
-        }
-
-        if ($title !== '') {
-            $row = $db->table('products')
-                ->select('id')
-                ->where('product_name', $title)
-                ->get()
-                ->getRowArray();
-            if ($row) {
-                return (int) $row['id'];
-            }
-        }
-
-        return null;
     }
 
     protected function mapDefaultProcessingStatus(string $amazonStatus): string

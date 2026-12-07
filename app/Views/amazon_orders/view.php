@@ -17,11 +17,6 @@
         <a href="<?= site_url('amazon_orders') ?>" class="btn btn-outline-secondary btn-sm">
             <i class="fas fa-arrow-left me-1"></i> Back to Orders
         </a>
-        <?php if (!empty($order['invoice_id'])): ?>
-            <a href="<?= site_url('invoices/view/' . $order['invoice_id']) ?>" class="btn btn-success btn-sm">
-                <i class="fas fa-file-invoice me-1"></i> View ERP Invoice (<?= esc($order['invoice_number'] ?: ('#' . $order['invoice_id'])) ?>)
-            </a>
-        <?php endif; ?>
         <form action="<?= site_url('amazon_orders/delete/' . $order['id']) ?>" method="post" onsubmit="return confirm('Delete this Amazon order record?');">
             <?= csrf_field() ?>
             <button type="submit" class="btn btn-outline-danger btn-sm">
@@ -74,7 +69,7 @@
                             <span class="badge bg-<?= $order['order_status'] === 'Shipped' ? 'success' : 'warning text-dark' ?>"><?= esc($order['order_status']) ?></span>
                         </div>
                         <div class="d-flex justify-content-between small mb-1">
-                            <span class="text-muted">ERP Processing:</span>
+                            <span class="text-muted">Order Processing:</span>
                             <span class="badge bg-info text-dark"><?= esc($order['erp_processing_status']) ?></span>
                         </div>
                         <div class="d-flex justify-content-between small mb-1">
@@ -120,11 +115,6 @@
                                             <?php if (!empty($item['seller_sku'])): ?>SKU: <?= esc($item['seller_sku']) ?><?php endif; ?>
                                             <?php if (!empty($item['asin'])): ?> &middot; ASIN: <?= esc($item['asin']) ?><?php endif; ?>
                                         </div>
-                                        <?php if (!empty($item['erp_product_name'])): ?>
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle small mt-1">
-                                                Linked ERP: <?= esc($item['erp_product_name']) ?>
-                                            </span>
-                                        <?php endif; ?>
                                     </td>
                                     <td data-label="Qty" class="text-center fw-bold"><?= (int) $item['quantity_ordered'] ?></td>
                                     <td data-label="Item Price" class="text-end">&#8377;<?= number_format((float) $item['item_price'], 2) ?></td>
@@ -156,13 +146,13 @@
         <!-- ERP Order Processing Form -->
         <div class="card shadow-sm border-0 mb-3">
             <div class="card-header bg-white py-3">
-                <h6 class="mb-0 fw-bold"><i class="fas fa-tasks text-warning me-2"></i>ERP Order Processing</h6>
+                <h6 class="mb-0 fw-bold"><i class="fas fa-tasks text-warning me-2"></i>Order Processing &amp; Fulfillment</h6>
             </div>
             <div class="card-body">
                 <form action="<?= site_url('amazon_orders/update-processing/' . $order['id']) ?>" method="post">
                     <?= csrf_field() ?>
                     <div class="mb-2">
-                        <label class="form-label small fw-semibold">ERP Processing Status</label>
+                        <label class="form-label small fw-semibold">Processing Status</label>
                         <select name="erp_processing_status" class="form-select form-select-sm">
                             <?php foreach (['New', 'Packing', 'Ready to Ship', 'Shipped', 'Delivered', 'Cancelled', 'Returned'] as $st): ?>
                                 <option value="<?= esc($st) ?>" <?= ($order['erp_processing_status'] ?? '') === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
@@ -201,39 +191,6 @@
                         <i class="fas fa-save me-1"></i> Update Order Processing
                     </button>
                 </form>
-            </div>
-        </div>
-
-        <!-- Convert to ERP Invoice -->
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white py-3">
-                <h6 class="mb-0 fw-bold"><i class="fas fa-file-invoice text-success me-2"></i>ERP Billing &amp; Invoice</h6>
-            </div>
-            <div class="card-body">
-                <?php if (!empty($order['invoice_id'])): ?>
-                    <p class="small text-success mb-2"><i class="fas fa-check-circle me-1"></i> Linked to ERP Invoice <strong><?= esc($order['invoice_number'] ?: ('#' . $order['invoice_id'])) ?></strong>.</p>
-                    <a href="<?= site_url('invoices/view/' . $order['invoice_id']) ?>" class="btn btn-success btn-sm w-100">
-                        <i class="fas fa-external-link-alt me-1"></i> Open ERP Invoice
-                    </a>
-                <?php else: ?>
-                    <form action="<?= site_url('amazon_orders/create-invoice/' . $order['id']) ?>" method="post">
-                        <?= csrf_field() ?>
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold">Select ERP Customer</label>
-                            <select name="customer_id" class="form-select form-select-sm" required>
-                                <option value="">-- Choose Customer --</option>
-                                <?php foreach ($customers as $cust): ?>
-                                    <option value="<?= (int) $cust['id'] ?>" <?= ((string) $defaultCustomerId === (string) $cust['id']) ? 'selected' : '' ?>>
-                                        <?= esc($cust['name'] . (!empty($cust['contact_person']) ? ' (' . $cust['contact_person'] . ')' : '')) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <button type="submit" class="btn btn-outline-success btn-sm w-100">
-                            <i class="fas fa-file-invoice-dollar me-1"></i> Create ERP Invoice
-                        </button>
-                    </form>
-                <?php endif; ?>
             </div>
         </div>
     </div>

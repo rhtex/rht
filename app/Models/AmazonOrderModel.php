@@ -46,9 +46,8 @@ class AmazonOrderModel extends Model
     public function getFilteredBuilder(array $filters = [])
     {
         $builder = $this->db->table('amazon_orders ao')
-            ->select('ao.*, inv.invoice_number, COUNT(aoi.id) as items_count, COALESCE(SUM(aoi.quantity_ordered), 0) as total_qty')
+            ->select('ao.*, COUNT(aoi.id) as items_count, COALESCE(SUM(aoi.quantity_ordered), 0) as total_qty')
             ->join('amazon_order_items aoi', 'aoi.amazon_order_id_fk = ao.id', 'left')
-            ->join('invoices inv', 'inv.id = ao.invoice_id', 'left')
             ->groupBy('ao.id');
 
         if (!empty($filters['search'])) {
@@ -114,8 +113,7 @@ class AmazonOrderModel extends Model
     public function findWithItems(int $id): ?array
     {
         $order = $this->db->table('amazon_orders ao')
-            ->select('ao.*, inv.invoice_number')
-            ->join('invoices inv', 'inv.id = ao.invoice_id', 'left')
+            ->select('ao.*')
             ->where('ao.id', $id)
             ->get()
             ->getRowArray();
@@ -125,8 +123,7 @@ class AmazonOrderModel extends Model
         }
 
         $items = $this->db->table('amazon_order_items aoi')
-            ->select('aoi.*, p.product_name as erp_product_name, p.product_code as erp_product_code')
-            ->join('products p', 'p.id = aoi.product_id', 'left')
+            ->select('aoi.*')
             ->where('aoi.amazon_order_id_fk', $id)
             ->orderBy('aoi.id', 'ASC')
             ->get()

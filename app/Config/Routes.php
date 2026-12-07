@@ -881,7 +881,6 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
         $routes->post('sync', 'AmazonOrderController::sync');
         $routes->post('import-report', 'AmazonOrderController::importReport');
         $routes->post('store-manual', 'AmazonOrderController::storeManual');
-        $routes->post('create-invoice/(:num)', 'AmazonOrderController::createInvoice/$1');
         $routes->post('delete/(:num)', 'AmazonOrderController::delete/$1');
     });
 

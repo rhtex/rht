@@ -4,8 +4,6 @@ namespace App\Controllers;
 
 use App\Models\AmazonOrderItemModel;
 use App\Models\AmazonOrderModel;
-use App\Models\InvoiceItemModel;
-use App\Models\InvoiceModel;
 use App\Services\Amazon\AmazonSpApiService;
 
 class AmazonOrderController extends BaseController
@@ -57,18 +55,9 @@ class AmazonOrderController extends BaseController
             return redirect()->to('amazon_orders')->with('error', 'Amazon order not found.');
         }
 
-        $db = db_connect();
-        $customers = $db->table('customers')
-            ->select('id, name, contact_person')
-            ->orderBy('name', 'ASC')
-            ->get()
-            ->getResultArray();
-
         return view('amazon_orders/view', [
-            'title'             => 'Amazon Order ' . $order['amazon_order_id'],
-            'order'             => $order,
-            'customers'         => $customers,
-            'defaultCustomerId' => get_setting('amazon_default_customer_id', ''),
+            'title' => 'Amazon Order ' . $order['amazon_order_id'],
+            'order' => $order,
         ]);
     }
 
@@ -191,81 +180,6 @@ class AmazonOrderController extends BaseController
         ]);
 
         return redirect()->to("amazon_orders/view/{$orderId}")->with('success', "Amazon Order {$amzOrderId} recorded.");
-    }
-
-    public function createInvoice(int $id)
-    {
-        $order = $this->orderModel->findWithItems($id);
-        if (!$order) {
-            return redirect()->to('amazon_orders')->with('error', 'Amazon order not found.');
-        }
-
-        if (!empty($order['invoice_id'])) {
-            return redirect()->to('invoices/view/' . $order['invoice_id']);
-        }
-
-        $customerId = (int) ($this->request->getPost('customer_id') ?: get_setting('amazon_default_customer_id', '0'));
-        if ($customerId <= 0) {
-            return redirect()->to("amazon_orders/view/{$id}")->with('error', 'Please select an ERP customer to create an invoice, or set a default customer in Amazon Settings.');
-        }
-
-        $invoiceModel     = new InvoiceModel();
-        $invoiceItemModel = new InvoiceItemModel();
-
-        $invoiceNumber = method_exists($invoiceModel, 'generateInvoiceNumber')
-            ? $invoiceModel->generateInvoiceNumber()
-            : ('AMZ-' . date('YmdHis'));
-
-        $orderTotal = (float) ($order['order_total'] ?? 0);
-        $taxTotal   = (float) ($order['tax_total'] ?? 0);
-        $shipping   = (float) ($order['shipping_total'] ?? 0);
-        $discount   = (float) ($order['discount_total'] ?? 0);
-        $subtotal   = max(0, $orderTotal - $taxTotal - $shipping + $discount);
-
-        $db = db_connect();
-        $db->transStart();
-
-        $invoiceId = (int) $invoiceModel->insert([
-            'customer_id'      => $customerId,
-            'invoice_number'   => $invoiceNumber,
-            'invoice_date'     => !empty($order['purchase_date']) ? date('Y-m-d', strtotime($order['purchase_date'])) : date('Y-m-d'),
-            'due_date'         => date('Y-m-d'),
-            'reference_number' => $order['amazon_order_id'],
-            'transport_name'   => $order['courier_name'] ?? null,
-            'waybill_number'   => $order['tracking_number'] ?? null,
-            'status'           => 'Sent',
-            'subtotal'         => $subtotal,
-            'discount_amount'  => $discount,
-            'shipping_charge'  => $shipping,
-            'tax_amount'       => $taxTotal,
-            'total_amount'     => $orderTotal,
-            'paid_amount'      => 0.00,
-            'balance'          => $orderTotal,
-            'notes'            => 'Converted from Amazon Order #' . $order['amazon_order_id'] . ' (' . ($order['sales_channel'] ?? 'Amazon.in') . ')',
-            'created_by'       => session('user_id') ?? 1,
-        ], true);
-
-        foreach ($order['items'] as $item) {
-            $qty = max(1, (int) ($item['quantity_ordered'] ?? 1));
-            $rate = round(((float) ($item['item_price'] ?? 0)) / $qty, 2);
-            $invoiceItemModel->insert([
-                'invoice_id'  => $invoiceId,
-                'product_id'  => !empty($item['product_id']) ? (int) $item['product_id'] : null,
-                'description' => trim(($item['title'] ?? 'Amazon Item') . (!empty($item['seller_sku']) ? ' [SKU: ' . $item['seller_sku'] . ']' : '')),
-                'quantity'    => $qty,
-                'rate'        => $rate,
-                'amount'      => (float) ($item['line_total'] ?? 0),
-            ]);
-        }
-
-        $this->orderModel->update($id, ['invoice_id' => $invoiceId]);
-        $db->transComplete();
-
-        if (!$db->transStatus()) {
-            return redirect()->to("amazon_orders/view/{$id}")->with('error', 'Failed to create ERP invoice from Amazon order.');
-        }
-
-        return redirect()->to("invoices/view/{$invoiceId}")->with('success', "ERP Invoice {$invoiceNumber} created for Amazon Order {$order['amazon_order_id']}.");
     }
 
     public function delete(int $id)

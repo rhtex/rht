@@ -97,7 +97,7 @@
                 </select>
             </div>
             <div class="col-6 col-md-2">
-                <label class="form-label small text-muted mb-1">ERP Processing</label>
+                <label class="form-label small text-muted mb-1">Order Processing</label>
                 <select name="processing_status" class="form-select form-select-sm">
                     <option value="">All</option>
                     <?php foreach (['New', 'Packing', 'Ready to Ship', 'Shipped', 'Delivered', 'Cancelled', 'Returned'] as $pst): ?>
@@ -171,7 +171,7 @@
                                 <div class="fw-bold">&#8377;<?= number_format((float) $o['order_total'], 2) ?></div>
                             </div>
                             <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
-                                <span class="badge bg-light text-dark border">ERP: <?= esc($o['erp_processing_status']) ?></span>
+                                <span class="badge bg-light text-dark border">Status: <?= esc($o['erp_processing_status']) ?></span>
                                 <a href="<?= site_url('amazon_orders/view/' . $o['id']) ?>" class="btn btn-sm btn-outline-primary">Process / View</a>
                             </div>
                         </div>
@@ -189,9 +189,8 @@
                             <th>Channel</th>
                             <th class="text-center">Items</th>
                             <th>Amazon Status</th>
-                            <th>ERP Processing</th>
+                            <th>Processing Status</th>
                             <th class="text-end">Total / Payout</th>
-                            <th>ERP Invoice</th>
                             <th class="text-end">Actions</th>
                         </tr>
                     </thead>
@@ -241,15 +240,6 @@
                                 <td class="text-end">
                                     <div class="fw-bold">&#8377;<?= number_format((float) $o['order_total'], 2) ?></div>
                                     <div class="small text-success">Net: &#8377;<?= number_format((float) $o['net_payout'], 2) ?></div>
-                                </td>
-                                <td>
-                                    <?php if (!empty($o['invoice_id'])): ?>
-                                        <a href="<?= site_url('invoices/view/' . $o['invoice_id']) ?>" class="badge bg-success-subtle text-success text-decoration-none border border-success-subtle">
-                                            <?= esc($o['invoice_number'] ?: ('INV #' . $o['invoice_id'])) ?>
-                                        </a>
-                                    <?php else: ?>
-                                        <span class="text-muted small">Not Linked</span>
-                                    <?php endif; ?>
                                 </td>
                                 <td class="text-end">
                                     <a href="<?= site_url('amazon_orders/view/' . $o['id']) ?>" class="btn btn-sm btn-outline-primary" title="View & Process">

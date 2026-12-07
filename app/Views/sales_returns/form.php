@@ -660,8 +660,44 @@
                 $row.find('.rate').val(parseFloat(rateVal || 0).toFixed(2));
                 setRowTaxValue($row, gstVal);
                 $row.find('.product-description').val($option.text().trim());
+                if ($row.is($('#itemsBody .item-row').last())) {
+                    appendItemRow();
+                }
             }
             calculateRow($row);
+        });
+
+        $(document).on('input', '.product-description', function () {
+            const $row = $(this).closest('tr');
+            if ($(this).val().trim() !== '' && $row.is($('#itemsBody .item-row').last())) {
+                appendItemRow();
+            }
+        });
+
+        $(document).on('keydown', '.product-description', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const $row = $(this).closest('tr');
+                let $nextRow = $row.next('.item-row');
+                if (!$nextRow.length) {
+                    $nextRow = appendItemRow();
+                }
+                const nextDesc = $nextRow.find('.product-description')[0];
+                if (nextDesc) nextDesc.focus();
+            }
+        });
+
+        $('#returnForm').on('submit', function () {
+            $('#itemsBody .item-row').each(function () {
+                if ($('#itemsBody .item-row').length <= 1) return false;
+                const pid  = $(this).find('.product-select').val();
+                const desc = ($(this).find('.product-description').val() || '').trim();
+                const rate = parseFloat($(this).find('.rate').val() || 0);
+                if (!pid && desc === '' && rate <= 0) {
+                    $(this).remove();
+                }
+            });
+            updateRowSerialNumbers();
         });
 
         $('#addItem').on('click', function () {

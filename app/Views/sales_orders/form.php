@@ -596,6 +596,40 @@
         });
     }
 
+    $(document).on('input', '.desc-input', function() {
+        const tr = $(this).closest('tr');
+        if ($(this).val().trim() !== '' && tr.is($('#itemsBody tr.item-row').last())) {
+            addLineItem(null, true);
+        }
+    });
+
+    $(document).on('keydown', '.desc-input', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const tr = $(this).closest('tr');
+            let nextRow = tr.next('tr.item-row');
+            if (!nextRow.length) {
+                addLineItem(null, true);
+                nextRow = tr.next('tr.item-row');
+            }
+            const nextDesc = nextRow.find('.desc-input')[0];
+            if (nextDesc) nextDesc.focus();
+        }
+    });
+
+    $('#itemsBody').closest('form').on('submit', function() {
+        $('#itemsBody tr.item-row').each(function() {
+            if ($('#itemsBody tr.item-row').length <= 1) return false;
+            const pid  = $(this).find('.product-select').val();
+            const desc = ($(this).find('.desc-input').val() || '').trim();
+            const rate = parseFloat($(this).find('.rate').val() || 0);
+            if (!pid && desc === '' && rate <= 0) {
+                $(this).remove();
+            }
+        });
+        updateIndices();
+    });
+
     function calculateRow(input) {
         const row = input.closest('tr');
         const qty = parseFloat(row.querySelector('.qty').value) || 0;

@@ -594,6 +594,46 @@ document.addEventListener('DOMContentLoaded', function() {
             const taxSel = tr.querySelector('.vc-tax');
             if (taxSel) $(taxSel).val(opt.getAttribute('data-tax') || '0').trigger('change.select2');
             recalcVcItems();
+            const rows = itemsBody.querySelectorAll('.vc-item-row');
+            if (rows.length && tr === rows[rows.length - 1]) {
+                addVcRow();
+            }
+        });
+
+        $(document).on('input', '.vc-desc', function() {
+            const tr = this.closest('tr');
+            const rows = itemsBody.querySelectorAll('.vc-item-row');
+            if (this.value.trim() !== '' && rows.length && tr === rows[rows.length - 1]) {
+                addVcRow();
+            }
+        });
+
+        $(document).on('keydown', '.vc-desc', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const tr = this.closest('tr');
+                let nextRow = tr ? tr.nextElementSibling : null;
+                if (!nextRow || !nextRow.classList.contains('vc-item-row')) {
+                    addVcRow();
+                    nextRow = tr ? tr.nextElementSibling : null;
+                }
+                const nextDesc = nextRow ? nextRow.querySelector('.vc-desc') : null;
+                if (nextDesc) nextDesc.focus();
+            }
+        });
+
+        $('#vcForm').on('submit', function() {
+            const rows = Array.from(itemsBody.querySelectorAll('.vc-item-row'));
+            rows.forEach(tr => {
+                if (itemsBody.querySelectorAll('.vc-item-row').length <= 1) return;
+                const pid  = tr.querySelector('.vc-prod-select')?.value || '';
+                const desc = (tr.querySelector('.vc-desc')?.value || '').trim();
+                const rate = parseFloat(tr.querySelector('.vc-rate')?.value || '0') || 0;
+                if (!pid && desc === '' && rate <= 0) {
+                    tr.remove();
+                }
+            });
+            renumberRows();
         });
 
         $(document).on('input change', '.vc-qty, .vc-rate, .vc-tax', recalcVcItems);

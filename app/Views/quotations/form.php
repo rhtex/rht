@@ -688,7 +688,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Reindex all rows for proper POST structure
     function reindexRows() {
-        $('#itemsBody .item-row').each(function(index) {
+        const rows = $('#itemsBody .item-row');
+        rows.each(function(index) {
             $(this).attr('data-index', index);
             $(this).find('.row-number').text(index + 1);
             $(this).find('.product-select').attr('name', `items[${index}][product_id]`);
@@ -698,8 +699,46 @@ document.addEventListener('DOMContentLoaded', function() {
             $(this).find('.item-rate').attr('name', `items[${index}][rate]`);
             $(this).find('.item-tax').attr('name', `items[${index}][tax_percentage]`);
             $(this).find('.item-amount').attr('name', `items[${index}][amount]`);
+
+            const hasContent = Boolean($(this).find('.product-select').val() || $(this).find('.item-desc').val().trim() || parseFloat($(this).find('.item-rate').val() || 0) > 0);
+            $(this).find('.item-desc').prop('required', rows.length === 1 || hasContent);
         });
     }
+
+    $(document).on('input', '.item-desc', function() {
+        const tr = $(this).closest('tr');
+        const val = $(this).val().trim();
+        $(this).prop('required', $('#itemsBody .item-row').length === 1 || val !== '' || Boolean(tr.find('.product-select').val()));
+        if (val !== '' && tr.is($('#itemsBody .item-row').last())) {
+            addNewRow();
+        }
+    });
+
+    $(document).on('keydown', '.item-desc', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const tr = $(this).closest('tr');
+            let nextRow = tr.next('.item-row');
+            if (!nextRow.length) {
+                nextRow = $(addNewRow());
+            }
+            const nextDesc = nextRow.find('.item-desc')[0];
+            if (nextDesc) nextDesc.focus();
+        }
+    });
+
+    $('#itemsBody').closest('form').on('submit', function() {
+        $('#itemsBody .item-row').each(function() {
+            if ($('#itemsBody .item-row').length <= 1) return false;
+            const pid  = $(this).find('.product-select').val();
+            const desc = ($(this).find('.item-desc').val() || '').trim();
+            const rate = parseFloat($(this).find('.item-rate').val() || 0);
+            if (!pid && desc === '' && rate <= 0) {
+                $(this).remove();
+            }
+        });
+        reindexRows();
+    });
 
     // Product selection change inside row
     $(document).on('change', '.product-select', function() {

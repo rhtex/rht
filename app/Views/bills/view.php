@@ -1,13 +1,30 @@
 <?= $this->extend('layouts/master') ?>
 
 <?= $this->section('content') ?>
-<div class="container-fluid">
-    <div class="row mb-2">
-        <div class="col-sm-6">
-            <h1 class="m-0 text-dark"><?= esc($title) ?></h1>
+<style>
+@media (min-width: 992px) {
+    .border-end-lg { border-right: 1px solid var(--bs-border-color, #dee2e6) !important; }
+    .border-bottom-lg-0 { border-bottom: 0 !important; }
+}
+</style>
+<?php
+$statusColors = [
+    'Draft' => 'secondary',
+    'Open' => 'primary',
+    'Paid' => 'success',
+    'Partially Paid' => 'info',
+    'Overdue' => 'danger',
+    'Void' => 'dark'
+];
+$color = $statusColors[$bill['status']] ?? 'secondary';
+?>
+<div class="container-fluid px-2 px-sm-3">
+    <div class="row mb-2 align-items-center">
+        <div class="col-12 col-sm-6">
+            <h1 class="m-0 text-dark fs-4 fs-sm-3"><?= esc($title) ?></h1>
         </div>
-        <div class="col-sm-6">
-            <ol class="breadcrumb float-sm-end">
+        <div class="col-sm-6 d-none d-sm-block">
+            <ol class="breadcrumb float-sm-end mb-0">
                 <li class="breadcrumb-item"><a href="<?= base_url('dashboard') ?>">Home</a></li>
                 <li class="breadcrumb-item"><a href="<?= base_url('bills') ?>">Purchase Bills</a></li>
                 <li class="breadcrumb-item active">View</li>
@@ -15,13 +32,47 @@
         </div>
     </div>
 
+    <!-- Mobile Quick Summary Banner -->
+    <div class="erp-mobile-list mb-3">
+        <div class="erp-mobile-card mb-0" style="cursor: default;">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div style="min-width: 0; flex: 1 1 auto;">
+                    <div class="fw-bold text-primary"><?= esc($bill['bill_number']) ?></div>
+                    <div class="fw-semibold text-dark mt-1" style="white-space: normal; word-break: break-word;">
+                        <?php if (!empty($bill['vendor_id'])): ?>
+                            <a href="<?= site_url('vendors/view/' . $bill['vendor_id']) ?>" class="text-decoration-none text-dark">
+                                <?= esc($bill['vendor_name']) ?> <i class="fas fa-external-link-alt small text-primary ms-1"></i>
+                            </a>
+                        <?php else: ?>
+                            <?= esc($bill['vendor_name']) ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <div class="text-end" style="flex: 0 0 auto;">
+                    <span class="badge text-bg-<?= $color ?>"><?= esc($bill['status']) ?></span>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center gap-2 mt-2 pt-2 border-top">
+                <div>
+                    <div class="text-muted small">Total: <strong class="text-dark">₹<?= format_inr((float) ($bill['total_amount'] ?? 0)) ?></strong></div>
+                    <div class="text-muted small">Date: <?= date('d/m/Y', strtotime($bill['bill_date'])) ?></div>
+                </div>
+                <div class="text-end">
+                    <div class="small text-muted">Balance Due</div>
+                    <div class="fw-bold <?= (float) ($bill['balance'] ?? 0) > 0 ? 'text-danger' : 'text-success' ?>">
+                        ₹<?= format_inr((float) ($bill['balance'] ?? 0)) ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Bill Header Card -->
     <div class="card card-outline card-primary shadow-sm mb-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h3 class="card-title fw-bold mb-0"><i class="fas fa-file-invoice-dollar me-1"></i> Bill Information</h3>
-            <div class="card-tools d-flex gap-2 align-items-center ms-auto">
-                <a href="<?= site_url('bills') ?>" class="btn btn-sm btn-light border fw-semibold shadow-sm text-dark" title="Back to Split Bills View">
+            <div class="card-tools d-flex flex-wrap gap-2 align-items-center ms-auto">
+                <a href="<?= site_url('bills') ?>" class="btn btn-sm btn-light border fw-semibold shadow-sm text-dark d-none d-lg-inline-flex align-items-center" title="Back to Split Bills View">
                     <i class="fas fa-columns me-1 text-primary"></i> Split View
                 </a>
                 <?php if ($bill['status'] == 'Draft' && can('bill.edit')): ?>
@@ -50,8 +101,8 @@
             </div>
         </div>
         <div class="card-body">
-            <div class="row">
-                <div class="col-md-6 border-end">
+            <div class="row g-3">
+                <div class="col-lg-6 border-bottom border-bottom-lg-0 border-end-lg pb-2 pb-lg-0">
                     <table class="table table-sm table-borderless mb-0">
                         <tr><th width="40%" class="text-muted text-uppercase small">Bill Number:</th><td class="fw-bold fs-6 text-primary"><?= esc($bill['bill_number']) ?></td></tr>
                         <tr>
@@ -78,7 +129,7 @@
                         <tr><th class="text-muted text-uppercase small">Reference # / PO #:</th><td><?= esc($bill['reference_number']) ?: '-' ?></td></tr>
                     </table>
                 </div>
-                <div class="col-md-6">
+                <div class="col-lg-6">
                     <table class="table table-sm table-borderless mb-0">
                         <tr><th width="40%" class="text-muted text-uppercase small">Bill Date:</th><td class="fw-bold"><?= date('d/m/Y', strtotime($bill['bill_date'])) ?></td></tr>
                         <tr><th class="text-muted text-uppercase small">Due Date:</th><td><?= date('d/m/Y', strtotime($bill['due_date'])) ?></td></tr>
@@ -122,7 +173,92 @@
             <h3 class="card-title fw-bold"><i class="fas fa-boxes me-1"></i> Line Items</h3>
         </div>
         <div class="card-body p-0">
-            <div class="table-responsive">
+            <?php
+            $subtotal = (float) ($bill['subtotal'] ?? 0);
+            $discAmt = (float) ($bill['discount_amount'] ?? 0);
+            $discType = $bill['discount_type'] ?? 'Amount';
+            $totalDiscount = ($discType == 'Percentage') ? ($subtotal * $discAmt / 100) : $discAmt;
+            $isInterState = !empty($bill['is_inter_state']);
+
+            $taxSlabs = [];
+            foreach ($bill['items'] as $it) {
+                $taxRate = (float) ($it['tax_percentage'] ?? 0);
+                $lineAmt = (float) ($it['quantity'] ?? 0) * (float) ($it['rate'] ?? 0);
+                $lineDisc = ($subtotal > 0) ? ($lineAmt / $subtotal * $totalDiscount) : 0;
+                $taxable = max(0, $lineAmt - $lineDisc);
+
+                if (!isset($taxSlabs[$taxRate])) {
+                    $taxSlabs[$taxRate] = ['taxable' => 0, 'tax' => 0];
+                }
+                $taxSlabs[$taxRate]['taxable'] += $taxable;
+                $taxSlabs[$taxRate]['tax'] += ($taxable * $taxRate / 100);
+            }
+            ksort($taxSlabs);
+            ?>
+
+            <!-- Mobile / Tablet Card List -->
+            <div class="erp-mobile-list p-2 bg-light">
+                <?php foreach ($bill['items'] as $index => $item): ?>
+                    <div class="erp-mobile-card mb-2" style="cursor: default;">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div style="min-width: 0; flex: 1 1 auto;">
+                                <span class="badge bg-light text-secondary border me-1">#<?= $index + 1 ?></span>
+                                <strong class="text-dark" style="white-space: normal; word-break: break-word;">
+                                    <?= esc(!empty($item['product_name']) ? $item['product_name'] : ($item['description'] ?? '-')) ?>
+                                </strong>
+                                <?php if (!empty($item['description']) && !empty($item['product_name']) && $item['description'] !== $item['product_name']): ?>
+                                    <div class="small text-muted mt-1" style="white-space: normal; word-break: break-word;"><?= esc($item['description']) ?></div>
+                                <?php endif; ?>
+                            </div>
+                            <div class="fw-bold text-primary text-end" style="flex: 0 0 auto; white-space: nowrap;">
+                                ₹<?= number_format($item['amount'], 2) ?>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top small text-muted">
+                            <span>HSN: <strong class="text-dark"><?= esc(!empty($item['hsn_code']) ? $item['hsn_code'] : ($item['product_hsn'] ?? '-')) ?></strong></span>
+                            <span>Qty: <strong class="text-dark"><?= $item['quantity'] + 0 ?></strong> &times; ₹<?= number_format($item['rate'], 2) ?></span>
+                            <span class="badge bg-light text-dark border">GST <?= $item['tax_percentage'] + 0 ?>%</span>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+
+                <div class="bg-white border rounded p-2 mt-2">
+                    <table class="table table-sm table-borderless mb-0 w-100 small" style="min-width: 0 !important;">
+                        <tr><td class="text-muted">Subtotal</td><td class="text-end fw-bold">₹<?= number_format($bill['subtotal'], 2) ?></td></tr>
+                        <?php if (!empty($bill['discount_amount']) && $bill['discount_amount'] > 0): ?>
+                            <tr><td class="text-danger">Discount (<?= ($bill['discount_type'] ?? 'Amount') == 'Percentage' ? ($bill['discount_amount'] + 0) . '%' : 'Fixed' ?>)</td><td class="text-end text-danger fw-bold">-₹<?= number_format($totalDiscount, 2) ?></td></tr>
+                        <?php endif; ?>
+                        <tr><td class="text-muted">Total Taxable Amount</td><td class="text-end fw-bold">₹<?= number_format(max(0, (float)$bill['subtotal'] - (float)$totalDiscount), 2) ?></td></tr>
+                        <?php if (!empty($taxSlabs)): ?>
+                            <?php foreach ($taxSlabs as $rate => $slabData): ?>
+                                <?php if ($rate > 0): ?>
+                                    <?php if ($isInterState): ?>
+                                        <tr><td class="text-muted">IGST (<?= $rate + 0 ?>%)</td><td class="text-end">₹<?= number_format($slabData['tax'], 2) ?></td></tr>
+                                    <?php else: ?>
+                                        <tr><td class="text-muted">CGST (<?= ($rate / 2) + 0 ?>%)</td><td class="text-end">₹<?= number_format($slabData['tax'] / 2, 2) ?></td></tr>
+                                        <tr><td class="text-muted">SGST (<?= ($rate / 2) + 0 ?>%)</td><td class="text-end">₹<?= number_format($slabData['tax'] / 2, 2) ?></td></tr>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        <?php elseif (!empty($bill['tax_amount']) && $bill['tax_amount'] > 0): ?>
+                            <tr><td class="text-muted">Total GST</td><td class="text-end">₹<?= number_format($bill['tax_amount'], 2) ?></td></tr>
+                        <?php endif; ?>
+                        <?php if (!empty($bill['shipping_charge']) && $bill['shipping_charge'] > 0): ?>
+                            <tr><td class="text-muted">Shipping Charges</td><td class="text-end">₹<?= number_format($bill['shipping_charge'], 2) ?></td></tr>
+                        <?php endif; ?>
+                        <?php if (!empty($bill['roundoff_amount']) && $bill['roundoff_amount'] != 0): ?>
+                            <tr><td class="text-muted">Roundoff</td><td class="text-end"><?= $bill['roundoff_amount'] > 0 ? '+' : '' ?>₹<?= number_format($bill['roundoff_amount'], 2) ?></td></tr>
+                        <?php endif; ?>
+                        <tr class="border-top"><td class="fw-bold fs-6 text-primary pt-2">Total</td><td class="text-end fw-bold fs-6 text-primary pt-2">₹<?= number_format($bill['total_amount'], 2) ?></td></tr>
+                        <?php if (!empty($bill['paid_amount']) && $bill['paid_amount'] > 0): ?>
+                            <tr><td class="text-success">Payments Made</td><td class="text-end text-success fw-semibold">₹<?= number_format($bill['paid_amount'], 2) ?></td></tr>
+                        <?php endif; ?>
+                        <tr class="border-top"><td class="fw-bold">Balance Due</td><td class="text-end fw-bold text-danger">₹<?= number_format($bill['balance'], 2) ?></td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="table-responsive erp-desktop-wrap">
                 <table class="table table-striped table-hover mb-0 align-middle">
                     <thead class="table-light">
                         <tr>
@@ -153,28 +289,6 @@
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
-                    <?php
-                    $subtotal = (float) ($bill['subtotal'] ?? 0);
-                    $discAmt = (float) ($bill['discount_amount'] ?? 0);
-                    $discType = $bill['discount_type'] ?? 'Amount';
-                    $totalDiscount = ($discType == 'Percentage') ? ($subtotal * $discAmt / 100) : $discAmt;
-                    $isInterState = !empty($bill['is_inter_state']);
-
-                    $taxSlabs = [];
-                    foreach ($bill['items'] as $it) {
-                        $taxRate = (float) ($it['tax_percentage'] ?? 0);
-                        $lineAmt = (float) ($it['quantity'] ?? 0) * (float) ($it['rate'] ?? 0);
-                        $lineDisc = ($subtotal > 0) ? ($lineAmt / $subtotal * $totalDiscount) : 0;
-                        $taxable = max(0, $lineAmt - $lineDisc);
-
-                        if (!isset($taxSlabs[$taxRate])) {
-                            $taxSlabs[$taxRate] = ['taxable' => 0, 'tax' => 0];
-                        }
-                        $taxSlabs[$taxRate]['taxable'] += $taxable;
-                        $taxSlabs[$taxRate]['tax'] += ($taxable * $taxRate / 100);
-                    }
-                    ksort($taxSlabs);
-                    ?>
                     <tfoot class="table-secondary">
                         <tr>
                             <td colspan="6" class="text-end fw-bold">Subtotal:</td>

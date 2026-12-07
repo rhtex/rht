@@ -474,7 +474,6 @@
                         <button type="button" id="erpPrintNowBtn" class="btn btn-sm btn-primary">
                             <i class="fas fa-print me-1"></i> Print
                         </button>
-                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                 </div>

@@ -217,7 +217,20 @@ if (empty($expenseItems)) {
 
                         <div class="col-12">
                             <label for="receipt_file" class="form-label">Receipt / Bill Attachment (Optional)</label>
-                            <input type="file" class="form-control" name="receipt_file" id="receipt_file" accept=".jpg,.jpeg,.png,.webp,.pdf">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <input type="file" class="form-control flex-grow-1" name="receipt_file" id="receipt_file" accept=".jpg,.jpeg,.png,.webp,.pdf" style="min-width: 190px;">
+                                <?php $isMobileExp = service('request')->getUserAgent()->isMobile(); ?>
+                                <?php if ($isMobileExp): ?>
+                                <input type="file" id="expReceiptCamFallback" accept="image/*" capture="environment" class="d-none">
+                                <button type="button" class="btn btn-sm btn-outline-success text-nowrap" id="btnOpenExpCamera">
+                                    <i class="fas fa-camera me-1"></i> Camera
+                                </button>
+                                <?php endif; ?>
+                            </div>
+                            <div id="expReceiptPreviewWrap" class="mt-2 d-none">
+                                <img id="expReceiptPreviewImg" src="" alt="Receipt Preview" class="img-thumbnail" style="max-height: 80px;">
+                                <span id="expReceiptPreviewName" class="small text-success fw-semibold ms-2"></span>
+                            </div>
                             <?php if (!empty($expense['receipt_file']) && file_exists(FCPATH . 'uploads/expenses/' . $expense['receipt_file'])): ?>
                                 <div class="mt-1">
                                     <a href="<?= base_url('uploads/expenses/' . rawurlencode($expense['receipt_file'])) ?>" target="_blank" class="btn btn-xs btn-outline-info py-0 px-2 small">
@@ -579,4 +592,113 @@ document.addEventListener('DOMContentLoaded', function() {
     recalcExpItems();
 });
 </script>
+<?php if (!empty($isMobileExp)): ?>
+<div class="modal fade" id="expCameraModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title fw-bold"><i class="fas fa-camera text-success me-1"></i> Capture Receipt / Bill</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center p-2 bg-dark">
+                <video id="expCamVideo" autoplay playsinline class="w-100 rounded" style="max-height: 60vh;"></video>
+                <canvas id="expCamCanvas" class="d-none"></canvas>
+            </div>
+            <div class="modal-footer py-2 justify-content-between">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-success px-3" id="expCamCaptureBtn">
+                    <i class="fas fa-camera me-1"></i> Capture Photo
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const camBtn       = document.getElementById('btnOpenExpCamera');
+    const fileInput    = document.getElementById('receipt_file');
+    const fallbackInp  = document.getElementById('expReceiptCamFallback');
+    const previewWrap  = document.getElementById('expReceiptPreviewWrap');
+    const previewImg   = document.getElementById('expReceiptPreviewImg');
+    const previewName  = document.getElementById('expReceiptPreviewName');
+    const modalEl      = document.getElementById('expCameraModal');
+    const videoEl      = document.getElementById('expCamVideo');
+    const canvasEl     = document.getElementById('expCamCanvas');
+    const captureBtn   = document.getElementById('expCamCaptureBtn');
+    let activeStream   = null;
+
+    function stopExpStream() {
+        if (activeStream) {
+            activeStream.getTracks().forEach(t => t.stop());
+            activeStream = null;
+        }
+        if (videoEl) videoEl.srcObject = null;
+    }
+
+    function attachFileAndPreview(file) {
+        if (!file || !fileInput) return;
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+        if (previewWrap && previewName) {
+            previewWrap.classList.remove('d-none');
+            previewName.textContent = file.name;
+            if (previewImg && file.type.startsWith('image/')) {
+                previewImg.src = URL.createObjectURL(file);
+                previewImg.classList.remove('d-none');
+            } else if (previewImg) {
+                previewImg.classList.add('d-none');
+            }
+        }
+    }
+
+    if (fileInput) {
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) attachFileAndPreview(this.files[0]);
+        });
+    }
+
+    if (modalEl) modalEl.addEventListener('hidden.bs.modal', stopExpStream);
+
+    if (camBtn) {
+        camBtn.addEventListener('click', function() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                if (fallbackInp) fallbackInp.click();
+                return;
+            }
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+                .then(stream => {
+                    activeStream = stream;
+                    videoEl.srcObject = stream;
+                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                })
+                .catch(() => {
+                    if (fallbackInp) fallbackInp.click();
+                });
+        });
+    }
+
+    if (fallbackInp) {
+        fallbackInp.addEventListener('change', function() {
+            if (this.files && this.files[0]) attachFileAndPreview(this.files[0]);
+        });
+    }
+
+    if (captureBtn) {
+        captureBtn.addEventListener('click', function() {
+            if (!videoEl || !canvasEl) return;
+            canvasEl.width  = videoEl.videoWidth || 1280;
+            canvasEl.height = videoEl.videoHeight || 720;
+            canvasEl.getContext('2d').drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
+            canvasEl.toBlob(function(blob) {
+                if (!blob) return;
+                const file = new File([blob], 'expense_receipt_' + Date.now() + '.jpg', { type: 'image/jpeg' });
+                attachFileAndPreview(file);
+                bootstrap.Modal.getInstance(modalEl)?.hide();
+            }, 'image/jpeg', 0.88);
+        });
+    }
+});
+</script>
+<?php endif; ?>
 <?= $this->endSection() ?>

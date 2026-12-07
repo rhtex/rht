@@ -113,7 +113,7 @@
         <div class="erp-mobile-list p-2 bg-light">
             <?php if (!empty($expenses)): ?>
                 <?php foreach ($expenses as $expense): ?>
-                    <a href="<?= can('expense.edit') ? site_url('expenses/edit/' . $expense['id']) : '#' ?>" class="erp-mobile-card">
+                    <a href="<?= site_url('expenses/view/' . $expense['id']) ?>" class="erp-mobile-card">
                         <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">
                             <?= esc($expense['category_name'] ?? 'Expense') ?>
                         </div>
@@ -182,6 +182,9 @@
                             </td>
                             <td class="text-end">
                                 <div class="btn-group btn-group-sm">
+                                    <a href="<?= site_url('expenses/view/'.$expense['id']) ?>" class="btn btn-outline-info" title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
                                     <?php if (can('expense.edit')): ?>
                                     <a href="<?= site_url('expenses/edit/'.$expense['id']) ?>" class="btn btn-outline-warning" title="Edit">
                                         <i class="fas fa-edit"></i>

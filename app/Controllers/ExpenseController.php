@@ -325,6 +325,75 @@ class ExpenseController extends BaseController
         return [$data, $parsedItems];
     }
 
+    public function view($id)
+    {
+        $expense = $this->expenseModel
+            ->select('expenses.*, bank_accounts.bank_name, bank_accounts.account_number, expense_categories.category_name, vendors.name as vendor_name')
+            ->join('bank_accounts', 'bank_accounts.id = expenses.bank_account_id', 'left')
+            ->join('expense_categories', 'expense_categories.id = expenses.category_id', 'left')
+            ->join('vendors', 'vendors.id = expenses.vendor_id', 'left')
+            ->find((int) $id);
+
+        if (!$expense) {
+            return redirect()->to('expenses')->with('error', 'Expense not found.');
+        }
+
+        return view('expenses/view', [
+            'title'   => 'Expense ' . ($expense['reference_number'] ?: ('#' . $expense['id'])),
+            'expense' => $expense,
+            'items'   => $this->expenseItemModel->getItemsByExpense((int) $id),
+        ]);
+    }
+
+    public function uploadReceipt($id)
+    {
+        $expense = $this->expenseModel->find((int) $id);
+        if (!$expense) {
+            return redirect()->to('expenses')->with('error', 'Expense not found.');
+        }
+
+        $file = $this->request->getFile('receipt_file');
+        if (!$file || !$file->isValid() || $file->hasMoved()) {
+            return redirect()->back()->with('error', 'Please select or capture a valid receipt file.');
+        }
+
+        $ext = strtolower($file->getExtension());
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true)) {
+            return redirect()->back()->with('error', 'Only JPG, PNG, WEBP, or PDF files are allowed.');
+        }
+
+        $uploadDir = FCPATH . 'uploads/expenses/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        $newName = $file->getRandomName();
+        $file->move($uploadDir, $newName);
+
+        if (!empty($expense['receipt_file']) && file_exists($uploadDir . $expense['receipt_file'])) {
+            @unlink($uploadDir . $expense['receipt_file']);
+        }
+
+        $this->expenseModel->update((int) $id, ['receipt_file' => $newName]);
+        return redirect()->back()->with('success', 'Receipt attached successfully.');
+    }
+
+    public function deleteReceipt($id)
+    {
+        $expense = $this->expenseModel->find((int) $id);
+        if (!$expense) {
+            return redirect()->to('expenses')->with('error', 'Expense not found.');
+        }
+
+        $uploadDir = FCPATH . 'uploads/expenses/';
+        if (!empty($expense['receipt_file']) && file_exists($uploadDir . $expense['receipt_file'])) {
+            @unlink($uploadDir . $expense['receipt_file']);
+        }
+
+        $this->expenseModel->update((int) $id, ['receipt_file' => null]);
+        return redirect()->back()->with('success', 'Receipt removed.');
+    }
+
     public function delete($id)
     {
         $expense = $this->expenseModel->find($id);

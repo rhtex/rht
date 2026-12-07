@@ -208,8 +208,11 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('expenses', 'ExpenseController::index', ['filter' => 'permission:expense.view']);
     $routes->get('expenses/create', 'ExpenseController::create', ['filter' => 'permission:expense.create']);
     $routes->post('expenses/store', 'ExpenseController::store', ['filter' => 'permission:expense.create']);
+    $routes->get('expenses/view/(:num)', 'ExpenseController::view/$1', ['filter' => 'permission:expense.view']);
     $routes->get('expenses/edit/(:num)', 'ExpenseController::edit/$1', ['filter' => 'permission:expense.edit']);
     $routes->post('expenses/update/(:num)', 'ExpenseController::update/$1', ['filter' => 'permission:expense.edit']);
+    $routes->post('expenses/upload-receipt/(:num)', 'ExpenseController::uploadReceipt/$1', ['filter' => 'permission:expense.edit']);
+    $routes->post('expenses/delete-receipt/(:num)', 'ExpenseController::deleteReceipt/$1', ['filter' => 'permission:expense.edit']);
     $routes->get('expenses/delete/(:num)', 'ExpenseController::delete/$1', ['filter' => 'permission:expense.delete']);
 
     // Expense Category Management
@@ -444,8 +447,11 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('expenses', 'ExpenseController::index', ['filter' => 'permission:expense.view']);
     $routes->get('expenses/create', 'ExpenseController::create', ['filter' => 'permission:expense.create']);
     $routes->post('expenses/store', 'ExpenseController::store', ['filter' => 'permission:expense.create']);
+    $routes->get('expenses/view/(:num)', 'ExpenseController::view/$1', ['filter' => 'permission:expense.view']);
     $routes->get('expenses/edit/(:num)', 'ExpenseController::edit/$1', ['filter' => 'permission:expense.edit']);
     $routes->post('expenses/update/(:num)', 'ExpenseController::update/$1', ['filter' => 'permission:expense.edit']);
+    $routes->post('expenses/upload-receipt/(:num)', 'ExpenseController::uploadReceipt/$1', ['filter' => 'permission:expense.edit']);
+    $routes->post('expenses/delete-receipt/(:num)', 'ExpenseController::deleteReceipt/$1', ['filter' => 'permission:expense.edit']);
     $routes->get('expenses/delete/(:num)', 'ExpenseController::delete/$1', ['filter' => 'permission:expense.delete']);
 
     // Expense Category Management

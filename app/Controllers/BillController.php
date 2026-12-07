@@ -790,6 +790,7 @@ class BillController extends BaseController
             }
         }
 
+        $data['auto_print'] = $this->request->getGet('auto_print') !== '0';
         return view('bills/print', $data);
     }
 

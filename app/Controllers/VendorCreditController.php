@@ -187,6 +187,7 @@ class VendorCreditController extends BaseController
             }
         }
 
+        $printData['auto_print'] = $this->request->getGet('auto_print') !== '0';
         return view('vendor_credits/print', $printData);
     }
 

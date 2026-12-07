@@ -536,12 +536,17 @@
                     else if (href.indexOf('/vendor_credits/print/') !== -1) titleEl.textContent = 'Purchase Return Print Preview';
                     else titleEl.textContent = 'Print Preview';
                 }
+                const isInv = href.indexOf('/invoices/print/') !== -1;
+                const isMobilePreview = (window.innerWidth < 992) || document.body.classList.contains('is-mobile-device') || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
                 if (dlBtn) {
-                    dlBtn.href = href.indexOf('/invoices/print/') !== -1
+                    dlBtn.href = isInv
                         ? href + (href.indexOf('?') === -1 ? '?' : '&') + 'pdf=1&original=1&transporter=1&ewaybill=1&download=1'
-                        : href;
+                        : href + (href.indexOf('?') === -1 ? '?' : '&') + 'download=1';
                 }
-                iframe.src = href;
+                iframe.src = (!isInv && isMobilePreview)
+                    ? href + (href.indexOf('?') === -1 ? '?' : '&') + 'format=html&auto_print=0'
+                    : href;
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
             });
         })();

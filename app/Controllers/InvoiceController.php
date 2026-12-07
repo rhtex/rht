@@ -793,6 +793,7 @@ class InvoiceController extends BaseController
             ->first();
 
         if ($this->request->getGet('format') === 'html') {
+            $data['auto_print'] = $this->request->getGet('auto_print') !== '0';
             return view('invoices/print', $data);
         }
 

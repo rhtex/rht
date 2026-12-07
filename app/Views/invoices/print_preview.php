@@ -113,6 +113,7 @@
     <script>
         (function() {
             const baseUrl     = <?= json_encode($basePdfUrl) ?>;
+            const isMobile    = (window.innerWidth < 992) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
             const chkOrig     = document.getElementById('chkOriginal');
             const chkTrans    = document.getElementById('chkTransporter');
             const chkEwb      = document.getElementById('chkEwaybill');
@@ -134,11 +135,16 @@
                 frame.style.display = 'block';
                 emptyNotice.style.display = 'none';
 
-                frame.src = baseUrl + qs;
+                frame.src = isMobile ? `${baseUrl}?format=html&auto_print=0` : (baseUrl + qs);
                 try {
                     const parentDl = window.parent && window.parent.document.getElementById('erpPrintDownloadBtn');
                     if (parentDl) parentDl.href = baseUrl + qs + '&download=1';
                 } catch (e) {}
+            }
+
+            if (isMobile) {
+                frame.style.background = '#ffffff';
+                frame.src = `${baseUrl}?format=html&auto_print=0`;
             }
 
             [chkOrig, chkTrans, chkEwb].forEach(el => {

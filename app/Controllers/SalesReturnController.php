@@ -468,6 +468,7 @@ class SalesReturnController extends BaseController
             }
         }
 
+        $data['auto_print'] = $this->request->getGet('auto_print') !== '0';
         return view('sales_returns/print', $data);
     }
 

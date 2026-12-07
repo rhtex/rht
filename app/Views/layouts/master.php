@@ -253,6 +253,61 @@
             inp.files = dt.files;
             delete inp.dataset.compressing;
         }, true);
+
+        // Global Save / Update Loader on POST form submissions across all pages
+        (function() {
+            const loaderEl = document.createElement('div');
+            loaderEl.id = 'globalSaveLoader';
+            loaderEl.setAttribute('aria-live', 'polite');
+            loaderEl.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.45);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:16px;';
+            loaderEl.innerHTML = '<div class="bg-white rounded-4 shadow-lg px-4 py-3 text-center" style="min-width:220px;max-width:90vw;">' +
+                '<div class="spinner-border text-primary mb-2" role="status" style="width:2.2rem;height:2.2rem;"></div>' +
+                '<div id="globalSaveLoaderText" class="fw-bold text-dark small">Saving data, please wait...</div>' +
+                '</div>';
+            document.body.appendChild(loaderEl);
+
+            window.showGlobalLoader = function(msg) {
+                const txt = document.getElementById('globalSaveLoaderText');
+                if (txt) txt.textContent = msg || 'Saving data, please wait...';
+                loaderEl.style.display = 'flex';
+            };
+            window.hideGlobalLoader = function() {
+                loaderEl.style.display = 'none';
+                document.querySelectorAll('form[data-submitting="1"]').forEach(f => {
+                    delete f.dataset.submitting;
+                    f.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(btn => {
+                        btn.disabled = false;
+                    });
+                });
+            };
+
+            document.addEventListener('submit', function(e) {
+                if (e.defaultPrevented) return;
+                const form = e.target;
+                if (!form || form.tagName !== 'FORM') return;
+                if ((form.method || '').toLowerCase() !== 'post') return;
+                if (form.target === '_blank' || form.hasAttribute('data-no-loader')) return;
+
+                if (form.dataset.submitting === '1') {
+                    e.preventDefault();
+                    return;
+                }
+                form.dataset.submitting = '1';
+
+                const isUpdate = (form.action || '').toLowerCase().indexOf('update') !== -1;
+                window.showGlobalLoader(isUpdate ? 'Updating data, please wait...' : 'Saving data, please wait...');
+
+                setTimeout(function() {
+                    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(btn => {
+                        btn.disabled = true;
+                    });
+                }, 0);
+            });
+
+            window.addEventListener('pageshow', function() {
+                window.hideGlobalLoader();
+            });
+        })();
     </script>
     <?= $this->renderSection('scripts') ?>
     <!-- Line Item Drag & Drop Reordering -->

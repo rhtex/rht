@@ -272,6 +272,11 @@
             overflow-x: visible !important;
         }
     }
+    @media (max-width: 575.98px) {
+        #calculatedDiscount {
+            max-width: 100% !important;
+        }
+    }
 </style>
 
 <div class="gst-container mb-4">
@@ -544,19 +549,21 @@
             <div class="col-lg-5">
                 <table class="table table-borderless gst-summary-table mb-0 w-100">
                     <tr>
-                        <td width="50%" class="gst-summary-label">Taxable Subtotal</td>
-                        <td width="50%"><input type="text" id="subtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
+                        <td width="42%" class="gst-summary-label">Taxable Subtotal</td>
+                        <td width="58%"><input type="text" id="subtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                     </tr>
                     <tr>
                         <td class="gst-summary-label align-middle">Less: Discount</td>
                         <td>
-                            <div class="d-flex gap-1">
-                                <input type="number" step="any" name="discount_amount" id="discountAmountInput" class="form-control text-end" value="<?= esc($bill['discount_amount'] ?? 0) ?>" min="0">
-                                <select name="discount_type" id="discountType" class="form-select flex-shrink-0" style="width: 50px; padding: 2px;">
-                                    <option value="Percentage" <?= ((($bill['discount_type'] ?? '') == 'Percentage') || empty($bill['discount_type'])) ? 'selected' : '' ?>>%</option>
-                                    <option value="Amount" <?= (($bill['discount_type'] ?? '') == 'Amount') ? 'selected' : '' ?>>₹</option>
-                                </select>
-                                <input type="text" id="calculatedDiscount" class="form-control text-end text-danger bg-light flex-shrink-0" readonly value="0.00" style="width: 80px;">
+                            <div class="d-flex flex-column flex-sm-row gap-1">
+                                <div class="input-group flex-grow-1">
+                                    <input type="number" step="any" name="discount_amount" id="discountAmountInput" class="form-control text-end" value="<?= esc($bill['discount_amount'] ?? 0) ?>" min="0" style="min-width: 60px;">
+                                    <select name="discount_type" id="discountType" class="form-select no-select2" style="max-width: 60px; flex: 0 0 60px;">
+                                        <option value="Percentage" <?= ((($bill['discount_type'] ?? '') == 'Percentage') || empty($bill['discount_type'])) ? 'selected' : '' ?>>%</option>
+                                        <option value="Amount" <?= (($bill['discount_type'] ?? '') == 'Amount') ? 'selected' : '' ?>>₹</option>
+                                    </select>
+                                </div>
+                                <input type="text" id="calculatedDiscount" class="form-control text-end text-danger bg-light flex-shrink-0" readonly value="0.00" style="max-width: 95px;">
                             </div>
                         </td>
                     </tr>

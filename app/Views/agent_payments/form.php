@@ -1,13 +1,13 @@
 <?= $this->extend('layouts/master') ?>
 
 <?= $this->section('content') ?>
-<div class="container-fluid">
-    <div class="row mb-2">
-        <div class="col-sm-6">
-            <h1 class="m-0 text-dark"><?= $title ?></h1>
+<div class="container-fluid px-2 px-sm-3">
+    <div class="row mb-2 align-items-center">
+        <div class="col-12 col-sm-6">
+            <h1 class="m-0 text-dark fs-4 fs-sm-3"><?= $title ?></h1>
         </div>
-        <div class="col-sm-6">
-            <ol class="breadcrumb float-sm-end">
+        <div class="col-sm-6 d-none d-sm-block">
+            <ol class="breadcrumb float-sm-end mb-0">
                 <li class="breadcrumb-item"><a href="<?= base_url('dashboard') ?>">Home</a></li>
                 <li class="breadcrumb-item"><a href="<?= base_url('agent-payments') ?>">Agent Payments</a></li>
                 <li class="breadcrumb-item active">Record Payment</li>
@@ -44,17 +44,17 @@
 
         <!-- STEP 2: PENDING COMMISSIONS -->
         <div class="card card-outline card-secondary" id="commissionsCard" style="display: none;">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h3 class="card-title">2. Select Invoices for Payment</h3>
-                <div class="card-tools ms-auto">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h3 class="card-title mb-0">2. Select Invoices for Payment</h3>
+                <div class="card-tools ms-sm-auto">
                     <button type="button" id="btnPreviewReport" class="btn btn-warning btn-sm" disabled>
                         <i class="fas fa-file-invoice"></i> Generate Waiting Payment Report
                     </button>
                 </div>
             </div>
             <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-striped table-hover mb-0">
+                <div class="table-responsive erp-table-wrap-visible">
+                    <table class="table table-striped table-hover mb-0 erp-responsive-items-table">
                         <thead class="table-light">
                             <tr>
                                 <th width="5%">
@@ -88,20 +88,20 @@
             </div>
             <div class="card-body">
                 <div class="row">
-                    <div class="col-md-3">
+                    <div class="col-sm-6 col-lg-3">
                         <div class="mb-3">
                             <label class="form-label">Total Payment Amount</label>
                             <input type="number" step="any" name="amount" id="totalAmount" class="form-control fw-bold bg-light text-success fs-5" readonly required>
                             <small class="text-muted">Calculated from selected invoices</small>
                         </div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-sm-6 col-lg-3">
                         <div class="mb-3">
                             <label class="form-label">Payment Date <span class="text-danger">*</span></label>
                             <input type="date" name="payment_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
                         </div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-sm-6 col-lg-3">
                         <div class="mb-3">
                             <label class="form-label">Payment Mode <span class="text-danger">*</span></label>
                             <select name="payment_mode" id="paymentMode" class="form-select" required>
@@ -113,7 +113,7 @@
                             </select>
                         </div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-sm-6 col-lg-3">
                         <div class="mb-3">
                             <label class="form-label">Payment Number</label>
                             <input type="text" name="payment_number" class="form-control fw-bold" value="<?= $payment_number ?>" readonly>
@@ -150,10 +150,10 @@
                     </div>
                 </div>
             </div>
-            <div class="card-footer d-flex justify-content-end gap-2">
+            <div class="card-footer d-flex flex-wrap justify-content-end gap-2">
                 <a href="<?= site_url('agent-payments') ?>" class="btn btn-secondary border"><i class="fas fa-times"></i> Cancel</a>
-                <button type="submit" class="btn btn-success btn-lg px-4" id="btnSubmitPayment" disabled>
-                    <i class="fas fa-check-circle"></i> Confirm & Record Payment
+                <button type="submit" class="btn btn-success px-4" id="btnSubmitPayment" disabled>
+                    <i class="fas fa-check-circle"></i> Confirm &amp; Record Payment
                 </button>
             </div>
         </div>
@@ -195,18 +195,18 @@ $(document).ready(function() {
                     data.data.forEach(invoice => {
                         html += `
                             <tr>
-                                <td>
+                                <td class="erp-col-num" data-label="Select">
                                     <input type="checkbox" name="invoice_ids[]" value="${invoice.id}" 
                                            class="form-check-input commission-checkbox" 
                                            data-amount="${invoice.agent_commission_amount}">
                                 </td>
-                                <td><strong>${invoice.invoice_number}</strong></td>
-                                <td>${new Date(invoice.invoice_date).toLocaleDateString('en-GB')}</td>
-                                <td>${invoice.customer_name}</td>
-                                <td class="text-end">₹${parseFloat(invoice.subtotal).toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
-                                <td class="text-end">₹${parseFloat(invoice.tax_amount).toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
-                                <td class="text-end">₹${parseFloat(invoice.total_amount).toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
-                                <td class="text-end fw-bold">₹${parseFloat(invoice.agent_commission_amount).toLocaleString('en-IN', {minimumFractionDigits: 2})} <small class="text-muted d-block" style="font-size: 10px;">@ ${parseFloat(invoice.agent_commission_percent).toFixed(2)}%</small></td>
+                                <td data-label="Invoice #"><strong>${invoice.invoice_number}</strong></td>
+                                <td data-label="Date">${new Date(invoice.invoice_date).toLocaleDateString('en-GB')}</td>
+                                <td class="erp-col-full" data-label="Customer">${invoice.customer_name}</td>
+                                <td class="text-end" data-label="Subtotal">₹${parseFloat(invoice.subtotal).toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+                                <td class="text-end" data-label="Tax Amt">₹${parseFloat(invoice.tax_amount).toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+                                <td class="text-end" data-label="Inv. Total">₹${parseFloat(invoice.total_amount).toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+                                <td class="text-end fw-bold erp-col-amount" data-label="Commission Amount">₹${parseFloat(invoice.agent_commission_amount).toLocaleString('en-IN', {minimumFractionDigits: 2})} <small class="text-muted d-block" style="font-size: 10px;">@ ${parseFloat(invoice.agent_commission_percent).toFixed(2)}%</small></td>
                             </tr>
                         `;
                     });

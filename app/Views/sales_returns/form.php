@@ -3,13 +3,13 @@
 <?= $this->section('title') ?><?= esc($title) ?><?= $this->endSection() ?>
 
 <?= $this->section('header') ?>
-<div class="row mb-2 align-items-center">
-    <div class="col-sm-6">
-        <h1 class="m-0"><i class="fas fa-undo-alt text-primary me-2"></i><?= esc($title) ?></h1>
+<div class="row mb-2 align-items-center g-2">
+    <div class="col-8 col-sm-6">
+        <h1 class="m-0 fs-4 fs-sm-3"><i class="fas fa-undo-alt text-primary me-2"></i><?= esc($title) ?></h1>
     </div>
-    <div class="col-sm-6 text-end">
+    <div class="col-4 col-sm-6 text-end">
         <a href="<?= site_url('sales_returns') ?>" class="btn btn-sm btn-secondary">
-            <i class="fas fa-arrow-left me-1"></i> Back to Sales Returns
+            <i class="fas fa-arrow-left me-1"></i> <span class="d-none d-sm-inline">Back to Sales Returns</span><span class="d-inline d-sm-none">Back</span>
         </a>
     </div>
 </div>
@@ -163,7 +163,7 @@
             <!-- Transport, Logistics & Agent Adjustment -->
             <div class="border rounded p-3 bg-light-subtle mt-3">
                 <div class="row g-3 align-items-end">
-                    <div class="col-md-4">
+                    <div class="col-sm-6 col-lg-4">
                         <label for="transport_name" class="form-label fw-semibold">Transport</label>
                         <select name="transport_name" id="transport_name" class="form-select select2">
                             <option value="">-- Select Transport --</option>
@@ -174,19 +174,19 @@
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-6 col-lg-2">
                         <label for="bales_count" class="form-label fw-semibold">No. of Bales <span class="text-danger">*</span></label>
                         <input type="number" name="bales_count" id="bales_count" class="form-control" min="1" step="1" placeholder="e.g. 1" required>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-6 col-lg-2">
                         <label for="lr_number" class="form-label fw-semibold">LR No.</label>
                         <input type="text" name="lr_number" id="lr_number" class="form-control" placeholder="LR No.">
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-6 col-lg-2">
                         <label for="transport_amount" class="form-label fw-semibold">Transport Amount (₹)</label>
                         <input type="number" step="any" min="0" name="transport_amount" id="transport_amount" class="form-control text-end" value="0.00" placeholder="0.00">
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-6 col-lg-2">
                         <label for="transport_paid_by" class="form-label fw-semibold">Transport Paid By <span class="text-danger">*</span></label>
                         <select name="transport_paid_by" id="transport_paid_by" class="form-select no-select2" required>
                             <option value="">-- Select --</option>
@@ -194,13 +194,13 @@
                             <option value="Company">Company</option>
                         </select>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-sm-6 col-lg-4">
                         <label for="agentAutoDisplay" class="form-label fw-semibold">Linked Agent (Auto)</label>
                         <input type="text" id="agentAutoDisplay" class="form-control bg-light text-muted" readonly value="No Agent Linked">
                         <input type="hidden" name="agent_id" id="agentIdInput" value="">
                         <input type="hidden" name="agent_commission_percent" id="agentCommissionPercent" value="0">
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-sm-6 col-lg-3">
                         <label for="agent_amount_adjustment" class="form-label fw-semibold">Agent Comm. Reduction (₹)</label>
                         <input type="text" name="agent_amount_adjustment" id="agent_amount_adjustment" class="form-control text-end bg-light fw-semibold text-danger" readonly value="0.00">
                     </div>
@@ -215,8 +215,8 @@
                     <h6 class="mb-0 text-uppercase fw-bold"><i class="fas fa-list me-1"></i> Item Details</h6>
                     <span id="barcodeStatusMsg" class="badge d-none" style="display: none;"></span>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <div class="input-group input-group-sm" style="width: 280px;">
+                <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1 flex-sm-grow-0 justify-content-end">
+                    <div class="input-group input-group-sm flex-grow-1" style="min-width: 185px; max-width: 280px;">
                         <span class="input-group-text bg-white text-dark"><i class="fas fa-barcode"></i></span>
                         <input type="text" id="barcodeScanner" class="form-control" placeholder="Scan barcode & press Enter...">
                     </div>
@@ -226,8 +226,8 @@
                 </div>
             </div>
 
-            <div class="table-responsive">
-                <table class="table table-bordered align-middle" id="itemsTable">
+            <div class="table-responsive erp-table-wrap-visible">
+                <table class="table table-bordered align-middle erp-responsive-items-table" id="itemsTable">
                     <thead class="table-light">
                         <tr>
                             <th width="4%" class="text-center">#</th>
@@ -241,8 +241,8 @@
                     </thead>
                     <tbody id="itemsBody">
                         <tr class="item-row">
-                            <td class="text-center fw-bold row-sno text-muted">1</td>
-                            <td>
+                            <td class="text-center fw-bold row-sno text-muted erp-col-num">1</td>
+                            <td class="erp-col-full" data-label="Product &amp; Description">
                                 <select name="items[0][product_id]" class="form-select product-select select2">
                                     <option value="">-- Select Product --</option>
                                     <?php foreach ($products as $product): ?>
@@ -255,9 +255,9 @@
                                 <input type="text" name="items[0][description]" class="form-control form-control-sm mt-1 product-description" placeholder="Item description...">
                                 <small class="text-muted inv-qty-hint d-none"></small>
                             </td>
-                            <td><input type="number" name="items[0][quantity]" class="form-control qty text-end" step="any" min="0.01" value="1" required></td>
-                            <td><input type="number" name="items[0][rate]" class="form-control rate text-end" step="any" min="0" value="0" required></td>
-                            <td>
+                            <td data-label="Return Qty"><input type="number" name="items[0][quantity]" class="form-control qty text-end" step="any" min="0.01" value="1" required></td>
+                            <td data-label="Rate (₹)"><input type="number" name="items[0][rate]" class="form-control rate text-end" step="any" min="0" value="0" required></td>
+                            <td data-label="Tax (%)">
                                 <select name="items[0][tax_percentage]" class="form-select text-end tax">
                                     <option value="0">GST 0%</option>
                                     <?php foreach ($taxes ?? [] as $tax): ?>
@@ -266,8 +266,8 @@
                                     <?php endforeach; ?>
                                 </select>
                             </td>
-                            <td><input type="text" class="form-control total text-end fw-semibold" readonly value="0.00"></td>
-                            <td class="text-center text-nowrap">
+                            <td class="erp-col-amount" data-label="Line Total"><input type="text" class="form-control total text-end fw-semibold" readonly value="0.00"></td>
+                            <td class="text-center text-nowrap erp-col-actions">
                                 <button type="button" class="btn btn-sm btn-outline-success add-row-below me-1" title="Add Line Item Below">
                                     <i class="fas fa-plus"></i>
                                 </button>
@@ -326,7 +326,7 @@
                 </table>
             </div>
         </div>
-        <div class="card-footer text-end">
+        <div class="card-footer d-flex flex-wrap justify-content-end gap-2">
             <button type="submit" class="btn btn-primary px-4"><i class="fas fa-save me-1"></i> <?= lang("App.save") ?> Sales Return</button>
             <a href="<?= site_url('sales_returns') ?>" class="btn btn-secondary"><?= lang("App.cancel") ?></a>
         </div>

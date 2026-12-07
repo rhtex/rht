@@ -122,7 +122,7 @@
         <div class="row g-0 border-bottom border-secondary-subtle">
             
             <!-- LEFT: Party Details -->
-            <div class="col-md-6 border-end border-secondary-subtle p-3">
+            <div class="col-lg-6 border-bottom border-bottom-lg-0 border-end-lg border-secondary-subtle p-3">
                 <div class="d-flex justify-content-between align-items-center rounded-2 px-3 py-2 mb-3 text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
                     <h6 class="fw-bold mb-0 text-uppercase"><i class="fas fa-user-tie me-1"></i> Quotation For (Customer)</h6>
                     <span id="taxModeIndicator" class="badge bg-light text-dark" style="display: none;">
@@ -176,7 +176,7 @@
             </div>
 
             <!-- RIGHT: Voucher Details -->
-            <div class="col-md-6 p-3 bg-light bg-opacity-25">
+            <div class="col-lg-6 p-3 bg-light bg-opacity-25">
                 <div class="rounded-2 px-3 py-2 mb-3 text-white" style="background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);">
                     <h6 class="fw-bold mb-0 text-uppercase"><i class="fas fa-file-invoice me-1"></i> Estimate / Quotation Details</h6>
                 </div>
@@ -244,15 +244,15 @@
         </div>
 
         <!-- BARCODE & QUICK SCANNER -->
-        <div class="d-flex align-items-center gap-2 position-relative text-white border-bottom border-secondary-subtle p-2 px-3" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);">
+        <div class="d-flex flex-wrap align-items-center gap-2 position-relative text-white border-bottom border-secondary-subtle p-2 px-3" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);">
             <h6 class="mb-0 text-uppercase fw-bold me-2"><i class="fas fa-list me-1"></i> Item Details</h6>
-            <div class="input-group input-group-sm" style="max-width: 300px;">
+            <div class="input-group input-group-sm flex-grow-1" style="min-width: 185px; max-width: 300px;">
                 <span class="input-group-text bg-white text-dark"><i class="fas fa-barcode"></i></span>
                 <input type="text" id="barcodeScannerInput" class="form-control" placeholder="Scan barcode or type & press enter...">
             </div>
             <span id="scanFeedback" class="small text-white-50"></span>
             
-            <div class="ms-auto d-flex gap-2">
+            <div class="ms-sm-auto d-flex gap-2">
                 <button type="button" class="btn btn-sm btn-success" id="addEmptyRowBtn">
                     <i class="fas fa-plus me-1"></i> Add Item Line
                 </button>
@@ -266,8 +266,8 @@
                 <h6 class="fw-bold text-dark">Adding Product via Barcode...</h6>
             </div>
 
-            <div class="table-responsive">
-                <table class="table table-bordered gst-table mb-0 align-middle" id="itemsTable">
+            <div class="table-responsive erp-table-wrap-visible">
+                <table class="table table-bordered gst-table mb-0 align-middle erp-responsive-items-table" id="itemsTable">
                     <thead>
                         <tr>
                             <th width="3%" class="text-center">#</th>
@@ -284,8 +284,8 @@
                         <?php if (!empty($quotation['items'])): ?>
                             <?php foreach ($quotation['items'] as $index => $item): ?>
                                 <tr class="item-row" data-index="<?= $index ?>">
-                                    <td class="text-center row-number fw-bold text-muted"><?= $index + 1 ?></td>
-                                    <td>
+                                    <td class="text-center row-number fw-bold text-muted erp-col-num"><?= $index + 1 ?></td>
+                                    <td class="erp-col-full" data-label="Product / Item Description">
                                         <select name="items[<?= $index ?>][product_id]" class="form-select form-select-sm product-select select2 mb-1">
                                             <option value="">-- Custom Item / Select Product --</option>
                                             <?php foreach ($products as $prod): ?>
@@ -300,16 +300,16 @@
                                         </select>
                                         <input type="text" name="items[<?= $index ?>][description]" class="form-control form-control-sm item-desc" placeholder="Item description" value="<?= esc($item['description']) ?>" required>
                                     </td>
-                                    <td>
+                                    <td data-label="HSN / SAC">
                                         <input type="text" name="items[<?= $index ?>][hsn_code]" class="form-control form-control-sm item-hsn text-center" value="<?= esc($item['hsn_code']) ?>">
                                     </td>
-                                    <td>
+                                    <td data-label="Quantity">
                                         <input type="number" step="any" name="items[<?= $index ?>][quantity]" class="form-control form-control-sm item-qty text-center fw-bold" value="<?= $item['quantity'] + 0 ?>" min="0.01" required>
                                     </td>
-                                    <td>
+                                    <td data-label="Rate (₹)">
                                         <input type="number" step="any" name="items[<?= $index ?>][rate]" class="form-control form-control-sm item-rate text-end fw-bold" value="<?= number_format($item['rate'], 2, '.', '') ?>" min="0" required>
                                     </td>
-                                    <td>
+                                    <td data-label="GST Rate">
                                         <select name="items[<?= $index ?>][tax_percentage]" class="form-select form-select-sm item-tax">
                                             <option value="0" <?= ((float)$item['tax_percentage'] == 0) ? 'selected' : '' ?>>GST 0%</option>
                                             <?php foreach ($taxes as $tax): ?>
@@ -319,11 +319,11 @@
                                             <?php endforeach; ?>
                                         </select>
                                     </td>
-                                    <td class="text-end">
+                                    <td class="text-end erp-col-amount" data-label="Amount (₹)">
                                         <span class="item-amount-display fw-bold">0.00</span>
                                         <input type="hidden" name="items[<?= $index ?>][amount]" class="item-amount" value="<?= $item['amount'] ?? 0 ?>">
                                     </td>
-                                    <td class="text-center text-nowrap">
+                                    <td class="text-center text-nowrap erp-col-actions">
                                         <button type="button" class="btn btn-sm btn-link text-success add-row-below-btn p-0 me-2" title="Add Line Item Below"><i class="fas fa-plus-circle fs-6"></i></button>
                                         <button type="button" class="btn btn-sm btn-link text-danger remove-row-btn p-0" title="Delete Row"><i class="fas fa-times-circle fs-6"></i></button>
                                     </td>
@@ -332,8 +332,8 @@
                         <?php else: ?>
                             <!-- Initial Empty Row -->
                             <tr class="item-row" data-index="0">
-                                <td class="text-center row-number fw-bold text-muted">1</td>
-                                <td>
+                                <td class="text-center row-number fw-bold text-muted erp-col-num">1</td>
+                                <td class="erp-col-full" data-label="Product / Item Description">
                                     <select name="items[0][product_id]" class="form-select form-select-sm product-select select2 mb-1">
                                         <option value="">-- Custom Item / Select Product --</option>
                                         <?php foreach ($products as $prod): ?>
@@ -347,16 +347,16 @@
                                     </select>
                                     <input type="text" name="items[0][description]" class="form-control form-control-sm item-desc" placeholder="Item description" required>
                                 </td>
-                                <td>
+                                <td data-label="HSN / SAC">
                                     <input type="text" name="items[0][hsn_code]" class="form-control form-control-sm item-hsn text-center">
                                 </td>
-                                <td>
+                                <td data-label="Quantity">
                                     <input type="number" step="any" name="items[0][quantity]" class="form-control form-control-sm item-qty text-center fw-bold" value="1" min="0.01" required>
                                 </td>
-                                <td>
+                                <td data-label="Rate (₹)">
                                     <input type="number" step="any" name="items[0][rate]" class="form-control form-control-sm item-rate text-end fw-bold" value="0.00" min="0" required>
                                 </td>
-                                <td>
+                                <td data-label="GST Rate">
                                     <select name="items[0][tax_percentage]" class="form-select form-select-sm item-tax">
                                         <option value="0">GST 0%</option>
                                         <?php foreach ($taxes as $tax): ?>
@@ -366,11 +366,11 @@
                                         <?php endforeach; ?>
                                     </select>
                                 </td>
-                                <td class="text-end">
+                                <td class="text-end erp-col-amount" data-label="Amount (₹)">
                                     <span class="item-amount-display fw-bold">0.00</span>
                                     <input type="hidden" name="items[0][amount]" class="item-amount" value="0">
                                 </td>
-                                <td class="text-center text-nowrap">
+                                <td class="text-center text-nowrap erp-col-actions">
                                     <button type="button" class="btn btn-sm btn-link text-success add-row-below-btn p-0 me-2" title="Add Line Item Below"><i class="fas fa-plus-circle fs-6"></i></button>
                                     <button type="button" class="btn btn-sm btn-link text-danger remove-row-btn p-0" title="Delete Row"><i class="fas fa-times-circle fs-6"></i></button>
                                 </td>
@@ -384,7 +384,7 @@
         <!-- BOTTOM ROW: Notes/Terms & Summary Totals -->
         <div class="row g-0 border-top">
             <!-- Left: Notes & Terms -->
-            <div class="col-md-7 p-3 border-end">
+            <div class="col-lg-7 p-3 border-bottom border-bottom-lg-0 border-end-lg">
                 <div class="mb-3">
                     <label class="form-label"><i class="fas fa-sticky-note me-1"></i> Customer Notes</label>
                     <textarea name="notes" class="form-control" rows="2" placeholder="Notes will be displayed on the quotation document..."><?= esc($quotation['notes'] ?? '') ?></textarea>
@@ -396,22 +396,24 @@
             </div>
 
             <!-- Right: Summary -->
-            <div class="col-md-5">
+            <div class="col-lg-5">
                 <table class="table table-borderless gst-summary-table mb-0 w-100">
                     <tr>
-                        <td width="50%" class="gst-summary-label">Taxable Subtotal</td>
-                        <td width="50%"><input type="text" id="subtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
+                        <td width="42%" class="gst-summary-label">Taxable Subtotal</td>
+                        <td width="58%"><input type="text" id="subtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                     </tr>
                     <tr>
                         <td class="gst-summary-label align-middle">Less: Discount</td>
                         <td>
-                            <div class="d-flex gap-1">
-                                <input type="number" step="any" name="discount_amount" id="discountAmountInput" class="form-control text-end" value="<?= esc($quotation['discount_amount'] ?? 0) ?>" min="0">
-                                <select name="discount_type" id="discountType" class="form-select flex-shrink-0" style="width: 50px; padding: 2px;">
-                                    <option value="Percentage" <?= ((($quotation['discount_type'] ?? '') == 'Percentage') || empty($quotation['discount_type'])) ? 'selected' : '' ?>>%</option>
-                                    <option value="Fixed" <?= (($quotation['discount_type'] ?? '') == 'Fixed') ? 'selected' : '' ?>>₹</option>
-                                </select>
-                                <input type="text" id="calculatedDiscount" class="form-control text-end text-danger bg-light flex-shrink-0" readonly value="0.00" style="width: 80px;">
+                            <div class="d-flex flex-column flex-sm-row gap-1">
+                                <div class="input-group flex-grow-1">
+                                    <input type="number" step="any" name="discount_amount" id="discountAmountInput" class="form-control text-end" style="min-width: 60px;" value="<?= esc($quotation['discount_amount'] ?? 0) ?>" min="0">
+                                    <select name="discount_type" id="discountType" class="form-select no-select2" style="max-width: 60px; flex: 0 0 60px;">
+                                        <option value="Percentage" <?= ((($quotation['discount_type'] ?? '') == 'Percentage') || empty($quotation['discount_type'])) ? 'selected' : '' ?>>%</option>
+                                        <option value="Fixed" <?= (($quotation['discount_type'] ?? '') == 'Fixed') ? 'selected' : '' ?>>₹</option>
+                                    </select>
+                                </div>
+                                <input type="text" id="calculatedDiscount" class="form-control text-end text-danger bg-light flex-shrink-0" readonly value="0.00" style="max-width: 95px;">
                             </div>
                         </td>
                     </tr>
@@ -445,7 +447,7 @@
         </div>
 
         <!-- FORM ACTION BUTTONS -->
-        <div class="card-footer bg-white p-3 d-flex justify-content-between align-items-center">
+        <div class="card-footer bg-white p-3 d-flex flex-wrap gap-2 justify-content-between align-items-center">
             <a href="<?= site_url('quotations') ?>" class="btn btn-outline-secondary">
                 <i class="fas fa-arrow-left me-1"></i> Back to Quotations
             </a>
@@ -464,8 +466,8 @@
 <!-- TEMPLATE ROW FOR ADDING PRODUCTS DYNAMICALLY -->
 <template id="rowTemplate">
     <tr class="item-row">
-        <td class="text-center row-number fw-bold text-muted"></td>
-        <td>
+        <td class="text-center row-number fw-bold text-muted erp-col-num"></td>
+        <td class="erp-col-full" data-label="Product / Item Description">
             <select class="form-select form-select-sm product-select select2-dynamic mb-1">
                 <option value="">-- Custom Item / Select Product --</option>
                 <?php foreach ($products as $prod): ?>
@@ -479,16 +481,16 @@
             </select>
             <input type="text" class="form-control form-control-sm item-desc" placeholder="Item description" required>
         </td>
-        <td>
+        <td data-label="HSN / SAC">
             <input type="text" class="form-control form-control-sm item-hsn text-center">
         </td>
-        <td>
+        <td data-label="Quantity">
             <input type="number" step="any" class="form-control form-control-sm item-qty text-center fw-bold" value="1" min="0.01" required>
         </td>
-        <td>
+        <td data-label="Rate (₹)">
             <input type="number" step="any" class="form-control form-control-sm item-rate text-end fw-bold" value="0.00" min="0" required>
         </td>
-        <td>
+        <td data-label="GST Rate">
             <select class="form-select form-select-sm item-tax">
                 <option value="0">GST 0%</option>
                 <?php foreach ($taxes as $tax): ?>
@@ -498,11 +500,11 @@
                 <?php endforeach; ?>
             </select>
         </td>
-        <td class="text-end">
+        <td class="text-end erp-col-amount" data-label="Amount (₹)">
             <span class="item-amount-display fw-bold">0.00</span>
             <input type="hidden" class="item-amount" value="0">
         </td>
-        <td class="text-center text-nowrap">
+        <td class="text-center text-nowrap erp-col-actions">
             <button type="button" class="btn btn-sm btn-link text-success add-row-below-btn p-0 me-2" title="Add Line Item Below"><i class="fas fa-plus-circle fs-6"></i></button>
             <button type="button" class="btn btn-sm btn-link text-danger remove-row-btn p-0" title="Delete Row"><i class="fas fa-times-circle fs-6"></i></button>
         </td>

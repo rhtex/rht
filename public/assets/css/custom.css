@@ -1482,3 +1482,158 @@ input[type="number"].no-spinner {
     -moz-appearance: textfield;
     appearance: textfield;
 }
+
+/* Shared Responsive Utilities for ERP Forms (Mobile & Tablet) */
+.gst-container .select2-container,
+.erp-responsive-items-table .select2-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+}
+.gst-container .select2-container .select2-selection--single .select2-selection__rendered,
+.erp-responsive-items-table .select2-container .select2-selection--single .select2-selection__rendered {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+@media (min-width: 992px) {
+    .border-end-lg { border-right: 1px solid var(--bs-border-color, #dee2e6) !important; }
+    .border-bottom-lg-0 { border-bottom: 0 !important; }
+}
+@media (max-width: 1199.98px) {
+    .erp-table-wrap-visible {
+        overflow-x: visible !important;
+    }
+    .erp-responsive-items-table {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        border: 0 !important;
+    }
+    .erp-responsive-items-table thead {
+        display: none !important;
+    }
+    .erp-responsive-items-table tbody {
+        display: block !important;
+        width: 100% !important;
+        padding: 10px;
+        background: #f8fafc;
+    }
+    .erp-responsive-items-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 10px;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box;
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .erp-responsive-items-table tbody tr:last-child {
+        margin-bottom: 0;
+    }
+    .erp-responsive-items-table tbody tr > td {
+        display: block;
+        width: 100% !important;
+        border: 0 !important;
+        padding: 0 !important;
+        text-align: left !important;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        white-space: normal !important;
+    }
+    .erp-responsive-items-table tbody tr > td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #64748b;
+        margin-bottom: 4px;
+        letter-spacing: 0.3px;
+    }
+    .erp-responsive-items-table tbody tr > td.erp-col-num {
+        grid-column: 1 / 2;
+        display: flex;
+        align-items: center;
+        font-size: 0.9rem;
+        color: #1e3a8a !important;
+        border-bottom: 1px solid #f1f5f9 !important;
+        padding-bottom: 6px !important;
+    }
+    .erp-responsive-items-table tbody tr > td.erp-col-actions {
+        grid-column: 2 / 3;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 6px;
+        border-bottom: 1px solid #f1f5f9 !important;
+        padding-bottom: 6px !important;
+    }
+    .erp-responsive-items-table tbody tr > td.erp-col-full {
+        grid-column: 1 / -1;
+    }
+    .erp-responsive-items-table tbody tr > td.erp-col-amount {
+        grid-column: 1 / -1;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe !important;
+        border-radius: 8px;
+        padding: 8px 12px !important;
+        margin-top: 2px;
+    }
+    .erp-responsive-items-table tbody tr > td.erp-col-amount::before {
+        color: #1e3a8a;
+    }
+    .erp-responsive-items-table .form-control,
+    .erp-responsive-items-table .form-select {
+        min-height: 40px;
+        font-size: 0.92rem;
+    }
+    .erp-responsive-items-table .select2-container {
+        margin-bottom: 6px;
+    }
+    .erp-responsive-items-table .select2-container .select2-selection--single {
+        min-height: 40px !important;
+        height: auto !important;
+        display: flex;
+        align-items: center;
+    }
+    .erp-responsive-items-table tfoot {
+        display: block !important;
+        width: 100% !important;
+    }
+    .erp-responsive-items-table tfoot tr {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-top: 1px solid #cbd5e1;
+    }
+    .erp-responsive-items-table tfoot tr > td {
+        display: block;
+        border: 0 !important;
+        padding: 0 !important;
+        text-align: left !important;
+        width: auto !important;
+    }
+    .erp-responsive-items-table tfoot tr > td:empty {
+        display: none !important;
+    }
+    .erp-responsive-items-table tfoot tr > td input.form-control {
+        min-width: 110px;
+        text-align: right !important;
+    }
+}
+@media (max-width: 575.98px) {
+    #calculatedDiscount {
+        max-width: 100% !important;
+    }
+}

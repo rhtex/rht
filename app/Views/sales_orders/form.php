@@ -1,13 +1,13 @@
 <?= $this->extend('layouts/master') ?>
 
 <?= $this->section('content') ?>
-<div class="container-fluid">
-    <div class="row mb-2">
-        <div class="col-sm-6">
-            <h1 class="m-0 text-dark"><?= esc($title) ?></h1>
+<div class="container-fluid px-2 px-sm-3">
+    <div class="row mb-2 align-items-center">
+        <div class="col-12 col-sm-6">
+            <h1 class="m-0 text-dark fs-4 fs-sm-3"><?= esc($title) ?></h1>
         </div>
-        <div class="col-sm-6">
-            <ol class="breadcrumb float-sm-end">
+        <div class="col-sm-6 d-none d-sm-block">
+            <ol class="breadcrumb float-sm-end mb-0">
                 <li class="breadcrumb-item"><a href="<?= base_url('dashboard') ?>">Home</a></li>
                 <li class="breadcrumb-item"><a href="<?= base_url('sales_orders') ?>">Sales Orders</a></li>
                 <li class="breadcrumb-item active"><?= $order ? 'Edit' : 'Create' ?></li>
@@ -128,7 +128,7 @@
         <div class="row g-0 border-bottom border-secondary-subtle">
             
             <!-- LEFT: Party Details -->
-            <div class="col-md-6 border-end border-secondary-subtle p-3">
+            <div class="col-lg-6 border-bottom border-bottom-lg-0 border-end-lg border-secondary-subtle p-3">
                 <div class="d-flex justify-content-between align-items-center rounded-2 px-3 py-2 mb-3 text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
                     <h6 class="fw-bold mb-0 text-uppercase"><i class="fas fa-user-tie me-1"></i> Billed To</h6>
                     <span id="taxModeIndicator" class="badge bg-light text-dark" style="display: none;">
@@ -160,12 +160,12 @@
                         </div>
                     </div>
                     
-                    <div class="row mt-2 bg-light border rounded p-2 m-0">
-                        <div class="col-6">
+                    <div class="row mt-2 bg-light border rounded p-2 m-0 g-2">
+                        <div class="col-12 col-sm-6">
                             <label class="form-label">Phone:</label> <span id="customerPhone" class="fw-bold">-</span><br>
                             <label class="form-label">WhatsApp:</label> <span id="customerWhatsapp" class="fw-bold text-success">-</span>
                         </div>
-                        <div class="col-6">
+                        <div class="col-12 col-sm-6">
                             <label class="form-label">GST Type:</label> <span id="customerGstType" class="badge bg-dark">-</span><br>
                             <label class="form-label">GSTIN:</label> <span id="customerGstin" class="fw-bold text-primary">-</span>
                         </div>
@@ -174,7 +174,7 @@
             </div>
 
             <!-- RIGHT: Voucher Details -->
-            <div class="col-md-6 p-3">
+            <div class="col-lg-6 p-3">
                 <div class="rounded-2 px-3 py-2 mb-3 text-white" style="background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);">
                     <h6 class="fw-bold text-uppercase mb-0"><i class="fas fa-shopping-cart me-1"></i> Sales Order Details</h6>
                 </div>
@@ -253,13 +253,13 @@
 
         <!-- LINE ITEMS -->
         <div class="position-relative" id="lineItemsCardWrapper">
-            <div class="d-flex justify-content-between align-items-center text-white border-bottom border-secondary-subtle p-2 px-3" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 text-white border-bottom border-secondary-subtle p-2 px-3" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);">
                 <div class="d-flex align-items-center gap-2">
                     <h6 class="mb-0 text-uppercase fw-bold"><i class="fas fa-list me-1"></i> Item Details</h6>
                     <span id="barcodeStatusMsg" class="badge bg-success-subtle text-success scan-feedback d-none" style="display: none;"></span>
                 </div>
-                <div class="d-flex gap-2">
-                    <div class="input-group input-group-sm" style="width: 280px;">
+                <div class="d-flex flex-wrap gap-2 flex-grow-1 flex-sm-grow-0 justify-content-end">
+                    <div class="input-group input-group-sm flex-grow-1" style="min-width: 185px; max-width: 280px;">
                         <span class="input-group-text bg-white"><i class="fas fa-barcode"></i></span>
                         <input type="text" id="barcodeScanner" class="form-control" placeholder="Scan Barcode & Press Enter..." autocomplete="off">
                     </div>
@@ -269,7 +269,7 @@
                 </div>
             </div>
             
-            <div class="table-responsive position-relative p-0 m-0 border-bottom border-secondary-subtle">
+            <div class="table-responsive erp-table-wrap-visible position-relative p-0 m-0 border-bottom border-secondary-subtle">
                 <!-- Blur Overlay -->
                 <div class="glass-overlay <?= ($selectedCustId) ? '' : 'active' ?>" id="lineItemsOverlay">
                     <div class="bg-white p-3 border border-secondary-subtle text-center shadow rounded-3">
@@ -279,7 +279,7 @@
                     </div>
                 </div>
 
-                <table class="table table-bordered border-secondary-subtle table-sm mb-0 gst-table" id="itemsTable">
+                <table class="table table-bordered border-secondary-subtle table-sm mb-0 gst-table erp-responsive-items-table" id="itemsTable">
                     <thead>
                         <tr>
                             <th width="3%" class="text-center">#</th>
@@ -296,8 +296,8 @@
                         <?php if (!empty($activeItems)): ?>
                             <?php foreach ($activeItems as $index => $item): ?>
                                 <tr class="item-row">
-                                    <td class="text-center fw-bold index-column text-muted"><?= $index + 1 ?></td>
-                                    <td>
+                                    <td class="text-center fw-bold index-column text-muted erp-col-num"><?= $index + 1 ?></td>
+                                    <td class="erp-col-full" data-label="Product &amp; Description">
                                         <select name="items[<?= $index ?>][product_id]" class="form-select product-select select2">
                                             <option value="">-- Select Product --</option>
                                             <?php foreach ($products as $product): ?>
@@ -312,10 +312,10 @@
                                         <input type="text" name="items[<?= $index ?>][description]" class="form-control form-control-sm mt-1 desc-input"
                                             placeholder="Item specifications / notes..." value="<?= esc($item['description'] ?? '') ?>">
                                     </td>
-                                    <td><input type="text" name="items[<?= $index ?>][hsn_code]" class="form-control text-center hsn" value="<?= esc($item['hsn_code'] ?? '') ?>"></td>
-                                    <td><input type="number" name="items[<?= $index ?>][quantity]" class="form-control text-end qty" value="<?= esc($item['quantity']) ?>" step="any" min="0.01" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
-                                    <td><input type="number" name="items[<?= $index ?>][rate]" class="form-control text-end rate" value="<?= esc($item['rate']) ?>" step="any" min="0" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
-                                    <td>
+                                    <td data-label="HSN / SAC"><input type="text" name="items[<?= $index ?>][hsn_code]" class="form-control text-center hsn" value="<?= esc($item['hsn_code'] ?? '') ?>"></td>
+                                    <td data-label="Qty"><input type="number" name="items[<?= $index ?>][quantity]" class="form-control text-end qty" value="<?= esc($item['quantity']) ?>" step="any" min="0.01" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
+                                    <td data-label="Rate (₹)"><input type="number" name="items[<?= $index ?>][rate]" class="form-control text-end rate" value="<?= esc($item['rate']) ?>" step="any" min="0" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
+                                    <td data-label="GST %">
                                         <select name="items[<?= $index ?>][tax_percentage]" class="form-select text-end gst" onchange="calculateRow(this)">
                                             <option value="0">0%</option>
                                             <?php foreach ($taxes as $tax): ?>
@@ -325,8 +325,8 @@
                                             <?php endforeach; ?>
                                         </select>
                                     </td>
-                                    <td><input type="text" class="form-control text-end fw-bold amount bg-light" readonly value="<?= number_format($item['amount'] ?? ($item['quantity'] * $item['rate']), 2, '.', '') ?>"></td>
-                                    <td class="text-center text-nowrap">
+                                    <td class="erp-col-amount" data-label="Amount (₹)"><input type="text" class="form-control text-end fw-bold amount bg-light" readonly value="<?= number_format($item['amount'] ?? ($item['quantity'] * $item['rate']), 2, '.', '') ?>"></td>
+                                    <td class="text-center text-nowrap erp-col-actions">
                                         <button type="button" class="btn btn-sm text-success p-0 me-2" onclick="addLineItem(this.closest('tr'))" title="Add Line Item Below"><i class="fas fa-plus-circle"></i></button>
                                         <button type="button" class="btn btn-sm text-danger p-0" onclick="removeRow(this)" title="Delete Row"><i class="fas fa-trash"></i></button>
                                     </td>
@@ -334,8 +334,8 @@
                             <?php endforeach; ?>
                         <?php else: ?>
                             <tr class="item-row">
-                                <td class="text-center fw-bold index-column text-muted">1</td>
-                                <td>
+                                <td class="text-center fw-bold index-column text-muted erp-col-num">1</td>
+                                <td class="erp-col-full" data-label="Product &amp; Description">
                                     <select name="items[0][product_id]" class="form-select product-select select2">
                                         <option value="">-- Select Product --</option>
                                         <?php foreach ($products as $product): ?>
@@ -348,10 +348,10 @@
                                     </select>
                                     <input type="text" name="items[0][description]" class="form-control form-control-sm mt-1 desc-input" placeholder="Item specifications / notes...">
                                 </td>
-                                <td><input type="text" name="items[0][hsn_code]" class="form-control text-center hsn"></td>
-                                <td><input type="number" name="items[0][quantity]" class="form-control text-end qty" value="1" step="any" min="0.01" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
-                                <td><input type="number" name="items[0][rate]" class="form-control text-end rate" value="0.00" step="any" min="0" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
-                                <td>
+                                <td data-label="HSN / SAC"><input type="text" name="items[0][hsn_code]" class="form-control text-center hsn"></td>
+                                <td data-label="Qty"><input type="number" name="items[0][quantity]" class="form-control text-end qty" value="1" step="any" min="0.01" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
+                                <td data-label="Rate (₹)"><input type="number" name="items[0][rate]" class="form-control text-end rate" value="0.00" step="any" min="0" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
+                                <td data-label="GST %">
                                     <select name="items[0][tax_percentage]" class="form-select text-end gst" onchange="calculateRow(this)">
                                         <option value="0">0%</option>
                                         <?php foreach ($taxes as $tax): ?>
@@ -361,8 +361,8 @@
                                         <?php endforeach; ?>
                                     </select>
                                 </td>
-                                <td><input type="text" class="form-control text-end fw-bold amount bg-light" readonly value="0.00"></td>
-                                <td class="text-center text-nowrap">
+                                <td class="erp-col-amount" data-label="Amount (₹)"><input type="text" class="form-control text-end fw-bold amount bg-light" readonly value="0.00"></td>
+                                <td class="text-center text-nowrap erp-col-actions">
                                     <button type="button" class="btn btn-sm text-success p-0 me-2" onclick="addLineItem(this.closest('tr'))" title="Add Line Item Below"><i class="fas fa-plus-circle"></i></button>
                                     <button type="button" class="btn btn-sm text-danger p-0" onclick="removeRow(this)" title="Delete Row"><i class="fas fa-trash"></i></button>
                                 </td>
@@ -376,7 +376,7 @@
         <!-- FOOTER: Notes & Summary -->
         <div class="row g-0">
             <!-- LEFT: Notes -->
-            <div class="col-md-7 border-end border-secondary-subtle p-3 d-flex flex-column">
+            <div class="col-lg-7 border-bottom border-bottom-lg-0 border-end-lg border-secondary-subtle p-3 d-flex flex-column">
                 <div class="mb-3">
                     <label class="form-label">Notes</label>
                     <textarea name="notes" class="form-control bg-light" rows="3" placeholder="Add notes for the customer..."><?= esc($order['notes'] ?? ($quotation['notes'] ?? '')) ?></textarea>
@@ -388,23 +388,25 @@
             </div>
             
             <!-- RIGHT: Summary -->
-            <div class="col-md-5">
+            <div class="col-lg-5">
                 <table class="table table-borderless gst-summary-table mb-0 w-100">
                     <tr>
-                        <td width="50%" class="gst-summary-label">Taxable Subtotal</td>
-                        <td width="50%"><input type="text" id="subtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
+                        <td width="42%" class="gst-summary-label">Taxable Subtotal</td>
+                        <td width="58%"><input type="text" id="subtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                     </tr>
                     <tr>
                         <td class="gst-summary-label align-middle">Less: Discount</td>
                         <td>
-                            <div class="d-flex gap-1">
-                                <input type="number" step="any" name="discount_amount" id="discount_amount" class="form-control text-end"
-                                    value="<?= esc($order['discount_amount'] ?? ($quotation['discount_amount'] ?? 0)) ?>" min="0" oninput="calculateTotals()" onchange="calculateTotals()">
-                                <select name="discount_type" id="discount_type" class="form-select flex-shrink-0" style="width: 50px; padding: 2px;" onchange="calculateTotals()">
-                                    <option value="Percentage" <?= ((($order['discount_type'] ?? ($quotation['discount_type'] ?? '')) == 'Percentage') || empty($order['discount_type'])) ? 'selected' : '' ?>>%</option>
-                                    <option value="Fixed" <?= (($order['discount_type'] ?? ($quotation['discount_type'] ?? '')) == 'Fixed') ? 'selected' : '' ?>>₹</option>
-                                </select>
-                                <input type="text" id="calculatedDiscount" class="form-control text-end text-danger bg-light flex-shrink-0" readonly value="0.00" style="width: 80px;">
+                            <div class="d-flex flex-column flex-sm-row gap-1">
+                                <div class="input-group flex-grow-1">
+                                    <input type="number" step="any" name="discount_amount" id="discount_amount" class="form-control text-end" style="min-width: 60px;"
+                                        value="<?= esc($order['discount_amount'] ?? ($quotation['discount_amount'] ?? 0)) ?>" min="0" oninput="calculateTotals()" onchange="calculateTotals()">
+                                    <select name="discount_type" id="discount_type" class="form-select no-select2" style="max-width: 60px; flex: 0 0 60px;" onchange="calculateTotals()">
+                                        <option value="Percentage" <?= ((($order['discount_type'] ?? ($quotation['discount_type'] ?? '')) == 'Percentage') || empty($order['discount_type'])) ? 'selected' : '' ?>>%</option>
+                                        <option value="Fixed" <?= (($order['discount_type'] ?? ($quotation['discount_type'] ?? '')) == 'Fixed') ? 'selected' : '' ?>>₹</option>
+                                    </select>
+                                </div>
+                                <input type="text" id="calculatedDiscount" class="form-control text-end text-danger bg-light flex-shrink-0" readonly value="0.00" style="max-width: 95px;">
                             </div>
                         </td>
                     </tr>
@@ -477,23 +479,23 @@
         const taxOptions = _taxOptionsHtml || document.querySelector('.gst').innerHTML;
 
         row.innerHTML = `
-            <td class="text-center fw-bold index-column text-muted">${document.querySelectorAll('.item-row').length + 1}</td>
-            <td>
+            <td class="text-center fw-bold index-column text-muted erp-col-num">${document.querySelectorAll('.item-row').length + 1}</td>
+            <td class="erp-col-full" data-label="Product &amp; Description">
                 <select name="items[${rowIndex}][product_id]" class="form-select product-select select2">
                     ${productOptions}
                 </select>
                 <input type="text" name="items[${rowIndex}][description]" class="form-control form-control-sm mt-1 desc-input" placeholder="Item specifications / notes...">
             </td>
-            <td><input type="text" name="items[${rowIndex}][hsn_code]" class="form-control text-center hsn"></td>
-            <td><input type="number" name="items[${rowIndex}][quantity]" class="form-control text-end qty" value="1" step="any" min="0.01" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
-            <td><input type="number" name="items[${rowIndex}][rate]" class="form-control text-end rate" value="0.00" step="any" min="0" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
-            <td>
+            <td data-label="HSN / SAC"><input type="text" name="items[${rowIndex}][hsn_code]" class="form-control text-center hsn"></td>
+            <td data-label="Qty"><input type="number" name="items[${rowIndex}][quantity]" class="form-control text-end qty" value="1" step="any" min="0.01" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
+            <td data-label="Rate (₹)"><input type="number" name="items[${rowIndex}][rate]" class="form-control text-end rate" value="0.00" step="any" min="0" required oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
+            <td data-label="GST %">
                 <select name="items[${rowIndex}][tax_percentage]" class="form-select text-end gst" onchange="calculateRow(this)">
                     ${taxOptions}
                 </select>
             </td>
-            <td><input type="text" class="form-control text-end fw-bold amount bg-light" readonly value="0.00"></td>
-            <td class="text-center text-nowrap">
+            <td class="erp-col-amount" data-label="Amount (₹)"><input type="text" class="form-control text-end fw-bold amount bg-light" readonly value="0.00"></td>
+            <td class="text-center text-nowrap erp-col-actions">
                 <button type="button" class="btn btn-sm text-success p-0 me-2" onclick="addLineItem(this.closest('tr'))" title="Add Line Item Below"><i class="fas fa-plus-circle"></i></button>
                 <button type="button" class="btn btn-sm text-danger p-0" onclick="removeRow(this)" title="Delete Row"><i class="fas fa-trash"></i></button>
             </td>

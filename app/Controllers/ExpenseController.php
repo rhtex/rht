@@ -189,13 +189,16 @@ class ExpenseController extends BaseController
         $vendorId = (int) ($this->request->getPost('vendor_id') ?? 0);
         $paidTo   = trim((string) ($this->request->getPost('paid_to') ?? ''));
 
-        $inclusive = ((int) ($this->request->getPost('is_gst_inclusive') ?? 0) === 1) ? 1 : 0;
-        $roundoff  = round((float) ($this->request->getPost('roundoff_amount') ?? 0), 2);
-        $rawItems  = $this->request->getPost('items');
-        $parsedItems = [];
-        $subtotal    = 0.0;
-        $taxAmt      = 0.0;
-        $taxPct      = 0.0;
+        $isGstBill    = ((int) ($this->request->getPost('is_gst_bill') ?? 0) === 1) ? 1 : 0;
+        $isInterState = $isGstBill === 1 ? (((int) ($this->request->getPost('is_inter_state') ?? 0) === 1) ? 1 : 0) : 0;
+        $vendorGstin  = $isGstBill === 1 ? (trim((string) ($this->request->getPost('vendor_gstin') ?? '')) ?: null) : null;
+        $inclusive    = ($isGstBill === 1 && (int) ($this->request->getPost('is_gst_inclusive') ?? 0) === 1) ? 1 : 0;
+        $roundoff     = round((float) ($this->request->getPost('roundoff_amount') ?? 0), 2);
+        $rawItems     = $this->request->getPost('items');
+        $parsedItems  = [];
+        $subtotal     = 0.0;
+        $taxAmt       = 0.0;
+        $taxPct       = 0.0;
 
         if (is_array($rawItems)) {
             foreach ($rawItems as $row) {
@@ -204,7 +207,7 @@ class ExpenseController extends BaseController
                 $hsn    = trim((string) ($row['hsn_code'] ?? '')) ?: null;
                 $qty    = max(0.01, (float) ($row['quantity'] ?? 1));
                 $rate   = max(0, (float) ($row['rate'] ?? 0));
-                $rowTax = max(0, (float) ($row['tax_percentage'] ?? 0));
+                $rowTax = $isGstBill === 1 ? max(0, (float) ($row['tax_percentage'] ?? 0)) : 0.0;
                 if ($desc === '' && $rate <= 0) {
                     continue;
                 }
@@ -245,7 +248,7 @@ class ExpenseController extends BaseController
             $total    = max(0, round($subtotal + $taxAmt + $roundoff, 2));
         } else {
             $enteredAmt = max(0, (float) ($this->request->getPost('amount') ?? 0));
-            $taxPct     = max(0, (float) ($this->request->getPost('tax_percentage') ?? 0));
+            $taxPct     = $isGstBill === 1 ? max(0, (float) ($this->request->getPost('tax_percentage') ?? 0)) : 0.0;
             if ($taxPct > 0) {
                 if ($inclusive === 1) {
                     $total    = round($enteredAmt, 2);
@@ -286,6 +289,10 @@ class ExpenseController extends BaseController
             }
         }
 
+        $cgstAmt = ($isGstBill === 1 && $isInterState === 0) ? round($taxAmt / 2, 2) : 0.0;
+        $sgstAmt = ($isGstBill === 1 && $isInterState === 0) ? round($taxAmt - $cgstAmt, 2) : 0.0;
+        $igstAmt = ($isGstBill === 1 && $isInterState === 1) ? round($taxAmt, 2) : 0.0;
+
         $userId = (int) (session()->get('user_id') ?? 0) ?: null;
         $data = [
             'expense_date'     => $this->request->getPost('expense_date') ?: date('Y-m-d'),
@@ -293,9 +300,15 @@ class ExpenseController extends BaseController
             'category'         => $categoryName,
             'vendor_id'        => $vendorId > 0 ? $vendorId : null,
             'paid_to'          => $paidTo !== '' ? $paidTo : null,
+            'is_gst_bill'      => $isGstBill,
+            'is_inter_state'   => $isInterState,
+            'vendor_gstin'     => $vendorGstin,
             'subtotal'         => $subtotal,
             'tax_percentage'   => $taxPct,
             'tax_amount'       => $taxAmt,
+            'cgst_amount'      => $cgstAmt,
+            'sgst_amount'      => $sgstAmt,
+            'igst_amount'      => $igstAmt,
             'is_gst_inclusive' => $inclusive,
             'roundoff_amount'  => $roundoff,
             'amount'           => $total,

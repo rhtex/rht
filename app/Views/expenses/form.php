@@ -11,6 +11,9 @@ $curVendorId = old('vendor_id', $expense['vendor_id'] ?? '');
 $curPaidTo   = old('paid_to', $expense['paid_to'] ?? '');
 $curDate     = old('expense_date', $isEdit ? date('Y-m-d', strtotime($expense['expense_date'])) : date('Y-m-d'));
 $curRefNo    = old('reference_number', $expense['reference_number'] ?? ($next_reference_no ?? ''));
+$curGstBill  = (int) old('is_gst_bill', ($expense['is_gst_bill'] ?? ((!empty($expense['tax_amount']) && (float) $expense['tax_amount'] > 0) ? 1 : 0)));
+$curInter    = (int) old('is_inter_state', $expense['is_inter_state'] ?? 0);
+$curGstin    = old('vendor_gstin', $expense['vendor_gstin'] ?? '');
 $curIncl     = (int) old('is_gst_inclusive', $expense['is_gst_inclusive'] ?? 0);
 $rawMode     = trim((string) old('payment_mode', $expense['payment_mode'] ?? 'Cash'));
 $modeMap     = [
@@ -170,11 +173,32 @@ if (empty($expenseItems)) {
                         </div>
 
                         <div class="col-sm-6">
+                            <label for="is_gst_bill" class="form-label">Bill Type (GST / Non-GST)</label>
+                            <select name="is_gst_bill" id="is_gst_bill" class="form-select no-select2 fw-semibold">
+                                <option value="0" <?= $curGstBill === 0 ? 'selected' : '' ?>>Non-GST Bill (No Tax)</option>
+                                <option value="1" <?= $curGstBill === 1 ? 'selected' : '' ?>>GST Bill (Item-wise Tax)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-sm-4 exp-gst-only" style="<?= $curGstBill === 1 ? '' : 'display: none;' ?>">
+                            <label for="is_inter_state" class="form-label">Supply Type</label>
+                            <select name="is_inter_state" id="is_inter_state" class="form-select no-select2">
+                                <option value="0" <?= $curInter === 0 ? 'selected' : '' ?>>Intra-State (CGST+SGST)</option>
+                                <option value="1" <?= $curInter === 1 ? 'selected' : '' ?>>Inter-State (IGST)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-sm-4 exp-gst-only" style="<?= $curGstBill === 1 ? '' : 'display: none;' ?>">
                             <label for="is_gst_inclusive" class="form-label">Rate Tax Mode</label>
                             <select name="is_gst_inclusive" id="is_gst_inclusive" class="form-select no-select2">
-                                <option value="0" <?= $curIncl === 0 ? 'selected' : '' ?>>GST Exclusive (Add GST)</option>
-                                <option value="1" <?= $curIncl === 1 ? 'selected' : '' ?>>GST Inclusive (Rate includes GST)</option>
+                                <option value="0" <?= $curIncl === 0 ? 'selected' : '' ?>>GST Exclusive</option>
+                                <option value="1" <?= $curIncl === 1 ? 'selected' : '' ?>>GST Inclusive</option>
                             </select>
+                        </div>
+
+                        <div class="col-sm-4 exp-gst-only" style="<?= $curGstBill === 1 ? '' : 'display: none;' ?>">
+                            <label for="vendor_gstin" class="form-label">Vendor GSTIN</label>
+                            <input type="text" class="form-control text-uppercase" name="vendor_gstin" id="vendor_gstin" value="<?= esc($curGstin) ?>" placeholder="33AAAAA0000A1Z5">
                         </div>
 
                         <div class="col-12" id="bank_account_div" style="display: none;">
@@ -225,7 +249,7 @@ if (empty($expenseItems)) {
                             <th width="10%">HSN / SAC</th>
                             <th width="8%" class="text-center">Qty</th>
                             <th width="11%" class="text-end">Rate (₹)</th>
-                            <th width="9%">GST %</th>
+                            <th width="9%" class="exp-gst-col" style="<?= $curGstBill === 1 ? '' : 'display: none;' ?>">GST %</th>
                             <th width="12%" class="text-end">Amount (₹)</th>
                             <th width="5%" class="text-center"><i class="fas fa-trash"></i></th>
                         </tr>
@@ -250,7 +274,7 @@ if (empty($expenseItems)) {
                             <td data-label="HSN / SAC"><input type="text" name="items[<?= $idx ?>][hsn_code]" class="form-control form-control-sm exp-hsn" value="<?= esc($it['hsn_code'] ?? '') ?>"></td>
                             <td data-label="Qty"><input type="number" step="any" min="0.01" name="items[<?= $idx ?>][quantity]" class="form-control form-control-sm text-center exp-qty no-spinner" value="<?= esc($it['quantity'] ?? 1) ?>"></td>
                             <td data-label="Rate (₹)"><input type="number" step="any" min="0" name="items[<?= $idx ?>][rate]" class="form-control form-control-sm text-end exp-rate no-spinner" value="<?= esc($it['rate'] ?? 0) ?>"></td>
-                            <td data-label="GST %">
+                            <td data-label="GST %" class="exp-gst-col" style="<?= $curGstBill === 1 ? '' : 'display: none;' ?>">
                                 <select name="items[<?= $idx ?>][tax_percentage]" class="form-select form-select-sm exp-tax">
                                     <option value="0">GST 0%</option>
                                     <?php foreach ($taxes ?? [] as $tx): ?>
@@ -287,7 +311,8 @@ if (empty($expenseItems)) {
                             <td class="gst-summary-label">Subtotal (Excl. GST)</td>
                             <td><input type="text" id="expSubtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                         </tr>
-                        <tr>
+                        <tbody id="expTaxBreakdownBody" class="exp-gst-only" style="<?= $curGstBill === 1 ? '' : 'display: none;' ?>"></tbody>
+                        <tr class="exp-gst-only" style="<?= $curGstBill === 1 ? '' : 'display: none;' ?>">
                             <td class="gst-summary-label">Total GST</td>
                             <td><input type="text" id="expTaxTotal" class="form-control text-end fw-bold text-primary bg-light" readonly value="0.00"></td>
                         </tr>
@@ -346,9 +371,29 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const bodyEl      = document.getElementById('expItemsBody');
     const btnAdd      = document.getElementById('btnAddExpItem');
+    const gstBillSel  = document.getElementById('is_gst_bill');
+    const interSel    = document.getElementById('is_inter_state');
     const inclSel     = document.getElementById('is_gst_inclusive');
+    const vendorSel   = document.getElementById('vendor_id');
+    const gstinInp    = document.getElementById('vendor_gstin');
+    const taxBodyEl   = document.getElementById('expTaxBreakdownBody');
     const roundoffInp = document.getElementById('expRoundoff');
     let rowIdx        = <?= count($expenseItems) ?>;
+
+    function isGstBillEnabled() {
+        return gstBillSel && gstBillSel.value === '1';
+    }
+
+    function applyGstBillVisibility() {
+        const enabled = isGstBillEnabled();
+        document.querySelectorAll('.exp-gst-only').forEach(el => {
+            el.style.display = enabled ? '' : 'none';
+        });
+        document.querySelectorAll('.exp-gst-col').forEach(el => {
+            el.style.display = enabled ? '' : 'none';
+        });
+        recalcExpItems();
+    }
 
     const catOptsHtml = `<option value="">-- Same as Primary --</option><?php foreach ($categories as $cat): ?><option value="<?= (int) $cat['id'] ?>"><?= esc($cat['category_name']) ?></option><?php endforeach; ?>`;
     const taxOptsHtml = `<option value="0">GST 0%</option><?php foreach ($taxes ?? [] as $tx): ?><option value="<?= (float) $tx['percentage'] ?>">GST <?= (float) $tx['percentage'] + 0 ?>%</option><?php endforeach; ?>`;
@@ -361,15 +406,18 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function recalcExpItems() {
-        const isIncl = inclSel && inclSel.value === '1';
+        const gstEnabled = isGstBillEnabled();
+        const isInter    = gstEnabled && interSel && interSel.value === '1';
+        const isIncl     = gstEnabled && inclSel && inclSel.value === '1';
         let totalQty = 0;
         let subSum   = 0;
         let taxSum   = 0;
+        const taxBuckets = {};
 
         bodyEl.querySelectorAll('.exp-item-row').forEach(tr => {
             const qty  = parseFloat(tr.querySelector('.exp-qty')?.value || 0) || 0;
             const rate = parseFloat(tr.querySelector('.exp-rate')?.value || 0) || 0;
-            const pct  = parseFloat(tr.querySelector('.exp-tax')?.value || 0) || 0;
+            const pct  = gstEnabled ? (parseFloat(tr.querySelector('.exp-tax')?.value || 0) || 0) : 0;
             const gross = qty * rate;
 
             let base = gross, tax = 0, amt = gross;
@@ -383,6 +431,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     tax  = gross * (pct / 100);
                     amt  = base + tax;
                 }
+                const key = pct.toString();
+                taxBuckets[key] = (taxBuckets[key] || 0) + tax;
             }
             const amtEl = tr.querySelector('.exp-amt');
             if (amtEl) amtEl.value = amt.toFixed(2);
@@ -390,6 +440,24 @@ document.addEventListener('DOMContentLoaded', function() {
             subSum   += base;
             taxSum   += tax;
         });
+
+        if (taxBodyEl) {
+            let html = '';
+            if (gstEnabled) {
+                Object.keys(taxBuckets).sort((a, b) => parseFloat(a) - parseFloat(b)).forEach(rateStr => {
+                    const amt = taxBuckets[rateStr];
+                    if (isInter) {
+                        html += `<tr><td class="gst-summary-label text-primary">Add: IGST (${rateStr}%)</td><td class="text-end fw-semibold text-primary">₹${amt.toFixed(2)}</td></tr>`;
+                    } else {
+                        const halfRate = (parseFloat(rateStr) / 2).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+                        const halfAmt  = (amt / 2).toFixed(2);
+                        html += `<tr><td class="gst-summary-label text-primary">Add: CGST (${halfRate}%)</td><td class="text-end fw-semibold text-primary">₹${halfAmt}</td></tr>`;
+                        html += `<tr><td class="gst-summary-label text-primary">Add: SGST (${halfRate}%)</td><td class="text-end fw-semibold text-primary">₹${halfAmt}</td></tr>`;
+                    }
+                });
+            }
+            taxBodyEl.innerHTML = html;
+        }
 
         const preRound = subSum + taxSum;
         let roundoff = parseFloat(roundoffInp?.value || 0) || 0;
@@ -410,6 +478,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function addExpRow(afterRow = null) {
         const idx = rowIdx++;
+        const gstStyle = isGstBillEnabled() ? '' : 'display: none;';
         const tr = document.createElement('tr');
         tr.className = 'exp-item-row';
         tr.innerHTML = `
@@ -419,7 +488,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <td data-label="HSN / SAC"><input type="text" name="items[${idx}][hsn_code]" class="form-control form-control-sm exp-hsn"></td>
             <td data-label="Qty"><input type="number" step="any" min="0.01" name="items[${idx}][quantity]" class="form-control form-control-sm text-center exp-qty no-spinner" value="1"></td>
             <td data-label="Rate (₹)"><input type="number" step="any" min="0" name="items[${idx}][rate]" class="form-control form-control-sm text-end exp-rate no-spinner" value="0"></td>
-            <td data-label="GST %"><select name="items[${idx}][tax_percentage]" class="form-select form-select-sm exp-tax">${taxOptsHtml}</select></td>
+            <td data-label="GST %" class="exp-gst-col" style="${gstStyle}"><select name="items[${idx}][tax_percentage]" class="form-select form-select-sm exp-tax">${taxOptsHtml}</select></td>
             <td class="erp-col-amount" data-label="Amount (₹)"><input type="text" class="form-control form-control-sm text-end fw-bold exp-amt bg-light" value="0.00" readonly></td>
             <td class="text-center text-nowrap erp-col-actions">
                 <button type="button" class="btn btn-sm btn-link text-success p-0 me-1 exp-add-below" title="Add Row Below"><i class="fas fa-plus-circle"></i></button>
@@ -438,7 +507,29 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     if (btnAdd) btnAdd.addEventListener('click', () => addExpRow());
+    if (gstBillSel) gstBillSel.addEventListener('change', applyGstBillVisibility);
+    if (interSel) interSel.addEventListener('change', recalcExpItems);
     if (inclSel) inclSel.addEventListener('change', recalcExpItems);
+    if (vendorSel) {
+        $(vendorSel).on('change', function() {
+            const vid = this.value;
+            if (!vid) return;
+            fetch('<?= site_url('vendors/details') ?>/' + vid)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data || data.status !== 'success') return;
+                    if (interSel) interSel.value = data.is_inter_state ? '1' : '0';
+                    if (gstinInp && data.gstin && data.gstin !== 'N/A') {
+                        gstinInp.value = data.gstin;
+                        if (gstBillSel && gstBillSel.value === '0') {
+                            gstBillSel.value = '1';
+                        }
+                    }
+                    applyGstBillVisibility();
+                })
+                .catch(() => {});
+        });
+    }
     if (roundoffInp) {
         roundoffInp.addEventListener('input', function() {
             this.dataset.auto = 'false';

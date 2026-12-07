@@ -14,7 +14,9 @@ class ExpenseModel extends Model
     protected $protectFields    = true;
     protected $allowedFields    = [
         'expense_date', 'category_id', 'category', 'vendor_id', 'paid_to',
-        'subtotal', 'tax_percentage', 'tax_amount', 'is_gst_inclusive', 'roundoff_amount',
+        'is_gst_bill', 'is_inter_state', 'vendor_gstin',
+        'subtotal', 'tax_percentage', 'tax_amount', 'cgst_amount', 'sgst_amount', 'igst_amount',
+        'is_gst_inclusive', 'roundoff_amount',
         'amount', 'description', 'payment_mode', 'bank_account_id',
         'bank_transaction_id', 'reference_number', 'receipt_file',
         'created_by', 'updated_by'

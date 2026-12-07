@@ -186,6 +186,7 @@
                                 <span class="badge bg-<?= $delColor ?>"><?= esc($invoice['delivery_status']) ?></span>
                             </td>
                         </tr>
+                        <tr><th class="text-muted">Delivery Date:</th><td><?= !empty($invoice['delivered_date']) ? date('d/m/Y', strtotime($invoice['delivered_date'])) : '-' ?></td></tr>
                         <?php if (!empty($invoice['waybill_image'])): ?>
                             <tr>
                                 <th class="text-muted">Waybill Img:</th>
@@ -227,11 +228,9 @@
                             <th class="text-muted">Doc Status:</th>
                             <td>
                                 <span class="badge bg-<?= $docColor ?>"><?= esc($docStatus) ?></span>
-                                <?php if (!empty($invoice['doc_received_date'])): ?>
-                                    <small class="text-muted ms-1">(Rec'd: <?= date('d/m/Y', strtotime($invoice['doc_received_date'])) ?>)</small>
-                                <?php endif; ?>
                             </td>
                         </tr>
+                        <tr><th class="text-muted">Doc Delivery Date:</th><td><?= !empty($invoice['doc_received_date']) ? date('d/m/Y', strtotime($invoice['doc_received_date'])) : '-' ?></td></tr>
                         <?php if (!empty($invoice['doc_image'])): ?>
                             <tr>
                                 <th class="text-muted">Doc LR Img:</th>

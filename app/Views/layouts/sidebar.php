@@ -17,7 +17,7 @@
                 $segment3 = $uri->getTotalSegments() >= 3 ? $uri->getSegment(3) : '';
                 $segment4 = $uri->getTotalSegments() >= 4 ? $uri->getSegment(4) : '';
                 
-                $isSales = in_array($segment1, ['customers', 'quotations', 'sales_orders', 'customer_orders', 'invoices', 'eway_bills', 'sales_returns', 'invoice_payments', 'agents', 'agent-payments']);
+                $isSales = in_array($segment1, ['customers', 'quotations', 'sales_orders', 'customer_orders', 'amazon_orders', 'invoices', 'eway_bills', 'sales_returns', 'invoice_payments', 'agents', 'agent-payments']);
                 $isPurchases = in_array($segment1, ['vendors', 'bills', 'vendor_credits', 'payments', 'expenses', 'expense_categories']);
                 $isInventory = in_array($segment1, ['products', 'product_categories']);
                 $isProduction = in_array($segment1, ['production', 'weavers']) || ($segment1 === 'production' && $segment2 === 'colors');
@@ -103,6 +103,14 @@
                                 <p>Customer Orders</p>
                             </a>
                             <?= $quickAdd('customer_orders/create', 'sales_order.create', 'New Customer Order') ?>
+                        </li>
+                        <?php endif; ?>
+                        <?php if(can('invoice.view') || can('sales_order.view') || session('role') === 'admin'): ?>
+                        <li class="nav-item">
+                            <a href="<?= site_url('amazon_orders') ?>" class="nav-link <?= $segment1 === 'amazon_orders' ? 'active' : '' ?>">
+                                <i class="nav-icon fab fa-amazon text-warning"></i>
+                                <p>Amazon Orders</p>
+                            </a>
                         </li>
                         <?php endif; ?>
                         <?php if(can('invoice.view')): ?>
@@ -736,9 +744,15 @@
                                     </a>
                                     <ul class="nav nav-treeview">
                                         <li class="nav-item">
-                                            <a href="<?= site_url('settings/integrations/zoho') ?>" class="nav-link <?= ($isIntegrations && ($segment4 === '' || empty($segment4))) ? 'active' : '' ?>">
+                                            <a href="<?= site_url('settings/integrations/zoho') ?>" class="nav-link <?= ($isIntegrations && $segment3 === 'zoho' && ($segment4 === '' || empty($segment4))) ? 'active' : '' ?>">
                                                 <i class="fas fa-book-open nav-icon text-info"></i>
                                                 <p>Zoho Books</p>
+                                            </a>
+                                        </li>
+                                        <li class="nav-item">
+                                            <a href="<?= site_url('settings/integrations/amazon') ?>" class="nav-link <?= ($isIntegrations && $segment3 === 'amazon') ? 'active' : '' ?>">
+                                                <i class="fab fa-amazon nav-icon text-warning"></i>
+                                                <p>Amazon Seller</p>
                                             </a>
                                         </li>
                                         <li class="nav-item">

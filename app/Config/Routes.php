@@ -866,6 +866,25 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
         $routes->post('logs/prune', 'ZohoSyncController::pruneOldLogs', ['filter' => 'permission:setting.edit']);
     });
 
+    // Amazon Seller Integration (Settings -> Integrations -> Amazon Seller)
+    $routes->group('settings/integrations/amazon', ['filter' => 'permission:setting.view'], function ($routes) {
+        $routes->get('', 'AmazonSettingsController::index');
+        $routes->post('save', 'AmazonSettingsController::save', ['filter' => 'permission:setting.edit']);
+        $routes->post('test', 'AmazonSettingsController::testConnection', ['filter' => 'permission:setting.edit']);
+    });
+
+    // Amazon E-Commerce Orders
+    $routes->group('amazon_orders', function ($routes) {
+        $routes->get('', 'AmazonOrderController::index');
+        $routes->get('view/(:num)', 'AmazonOrderController::view/$1');
+        $routes->post('update-processing/(:num)', 'AmazonOrderController::updateProcessing/$1');
+        $routes->post('sync', 'AmazonOrderController::sync');
+        $routes->post('import-report', 'AmazonOrderController::importReport');
+        $routes->post('store-manual', 'AmazonOrderController::storeManual');
+        $routes->post('create-invoice/(:num)', 'AmazonOrderController::createInvoice/$1');
+        $routes->post('delete/(:num)', 'AmazonOrderController::delete/$1');
+    });
+
     // Reports (Document reports + GST report with bulk invoice PDF)
     $routes->get('reports', 'ReportController::index');
     $routes->get('reports/gst', 'ReportController::gst', ['filter' => 'permission:invoice.view']);

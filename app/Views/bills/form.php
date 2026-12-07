@@ -115,21 +115,31 @@
     }
     .gst-container .select2-container {
         width: 100% !important;
-        max-width: 100%;
+        max-width: 100% !important;
+        min-width: 0 !important;
+    }
+    .gst-container .select2-container .select2-selection--single .select2-selection__rendered {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     @media (min-width: 992px) {
         .border-end-lg { border-right: 1px solid var(--bs-border-color, #dee2e6) !important; }
         .border-bottom-lg-0 { border-bottom: 0 !important; }
     }
-    @media (max-width: 991.98px) {
+    @media (max-width: 1199.98px) {
         .gst-container .form-control,
         .gst-container .form-select {
-            min-height: 38px;
-            font-size: 0.9rem;
+            min-height: 40px;
+            font-size: 0.92rem;
             padding: 6px 10px;
         }
+        .gst-container .select2-container {
+            margin-bottom: 6px;
+        }
         .gst-container .select2-container .select2-selection--single {
-            min-height: 38px;
+            min-height: 40px !important;
+            height: auto !important;
             display: flex;
             align-items: center;
         }
@@ -138,6 +148,8 @@
         }
         #itemsTable {
             border: 0;
+            width: 100%;
+            table-layout: fixed;
         }
         #itemsTable thead {
             display: none;
@@ -149,14 +161,14 @@
         }
         #itemsTable tbody tr.item-row {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 10px;
             background: #fff;
             border: 1px solid #cbd5e1;
             border-radius: 10px;
             padding: 12px;
-            margin-bottom: 10px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         }
         #itemsTable tbody tr.item-row:last-child {
             margin-bottom: 0;
@@ -168,40 +180,57 @@
             padding: 0 !important;
             text-align: left !important;
             min-width: 0;
+            overflow: hidden;
         }
         #itemsTable tbody tr.item-row > td[data-label]::before {
             content: attr(data-label);
             display: block;
-            font-size: 0.68rem;
+            font-size: 0.7rem;
             font-weight: 700;
             text-transform: uppercase;
             color: #64748b;
-            margin-bottom: 3px;
+            margin-bottom: 4px;
             letter-spacing: 0.3px;
         }
         #itemsTable tbody tr.item-row > td.bill-col-num {
             grid-column: 1 / 2;
             display: flex;
             align-items: center;
-            font-size: 0.85rem;
+            font-size: 0.9rem;
             color: #1e3a8a !important;
+            border-bottom: 1px solid #f1f5f9 !important;
+            padding-bottom: 6px !important;
         }
         #itemsTable tbody tr.item-row > td.bill-col-num::before {
             content: "Item #";
             display: inline;
             margin-right: 4px;
             margin-bottom: 0;
-            font-size: 0.8rem;
+            font-size: 0.85rem;
         }
         #itemsTable tbody tr.item-row > td.bill-col-actions {
             grid-column: 2 / 3;
             display: flex;
             justify-content: flex-end;
             align-items: center;
-            gap: 14px;
+            gap: 8px;
+            border-bottom: 1px solid #f1f5f9 !important;
+            padding-bottom: 6px !important;
         }
         #itemsTable tbody tr.item-row > td.bill-col-actions .btn {
-            padding: 4px 6px !important;
+            min-width: 34px;
+            min-height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 4px 8px !important;
+            margin: 0 !important;
+        }
+        #itemsTable tbody tr.item-row > td.bill-col-actions .btn i {
+            font-size: 1rem !important;
         }
         #itemsTable tbody tr.item-row > td.bill-col-product {
             grid-column: 1 / -1;
@@ -211,24 +240,28 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: #f1f5f9;
-            border-radius: 6px;
-            padding: 8px 10px !important;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe !important;
+            border-radius: 8px;
+            padding: 8px 12px !important;
             margin-top: 2px;
         }
         #itemsTable tbody tr.item-row > td.bill-col-amount::before {
             margin-bottom: 0;
-            font-size: 0.75rem;
-            color: #334155;
+            font-size: 0.78rem;
+            color: #1e3a8a;
         }
         #itemsTable tbody tr.item-row > td.bill-col-amount .item-amount-display {
-            font-size: 1rem;
+            font-size: 1.05rem;
             color: #1e3a8a;
         }
         #itemsTable tbody tr.item-row .item-qty,
         #itemsTable tbody tr.item-row .item-rate,
         #itemsTable tbody tr.item-row .item-hsn {
             text-align: left !important;
+        }
+        .position-relative > .table-responsive {
+            overflow-x: visible !important;
         }
     }
 </style>

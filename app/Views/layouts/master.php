@@ -193,6 +193,23 @@
                     setTimeout(function() { qtyInput.focus(); }, 60);
                 }
             });
+
+            // Keep Tab order clean in line-item tables: skip HSN & readonly Amount inputs
+            function applyLineItemTabOrder(root) {
+                const scope = root || document;
+                scope.querySelectorAll('#itemsBody input.item-hsn, #itemsBody input.hsn, #itemsBody input.item-amount, #itemsBody input.amount, #vcItemsBody input.vc-hsn, #vcItemsBody input.vc-amt').forEach(function(el) {
+                    el.setAttribute('tabindex', '-1');
+                });
+            }
+            applyLineItemTabOrder(document);
+            ['itemsBody', 'vcItemsBody'].forEach(function(tbodyId) {
+                const tbody = document.getElementById(tbodyId);
+                if (tbody && window.MutationObserver) {
+                    new MutationObserver(function() {
+                        applyLineItemTabOrder(tbody.closest('table') || document);
+                    }).observe(tbody, { childList: true });
+                }
+            });
             document.addEventListener('hide.bs.collapse', function(e) {
                 const icon = e.target.closest('.card')?.querySelector('.filter-toggle-icon, #filterToggleIcon');
                 if (icon) { icon.classList.remove('fa-minus'); icon.classList.add('fa-plus'); }

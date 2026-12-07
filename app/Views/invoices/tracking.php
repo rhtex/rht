@@ -420,7 +420,7 @@ function openTrackingDetailModal(data) {
                     <div class="card-header py-2 bg-light fw-bold">Waybill & Delivery</div>
                     <div class="card-body p-2">
                         <table class="table table-sm table-borderless mb-0">
-                            <tr><th class="text-muted" width="44%">Waybill / LR #</th><td class="fw-bold">${escTrackingHtml(data.waybill_number || '-')}</td></tr>
+                            <tr><th class="text-muted" width="44%">Waybill / LR #</th><td class="fw-bold">${escTrackingHtml(data.waybill_number || '-')} ${data.waybill_number ? `<button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="${escTrackingHtml(data.waybill_number)}" title="Copy Waybill / LR #"><i class="far fa-copy"></i></button>` : ''}</td></tr>
                             <tr><th class="text-muted">Waybill Date</th><td>${fmtTrackingDate(data.waybill_date)}</td></tr>
                             <tr><th class="text-muted">Transport Amt</th><td>₹${parseFloat(data.transport_amount || 0).toFixed(2)} (${escTrackingHtml(data.transport_pay_type || 'To Pay')})</td></tr>
                             <tr><th class="text-muted">Shipping Charge</th><td>₹${parseFloat(data.waybill_shipping_charge || 0).toFixed(2)}</td></tr>
@@ -436,7 +436,7 @@ function openTrackingDetailModal(data) {
                     <div class="card-body p-2">
                         <table class="table table-sm table-borderless mb-0">
                             <tr><th class="text-muted" width="44%">Courier</th><td>${escTrackingHtml(data.doc_courier_name || '-')}</td></tr>
-                            <tr><th class="text-muted">Doc Tracking #</th><td>${escTrackingHtml(data.doc_tracking_number || '-')}</td></tr>
+                            <tr><th class="text-muted">Doc Tracking #</th><td class="fw-bold">${escTrackingHtml(data.doc_tracking_number || '-')} ${data.doc_tracking_number ? `<button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="${escTrackingHtml(data.doc_tracking_number)}" title="Copy Doc Tracking #"><i class="far fa-copy"></i></button>` : ''}</td></tr>
                             <tr><th class="text-muted">Dispatched</th><td>${fmtTrackingDate(data.doc_dispatched_date)}</td></tr>
                             <tr><th class="text-muted">Doc Status</th><td>${escTrackingHtml(data.doc_status || '-')}</td></tr>
                             <tr><th class="text-muted">Received</th><td>${fmtTrackingDate(data.doc_received_date)}</td></tr>
@@ -574,5 +574,38 @@ function openHistoryModal(data) {
         
     modal.show();
 }
+
+document.addEventListener('click', function(e) {
+    const btn = e.target.closest('.copy-tracking-btn');
+    if (!btn) return;
+    const text = btn.getAttribute('data-copy') || '';
+    if (!text) return;
+
+    const showCopied = function() {
+        const origHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-check text-success"></i>';
+        setTimeout(function() { btn.innerHTML = origHtml; }, 1500);
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(showCopied).catch(function() {
+            fallbackCopy(text, showCopied);
+        });
+    } else {
+        fallbackCopy(text, showCopied);
+    }
+
+    function fallbackCopy(val, cb) {
+        const ta = document.createElement('textarea');
+        ta.value = val;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        document.body.removeChild(ta);
+        cb();
+    }
+});
 </script>
 <?= $this->endSection() ?>

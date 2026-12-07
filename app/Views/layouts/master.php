@@ -211,14 +211,14 @@
                 }
             });
 
-            // On pressing Tab from Qty:
+            // On pressing Tab from Rate:
             // - Invoices & Sales Returns -> next row Product Selection + open dropdown
             // - Bills & Purchase Returns -> next row Description
             document.addEventListener('keydown', function(e) {
                 if (e.key !== 'Tab' || e.shiftKey) return;
                 const el = e.target;
                 if (!el || el.tagName !== 'INPUT') return;
-                if (!el.classList.contains('item-qty') && !el.classList.contains('qty') && !el.classList.contains('vc-qty')) return;
+                if (!el.classList.contains('item-rate') && !el.classList.contains('rate') && !el.classList.contains('vc-rate')) return;
 
                 const path = (window.location.pathname || '').toLowerCase();
                 const isInvOrSr = path.indexOf('/invoices/') !== -1 || path.indexOf('/sales_returns/') !== -1;

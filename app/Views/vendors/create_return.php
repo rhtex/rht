@@ -1,13 +1,13 @@
 <?= $this->extend('layouts/master') ?>
 
 <?= $this->section('content') ?>
-<div class="container-fluid">
-    <div class="row mb-2">
-        <div class="col-sm-6">
-            <h1 class="m-0 text-dark"><?= $title ?></h1>
+<div class="container-fluid px-2 px-sm-3">
+    <div class="row mb-2 align-items-center">
+        <div class="col-12 col-sm-6">
+            <h1 class="m-0 text-dark fs-4 fs-sm-3"><?= $title ?></h1>
         </div>
-        <div class="col-sm-6">
-            <ol class="breadcrumb float-sm-end">
+        <div class="col-sm-6 d-none d-sm-block">
+            <ol class="breadcrumb float-sm-end mb-0">
                 <li class="breadcrumb-item"><a href="<?= base_url('dashboard') ?>">Home</a></li>
                 <li class="breadcrumb-item"><a href="<?= base_url('vendors/returns') ?>">Pending Returns</a></li>
                 <li class="breadcrumb-item active">Create Return Shipment</li>
@@ -24,8 +24,8 @@
                 <?= csrf_field() ?>
 
                 <!-- Vendor Selection -->
-                <div class="row mb-4">
-                    <div class="col-md-6">
+                <div class="row g-3 mb-4">
+                    <div class="col-lg-6">
                         <label class="form-label fw-bold">Select Vendor <span class="text-danger">*</span></label>
                         <select name="vendor_id" id="vendorSelect" class="form-select select2" required>
                             <option value="">-- Choose Vendor --</option>
@@ -42,7 +42,7 @@
                             </span>
                         </div>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-lg-6">
                         <label class="form-label fw-bold">Return Action <span class="text-danger">*</span></label>
                         <select name="return_action" id="returnAction" class="form-select" required>
                             <option value="Returned">Returned (Create Credit)</option>
@@ -52,8 +52,8 @@
                 </div>
 
                 <!-- Barcode Scanner -->
-                <div class="row mb-3">
-                    <div class="col-md-8">
+                <div class="row g-3 mb-3">
+                    <div class="col-lg-8">
                         <label class="form-label fw-bold">Scan Barcode</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-barcode"></i></span>
@@ -66,15 +66,15 @@
                         <small class="text-muted">Focus on this field and scan barcodes. Press Enter or click
                             Add.</small>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-lg-4">
                         <label class="form-label fw-bold">Items Scanned</label>
                         <h2 class="mb-0"><span id="itemCount" class="badge text-bg-info">0</span></h2>
                     </div>
                 </div>
 
                 <!-- Scanned Items Table -->
-                <div class="table-responsive mb-3">
-                    <table class="table table-bordered table-hover" id="scannedItemsTable">
+                <div class="table-responsive erp-table-wrap-visible mb-3">
+                    <table class="table table-bordered table-hover erp-responsive-items-table" id="scannedItemsTable">
                         <thead class="table-light">
                             <tr>
                                 <th width="5%" class="text-center">#</th>
@@ -261,12 +261,12 @@
             const row = document.createElement('tr');
             row.dataset.barcode = item.barcode;
             row.innerHTML = `
-            <td class="text-center fw-bold row-sno text-muted"></td>
-            <td><code>${item.barcode}</code><input type="hidden" name="item_ids[]" value="${item.id}"></td>
-            <td>${item.product_name}</td>
-            <td><small class="text-danger">${item.rejection_reason || 'N/A'}</small></td>
-            <td>₹${parseFloat(item.purchase_price).toFixed(2)}</td>
-            <td>
+            <td class="text-center fw-bold row-sno text-muted erp-col-num"></td>
+            <td data-label="Barcode"><code>${item.barcode}</code><input type="hidden" name="item_ids[]" value="${item.id}"></td>
+            <td class="erp-col-full fw-semibold" data-label="Product Name">${item.product_name}</td>
+            <td data-label="Rejection Reason"><small class="text-danger">${item.rejection_reason || 'N/A'}</small></td>
+            <td class="erp-col-amount" data-label="Price">₹${parseFloat(item.purchase_price).toFixed(2)}</td>
+            <td class="erp-col-actions">
                 <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeItem('${item.barcode}')">
                     <i class="fas fa-trash"></i>
                 </button>

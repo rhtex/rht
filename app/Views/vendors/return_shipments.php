@@ -1,12 +1,12 @@
 <?= $this->extend('layouts/master') ?>
 <?= $this->section('title') ?>Return Shipment Tracking<?= $this->endSection() ?>
 <?= $this->section('header') ?>
-<div class="row mb-2">
-    <div class="col-sm-6">
-        <h1 class="m-0">Return Shipment Tracking</h1>
+<div class="row mb-2 align-items-center">
+    <div class="col-12 col-sm-6">
+        <h1 class="m-0 fs-4 fs-sm-3">Return Shipment Tracking</h1>
     </div>
-    <div class="col-sm-6">
-        <ol class="breadcrumb float-sm-end">
+    <div class="col-sm-6 d-none d-sm-block">
+        <ol class="breadcrumb float-sm-end mb-0">
             <li class="breadcrumb-item"><a href="<?= base_url('dashboard') ?>">Home</a></li>
             <li class="breadcrumb-item"><a href="<?= base_url('vendors') ?>">Vendors</a></li>
             <li class="breadcrumb-item active">Tracking</li>
@@ -22,8 +22,8 @@
         <h3 class="card-title"><i class="fas fa-filter me-2"></i>Filters</h3>
     </div>
     <div class="card-body">
-        <form action="" method="get" class="row g-3">
-            <div class="col-md-3">
+        <form action="" method="get" class="row g-2">
+            <div class="col-sm-6 col-lg-3">
                 <label class="form-label">Vendor</label>
                 <select name="vendor_id" class="form-select select2">
                     <option value="">All Vendors</option>
@@ -32,7 +32,7 @@
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-sm-6 col-lg-3">
                 <label class="form-label">Delivery Status</label>
                 <select name="delivery_status" class="form-select">
                     <option value="">All statuses</option>
@@ -42,11 +42,11 @@
                     <option value="Cancelled" <?= ($filters['delivery_status'] == 'Cancelled') ? 'selected' : '' ?>>Cancelled</option>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-sm-6 col-lg-3">
                 <label class="form-label">Search Ref #</label>
                 <input type="text" name="search" class="form-control" value="<?= esc($filters['search']) ?>" placeholder="Search...">
             </div>
-            <div class="col-md-3 d-flex align-items-end gap-2">
+            <div class="col-sm-6 col-lg-3 d-flex align-items-end gap-2">
                 <button type="submit" class="btn btn-primary w-100">Filter</button>
                 <a href="<?= site_url('vendors/returns/shipments') ?>" class="btn btn-secondary w-100">Reset</a>
             </div>
@@ -59,8 +59,8 @@
         <h3 class="card-title">Vendor Return Log (Total: <?= $total_count ?>)</h3>
     </div>
     <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0">
+        <div class="table-responsive erp-table-wrap-visible">
+            <table class="table table-hover table-striped mb-0 erp-responsive-items-table">
                 <thead class="table-light">
                     <tr>
                         <th>Ref #</th>

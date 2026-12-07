@@ -192,13 +192,24 @@ $addrParts = array_filter([
     </div>
 
     <!-- Line Items Card -->
+    <?php
+        $vcTotalQty = 0.0;
+        if (!empty($credit['items'])) {
+            foreach ($credit['items'] as $it) {
+                $vcTotalQty += (float) ($it['quantity'] ?? 0);
+            }
+        } else {
+            $vcTotalQty = 1.0;
+        }
+    ?>
     <div class="card card-outline card-secondary mb-3">
-        <div class="card-header bg-light py-2">
+        <div class="card-header bg-light py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h5 class="card-title mb-0 fw-bold text-dark"><i class="fas fa-list me-2 text-primary"></i>Line Items</h5>
+            <span class="badge bg-primary ms-auto">Total Quantity: <?= $vcTotalQty + 0 ?></span>
         </div>
         <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-bordered table-hover align-middle mb-0">
+            <div class="table-responsive erp-table-wrap-visible">
+                <table class="table table-bordered table-hover align-middle mb-0 erp-responsive-items-table">
                     <thead class="table-light">
                         <tr>
                             <th style="width: 50px;" class="text-center">#</th>
@@ -215,19 +226,19 @@ $addrParts = array_filter([
                         <?php if (!empty($credit['items'])): ?>
                             <?php foreach ($credit['items'] as $idx => $it): ?>
                                 <tr>
-                                    <td class="text-center text-muted"><?= $idx + 1 ?></td>
-                                    <td>
+                                    <td class="text-center text-muted erp-col-num" data-label="#"><?= $idx + 1 ?></td>
+                                    <td class="erp-col-full" data-label="Product / Description">
                                         <div class="fw-semibold"><?= esc($it['product_name'] ?: $it['description']) ?></div>
                                         <?php if (!empty($it['product_name']) && !empty($it['description']) && $it['description'] !== $it['product_name']): ?>
                                             <div class="small text-muted"><?= esc($it['description']) ?></div>
                                         <?php endif; ?>
                                     </td>
-                                    <td><?= esc($it['hsn_code'] ?: '-') ?></td>
-                                    <td class="text-center"><?= rtrim(rtrim(number_format((float) $it['quantity'], 2, '.', ''), '0'), '.') ?></td>
-                                    <td class="text-end">₹<?= number_format((float) $it['rate'], 2) ?></td>
-                                    <td class="text-center"><?= (float) $it['tax_percentage'] ?>%</td>
-                                    <td class="text-end">₹<?= number_format((float) ($it['tax_amount'] ?? 0), 2) ?></td>
-                                    <td class="text-end fw-bold">₹<?= number_format((float) $it['amount'], 2) ?></td>
+                                    <td data-label="HSN / SAC"><?= esc($it['hsn_code'] ?: '-') ?></td>
+                                    <td class="text-center" data-label="Quantity"><?= rtrim(rtrim(number_format((float) $it['quantity'], 2, '.', ''), '0'), '.') ?></td>
+                                    <td class="text-end" data-label="Rate (₹)">₹<?= number_format((float) $it['rate'], 2) ?></td>
+                                    <td class="text-center" data-label="GST %"><?= (float) $it['tax_percentage'] ?>%</td>
+                                    <td class="text-end" data-label="Tax (₹)">₹<?= number_format((float) ($it['tax_amount'] ?? 0), 2) ?></td>
+                                    <td class="text-end fw-bold erp-col-amount" data-label="Amount (₹)">₹<?= number_format((float) $it['amount'], 2) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php else: ?>
@@ -285,6 +296,12 @@ $addrParts = array_filter([
                             }
                             $hasBreakdown = $vcSubtotal > 0 || $vcDiscVal > 0 || $vcTaxTotal > 0 || $vcShipping > 0 || abs($vcRoundoff) > 0.001;
                         ?>
+                        <tr>
+                            <th colspan="3" class="text-end text-muted fw-normal">Total Qty:</th>
+                            <th class="text-center fw-bold"><?= $vcTotalQty + 0 ?></th>
+                            <th colspan="3" class="text-end text-muted fw-normal"></th>
+                            <th class="text-end fw-normal"></th>
+                        </tr>
                         <?php if ($hasBreakdown): ?>
                             <tr>
                                 <th colspan="7" class="text-end text-muted fw-normal">Taxable Subtotal:</th>

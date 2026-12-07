@@ -142,8 +142,21 @@
         </div>
 
         <!-- Line Items -->
+        <?php
+            $vcTotalQty = 0.0;
+            if (!empty($credit['items'])) {
+                foreach ($credit['items'] as $it) {
+                    $vcTotalQty += (float) ($it['quantity'] ?? 0);
+                }
+            } else {
+                $vcTotalQty = 1.0;
+            }
+        ?>
         <div class="mb-4">
-            <small class="text-muted text-uppercase fw-bold d-block mb-2"><i class="fas fa-list me-1"></i> Line Items</small>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted text-uppercase fw-bold"><i class="fas fa-list me-1"></i> Line Items</small>
+                <span class="badge bg-primary">Total Qty: <?= $vcTotalQty + 0 ?></span>
+            </div>
             <div class="table-responsive">
                 <table class="table table-sm table-bordered align-middle mb-0">
                     <thead class="table-light">
@@ -231,6 +244,12 @@
                             }
                             $hasBreakdown = $vcSubtotal > 0 || $vcDiscVal > 0 || $vcTaxTotal > 0 || $vcShipping > 0 || abs($vcRoundoff) > 0.001;
                         ?>
+                        <tr>
+                            <th colspan="3" class="text-end text-muted fw-normal">Total Qty:</th>
+                            <th class="text-center fw-bold"><?= $vcTotalQty + 0 ?></th>
+                            <th colspan="3" class="text-end text-muted fw-normal"></th>
+                            <th class="text-end fw-normal"></th>
+                        </tr>
                         <?php if ($hasBreakdown): ?>
                             <tr>
                                 <th colspan="7" class="text-end text-muted fw-normal">Taxable Subtotal:</th>

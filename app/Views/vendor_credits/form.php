@@ -79,7 +79,7 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
     }
 </style>
 
-<div class="gst-container mb-4">
+<div class="gst-container container-fluid px-2 px-sm-3 mb-4">
     <form method="post" action="<?= $actionUrl ?>" id="vcForm">
         <?= csrf_field() ?>
         <input type="hidden" name="is_inter_state" id="isInterStateField" value="<?= (int) ($credit['is_inter_state'] ?? 0) ?>">
@@ -96,7 +96,7 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
             <!-- TOP ROW: Vendor & Debit Note Details -->
             <div class="row g-0 border-bottom border-secondary-subtle">
                 <!-- LEFT: Vendor Details -->
-                <div class="col-md-6 border-end border-secondary-subtle p-3">
+                <div class="col-lg-6 border-bottom border-bottom-lg-0 border-end-lg border-secondary-subtle p-3">
                     <div class="d-flex justify-content-between align-items-center rounded-2 px-3 py-2 mb-3 text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
                         <h6 class="fw-bold mb-0 text-uppercase"><i class="fas fa-truck me-1"></i> Debit To (Vendor)</h6>
                         <span id="taxModeIndicator" class="badge bg-light text-dark" style="display: none;">
@@ -141,7 +141,7 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                 </div>
 
                 <!-- RIGHT: Voucher Details -->
-                <div class="col-md-6 p-3">
+                <div class="col-lg-6 p-3">
                     <div class="rounded-2 px-3 py-2 mb-3 text-white" style="background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);">
                         <h6 class="fw-bold text-uppercase mb-0"><i class="fas fa-file-invoice-dollar me-1"></i> Vendor Credit / Debit Note Details</h6>
                     </div>
@@ -174,13 +174,13 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
             </div>
 
             <!-- LINE ITEMS HEADER + BARCODE SCANNER -->
-            <div class="d-flex justify-content-between align-items-center text-white border-bottom border-secondary-subtle p-2 px-3" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 text-white border-bottom border-secondary-subtle p-2 px-3" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);">
                 <div class="d-flex align-items-center gap-2">
                     <h6 class="mb-0 text-uppercase fw-bold"><i class="fas fa-list me-1"></i> Item Details</h6>
                     <span id="barcodeStatusMsg" class="badge bg-success-subtle text-success d-none" style="display: none;"></span>
                 </div>
-                <div class="d-flex gap-2">
-                    <div class="input-group input-group-sm" style="width: 280px;">
+                <div class="d-flex flex-wrap gap-2 flex-grow-1 flex-sm-grow-0 justify-content-end">
+                    <div class="input-group input-group-sm flex-grow-1" style="min-width: 185px; max-width: 280px;">
                         <span class="input-group-text bg-white"><i class="fas fa-barcode"></i></span>
                         <input type="text" id="barcodeScanner" class="form-control" placeholder="Scan Barcode &amp; Press Enter..." autocomplete="off">
                     </div>
@@ -191,8 +191,8 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
             </div>
 
             <!-- LINE ITEMS TABLE -->
-            <div class="table-responsive p-0 m-0 border-bottom border-secondary-subtle">
-                <table class="table table-bordered gst-table mb-0 align-middle" id="vcItemsTable">
+            <div class="table-responsive erp-table-wrap-visible p-0 m-0 border-bottom border-secondary-subtle">
+                <table class="table table-bordered gst-table mb-0 align-middle erp-responsive-items-table" id="vcItemsTable">
                     <thead>
                         <tr>
                             <th width="4%" class="text-center">#</th>
@@ -212,8 +212,8 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                         foreach ($existingItems as $idx => $it):
                         ?>
                         <tr class="vc-item-row">
-                            <td class="text-center fw-bold text-muted vc-row-num"><?= $idx + 1 ?></td>
-                            <td>
+                            <td class="text-center fw-bold text-muted vc-row-num erp-col-num"><?= $idx + 1 ?></td>
+                            <td class="erp-col-full" data-label="Product / Item">
                                 <select name="items[<?= $idx ?>][product_id]" class="form-select form-select-sm vc-prod-select select2">
                                     <option value="">-- Custom Item --</option>
                                     <?php foreach ($products ?? [] as $p): ?>
@@ -228,11 +228,11 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                                     <?php endforeach; ?>
                                 </select>
                             </td>
-                            <td><input type="text" name="items[<?= $idx ?>][description]" class="form-control form-control-sm vc-desc" value="<?= esc($it['description'] ?? '') ?>" placeholder="Item description"></td>
-                            <td><input type="text" name="items[<?= $idx ?>][hsn_code]" class="form-control form-control-sm vc-hsn" value="<?= esc($it['hsn_code'] ?? '') ?>"></td>
-                            <td><input type="number" step="any" min="0.01" name="items[<?= $idx ?>][quantity]" class="form-control form-control-sm text-center vc-qty" value="<?= esc($it['quantity'] ?? 1) ?>"></td>
-                            <td><input type="number" step="any" min="0" name="items[<?= $idx ?>][rate]" class="form-control form-control-sm text-end vc-rate" value="<?= esc($it['rate'] ?? 0) ?>"></td>
-                            <td>
+                            <td class="erp-col-full" data-label="Description"><input type="text" name="items[<?= $idx ?>][description]" class="form-control form-control-sm vc-desc" value="<?= esc($it['description'] ?? '') ?>" placeholder="Item description"></td>
+                            <td data-label="HSN / SAC"><input type="text" name="items[<?= $idx ?>][hsn_code]" class="form-control form-control-sm vc-hsn" value="<?= esc($it['hsn_code'] ?? '') ?>"></td>
+                            <td data-label="Qty"><input type="number" step="any" min="0.01" name="items[<?= $idx ?>][quantity]" class="form-control form-control-sm text-center vc-qty" value="<?= esc($it['quantity'] ?? 1) ?>"></td>
+                            <td data-label="Rate (₹)"><input type="number" step="any" min="0" name="items[<?= $idx ?>][rate]" class="form-control form-control-sm text-end vc-rate" value="<?= esc($it['rate'] ?? 0) ?>"></td>
+                            <td data-label="GST %">
                                 <select name="items[<?= $idx ?>][tax_percentage]" class="form-select form-select-sm vc-tax">
                                     <option value="0">GST 0%</option>
                                     <?php foreach ($taxes ?? [] as $tx): ?>
@@ -242,8 +242,8 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                                     <?php endforeach; ?>
                                 </select>
                             </td>
-                            <td><input type="text" class="form-control form-control-sm text-end fw-bold vc-amt bg-light" value="<?= number_format((float) ($it['amount'] ?? 0), 2, '.', '') ?>" readonly></td>
-                            <td class="text-center text-nowrap">
+                            <td class="erp-col-amount" data-label="Amount (₹)"><input type="text" class="form-control form-control-sm text-end fw-bold vc-amt bg-light" value="<?= number_format((float) ($it['amount'] ?? 0), 2, '.', '') ?>" readonly></td>
+                            <td class="text-center text-nowrap erp-col-actions">
                                 <button type="button" class="btn btn-sm btn-link text-success p-0 me-1 vc-add-below" title="Add Row Below"><i class="fas fa-plus-circle"></i></button>
                                 <button type="button" class="btn btn-sm btn-link text-danger p-0 vc-del-row" title="Remove"><i class="fas fa-times-circle"></i></button>
                             </td>
@@ -255,34 +255,36 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
 
             <!-- BOTTOM ROW: Notes & Totals -->
             <div class="row g-0">
-                <div class="col-md-7 border-end border-secondary-subtle p-3 d-flex flex-column">
+                <div class="col-lg-7 border-bottom border-bottom-lg-0 border-end-lg border-secondary-subtle p-3 d-flex flex-column">
                     <div class="mb-2">
                         <label class="form-label">Notes / Reason</label>
                         <textarea name="notes" rows="3" class="form-control bg-light" placeholder="Reason for vendor credit / debit note..."><?= esc($notesVal) ?></textarea>
                     </div>
                 </div>
-                <div class="col-md-5">
+                <div class="col-lg-5">
                     <table class="table table-borderless gst-summary-table mb-0 w-100">
                         <tr>
-                            <td width="50%" class="gst-summary-label">Total Quantity</td>
-                            <td width="50%"><input type="text" id="vcTotalQty" class="form-control text-end fw-bold bg-light" readonly value="0"></td>
+                            <td width="42%" class="gst-summary-label">Total Quantity</td>
+                            <td width="58%"><input type="text" id="vcTotalQty" class="form-control text-end fw-bold bg-light" readonly value="0"></td>
                         </tr>
                         <tr>
-                            <td width="50%" class="gst-summary-label">Taxable Subtotal</td>
-                            <td width="50%"><input type="text" id="vcSubtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
+                            <td width="42%" class="gst-summary-label">Taxable Subtotal</td>
+                            <td width="58%"><input type="text" id="vcSubtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                         </tr>
                         <tr>
                             <td class="gst-summary-label align-middle">Less: Discount</td>
                             <td>
-                                <div class="d-flex gap-1">
-                                    <input type="number" step="any" name="discount_amount" id="vcDiscountAmount" class="form-control text-end"
-                                        value="<?= esc(old('discount_amount', $credit['discount_amount'] ?? 0)) ?>" min="0">
-                                    <select name="discount_type" id="vcDiscountType" class="form-select flex-shrink-0 no-select2" style="width: 52px; padding: 2px;">
-                                        <?php $curDiscType = old('discount_type', $credit['discount_type'] ?? 'Percentage'); ?>
-                                        <option value="Percentage" <?= $curDiscType === 'Percentage' ? 'selected' : '' ?>>%</option>
-                                        <option value="Fixed" <?= $curDiscType === 'Fixed' ? 'selected' : '' ?>>₹</option>
-                                    </select>
-                                    <input type="text" id="vcCalculatedDiscount" class="form-control text-end text-danger bg-light flex-shrink-0" readonly value="0.00" style="width: 80px;">
+                                <div class="d-flex flex-column flex-sm-row gap-1">
+                                    <div class="input-group flex-grow-1">
+                                        <input type="number" step="any" name="discount_amount" id="vcDiscountAmount" class="form-control text-end" style="min-width: 60px;"
+                                            value="<?= esc(old('discount_amount', $credit['discount_amount'] ?? 0)) ?>" min="0">
+                                        <select name="discount_type" id="vcDiscountType" class="form-select no-select2" style="max-width: 60px; flex: 0 0 60px;">
+                                            <?php $curDiscType = old('discount_type', $credit['discount_type'] ?? 'Percentage'); ?>
+                                            <option value="Percentage" <?= $curDiscType === 'Percentage' ? 'selected' : '' ?>>%</option>
+                                            <option value="Fixed" <?= $curDiscType === 'Fixed' ? 'selected' : '' ?>>₹</option>
+                                        </select>
+                                    </div>
+                                    <input type="text" id="vcCalculatedDiscount" class="form-control text-end text-danger bg-light flex-shrink-0" readonly value="0.00" style="max-width: 95px;">
                                 </div>
                             </td>
                         </tr>
@@ -476,15 +478,15 @@ document.addEventListener('DOMContentLoaded', function() {
         const tr = document.createElement('tr');
         tr.className = 'vc-item-row';
         tr.innerHTML = `
-            <td class="text-center fw-bold text-muted vc-row-num">1</td>
-            <td><select name="items[${idx}][product_id]" class="form-select form-select-sm vc-prod-select select2">${prodOptionsHtml}</select></td>
-            <td><input type="text" name="items[${idx}][description]" class="form-control form-control-sm vc-desc" placeholder="Item description"></td>
-            <td><input type="text" name="items[${idx}][hsn_code]" class="form-control form-control-sm vc-hsn"></td>
-            <td><input type="number" step="any" min="0.01" name="items[${idx}][quantity]" class="form-control form-control-sm text-center vc-qty" value="1"></td>
-            <td><input type="number" step="any" min="0" name="items[${idx}][rate]" class="form-control form-control-sm text-end vc-rate" value="0"></td>
-            <td><select name="items[${idx}][tax_percentage]" class="form-select form-select-sm vc-tax">${taxOptionsHtml}</select></td>
-            <td><input type="text" class="form-control form-control-sm text-end fw-bold vc-amt bg-light" value="0.00" readonly></td>
-            <td class="text-center text-nowrap">
+            <td class="text-center fw-bold text-muted vc-row-num erp-col-num">1</td>
+            <td class="erp-col-full" data-label="Product / Item"><select name="items[${idx}][product_id]" class="form-select form-select-sm vc-prod-select select2">${prodOptionsHtml}</select></td>
+            <td class="erp-col-full" data-label="Description"><input type="text" name="items[${idx}][description]" class="form-control form-control-sm vc-desc" placeholder="Item description"></td>
+            <td data-label="HSN / SAC"><input type="text" name="items[${idx}][hsn_code]" class="form-control form-control-sm vc-hsn"></td>
+            <td data-label="Qty"><input type="number" step="any" min="0.01" name="items[${idx}][quantity]" class="form-control form-control-sm text-center vc-qty" value="1"></td>
+            <td data-label="Rate (₹)"><input type="number" step="any" min="0" name="items[${idx}][rate]" class="form-control form-control-sm text-end vc-rate" value="0"></td>
+            <td data-label="GST %"><select name="items[${idx}][tax_percentage]" class="form-select form-select-sm vc-tax">${taxOptionsHtml}</select></td>
+            <td class="erp-col-amount" data-label="Amount (₹)"><input type="text" class="form-control form-control-sm text-end fw-bold vc-amt bg-light" value="0.00" readonly></td>
+            <td class="text-center text-nowrap erp-col-actions">
                 <button type="button" class="btn btn-sm btn-link text-success p-0 me-1 vc-add-below" title="Add Row Below"><i class="fas fa-plus-circle"></i></button>
                 <button type="button" class="btn btn-sm btn-link text-danger p-0 vc-del-row" title="Remove"><i class="fas fa-times-circle"></i></button>
             </td>

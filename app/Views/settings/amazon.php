@@ -90,7 +90,7 @@
                                 <option value="">-- Match / Select at Invoice Creation --</option>
                                 <?php foreach ($customers as $cust): ?>
                                     <option value="<?= (int) $cust['id'] ?>" <?= ((string) ($config['amazon_default_customer_id'] ?? '') === (string) $cust['id']) ? 'selected' : '' ?>>
-                                        <?= esc($cust['company_name'] ?: $cust['name']) ?>
+                                        <?= esc($cust['name'] . (!empty($cust['contact_person']) ? ' (' . $cust['contact_person'] . ')' : '')) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>

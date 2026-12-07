@@ -224,7 +224,7 @@
                                 <option value="">-- Choose Customer --</option>
                                 <?php foreach ($customers as $cust): ?>
                                     <option value="<?= (int) $cust['id'] ?>" <?= ((string) $defaultCustomerId === (string) $cust['id']) ? 'selected' : '' ?>>
-                                        <?= esc($cust['company_name'] ?: $cust['name']) ?>
+                                        <?= esc($cust['name'] . (!empty($cust['contact_person']) ? ' (' . $cust['contact_person'] . ')' : '')) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>

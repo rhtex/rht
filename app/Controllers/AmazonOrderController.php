@@ -59,7 +59,7 @@ class AmazonOrderController extends BaseController
 
         $db = db_connect();
         $customers = $db->table('customers')
-            ->select('id, name, company_name')
+            ->select('id, name, contact_person')
             ->orderBy('name', 'ASC')
             ->get()
             ->getResultArray();

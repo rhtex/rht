@@ -465,9 +465,9 @@
     <div class="modal fade" id="erpPrintPreviewModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header py-2 bg-light">
+                <div class="modal-header py-2 bg-light flex-wrap gap-2">
                     <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-print text-primary me-2"></i><span id="erpPrintModalTitle">Print Preview</span></h5>
-                    <div class="d-flex align-items-center gap-2 ms-auto">
+                    <div class="d-flex align-items-center flex-wrap gap-2 ms-auto">
                         <a href="#" id="erpPrintDownloadBtn" class="btn btn-sm btn-outline-secondary" download>
                             <i class="fas fa-download me-1"></i> Download
                         </a>

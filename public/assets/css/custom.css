@@ -1639,3 +1639,61 @@ input[type="number"].no-spinner {
         max-width: 100% !important;
     }
 }
+
+/* Mobile-friendly button & toolbar layout */
+@media (max-width: 767.98px) {
+    .content-header .row,
+    .card-header,
+    .card-header .card-tools,
+    .modal-header,
+    .btn-toolbar,
+    .btn-group {
+        flex-wrap: wrap !important;
+        gap: 0.45rem !important;
+    }
+    .card-header > .d-flex,
+    .modal-header > .d-flex {
+        flex-wrap: wrap !important;
+        gap: 0.45rem !important;
+    }
+    .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.sidebar-quick-add) {
+        min-height: 36px;
+        padding: 0.42rem 0.78rem !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        border-radius: 0.45rem !important;
+        line-height: 1.25;
+    }
+    .btn-sm:not(.btn-tool):not(.btn-close):not(.btn-link) {
+        min-height: 34px;
+        padding: 0.36rem 0.68rem !important;
+    }
+    .btn-group > .btn {
+        flex: 0 1 auto;
+    }
+    .modal-footer {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .modal-footer .btn {
+        flex: 1 1 auto;
+    }
+}
+body.is-mobile-device .card-header,
+body.is-mobile-device .card-header .card-tools,
+body.is-mobile-device .modal-header,
+body.is-mobile-device .btn-group {
+    flex-wrap: wrap !important;
+    gap: 0.45rem !important;
+}
+body.is-mobile-device .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.sidebar-quick-add) {
+    min-height: 36px;
+    padding: 0.42rem 0.78rem !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    border-radius: 0.45rem !important;
+}

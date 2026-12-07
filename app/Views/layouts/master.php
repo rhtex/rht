@@ -499,20 +499,6 @@
 
             iframe.addEventListener('load', function() {
                 if (loading) loading.style.display = 'none';
-                try {
-                    const isMob = (window.innerWidth < 992) || document.body.classList.contains('is-mobile-device') || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-                    const doc = iframe.contentDocument;
-                    if (isMob && doc && doc.body && iframe.src !== 'about:blank') {
-                        const availW = Math.max(300, iframe.clientWidth - 16);
-                        const docW = Math.max(doc.documentElement.scrollWidth || 794, 794);
-                        const scale = Math.min(1, availW / docW);
-                        if (scale < 0.98) {
-                            const style = doc.createElement('style');
-                            style.textContent = `@media screen { body { transform: scale(${scale.toFixed(3)}); transform-origin: top left; width: ${docW}px !important; } }`;
-                            doc.head && doc.head.appendChild(style);
-                        }
-                    }
-                } catch (err) {}
             });
 
             if (printBtn) {
@@ -550,16 +536,13 @@
                     else titleEl.textContent = 'Print Preview';
                 }
                 const isInv = href.indexOf('/invoices/print/') !== -1;
-                const isMobilePreview = (window.innerWidth < 992) || document.body.classList.contains('is-mobile-device') || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
                 if (dlBtn) {
                     dlBtn.href = isInv
                         ? href + (href.indexOf('?') === -1 ? '?' : '&') + 'pdf=1&original=1&transporter=1&ewaybill=1&download=1'
                         : href + (href.indexOf('?') === -1 ? '?' : '&') + 'download=1';
                 }
-                iframe.src = (!isInv && isMobilePreview)
-                    ? href + (href.indexOf('?') === -1 ? '?' : '&') + 'format=html&auto_print=0'
-                    : href;
+                iframe.src = href;
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
             });
         })();

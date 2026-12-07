@@ -103,7 +103,7 @@
     </div>
 
     <div class="preview-stage">
-        <iframe id="pdfPreviewFrame" src="about:blank" title="Invoice PDF Preview"></iframe>
+        <iframe id="pdfPreviewFrame" src="<?= esc($initialPdfUrl) ?>" title="Invoice PDF Preview"></iframe>
         <div id="emptyNotice">
             <i class="fas fa-check-square fa-2x mb-2 text-warning"></i>
             <div class="fs-6">Select at least one copy above to generate the PDF.</div>
@@ -113,7 +113,6 @@
     <script>
         (function() {
             const baseUrl     = <?= json_encode($basePdfUrl) ?>;
-            const isMobile    = (window.innerWidth < 992) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
             const chkOrig     = document.getElementById('chkOriginal');
             const chkTrans    = document.getElementById('chkTransporter');
             const chkEwb      = document.getElementById('chkEwaybill');
@@ -135,34 +134,12 @@
                 frame.style.display = 'block';
                 emptyNotice.style.display = 'none';
 
-                frame.src = isMobile
-                    ? `${baseUrl}?format=html&auto_print=0&original=${orig}&transporter=${trans}&ewaybill=${ewb}`
-                    : (baseUrl + qs);
+                frame.src = baseUrl + qs;
                 try {
                     const parentDl = window.parent && window.parent.document.getElementById('erpPrintDownloadBtn');
                     if (parentDl) parentDl.href = baseUrl + qs + '&download=1';
                 } catch (e) {}
             }
-
-            if (isMobile) {
-                frame.style.background = '#ffffff';
-                frame.addEventListener('load', function() {
-                    try {
-                        const doc = frame.contentDocument;
-                        if (doc && doc.body && frame.src !== 'about:blank') {
-                            const availW = Math.max(300, frame.clientWidth - 16);
-                            const docW = Math.max(doc.documentElement.scrollWidth || 794, 794);
-                            const scale = Math.min(1, availW / docW);
-                            if (scale < 0.98) {
-                                const style = doc.createElement('style');
-                                style.textContent = `@media screen { body { transform: scale(${scale.toFixed(3)}); transform-origin: top left; width: ${docW}px !important; } }`;
-                                doc.head && doc.head.appendChild(style);
-                            }
-                        }
-                    } catch (err) {}
-                });
-            }
-            updatePreview();
 
             [chkOrig, chkTrans, chkEwb].forEach(el => {
                 el.addEventListener('change', updatePreview);

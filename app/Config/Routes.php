@@ -916,6 +916,13 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
         $routes->get('export-csv', 'GstVerificationController::exportCsv');
     });
 
+    // All Tracking (Operations -> All Tracking)
+    $routes->group('all_tracking', function ($routes) {
+        $routes->get('', 'AllTrackingController::index');
+        $routes->post('save-custom', 'AllTrackingController::saveCustom');
+        $routes->post('delete-custom/(:num)', 'AllTrackingController::deleteCustom/$1');
+    });
+
     // Reports (Document reports + GST report with bulk invoice PDF)
     $routes->get('reports', 'ReportController::index');
     $routes->get('reports/gst', 'ReportController::gst', ['filter' => 'permission:invoice.view']);

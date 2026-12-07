@@ -40,6 +40,11 @@
             <a href="<?= site_url('bills/print/' . $bill['id']) ?>" target="_blank" class="btn btn-sm btn-info text-white">
                 <i class="fas fa-print me-1"></i> Print
             </a>
+            <?php if ($bill['status'] != 'Void' && (can('vendor_credit.create') || can('bill.edit'))): ?>
+                <a href="<?= site_url('vendor_credits/create?vendor_id=' . (int) ($bill['vendor_id'] ?? 0) . '&bill_id=' . (int) $bill['id']) ?>" class="btn btn-sm btn-warning text-dark" title="Create Purchase Return">
+                    <i class="fas fa-undo-alt me-1"></i> Purchase Return
+                </a>
+            <?php endif; ?>
             <?php if (can('bill.create')): ?>
                 <a href="<?= site_url('bills/clone/' . $bill['id']) ?>" class="btn btn-sm btn-outline-secondary" title="Clone Purchase Bill">
                     <i class="fas fa-copy me-1"></i> Clone

@@ -656,7 +656,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 $(tr).find('.vc-prod-select').val('').trigger('change.select2');
                 tr.querySelector('.vc-desc').value = '';
                 tr.querySelector('.vc-hsn').value  = '';
-                tr.querySelector('.vc-qty').value  = '1';
+                tr.querySelector('.vc-qty').value  = '0';
                 tr.querySelector('.vc-rate').value = '0';
                 $(tr.querySelector('.vc-tax')).val('0').trigger('change.select2');
             } else {

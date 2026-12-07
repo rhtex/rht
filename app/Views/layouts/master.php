@@ -183,6 +183,16 @@
                     setTimeout(function() { try { el.select(); } catch (err) {} }, 0);
                 }
             });
+
+            // After interactively selecting a product in line items, focus the qty field (instead of HSN)
+            $(document).on('select2:select', 'select.product-select, select.vc-prod-select', function() {
+                const row = this.closest('tr');
+                if (!row) return;
+                const qtyInput = row.querySelector('input.item-qty, input.qty, input.vc-qty');
+                if (qtyInput) {
+                    setTimeout(function() { qtyInput.focus(); }, 60);
+                }
+            });
             document.addEventListener('hide.bs.collapse', function(e) {
                 const icon = e.target.closest('.card')?.querySelector('.filter-toggle-icon, #filterToggleIcon');
                 if (icon) { icon.classList.remove('fa-minus'); icon.classList.add('fa-plus'); }

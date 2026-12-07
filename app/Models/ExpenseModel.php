@@ -13,8 +13,11 @@ class ExpenseModel extends Model
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = [
-        'expense_date', 'category_id', 'amount', 'description', 
-        'payment_mode', 'bank_account_id', 'bank_transaction_id', 'reference_number'
+        'expense_date', 'category_id', 'category', 'vendor_id', 'paid_to',
+        'subtotal', 'tax_percentage', 'tax_amount', 'is_gst_inclusive',
+        'amount', 'description', 'payment_mode', 'bank_account_id',
+        'bank_transaction_id', 'reference_number', 'receipt_file',
+        'created_by', 'updated_by'
     ];
 
     // Dates
@@ -36,9 +39,10 @@ class ExpenseModel extends Model
      */
     public function getExpensesWithFilters($filters = [])
     {
-        $builder = $this->select('expenses.*, bank_accounts.bank_name, bank_accounts.account_number, expense_categories.category_name')
+        $builder = $this->select('expenses.*, bank_accounts.bank_name, bank_accounts.account_number, expense_categories.category_name, vendors.name as vendor_name')
                         ->join('bank_accounts', 'bank_accounts.id = expenses.bank_account_id', 'left')
-                        ->join('expense_categories', 'expense_categories.id = expenses.category_id', 'left');
+                        ->join('expense_categories', 'expense_categories.id = expenses.category_id', 'left')
+                        ->join('vendors', 'vendors.id = expenses.vendor_id', 'left');
 
         if (!empty($filters['category_id'])) {
             $builder->where('expenses.category_id', $filters['category_id']);

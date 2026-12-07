@@ -62,39 +62,43 @@ class ExpenseController extends BaseController
     public function create()
     {
         $categoryModel = new ExpenseCategoryModel();
-        $data['categories'] = $categoryModel->where('status', 'active')->findAll();
-        $data['bank_accounts'] = $this->bankAccountModel->where('status', 'active')->findAll();
-        $data['title'] = 'Add New Expense';
+        $vendorModel   = new \App\Models\VendorModel();
+        $taxModel      = new \App\Models\TaxModel();
+
+        $last = $this->expenseModel->select('id')->orderBy('id', 'DESC')->first();
+        $nextRef = 'EXP-' . str_pad((string) (($last['id'] ?? 0) + 1), 4, '0', STR_PAD_LEFT);
+
+        $data['categories']        = $categoryModel->where('status', 'active')->orderBy('category_name', 'ASC')->findAll();
+        $data['bank_accounts']     = $this->bankAccountModel->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll();
+        $data['vendors']           = $vendorModel->orderBy('name', 'ASC')->findAll();
+        $data['taxes']             = $taxModel->orderBy('percentage', 'ASC')->findAll();
+        $data['next_reference_no'] = $nextRef;
+        $data['title']             = 'Add New Expense';
         return view('expenses/form', $data);
     }
 
     public function store()
     {
-        if (!$this->expenseModel->insert($this->request->getPost())) {
+        $payload = $this->buildExpensePayload();
+        if (!$this->expenseModel->insert($payload)) {
             return redirect()->back()->withInput()->with('errors', $this->expenseModel->errors());
         }
 
         $expenseId = $this->expenseModel->getInsertID();
-        $data = $this->request->getPost();
 
         // --- ACCOUNTING LEDGER ---
-        $categoryModel = new ExpenseCategoryModel();
-        $cat = $categoryModel->find($data['category_id']);
-        $categoryName = $cat ? $cat['category_name'] : 'General Expense';
-        
-        // Ensure category account exists or use generic
-        $paymentAccount = (strpos(strtolower($data['payment_mode']), 'cash') !== false) ? 'Cash' : 'Bank Account';
-        
+        $categoryName   = $payload['category'] ?: 'General Expense';
+        $paymentAccount = (strpos(strtolower($payload['payment_mode']), 'cash') !== false) ? 'Cash' : 'Bank Account';
+
         // Dr Expense
-        $this->accountingModel->postEntry($categoryName, $data['expense_date'], $data['amount'], 0, $data['description'], 'expense', $expenseId);
+        $this->accountingModel->postEntry($categoryName, $payload['expense_date'], $payload['amount'], 0, $payload['description'] ?? '', 'expense', $expenseId);
         // Cr Bank/Cash
-        $this->accountingModel->postEntry($paymentAccount, $data['expense_date'], 0, $data['amount'], "Expense: $categoryName", 'expense', $expenseId);
+        $this->accountingModel->postEntry($paymentAccount, $payload['expense_date'], 0, $payload['amount'], "Expense: $categoryName", 'expense', $expenseId);
         // ------------------------
 
-        // Optional: Deduct from bank balance if bank_account_id is provided
-        if (!empty($data['bank_account_id'])) {
-            $this->bankAccountModel->where('id', $data['bank_account_id'])
-                ->set('current_balance', 'current_balance - ' . $data['amount'], false)
+        if (!empty($payload['bank_account_id'])) {
+            $this->bankAccountModel->where('id', $payload['bank_account_id'])
+                ->set('current_balance', 'current_balance - ' . (float) $payload['amount'], false)
                 ->update();
         }
 
@@ -113,9 +117,14 @@ class ExpenseController extends BaseController
         }
 
         $categoryModel = new ExpenseCategoryModel();
-        $data['categories'] = $categoryModel->where('status', 'active')->findAll();
-        $data['bank_accounts'] = $this->bankAccountModel->where('status', 'active')->findAll();
-        $data['title'] = 'Edit Expense';
+        $vendorModel   = new \App\Models\VendorModel();
+        $taxModel      = new \App\Models\TaxModel();
+
+        $data['categories']    = $categoryModel->where('status', 'active')->orderBy('category_name', 'ASC')->findAll();
+        $data['bank_accounts'] = $this->bankAccountModel->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll();
+        $data['vendors']       = $vendorModel->orderBy('name', 'ASC')->findAll();
+        $data['taxes']         = $taxModel->orderBy('percentage', 'ASC')->findAll();
+        $data['title']         = 'Edit Expense';
         return view('expenses/form', $data);
     }
 
@@ -126,22 +135,21 @@ class ExpenseController extends BaseController
             return redirect()->to('expenses')->with('error', 'Expense not found.');
         }
 
-        if (!$this->expenseModel->update($id, $this->request->getPost())) {
+        $payload = $this->buildExpensePayload($oldExpense);
+        if (!$this->expenseModel->update($id, $payload)) {
             return redirect()->back()->withInput()->with('errors', $this->expenseModel->errors());
         }
 
-        $data = $this->request->getPost();
-        
         // Adjust bank balances if changed
         if (!empty($oldExpense['bank_account_id'])) {
             $this->bankAccountModel->where('id', $oldExpense['bank_account_id'])
-                ->set('current_balance', 'current_balance + ' . $oldExpense['amount'], false)
+                ->set('current_balance', 'current_balance + ' . (float) $oldExpense['amount'], false)
                 ->update();
         }
 
-        if (!empty($data['bank_account_id'])) {
-            $this->bankAccountModel->where('id', $data['bank_account_id'])
-                ->set('current_balance', 'current_balance - ' . $data['amount'], false)
+        if (!empty($payload['bank_account_id'])) {
+            $this->bankAccountModel->where('id', $payload['bank_account_id'])
+                ->set('current_balance', 'current_balance - ' . (float) $payload['amount'], false)
                 ->update();
         }
 
@@ -150,6 +158,83 @@ class ExpenseController extends BaseController
         }
 
         return redirect()->to('expenses')->with('success', 'Expense updated successfully.');
+    }
+
+    private function buildExpensePayload(?array $existing = null): array
+    {
+        $categoryId    = (int) $this->request->getPost('category_id');
+        $categoryModel = new ExpenseCategoryModel();
+        $cat           = $categoryId > 0 ? $categoryModel->find($categoryId) : null;
+        $categoryName  = $cat ? $cat['category_name'] : ($existing['category'] ?? 'General Expense');
+
+        $vendorId = (int) ($this->request->getPost('vendor_id') ?? 0);
+        $paidTo   = trim((string) ($this->request->getPost('paid_to') ?? ''));
+
+        $enteredAmt = max(0, (float) ($this->request->getPost('amount') ?? 0));
+        $taxPct     = max(0, (float) ($this->request->getPost('tax_percentage') ?? 0));
+        $inclusive  = ((int) ($this->request->getPost('is_gst_inclusive') ?? 0) === 1) ? 1 : 0;
+
+        if ($taxPct > 0) {
+            if ($inclusive === 1) {
+                $total    = round($enteredAmt, 2);
+                $subtotal = round($total / (1 + ($taxPct / 100)), 2);
+                $taxAmt   = round($total - $subtotal, 2);
+            } else {
+                $subtotal = round($enteredAmt, 2);
+                $taxAmt   = round($subtotal * ($taxPct / 100), 2);
+                $total    = round($subtotal + $taxAmt, 2);
+            }
+        } else {
+            $subtotal = round($enteredAmt, 2);
+            $taxAmt   = 0.0;
+            $total    = round($enteredAmt, 2);
+        }
+
+        $paymentMode = trim((string) ($this->request->getPost('payment_mode') ?? 'Cash'));
+        $isCash      = strtolower($paymentMode) === 'cash';
+        $bankId      = $isCash ? null : ((int) ($this->request->getPost('bank_account_id') ?? 0) ?: null);
+
+        $receiptFile = $existing['receipt_file'] ?? null;
+        $file        = $this->request->getFile('receipt_file');
+        if ($file && $file->isValid() && !$file->hasMoved()) {
+            $ext = strtolower($file->getExtension());
+            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true)) {
+                $uploadDir = FCPATH . 'uploads/expenses/';
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0755, true);
+                }
+                $newName = $file->getRandomName();
+                $file->move($uploadDir, $newName);
+                if (!empty($receiptFile) && file_exists($uploadDir . $receiptFile)) {
+                    @unlink($uploadDir . $receiptFile);
+                }
+                $receiptFile = $newName;
+            }
+        }
+
+        $userId = (int) (session()->get('user_id') ?? 0) ?: null;
+        $data = [
+            'expense_date'     => $this->request->getPost('expense_date') ?: date('Y-m-d'),
+            'category_id'      => $categoryId,
+            'category'         => $categoryName,
+            'vendor_id'        => $vendorId > 0 ? $vendorId : null,
+            'paid_to'          => $paidTo !== '' ? $paidTo : null,
+            'subtotal'         => $subtotal,
+            'tax_percentage'   => $taxPct,
+            'tax_amount'       => $taxAmt,
+            'is_gst_inclusive' => $inclusive,
+            'amount'           => $total,
+            'description'      => trim((string) ($this->request->getPost('description') ?? '')) ?: null,
+            'payment_mode'     => $paymentMode,
+            'bank_account_id'  => $bankId,
+            'reference_number' => trim((string) ($this->request->getPost('reference_number') ?? '')) ?: null,
+            'receipt_file'     => $receiptFile,
+            'updated_by'       => $userId,
+        ];
+        if (!$existing) {
+            $data['created_by'] = $userId;
+        }
+        return $data;
     }
 
     public function delete($id)

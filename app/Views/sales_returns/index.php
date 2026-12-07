@@ -68,7 +68,7 @@
     <div id="filterCollapse" class="collapse">
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end" id="returnFilterForm">
-            <div class="col-md-3 col-sm-6">
+            <div class="col-lg-3 col-md-6 col-sm-6">
                 <label class="form-label">Customer</label>
                 <select name="customer_id" class="form-select select2">
                     <option value="">All Customers</option>
@@ -79,7 +79,7 @@
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-3 col-sm-6">
+            <div class="col-lg-3 col-md-6 col-sm-6">
                 <label class="form-label">Status</label>
                 <select name="status" class="form-select">
                     <option value="">All Statuses</option>
@@ -87,15 +87,15 @@
                     <option value="Closed" <?= (isset($filters['status']) && $filters['status'] == 'Closed') ? 'selected' : '' ?>>Closed</option>
                 </select>
             </div>
-            <div class="col-md-2 col-sm-4">
+            <div class="col-lg-2 col-md-4 col-sm-6">
                 <label class="form-label">From Date</label>
                 <input type="date" name="date_from" class="form-control" value="<?= esc($filters['date_from'] ?? '') ?>">
             </div>
-            <div class="col-md-2 col-sm-4">
+            <div class="col-lg-2 col-md-4 col-sm-6">
                 <label class="form-label">To Date</label>
                 <input type="date" name="date_to" class="form-control" value="<?= esc($filters['date_to'] ?? '') ?>">
             </div>
-            <div class="col-md-2 d-flex gap-1">
+            <div class="col-lg-2 col-md-4 col-12 d-flex gap-1">
                 <button type="submit" class="btn btn-primary w-100" title="Apply Filters"><i class="fas fa-search"></i></button>
                 <a href="<?= site_url('sales_returns') ?>" class="btn btn-outline-secondary" title="Reset Filters"><i class="fas fa-undo"></i></a>
             </div>

@@ -87,11 +87,11 @@
     <div id="filterCollapse" class="collapse">
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end" id="invoiceFilterForm">
-            <div class="col-md-2 col-sm-6">
+            <div class="col-lg-2 col-md-4 col-sm-6">
                 <label class="form-label">Invoice #</label>
                 <input type="text" name="invoice_number" id="filter_invoice_number" class="form-control" placeholder="Search Invoice #" value="<?= esc($filters['invoice_number'] ?? '') ?>">
             </div>
-            <div class="col-md-3 col-sm-6">
+            <div class="col-lg-3 col-md-4 col-sm-6">
                 <label class="form-label">Customer</label>
                 <select name="customer_id" id="filter_customer_id" class="form-select select2">
                     <option value="">All Customers</option>
@@ -102,7 +102,7 @@
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-2 col-sm-4">
+            <div class="col-lg-2 col-md-4 col-sm-6">
                 <label class="form-label">Status</label>
                 <select name="status" id="filter_status" class="form-select">
                     <option value="">All Statuses</option>
@@ -114,15 +114,15 @@
                     <option value="Void" <?= (isset($filters['status']) && $filters['status'] == 'Void') ? 'selected' : '' ?>>Void</option>
                 </select>
             </div>
-            <div class="col-md-2 col-sm-4">
+            <div class="col-lg-2 col-md-4 col-sm-6">
                 <label class="form-label">From Date</label>
                 <input type="date" name="date_from" id="filter_date_from" class="form-control" value="<?= esc($filters['date_from'] ?? '') ?>">
             </div>
-            <div class="col-md-2 col-sm-4">
+            <div class="col-lg-2 col-md-4 col-sm-6">
                 <label class="form-label">To Date</label>
                 <input type="date" name="date_to" id="filter_date_to" class="form-control" value="<?= esc($filters['date_to'] ?? '') ?>">
             </div>
-            <div class="col-md-1 d-flex gap-1">
+            <div class="col-lg-1 col-md-4 col-12 d-flex gap-1">
                 <button type="submit" class="btn btn-primary w-100" title="Apply Filters"><i class="fas fa-search"></i></button>
                 <a href="<?= site_url('invoices') ?>" class="btn btn-outline-secondary" title="Reset Filters"><i class="fas fa-undo"></i></a>
             </div>

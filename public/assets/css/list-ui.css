@@ -508,7 +508,7 @@ body.is-mobile-device .lu-toolbar .lu-right { width: 100%; }
     border-radius: 10px;
     background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important;
     color: #ffffff !important;
-    padding: 9px 14px 9px;
+    padding: 14px 18px;
     height: 100%;
     cursor: pointer;
     text-decoration: none !important;
@@ -529,26 +529,26 @@ body.is-mobile-device .lu-toolbar .lu-right { width: 100%; }
 }
 .bt-stat .bt-stat-icon {
     position: absolute;
-    right: 11px;
-    top: 9px;
-    font-size: 20px;
+    right: 14px;
+    top: 12px;
+    font-size: 26px;
     color: #ffffff !important;
     opacity: .24;
     pointer-events: none;
 }
 .bt-stat .bt-stat-num {
-    font-size: 0.95rem;
+    font-size: 1.25rem;
     font-weight: 700;
-    line-height: 1.15;
-    margin-bottom: 3px;
+    line-height: 1.2;
+    margin-bottom: 4px;
     color: #ffffff !important;
 }
 .bt-stat .bt-stat-label {
-    font-size: .60rem;
+    font-size: .75rem;
     text-transform: uppercase;
-    letter-spacing: .38px;
+    letter-spacing: .4px;
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.86) !important;
+    color: rgba(255, 255, 255, 0.88) !important;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -565,9 +565,9 @@ body.is-mobile-device .lu-toolbar .lu-right { width: 100%; }
     color: rgba(255, 255, 255, 0.82) !important;
 }
 .bt-stat .progress {
-    height: 3px;
+    height: 4px;
     background: rgba(255, 255, 255, 0.20);
-    margin-top: 6px;
+    margin-top: 8px;
     border-radius: 2px;
 }
 .bt-stat .progress-bar { background: rgba(255, 255, 255, 0.88); }

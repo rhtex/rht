@@ -892,18 +892,20 @@ table.dataTable thead > tr > th.dt-orderable-desc span.dt-column-order:after {
 @media (max-width: 767.98px) {
     /* Ensure summary / top cards wrap nicely into 2 columns on small screens without overlapping */
     .bt-stat {
-        padding: 6px 8px !important;
+        padding: 12px 14px !important;
     }
     .bt-stat .bt-stat-num {
-        font-size: 0.82rem !important;
+        font-size: 1.1rem !important;
     }
     .bt-stat .bt-stat-label {
-        font-size: 0.52rem !important;
+        font-size: 0.72rem !important;
+        white-space: normal !important;
+        line-height: 1.25;
     }
     .bt-stat .bt-stat-icon {
-        font-size: 16px !important;
-        right: 6px !important;
-        top: 6px !important;
+        font-size: 22px !important;
+        right: 10px !important;
+        top: 10px !important;
     }
 
     /* Table responsive wrapper scroll cleanly without clipping */

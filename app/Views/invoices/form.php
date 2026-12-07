@@ -581,7 +581,7 @@
                                     </div>
                                 </td>
                                 <td data-label="HSN / SAC"><input type="text" name="items[0][hsn_code]" class="form-control text-center hsn"></td>
-                                <td data-label="Qty"><input type="number" name="items[0][quantity]" class="form-control text-end qty" value="1" step="any" min="0.01" oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
+                                <td data-label="Qty"><input type="number" name="items[0][quantity]" class="form-control text-end qty" value="0" step="any" min="0.01" oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
                                 <td data-label="Rate (₹)"><input type="number" name="items[0][rate]" class="form-control text-end rate" value="0.00" step="any" min="0" oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
                                 <td data-label="GST %">
                                     <select name="items[0][tax_percentage]" class="form-select text-end gst" onchange="calculateRow(this)">
@@ -816,7 +816,7 @@
                 </div>
             </td>
             <td data-label="HSN / SAC"><input type="text" name="items[${rowIndex}][hsn_code]" class="form-control text-center hsn"></td>
-            <td data-label="Qty"><input type="number" name="items[${rowIndex}][quantity]" class="form-control text-end qty" value="1" step="any" min="0.01" oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
+            <td data-label="Qty"><input type="number" name="items[${rowIndex}][quantity]" class="form-control text-end qty" value="0" step="any" min="0.01" oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
             <td data-label="Rate (₹)"><input type="number" name="items[${rowIndex}][rate]" class="form-control text-end rate" value="0.00" step="any" min="0" oninput="calculateRow(this)" onchange="calculateRow(this)"></td>
             <td data-label="GST %">
                 <select name="items[${rowIndex}][tax_percentage]" class="form-select text-end gst" onchange="calculateRow(this)">

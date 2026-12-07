@@ -169,6 +169,20 @@
             document.addEventListener('shown.bs.collapse', function(e) {
                 if (window.initStyledSelects) window.initStyledSelects(e.target);
             });
+
+            // Line-item qty: default 0 -> auto-update to 1 on focus and recalculate
+            document.addEventListener('focusin', function(e) {
+                const el = e.target;
+                if (!el || el.tagName !== 'INPUT') return;
+                if (!el.classList.contains('item-qty') && !el.classList.contains('qty')) return;
+                const val = parseFloat(el.value);
+                if (el.value === '' || (!isNaN(val) && val === 0)) {
+                    el.value = '1';
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                    setTimeout(function() { try { el.select(); } catch (err) {} }, 0);
+                }
+            });
             document.addEventListener('hide.bs.collapse', function(e) {
                 const icon = e.target.closest('.card')?.querySelector('.filter-toggle-icon, #filterToggleIcon');
                 if (icon) { icon.classList.remove('fa-minus'); icon.classList.add('fa-plus'); }

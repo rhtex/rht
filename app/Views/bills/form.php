@@ -501,7 +501,7 @@
                                     <input type="text" name="items[0][hsn_code]" class="form-control form-control-sm item-hsn text-center" value="5208">
                                 </td>
                                 <td data-label="Quantity">
-                                    <input type="number" step="any" name="items[0][quantity]" class="form-control form-control-sm item-qty text-center fw-bold" value="1" min="0.01" required>
+                                    <input type="number" step="any" name="items[0][quantity]" class="form-control form-control-sm item-qty text-center fw-bold" value="0" min="0.01" required>
                                 </td>
                                 <td data-label="Rate (₹)">
                                     <input type="number" step="any" name="items[0][rate]" class="form-control form-control-sm item-rate text-end fw-bold" value="0.00" min="0" required>
@@ -681,7 +681,7 @@
             <input type="text" class="form-control form-control-sm item-hsn text-center" value="5208">
         </td>
         <td data-label="Quantity">
-            <input type="number" step="any" class="form-control form-control-sm item-qty text-center fw-bold" value="1" min="0.01" required>
+            <input type="number" step="any" class="form-control form-control-sm item-qty text-center fw-bold" value="0" min="0.01" required>
         </td>
         <td data-label="Rate (₹)">
             <input type="number" step="any" class="form-control form-control-sm item-rate text-end fw-bold" value="0.00" min="0" required>

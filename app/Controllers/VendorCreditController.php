@@ -205,6 +205,12 @@ class VendorCreditController extends BaseController
     {
         $vendorId = (int) ($this->request->getGet('vendor_id') ?? 0);
         $billId   = (int) ($this->request->getGet('bill_id') ?? 0);
+        if ($billId > 0 && $vendorId <= 0) {
+            $billRow = $this->billModel->find($billId);
+            if ($billRow) {
+                $vendorId = (int) ($billRow['vendor_id'] ?? 0);
+            }
+        }
         $bills    = $vendorId > 0
             ? $this->billModel->where('vendor_id', $vendorId)->whereNotIn('status', ['Void', 'Draft'])->orderBy('bill_date', 'DESC')->findAll(100)
             : [];

@@ -35,6 +35,11 @@
                     <i class="fas fa-edit me-1"></i> Edit
                 </a>
                 <?php endif; ?>
+                <?php if (($order['status'] ?? '') !== 'Closed' && can('sales_order.delete')): ?>
+                <a href="<?= site_url('sales_orders/delete/' . $order['id']) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this Sales Order?');">
+                    <i class="fas fa-trash me-1"></i> Delete
+                </a>
+                <?php endif; ?>
             <?php endif; ?>
             <a href="<?= site_url('sales_orders/print/' . $order['id']) ?>" target="_blank" class="btn btn-sm btn-info text-white">
                 <i class="fas fa-print me-1"></i> Print

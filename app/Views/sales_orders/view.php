@@ -17,9 +17,9 @@
 
     <!-- Order Header Card -->
     <div class="card card-outline card-primary">
-        <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h3 class="card-title mb-0">Order Information</h3>
-            <div class="card-tools d-flex gap-2 align-items-center ms-auto">
+            <div class="card-tools d-flex flex-wrap gap-2 align-items-center ms-auto">
                 <a href="<?= site_url('sales_orders') ?>" class="btn btn-sm btn-light border fw-semibold shadow-sm text-dark" title="Back to Split Sales Orders View">
                     <i class="fas fa-columns me-1 text-primary"></i> Split View
                 </a>
@@ -35,6 +35,9 @@
                     <?php endif; ?>
                     <?php if (can('sales_order.edit')): ?>
                     <a href="<?= site_url('sales_orders/edit/' . $order['id']) ?>" class="btn btn-sm btn-warning"><i class="fas fa-edit me-1"></i> Edit</a>
+                    <?php endif; ?>
+                    <?php if (($order['status'] ?? '') !== 'Closed' && can('sales_order.delete')): ?>
+                    <a href="<?= site_url('sales_orders/delete/' . $order['id']) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this Sales Order?');"><i class="fas fa-trash me-1"></i> Delete</a>
                     <?php endif; ?>
                 <?php endif; ?>
                 <a href="<?= site_url('sales_orders/print/' . $order['id']) ?>" target="_blank" class="btn btn-sm btn-info text-white"><i class="fas fa-print me-1"></i> Print</a>

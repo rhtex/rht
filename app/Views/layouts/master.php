@@ -210,6 +210,77 @@
                     }).observe(tbody, { childList: true });
                 }
             });
+
+            // On pressing Tab from Qty:
+            // - Invoices & Sales Returns -> next row Product Selection + open dropdown
+            // - Bills & Purchase Returns -> next row Description
+            document.addEventListener('keydown', function(e) {
+                if (e.key !== 'Tab' || e.shiftKey) return;
+                const el = e.target;
+                if (!el || el.tagName !== 'INPUT') return;
+                if (!el.classList.contains('item-qty') && !el.classList.contains('qty') && !el.classList.contains('vc-qty')) return;
+
+                const path = (window.location.pathname || '').toLowerCase();
+                const isInvOrSr = path.indexOf('/invoices/') !== -1 || path.indexOf('/sales_returns/') !== -1;
+                const isBillOrPr = path.indexOf('/bills/') !== -1 || path.indexOf('/vendor_credits/') !== -1;
+                if (!isInvOrSr && !isBillOrPr) return;
+
+                const row = el.closest('tr');
+                if (!row) return;
+                e.preventDefault();
+
+                const findNextItemRow = function(r) {
+                    let cur = r.nextElementSibling;
+                    while (cur) {
+                        if (cur.querySelector('.product-select, .vc-prod-select, .item-desc, .vc-desc')) {
+                            return cur;
+                        }
+                        cur = cur.nextElementSibling;
+                    }
+                    return null;
+                };
+
+                let nextRow = findNextItemRow(row);
+                if (!nextRow) {
+                    const addBelowBtn = row.querySelector('.add-row-below-btn, .add-row-below, .vc-add-below');
+                    if (addBelowBtn) {
+                        addBelowBtn.click();
+                    } else if (typeof window.addLineItem === 'function') {
+                        window.addLineItem(false, row);
+                    } else if (typeof window.addNewRow === 'function') {
+                        window.addNewRow(null, row);
+                    } else if (typeof window.addVcRow === 'function') {
+                        window.addVcRow(null, row);
+                    } else {
+                        const globalAdd = document.querySelector('#addEmptyRowBtn, #btnAddVcItem');
+                        if (globalAdd) globalAdd.click();
+                    }
+                    nextRow = findNextItemRow(row);
+                }
+
+                if (!nextRow) return;
+
+                if (isInvOrSr) {
+                    const nextProd = nextRow.querySelector('select.product-select');
+                    if (nextProd) {
+                        setTimeout(function() {
+                            if (window.jQuery && jQuery(nextProd).data('select2')) {
+                                jQuery(nextProd).select2('open');
+                            } else {
+                                nextProd.focus();
+                            }
+                        }, 50);
+                    }
+                } else if (isBillOrPr) {
+                    const nextDesc = nextRow.querySelector('input.item-desc, input.vc-desc');
+                    if (nextDesc) {
+                        setTimeout(function() {
+                            nextDesc.focus();
+                            try { nextDesc.select(); } catch (err) {}
+                        }, 50);
+                    }
+                }
+            });
             document.addEventListener('hide.bs.collapse', function(e) {
                 const icon = e.target.closest('.card')?.querySelector('.filter-toggle-icon, #filterToggleIcon');
                 if (icon) { icon.classList.remove('fa-minus'); icon.classList.add('fa-plus'); }

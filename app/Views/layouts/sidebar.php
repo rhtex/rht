@@ -18,7 +18,7 @@
                 $segment4 = $uri->getTotalSegments() >= 4 ? $uri->getSegment(4) : '';
                 
                 $isSales = in_array($segment1, ['customers', 'quotations', 'sales_orders', 'customer_orders', 'invoices', 'eway_bills', 'sales_returns', 'invoice_payments', 'agents', 'agent-payments']);
-$isAmazon = ($segment1 === 'amazon_orders');
+$isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_credit_notes', 'amazon_reports']);
                 $isPurchases = in_array($segment1, ['vendors', 'bills', 'vendor_credits', 'payments', 'expenses', 'expense_categories']);
                 $isInventory = in_array($segment1, ['products', 'product_categories']);
                 $isProduction = in_array($segment1, ['production', 'weavers']) || ($segment1 === 'production' && $segment2 === 'colors');
@@ -196,11 +196,40 @@ $isAmazon = ($segment1 === 'amazon_orders');
                 <?php endif; ?>
 
                 <!-- AMAZON E-COMMERCE (Standalone) -->
-                <li class="nav-item">
-                    <a href="<?= site_url('amazon_orders') ?>" class="nav-link <?= $isAmazon ? 'active' : '' ?>">
+                <li class="nav-item <?= $isAmazon ? 'menu-open' : '' ?>">
+                    <a href="#" class="nav-link <?= $isAmazon ? 'active' : '' ?>">
                         <i class="nav-icon fab fa-amazon text-warning"></i>
-                        <p>Amazon E-Commerce</p>
+                        <p>
+                            Amazon E-Commerce
+                            <i class="nav-arrow fas fa-angle-right"></i>
+                        </p>
                     </a>
+                    <ul class="nav nav-treeview">
+                        <li class="nav-item">
+                            <a href="<?= site_url('amazon_orders') ?>" class="nav-link <?= $segment1 === 'amazon_orders' ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-shopping-cart text-info"></i>
+                                <p>Orders</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= site_url('amazon_products') ?>" class="nav-link <?= $segment1 === 'amazon_products' ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-boxes text-primary"></i>
+                                <p>Products / Catalog</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= site_url('amazon_credit_notes') ?>" class="nav-link <?= $segment1 === 'amazon_credit_notes' ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-undo-alt text-danger"></i>
+                                <p>Credit Notes / Returns</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= site_url('amazon_reports') ?>" class="nav-link <?= $segment1 === 'amazon_reports' ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-chart-bar text-success"></i>
+                                <p>Reports</p>
+                            </a>
+                        </li>
+                    </ul>
                 </li>
 
                 <!-- PURCHASES -->

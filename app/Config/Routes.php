@@ -884,6 +884,30 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
         $routes->post('delete/(:num)', 'AmazonOrderController::delete/$1');
     });
 
+    // Amazon Products Catalog (Standalone)
+    $routes->group('amazon_products', function ($routes) {
+        $routes->get('', 'AmazonProductController::index');
+        $routes->post('save', 'AmazonProductController::save');
+        $routes->post('sync-from-orders', 'AmazonProductController::syncFromOrders');
+        $routes->post('delete/(:num)', 'AmazonProductController::delete/$1');
+    });
+
+    // Amazon Credit Notes & Returns (Standalone)
+    $routes->group('amazon_credit_notes', function ($routes) {
+        $routes->get('', 'AmazonCreditNoteController::index');
+        $routes->get('create', 'AmazonCreditNoteController::create');
+        $routes->post('store', 'AmazonCreditNoteController::store');
+        $routes->get('view/(:num)', 'AmazonCreditNoteController::view/$1');
+        $routes->post('update-status/(:num)', 'AmazonCreditNoteController::updateStatus/$1');
+        $routes->post('delete/(:num)', 'AmazonCreditNoteController::delete/$1');
+    });
+
+    // Amazon Reports & Analytics (Standalone)
+    $routes->group('amazon_reports', function ($routes) {
+        $routes->get('', 'AmazonReportController::index');
+        $routes->get('export-csv', 'AmazonReportController::exportCsv');
+    });
+
     // Reports (Document reports + GST report with bulk invoice PDF)
     $routes->get('reports', 'ReportController::index');
     $routes->get('reports/gst', 'ReportController::gst', ['filter' => 'permission:invoice.view']);

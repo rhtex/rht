@@ -17,6 +17,9 @@
         <a href="<?= site_url('amazon_orders') ?>" class="btn btn-outline-secondary btn-sm">
             <i class="fas fa-arrow-left me-1"></i> Back to Orders
         </a>
+        <a href="<?= site_url('amazon_credit_notes/create?order_id=' . $order['id']) ?>" class="btn btn-outline-warning btn-sm">
+            <i class="fas fa-undo-alt me-1"></i> Create Credit Note
+        </a>
         <form action="<?= site_url('amazon_orders/delete/' . $order['id']) ?>" method="post" onsubmit="return confirm('Delete this Amazon order record?');">
             <?= csrf_field() ?>
             <button type="submit" class="btn btn-outline-danger btn-sm">

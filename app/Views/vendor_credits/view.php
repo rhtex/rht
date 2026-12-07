@@ -84,7 +84,7 @@ $addrParts = array_filter([
                         <i class="fas fa-edit me-1"></i> Edit
                     </a>
                 <?php endif; ?>
-                <a href="<?= site_url('vendor_credits/print/' . $credit['id']) ?>" target="_blank" class="btn btn-sm btn-info text-white">
+                <a href="<?= site_url('vendor_credits/print/' . $credit['id']) ?>" class="btn btn-sm btn-info text-white erp-print-modal">
                     <i class="fas fa-print me-1"></i> Print
                 </a>
                 <?php if (can('vendor_credit.delete') && (float) ($credit['used_amount'] ?? 0) <= 0): ?>

@@ -460,5 +460,83 @@
     <script src="<?= base_url('assets/js/line-item-dnd.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/line-item-dnd.js') ?>"></script>
     <!-- List UI Enhancements -->
     <script src="<?= base_url('assets/js/list-ui.js') ?>"></script>
+
+    <!-- Global Print Preview Modal (Bills, Invoices, Sales Returns, Purchase Returns) -->
+    <div class="modal fade" id="erpPrintPreviewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header py-2 bg-light">
+                    <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-print text-primary me-2"></i><span id="erpPrintModalTitle">Print Preview</span></h5>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <a href="#" id="erpPrintDownloadBtn" class="btn btn-sm btn-outline-secondary" download>
+                            <i class="fas fa-download me-1"></i> Download
+                        </a>
+                        <button type="button" id="erpPrintNowBtn" class="btn btn-sm btn-primary">
+                            <i class="fas fa-print me-1"></i> Print
+                        </button>
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+                <div class="modal-body p-0 position-relative bg-secondary-subtle" style="height: 80vh;">
+                    <div id="erpPrintLoading" class="position-absolute top-50 start-50 translate-middle text-center">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <div class="small text-muted mt-2">Loading document...</div>
+                    </div>
+                    <iframe id="erpPrintIframe" src="about:blank" class="w-100 h-100 border-0 d-block" style="position: relative; z-index: 1;"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function() {
+            const modalEl = document.getElementById('erpPrintPreviewModal');
+            const iframe = document.getElementById('erpPrintIframe');
+            const loading = document.getElementById('erpPrintLoading');
+            const titleEl = document.getElementById('erpPrintModalTitle');
+            const dlBtn = document.getElementById('erpPrintDownloadBtn');
+            const printBtn = document.getElementById('erpPrintNowBtn');
+            if (!modalEl || !iframe) return;
+
+            iframe.addEventListener('load', function() {
+                if (loading) loading.style.display = 'none';
+            });
+
+            if (printBtn) {
+                printBtn.addEventListener('click', function() {
+                    try {
+                        iframe.contentWindow.focus();
+                        iframe.contentWindow.print();
+                    } catch (err) {
+                        window.open(iframe.src, '_blank');
+                    }
+                });
+            }
+
+            modalEl.addEventListener('hidden.bs.modal', function() {
+                iframe.src = 'about:blank';
+            });
+
+            document.addEventListener('click', function(e) {
+                const link = e.target.closest('a.erp-print-modal, a[href*="/bills/print/"], a[href*="/invoices/print/"], a[href*="/sales_returns/print/"], a[href*="/vendor_credits/print/"]');
+                if (!link || link.closest('#erpPrintPreviewModal')) return;
+                const href = link.getAttribute('href');
+                if (!href || href === '#') return;
+
+                e.preventDefault();
+                if (loading) loading.style.display = 'block';
+                if (titleEl) {
+                    if (href.indexOf('/bills/print/') !== -1) titleEl.textContent = 'Purchase Bill Print Preview';
+                    else if (href.indexOf('/invoices/print/') !== -1) titleEl.textContent = 'Invoice Print Preview';
+                    else if (href.indexOf('/sales_returns/print/') !== -1) titleEl.textContent = 'Sales Return Print Preview';
+                    else if (href.indexOf('/vendor_credits/print/') !== -1) titleEl.textContent = 'Purchase Return Print Preview';
+                    else titleEl.textContent = 'Print Preview';
+                }
+                if (dlBtn) dlBtn.href = href;
+                iframe.src = href;
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            });
+        })();
+    </script>
 </body>
 </html>

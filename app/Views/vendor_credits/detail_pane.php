@@ -21,7 +21,7 @@
                     <i class="fas fa-trash"></i>
                 </a>
             <?php endif; ?>
-            <a href="<?= site_url('vendor_credits/print/' . $credit['id']) ?>" target="_blank" class="btn btn-sm btn-info text-white" title="Print Debit Note">
+            <a href="<?= site_url('vendor_credits/print/' . $credit['id']) ?>" class="btn btn-sm btn-info text-white erp-print-modal" title="Print Debit Note">
                 <i class="fas fa-print me-1"></i> Print
             </a>
             <span class="badge bg-<?= in_array($credit['status'], ['Closed', 'Used']) ? 'success' : ($credit['status'] === 'Partial' ? 'warning' : 'primary') ?> fs-6">

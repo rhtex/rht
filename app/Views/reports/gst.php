@@ -175,7 +175,7 @@ ob_start(); ?>
                             <td class="text-end"><?= number_format($r['sgst'], 2) ?></td>
                             <td class="text-end"><?= number_format($r['igst'], 2) ?></td>
                             <td class="text-end fw-semibold"><?= number_format((float) $r['total_amount'], 2) ?></td>
-                            <td class="text-center"><a href="<?= site_url('invoices/print/' . $r['id']) ?>" target="_blank" class="text-danger"><i class="fas fa-file-pdf"></i></a></td>
+                            <td class="text-center"><a href="<?= site_url('invoices/print/' . $r['id']) ?>" class="text-danger erp-print-modal"><i class="fas fa-file-pdf"></i></a></td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -235,7 +235,7 @@ ob_start(); ?>
                         <td class="text-end"><?= number_format($r['sgst'], 2) ?></td>
                         <td class="text-end"><?= number_format($r['igst'], 2) ?></td>
                         <td class="text-end fw-semibold"><?= number_format((float) $r['total_amount'], 2) ?></td>
-                        <td class="text-center"><a href="<?= site_url('bills/print/' . $r['id']) ?>" target="_blank" class="text-danger"><i class="fas fa-file-pdf"></i></a></td>
+                        <td class="text-center"><a href="<?= site_url('bills/print/' . $r['id']) ?>" class="text-danger erp-print-modal"><i class="fas fa-file-pdf"></i></a></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -293,7 +293,7 @@ ob_start(); ?>
                         <td class="text-end"><?= number_format($r['taxable'], 2) ?></td>
                         <td class="text-end"><?= number_format($r['tax'], 2) ?></td>
                         <td class="text-end fw-semibold"><?= number_format((float) $r['total_amount'], 2) ?></td>
-                        <td class="text-center"><a href="<?= site_url('sales_returns/print/' . $r['id']) ?>" target="_blank" class="text-danger"><i class="fas fa-file-pdf"></i></a></td>
+                        <td class="text-center"><a href="<?= site_url('sales_returns/print/' . $r['id']) ?>" class="text-danger erp-print-modal"><i class="fas fa-file-pdf"></i></a></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -348,7 +348,7 @@ ob_start(); ?>
                         <td class="text-end fw-semibold"><?= number_format((float) $r['amount'], 2) ?></td>
                         <td class="text-end text-success"><?= number_format((float) $r['used_amount'], 2) ?></td>
                         <td class="text-end"><?= number_format((float) $r['balance'], 2) ?></td>
-                        <td class="text-center"><a href="<?= site_url('vendor_credits/print/' . $r['id']) ?>" target="_blank" class="text-danger"><i class="fas fa-file-pdf"></i></a></td>
+                        <td class="text-center"><a href="<?= site_url('vendor_credits/print/' . $r['id']) ?>" class="text-danger erp-print-modal"><i class="fas fa-file-pdf"></i></a></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>

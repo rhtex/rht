@@ -37,7 +37,7 @@
                     <i class="fas fa-money-bill-wave me-1"></i> Payment
                 </a>
             <?php endif; ?>
-            <a href="<?= site_url('bills/print/' . $bill['id']) ?>" target="_blank" class="btn btn-sm btn-info text-white">
+            <a href="<?= site_url('bills/print/' . $bill['id']) ?>" class="btn btn-sm btn-info text-white erp-print-modal">
                 <i class="fas fa-print me-1"></i> Print
             </a>
             <?php if ($bill['status'] != 'Void' && (can('vendor_credit.create') || can('bill.edit'))): ?>

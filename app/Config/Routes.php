@@ -908,6 +908,14 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
         $routes->get('export-csv', 'AmazonReportController::exportCsv');
     });
 
+    // GST Verification (Operations -> GST Verification)
+    $routes->group('gst_verification', function ($routes) {
+        $routes->get('', 'GstVerificationController::index');
+        $routes->post('update-status', 'GstVerificationController::updateStatus');
+        $routes->post('bulk-update', 'GstVerificationController::bulkUpdate');
+        $routes->get('export-csv', 'GstVerificationController::exportCsv');
+    });
+
     // Reports (Document reports + GST report with bulk invoice PDF)
     $routes->get('reports', 'ReportController::index');
     $routes->get('reports/gst', 'ReportController::gst', ['filter' => 'permission:invoice.view']);

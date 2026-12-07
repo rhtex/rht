@@ -22,7 +22,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                 $isPurchases = in_array($segment1, ['vendors', 'bills', 'vendor_credits', 'payments', 'expenses', 'expense_categories']);
                 $isInventory = in_array($segment1, ['products', 'product_categories']);
                 $isProduction = in_array($segment1, ['production', 'weavers']) || ($segment1 === 'production' && $segment2 === 'colors');
-                $isOperations = in_array($segment1, ['transports', 'vehicles', 'indian_banks']);
+                $isOperations = in_array($segment1, ['transports', 'vehicles', 'indian_banks', 'gst_verification']);
                 $isFinance = in_array($segment1, ['bank_accounts', 'reconciliation', 'cheque_deposits']);
                 $isHR = in_array($segment1, ['employees', 'attendance', 'loans', 'salaries']);
                 $isCalendar = in_array($segment1, ['calendar']);
@@ -507,6 +507,14 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                                 <p>Indian Banks</p>
                             </a>
                             <?= $quickAdd('indian_banks/create', 'indian_bank.create', 'Add Indian Bank') ?>
+                        </li>
+                        <?php endif; ?>
+                        <?php if(can('bill.view') || can('expense.view') || can('invoice.view') || session('role') === 'admin'): ?>
+                        <li class="nav-item">
+                            <a href="<?= site_url('gst_verification') ?>" class="nav-link <?= ($segment1 === 'gst_verification') ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-check-double text-success"></i>
+                                <p>GST Verification</p>
+                            </a>
                         </li>
                         <?php endif; ?>
                     </ul>

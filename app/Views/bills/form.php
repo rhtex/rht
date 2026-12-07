@@ -147,15 +147,18 @@
             padding: 6px 10px;
         }
         #itemsTable {
+            display: block !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
             border: 0;
-            width: 100%;
-            table-layout: fixed;
         }
         #itemsTable thead {
             display: none;
         }
         #itemsTable tbody {
             display: block;
+            width: 100% !important;
             padding: 10px;
             background: #f8fafc;
         }
@@ -163,6 +166,9 @@
             display: grid;
             grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
             gap: 10px;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box;
             background: #fff;
             border: 1px solid #cbd5e1;
             border-radius: 10px;
@@ -180,7 +186,9 @@
             padding: 0 !important;
             text-align: left !important;
             min-width: 0;
+            max-width: 100%;
             overflow: hidden;
+            white-space: normal !important;
         }
         #itemsTable tbody tr.item-row > td[data-label]::before {
             content: attr(data-label);

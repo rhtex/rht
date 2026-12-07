@@ -130,3 +130,6 @@ backup/*.sql
 backup/*.gz
 !backup/*.zip
 !backup/.gitkeep
+
+# Dompdf runtime-generated font cache
+vendor/dompdf/dompdf/lib/fonts/*.afm.json

@@ -3,21 +3,30 @@
 <?= $this->section('title') ?><?= lang('App.executive_dashboard') ?><?= $this->endSection() ?>
 
 <?= $this->section('header') ?>
-<div class="row align-items-center mb-0">
-    <div class="col-12 col-sm-6">
+<div class="row align-items-center mb-0 g-2">
+    <div class="col-12 col-lg-4">
         <h3 class="fw-bolder text-uppercase ls-1 mb-0" style="color: #1e293b; letter-spacing: -0.5px;"><?= lang('App.analytics') ?> <span class="text-primary"><?= lang('App.studio') ?></span></h3>
         <p class="text-muted small fw-bold mb-0"><?= lang('App.comprehensive_business_overview') ?></p>
     </div>
-    <div class="col-12 col-sm-6 d-flex flex-wrap gap-2 justify-content-sm-end mt-2 mt-sm-0">
-        <div class="btn-group shadow-sm rounded-3">
+    <div class="col-12 col-lg-8 d-flex flex-wrap gap-2 justify-content-lg-end align-items-center">
+        <div class="d-flex flex-wrap gap-1">
             <?php if (can('invoice.create')): ?>
-            <a href="<?= site_url('invoices/create') ?>" class="btn btn-outline-primary btn-sm fw-bold"><i class="fas fa-plus me-1"></i> <?= lang('App.invoice') ?></a>
+            <a href="<?= site_url('invoices/create') ?>" class="btn btn-outline-primary btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> <?= lang('App.invoice') ?></a>
             <?php endif; ?>
             <?php if (can('quotation.create')): ?>
-            <a href="<?= site_url('quotations/create') ?>" class="btn btn-outline-info btn-sm fw-bold"><i class="fas fa-plus me-1"></i> <?= lang('App.quote') ?></a>
+            <a href="<?= site_url('quotations/create') ?>" class="btn btn-outline-info btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> <?= lang('App.quote') ?></a>
             <?php endif; ?>
             <?php if (can('bill.create')): ?>
-            <a href="<?= site_url('bills/create') ?>" class="btn btn-outline-warning btn-sm fw-bold"><i class="fas fa-plus me-1"></i> <?= lang('App.bill') ?></a>
+            <a href="<?= site_url('bills/create') ?>" class="btn btn-outline-warning btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> <?= lang('App.bill') ?></a>
+            <?php endif; ?>
+            <?php if (can('invoice.create')): ?>
+            <a href="<?= site_url('sales_returns/create') ?>" class="btn btn-outline-success btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> Sales Return</a>
+            <?php endif; ?>
+            <?php if (can('vendor_credit.create')): ?>
+            <a href="<?= site_url('vendor_credits/create') ?>" class="btn btn-outline-secondary btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> Purchase Return</a>
+            <?php endif; ?>
+            <?php if (can('expense.create')): ?>
+            <a href="<?= site_url('expenses/create') ?>" class="btn btn-outline-danger btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> Expense</a>
             <?php endif; ?>
         </div>
         <div class="btn-group shadow-sm rounded-3 d-none d-sm-inline-flex">

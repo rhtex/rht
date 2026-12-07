@@ -153,17 +153,45 @@ class AmazonSpApiService
             return $tokenRes;
         }
 
-        $endpoint = $this->getEndpoint($config['amazon_region'] ?? 'eu');
+        $endpoint      = $this->getEndpoint($config['amazon_region'] ?? 'eu');
+        $marketplaceId = $config['amazon_marketplace_id'] ?: 'A21TJRUUN4KGV';
+
+        // Primary check: marketplaceParticipations
         $res = $this->spApiGet($endpoint, '/sellers/v1/marketplaceParticipations', [], $tokenRes['access_token']);
-        if (!$res['success']) {
-            return $res;
+        if ($res['success']) {
+            $count = count($res['data']['payload'] ?? []);
+            return [
+                'success' => true,
+                'message' => "Connected to Amazon SP-API successfully. {$count} marketplace participation(s) verified.",
+            ];
         }
 
-        $count = count($res['data']['payload'] ?? []);
-        return [
-            'success' => true,
-            'message' => "Connected to Amazon SP-API successfully. {$count} marketplace participation(s) verified.",
-        ];
+        // Fallback check: Orders API directly (some private apps only enable Orders role)
+        if ((int) ($res['http_code'] ?? 0) === 403) {
+            $ordersRes = $this->spApiGet($endpoint, '/orders/v0/orders', [
+                'MarketplaceIds'    => $marketplaceId,
+                'CreatedAfter'      => gmdate('Y-m-d\TH:i:s\Z', strtotime('-1 day')),
+                'MaxResultsPerPage' => 1,
+            ], $tokenRes['access_token']);
+
+            if ($ordersRes['success']) {
+                return [
+                    'success' => true,
+                    'message' => 'Connected to Amazon SP-API Orders API successfully (Orders role verified).',
+                ];
+            }
+
+            if ((int) ($ordersRes['http_code'] ?? 0) === 403) {
+                return [
+                    'success' => false,
+                    'message' => 'Access to requested resource is denied (HTTP 403). In Seller Central -> Develop Apps -> Edit App, ensure the "Orders" role is checked and approved, then click "Authorize" again to generate a NEW Refresh Token and update it here.',
+                ];
+            }
+
+            return $ordersRes;
+        }
+
+        return $res;
     }
 
     public function pullOrders(int $days = 30): array

@@ -174,7 +174,7 @@
             document.addEventListener('focusin', function(e) {
                 const el = e.target;
                 if (!el || el.tagName !== 'INPUT') return;
-                if (!el.classList.contains('item-qty') && !el.classList.contains('qty')) return;
+                if (!el.classList.contains('item-qty') && !el.classList.contains('qty') && !el.classList.contains('vc-qty')) return;
                 const val = parseFloat(el.value);
                 if (el.value === '' || (!isNaN(val) && val === 0)) {
                     el.value = '1';

@@ -230,7 +230,7 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                             </td>
                             <td class="erp-col-full" data-label="Description"><input type="text" name="items[<?= $idx ?>][description]" class="form-control form-control-sm vc-desc" value="<?= esc($it['description'] ?? '') ?>" placeholder="Item description"></td>
                             <td data-label="HSN / SAC"><input type="text" name="items[<?= $idx ?>][hsn_code]" class="form-control form-control-sm vc-hsn" value="<?= esc($it['hsn_code'] ?? '') ?>"></td>
-                            <td data-label="Qty"><input type="number" step="any" min="0.01" name="items[<?= $idx ?>][quantity]" class="form-control form-control-sm text-center vc-qty" value="<?= esc($it['quantity'] ?? 1) ?>"></td>
+                            <td data-label="Qty"><input type="number" step="any" min="0.01" name="items[<?= $idx ?>][quantity]" class="form-control form-control-sm text-center vc-qty" value="<?= esc($it['quantity'] ?? 0) ?>"></td>
                             <td data-label="Rate (₹)"><input type="number" step="any" min="0" name="items[<?= $idx ?>][rate]" class="form-control form-control-sm text-end vc-rate" value="<?= esc($it['rate'] ?? 0) ?>"></td>
                             <td data-label="GST %">
                                 <select name="items[<?= $idx ?>][tax_percentage]" class="form-select form-select-sm vc-tax">
@@ -482,7 +482,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <td class="erp-col-full" data-label="Product / Item"><select name="items[${idx}][product_id]" class="form-select form-select-sm vc-prod-select select2">${prodOptionsHtml}</select></td>
             <td class="erp-col-full" data-label="Description"><input type="text" name="items[${idx}][description]" class="form-control form-control-sm vc-desc" placeholder="Item description"></td>
             <td data-label="HSN / SAC"><input type="text" name="items[${idx}][hsn_code]" class="form-control form-control-sm vc-hsn"></td>
-            <td data-label="Qty"><input type="number" step="any" min="0.01" name="items[${idx}][quantity]" class="form-control form-control-sm text-center vc-qty" value="1"></td>
+            <td data-label="Qty"><input type="number" step="any" min="0.01" name="items[${idx}][quantity]" class="form-control form-control-sm text-center vc-qty" value="0"></td>
             <td data-label="Rate (₹)"><input type="number" step="any" min="0" name="items[${idx}][rate]" class="form-control form-control-sm text-end vc-rate" value="0"></td>
             <td data-label="GST %"><select name="items[${idx}][tax_percentage]" class="form-select form-select-sm vc-tax">${taxOptionsHtml}</select></td>
             <td class="erp-col-amount" data-label="Amount (₹)"><input type="text" class="form-control form-control-sm text-end fw-bold vc-amt bg-light" value="0.00" readonly></td>
@@ -510,7 +510,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             tr.querySelector('.vc-desc').value = prefill.description || prefill.product_name || '';
             tr.querySelector('.vc-hsn').value  = prefill.hsn_code || prefill.product_hsn || '';
-            tr.querySelector('.vc-qty').value  = prefill.quantity ?? 1;
+            tr.querySelector('.vc-qty').value  = prefill.quantity ?? 0;
             tr.querySelector('.vc-rate').value = prefill.rate ?? prefill.selling_price ?? 0;
             const taxVal = parseFloat(prefill.tax_percentage ?? 0) || 0;
             const taxSel = tr.querySelector('.vc-tax');

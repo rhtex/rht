@@ -1,14 +1,29 @@
 <?= $this->extend('layouts/master') ?>
 
 <?= $this->section('content') ?>
+<?php
+    $tabs = [
+        'invoice'         => ['label' => 'Invoices', 'icon' => 'fas fa-file-invoice text-primary'],
+        'bill'            => ['label' => 'Bills', 'icon' => 'fas fa-file-invoice-dollar text-warning'],
+        'sales_return'    => ['label' => 'Sales Returns', 'icon' => 'fas fa-undo text-danger'],
+        'purchase_return' => ['label' => 'Purchase Returns', 'icon' => 'fas fa-undo-alt text-info'],
+        'expense'         => ['label' => 'GST Expenses', 'icon' => 'fas fa-receipt text-secondary'],
+    ];
+    $baseQuery = [
+        'gst_status' => $filters['gst_status'],
+        'from_date'  => $filters['from_date'],
+        'to_date'    => $filters['to_date'],
+        'search'     => $filters['search'],
+    ];
+?>
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
-        <h4 class="mb-0"><i class="fas fa-file-invoice-dollar text-danger me-2"></i>GST Verification (Filed / Not Filed)</h4>
-        <div class="text-muted small">Track GSTR-1 &amp; GSTR-2B filing verification across Purchase Bills, GST Expenses &amp; Sales Invoices</div>
+        <h4 class="mb-0"><i class="fas fa-check-double text-success me-2"></i>GST Verification (Filed / Not Filed)</h4>
+        <div class="text-muted small">Separate verification tabs for Sales Invoices, Purchase Bills, Sales Returns, Purchase Returns &amp; GST Expenses</div>
     </div>
     <div class="d-flex gap-2">
-        <a href="<?= site_url('gst_verification/export-csv?' . http_build_query($filters)) ?>" class="btn btn-outline-success btn-sm">
-            <i class="fas fa-file-csv me-1"></i> Export CSV
+        <a href="<?= site_url('gst_verification/export-csv?' . http_build_query(array_merge($baseQuery, ['tab' => $activeTab]))) ?>" class="btn btn-outline-success btn-sm">
+            <i class="fas fa-file-csv me-1"></i> Export Tab CSV
         </a>
     </div>
 </div>
@@ -26,39 +41,49 @@
     </div>
 <?php endif; ?>
 
-<!-- Summary KPIs -->
+<!-- Document Type Tabs -->
+<ul class="nav nav-tabs mb-3 flex-nowrap overflow-auto">
+    <?php foreach ($tabs as $tKey => $tMeta): ?>
+        <?php $tabUrl = site_url('gst_verification?' . http_build_query(array_merge($baseQuery, ['tab' => $tKey]))); ?>
+        <li class="nav-item text-nowrap">
+            <a class="nav-link <?= $activeTab === $tKey ? 'active fw-bold' : '' ?>" href="<?= esc($tabUrl) ?>">
+                <i class="<?= esc($tMeta['icon']) ?> me-1"></i>
+                <?= esc($tMeta['label']) ?>
+                <span class="badge rounded-pill <?= $activeTab === $tKey ? 'bg-primary' : 'bg-light text-dark border' ?> ms-1">
+                    <?= (int) ($tabCounts[$tKey] ?? 0) ?>
+                </span>
+            </a>
+        </li>
+    <?php endforeach; ?>
+</ul>
+
+<!-- Summary KPIs for Active Tab -->
 <div class="row g-2 mb-3">
-    <div class="col-6 col-md-4 col-lg">
+    <div class="col-6 col-md-3">
         <div class="bt-stat bg-white p-3 rounded shadow-sm border-start border-4 border-primary h-100">
-            <div class="text-muted small">Total GST Bills</div>
+            <div class="text-muted small"><?= esc($tabs[$activeTab]['label']) ?></div>
             <div class="fs-4 fw-bold"><?= number_format((int) $stats['total_count']) ?></div>
+            <div class="small text-muted">Total Tax: &#8377;<?= number_format((float) $stats['total_tax'], 2) ?></div>
         </div>
     </div>
-    <div class="col-6 col-md-4 col-lg">
+    <div class="col-6 col-md-3">
         <div class="bt-stat bg-white p-3 rounded shadow-sm border-start border-4 border-success h-100">
             <div class="text-muted small">Filed / Verified</div>
             <div class="fs-4 fw-bold text-success"><?= number_format((int) $stats['filed_count']) ?></div>
             <div class="small text-muted">Tax: &#8377;<?= number_format((float) $stats['filed_tax'], 2) ?></div>
         </div>
     </div>
-    <div class="col-6 col-md-4 col-lg">
+    <div class="col-6 col-md-3">
         <div class="bt-stat bg-white p-3 rounded shadow-sm border-start border-4 border-warning h-100">
             <div class="text-muted small">Not Filed (Pending)</div>
             <div class="fs-4 fw-bold text-warning"><?= number_format((int) $stats['not_filed_count']) ?></div>
             <div class="small text-muted">Tax: &#8377;<?= number_format((float) $stats['pending_tax'], 2) ?></div>
         </div>
     </div>
-    <div class="col-6 col-md-6 col-lg">
+    <div class="col-6 col-md-3">
         <div class="bt-stat bg-white p-3 rounded shadow-sm border-start border-4 border-danger h-100">
             <div class="text-muted small">Mismatch / Hold</div>
             <div class="fs-4 fw-bold text-danger"><?= number_format((int) $stats['mismatch_count']) ?></div>
-        </div>
-    </div>
-    <div class="col-12 col-md-6 col-lg">
-        <div class="bt-stat bg-white p-3 rounded shadow-sm border-start border-4 border-info h-100">
-            <div class="text-muted small">Input ITC vs Output GST</div>
-            <div class="small fw-bold text-info">Input: &#8377;<?= number_format((float) $stats['input_gst'], 2) ?></div>
-            <div class="small fw-bold text-primary">Output: &#8377;<?= number_format((float) $stats['output_gst'], 2) ?></div>
         </div>
     </div>
 </div>
@@ -67,15 +92,7 @@
 <div class="card shadow-sm border-0 mb-3">
     <div class="card-body py-2">
         <form method="get" action="<?= site_url('gst_verification') ?>" class="row g-2 align-items-end">
-            <div class="col-6 col-md-2">
-                <label class="form-label small text-muted mb-1">Bill Type</label>
-                <select name="doc_type" class="form-select form-select-sm">
-                    <option value="all" <?= $filters['doc_type'] === 'all' ? 'selected' : '' ?>>All GST Bills</option>
-                    <option value="bill" <?= $filters['doc_type'] === 'bill' ? 'selected' : '' ?>>Purchase Bills</option>
-                    <option value="expense" <?= $filters['doc_type'] === 'expense' ? 'selected' : '' ?>>GST Expenses</option>
-                    <option value="invoice" <?= $filters['doc_type'] === 'invoice' ? 'selected' : '' ?>>Sales Invoices</option>
-                </select>
-            </div>
+            <input type="hidden" name="tab" value="<?= esc($activeTab) ?>">
             <div class="col-6 col-md-2">
                 <label class="form-label small text-muted mb-1">Filing Status</label>
                 <select name="gst_status" class="form-select form-select-sm">
@@ -93,13 +110,13 @@
                 <label class="form-label small text-muted mb-1">To Date</label>
                 <input type="date" name="to_date" class="form-control form-control-sm" value="<?= esc($filters['to_date']) ?>">
             </div>
-            <div class="col-8 col-md-2">
-                <label class="form-label small text-muted mb-1">Search Bill # / Party / GSTIN</label>
-                <input type="text" name="search" class="form-control form-control-sm" placeholder="Bill #, GSTIN..." value="<?= esc($filters['search']) ?>">
+            <div class="col-6 col-md-4">
+                <label class="form-label small text-muted mb-1">Search Document # / Party / GSTIN</label>
+                <input type="text" name="search" class="form-control form-control-sm" placeholder="Number, Party Name, GSTIN..." value="<?= esc($filters['search']) ?>">
             </div>
-            <div class="col-4 col-md-2 d-flex gap-1">
+            <div class="col-12 col-md-2 d-flex gap-1">
                 <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fas fa-filter me-1"></i> Filter</button>
-                <a href="<?= site_url('gst_verification') ?>" class="btn btn-outline-secondary btn-sm"><i class="fas fa-times"></i></a>
+                <a href="<?= site_url('gst_verification?tab=' . esc($activeTab)) ?>" class="btn btn-outline-secondary btn-sm"><i class="fas fa-times"></i></a>
             </div>
         </form>
     </div>
@@ -130,8 +147,8 @@
             <?php if (empty($rows)): ?>
                 <div class="text-center py-5 px-3 text-muted">
                     <i class="fas fa-check-circle fa-3x text-success mb-3 opacity-75"></i>
-                    <h5>No GST Bills Found</h5>
-                    <p class="small mb-0">Try expanding the date range or changing the bill type / status filter.</p>
+                    <h5>No GST <?= esc($tabs[$activeTab]['label']) ?> Found</h5>
+                    <p class="small mb-0">Try expanding the date range or changing the filing status filter.</p>
                 </div>
             <?php else: ?>
                 <!-- Mobile Cards -->
@@ -141,12 +158,7 @@
                         <div class="card mb-2 border shadow-sm">
                             <div class="card-body p-3">
                                 <div class="d-flex justify-content-between align-items-start mb-1">
-                                    <div>
-                                        <span class="badge bg-<?= $r['doc_type'] === 'invoice' ? 'primary' : ($r['doc_type'] === 'expense' ? 'info text-dark' : 'secondary') ?> me-1">
-                                            <?= strtoupper($r['doc_type']) ?>
-                                        </span>
-                                        <a href="<?= esc($r['view_url']) ?>" class="fw-bold text-decoration-none font-monospace"><?= esc($r['doc_number']) ?></a>
-                                    </div>
+                                    <a href="<?= esc($r['view_url']) ?>" class="fw-bold text-decoration-none font-monospace"><?= esc($r['doc_number']) ?></a>
                                     <span class="badge bg-<?= $st === 'Filed' ? 'success' : ($st === 'Mismatch' ? 'danger' : 'warning text-dark') ?>">
                                         <?= esc($st) ?>
                                     </span>
@@ -162,7 +174,7 @@
                                         &middot; Total: &#8377;<?= number_format((float) $r['total_amount'], 2) ?>
                                     </div>
                                     <button type="button" class="btn btn-sm btn-outline-primary" onclick='openGstVerifyModal(<?= json_encode($r, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
-                                        Update
+                                        Verify
                                     </button>
                                 </div>
                             </div>
@@ -176,12 +188,12 @@
                         <thead class="table-light">
                             <tr>
                                 <th style="width: 34px"><input type="checkbox" id="gstSelectAll" class="form-check-input"></th>
-                                <th>Type &amp; Bill #</th>
+                                <th>Document #</th>
                                 <th>Date</th>
                                 <th>Party &amp; GSTIN</th>
                                 <th class="text-end">Taxable</th>
                                 <th class="text-end">GST Tax</th>
-                                <th class="text-end">Bill Total</th>
+                                <th class="text-end">Total</th>
                                 <th>GST Filed Status</th>
                                 <th>Return Period / Date</th>
                                 <th class="text-end">Action</th>
@@ -192,11 +204,6 @@
                                 <?php
                                     $st = $r['gst_filed_status'] ?: 'Not Filed';
                                     $token = $r['doc_type'] . ':' . $r['doc_id'];
-                                    $typeBadge = match ($r['doc_type']) {
-                                        'invoice' => ['primary', 'Sales Invoice'],
-                                        'expense' => ['info text-dark', 'GST Expense'],
-                                        default   => ['secondary', 'Purchase Bill'],
-                                    };
                                     $stBadge = match ($st) {
                                         'Filed'    => 'success',
                                         'Mismatch' => 'danger',
@@ -206,7 +213,6 @@
                                 <tr>
                                     <td><input type="checkbox" name="selected_docs[]" value="<?= esc($token) ?>" class="form-check-input gst-row-cb"></td>
                                     <td>
-                                        <span class="badge bg-<?= $typeBadge[0] ?> mb-1"><?= $typeBadge[1] ?></span><br>
                                         <a href="<?= esc($r['view_url']) ?>" class="fw-bold text-decoration-none font-monospace" target="_blank">
                                             <?= esc($r['doc_number']) ?>
                                         </a>

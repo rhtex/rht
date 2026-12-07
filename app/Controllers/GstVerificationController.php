@@ -6,6 +6,14 @@ class GstVerificationController extends BaseController
 {
     private static bool $schemaChecked = false;
 
+    protected array $tableMap = [
+        'invoice'         => 'invoices',
+        'bill'            => 'bills',
+        'sales_return'    => 'sales_returns',
+        'purchase_return' => 'vendor_credits',
+        'expense'         => 'expenses',
+    ];
+
     public function __construct()
     {
         $this->ensureColumnsExist();
@@ -19,7 +27,7 @@ class GstVerificationController extends BaseController
         self::$schemaChecked = true;
 
         $db = db_connect();
-        foreach (['bills', 'expenses', 'invoices'] as $table) {
+        foreach (array_values($this->tableMap) as $table) {
             if (!$db->tableExists($table) || $db->fieldExists('gst_filed_status', $table)) {
                 continue;
             }
@@ -34,13 +42,25 @@ class GstVerificationController extends BaseController
 
     public function index()
     {
+        $activeTab = (string) ($this->request->getGet('tab') ?: $this->request->getGet('doc_type') ?: 'invoice');
+        if (!isset($this->tableMap[$activeTab])) {
+            $activeTab = 'invoice';
+        }
+
         $filters = [
-            'doc_type'   => $this->request->getGet('doc_type') ?: 'all',
+            'doc_type'   => $activeTab,
             'gst_status' => $this->request->getGet('gst_status') ?: 'all',
             'from_date'  => $this->request->getGet('from_date') ?: date('Y-m-01'),
             'to_date'    => $this->request->getGet('to_date') ?: date('Y-m-d'),
             'search'     => trim((string) $this->request->getGet('search')),
         ];
+
+        $tabCounts = [];
+        foreach (array_keys($this->tableMap) as $typeKey) {
+            $f = $filters;
+            $f['doc_type'] = $typeKey;
+            $tabCounts[$typeKey] = count($this->fetchGstDocuments($f));
+        }
 
         $rows = $this->fetchGstDocuments($filters);
 
@@ -51,12 +71,12 @@ class GstVerificationController extends BaseController
             'mismatch_count'  => 0,
             'filed_tax'       => 0.0,
             'pending_tax'     => 0.0,
-            'input_gst'       => 0.0,
-            'output_gst'      => 0.0,
+            'total_tax'       => 0.0,
         ];
 
         foreach ($rows as $r) {
             $tax = (float) $r['tax_amount'];
+            $stats['total_tax'] += $tax;
             $st  = $r['gst_filed_status'] ?: 'Not Filed';
             if ($st === 'Filed') {
                 $stats['filed_count']++;
@@ -68,35 +88,96 @@ class GstVerificationController extends BaseController
                 $stats['not_filed_count']++;
                 $stats['pending_tax'] += $tax;
             }
-
-            if ($r['doc_type'] === 'invoice') {
-                $stats['output_gst'] += $tax;
-            } else {
-                $stats['input_gst'] += $tax;
-            }
         }
 
         return view('gst_verification/index', [
-            'title'   => 'GST Verification (Filed / Not Filed)',
-            'rows'    => $rows,
-            'stats'   => $stats,
-            'filters' => $filters,
+            'title'     => 'GST Verification (Filed / Not Filed)',
+            'activeTab' => $activeTab,
+            'tabCounts' => $tabCounts,
+            'rows'      => $rows,
+            'stats'     => $stats,
+            'filters'   => $filters,
         ]);
+    }
+
+    protected function applyCommonFilters($builder, string $dateCol, string $alias, array $filters, array $searchCols): void
+    {
+        $from   = $filters['from_date'] ?? '';
+        $to     = $filters['to_date'] ?? '';
+        $status = $filters['gst_status'] ?? 'all';
+        $search = $filters['search'] ?? '';
+
+        if ($from !== '') {
+            $builder->where("{$alias}.{$dateCol} >=", $from);
+        }
+        if ($to !== '') {
+            $builder->where("{$alias}.{$dateCol} <=", $to);
+        }
+        if ($status !== 'all') {
+            if ($status === 'Not Filed') {
+                $builder->groupStart()
+                    ->where("{$alias}.gst_filed_status", 'Not Filed')
+                    ->orWhere("{$alias}.gst_filed_status IS NULL", null, false)
+                    ->orWhere("{$alias}.gst_filed_status", '')
+                    ->groupEnd();
+            } else {
+                $builder->where("{$alias}.gst_filed_status", $status);
+            }
+        }
+        if ($search !== '' && !empty($searchCols)) {
+            $builder->groupStart();
+            foreach ($searchCols as $idx => $col) {
+                if ($idx === 0) {
+                    $builder->like($col, $search);
+                } else {
+                    $builder->orLike($col, $search);
+                }
+            }
+            $builder->groupEnd();
+        }
     }
 
     protected function fetchGstDocuments(array $filters): array
     {
         $db      = db_connect();
+        $docType = $filters['doc_type'] ?? 'invoice';
         $results = [];
-        $docType = $filters['doc_type'] ?? 'all';
-        $status  = $filters['gst_status'] ?? 'all';
-        $search  = $filters['search'] ?? '';
-        $from    = $filters['from_date'] ?? '';
-        $to      = $filters['to_date'] ?? '';
 
-        // 1. Purchase Bills with GST
-        if ($docType === 'all' || $docType === 'bill') {
-            $b = $db->table('bills bl')
+        if ($docType === 'invoice') {
+            $q = $db->table('invoices inv')
+                ->select("
+                    'invoice' AS doc_type,
+                    inv.id AS doc_id,
+                    inv.invoice_number AS doc_number,
+                    inv.invoice_date AS doc_date,
+                    c.name AS party_name,
+                    c.gstin AS party_gstin,
+                    inv.subtotal,
+                    inv.cgst_amount,
+                    inv.sgst_amount,
+                    inv.igst_amount,
+                    GREATEST(COALESCE(inv.tax_amount, 0), COALESCE(inv.cgst_amount, 0) + COALESCE(inv.sgst_amount, 0) + COALESCE(inv.igst_amount, 0)) AS tax_amount,
+                    inv.total_amount,
+                    COALESCE(NULLIF(inv.gst_filed_status, ''), 'Not Filed') AS gst_filed_status,
+                    inv.gst_filed_period,
+                    inv.gst_filed_date,
+                    inv.gst_verification_notes
+                ")
+                ->join('customers c', 'c.id = inv.customer_id', 'left')
+                ->groupStart()
+                    ->where('inv.tax_amount >', 0)
+                    ->orWhere('inv.cgst_amount >', 0)
+                    ->orWhere('inv.sgst_amount >', 0)
+                    ->orWhere('inv.igst_amount >', 0)
+                ->groupEnd();
+
+            $this->applyCommonFilters($q, 'invoice_date', 'inv', $filters, ['inv.invoice_number', 'c.name', 'c.gstin']);
+            foreach ($q->orderBy('inv.invoice_date', 'DESC')->get()->getResultArray() as $row) {
+                $row['view_url'] = site_url('invoices/view/' . $row['doc_id']);
+                $results[] = $row;
+            }
+        } elseif ($docType === 'bill') {
+            $q = $db->table('bills bl')
                 ->select("
                     'bill' AS doc_type,
                     bl.id AS doc_id,
@@ -123,36 +204,74 @@ class GstVerificationController extends BaseController
                     ->orWhere('bl.igst_amount >', 0)
                 ->groupEnd();
 
-            if ($from !== '') {
-                $b->where('bl.bill_date >=', $from);
-            }
-            if ($to !== '') {
-                $b->where('bl.bill_date <=', $to);
-            }
-            if ($status !== 'all') {
-                if ($status === 'Not Filed') {
-                    $b->groupStart()->where('bl.gst_filed_status', 'Not Filed')->orWhere('bl.gst_filed_status IS NULL', null, false)->orWhere('bl.gst_filed_status', '')->groupEnd();
-                } else {
-                    $b->where('bl.gst_filed_status', $status);
-                }
-            }
-            if ($search !== '') {
-                $b->groupStart()
-                    ->like('bl.bill_number', $search)
-                    ->orLike('v.name', $search)
-                    ->orLike('v.gstin', $search)
-                    ->groupEnd();
-            }
-
-            foreach ($b->get()->getResultArray() as $row) {
+            $this->applyCommonFilters($q, 'bill_date', 'bl', $filters, ['bl.bill_number', 'v.name', 'v.gstin']);
+            foreach ($q->orderBy('bl.bill_date', 'DESC')->get()->getResultArray() as $row) {
                 $row['view_url'] = site_url('bills/view/' . $row['doc_id']);
                 $results[] = $row;
             }
-        }
+        } elseif ($docType === 'sales_return') {
+            $q = $db->table('sales_returns sr')
+                ->select("
+                    'sales_return' AS doc_type,
+                    sr.id AS doc_id,
+                    sr.return_number AS doc_number,
+                    sr.return_date AS doc_date,
+                    c.name AS party_name,
+                    c.gstin AS party_gstin,
+                    sr.subtotal,
+                    0 AS cgst_amount,
+                    0 AS sgst_amount,
+                    0 AS igst_amount,
+                    COALESCE(sr.tax_amount, 0) AS tax_amount,
+                    sr.total_amount,
+                    COALESCE(NULLIF(sr.gst_filed_status, ''), 'Not Filed') AS gst_filed_status,
+                    sr.gst_filed_period,
+                    sr.gst_filed_date,
+                    sr.gst_verification_notes
+                ")
+                ->join('customers c', 'c.id = sr.customer_id', 'left')
+                ->where('sr.tax_amount >', 0);
 
-        // 2. GST Expenses
-        if ($docType === 'all' || $docType === 'expense') {
-            $e = $db->table('expenses ex')
+            $this->applyCommonFilters($q, 'return_date', 'sr', $filters, ['sr.return_number', 'sr.customer_debit_note_no', 'c.name', 'c.gstin']);
+            foreach ($q->orderBy('sr.return_date', 'DESC')->get()->getResultArray() as $row) {
+                $row['view_url'] = site_url('sales_returns/view/' . $row['doc_id']);
+                $results[] = $row;
+            }
+        } elseif ($docType === 'purchase_return') {
+            $q = $db->table('vendor_credits vc')
+                ->select("
+                    'purchase_return' AS doc_type,
+                    vc.id AS doc_id,
+                    COALESCE(NULLIF(vc.reference_no, ''), CONCAT('PR-', vc.id)) AS doc_number,
+                    vc.credit_note_date AS doc_date,
+                    v.name AS party_name,
+                    v.gstin AS party_gstin,
+                    vc.subtotal,
+                    vc.cgst_amount,
+                    vc.sgst_amount,
+                    vc.igst_amount,
+                    GREATEST(COALESCE(vc.tax_amount, 0), COALESCE(vc.cgst_amount, 0) + COALESCE(vc.sgst_amount, 0) + COALESCE(vc.igst_amount, 0)) AS tax_amount,
+                    vc.amount AS total_amount,
+                    COALESCE(NULLIF(vc.gst_filed_status, ''), 'Not Filed') AS gst_filed_status,
+                    vc.gst_filed_period,
+                    vc.gst_filed_date,
+                    vc.gst_verification_notes
+                ")
+                ->join('vendors v', 'v.id = vc.vendor_id', 'left')
+                ->groupStart()
+                    ->where('vc.tax_amount >', 0)
+                    ->orWhere('vc.cgst_amount >', 0)
+                    ->orWhere('vc.sgst_amount >', 0)
+                    ->orWhere('vc.igst_amount >', 0)
+                ->groupEnd();
+
+            $this->applyCommonFilters($q, 'credit_note_date', 'vc', $filters, ['vc.reference_no', 'v.name', 'v.gstin']);
+            foreach ($q->orderBy('vc.credit_note_date', 'DESC')->get()->getResultArray() as $row) {
+                $row['view_url'] = site_url('vendor_credits/view/' . $row['doc_id']);
+                $results[] = $row;
+            }
+        } elseif ($docType === 'expense') {
+            $q = $db->table('expenses ex')
                 ->select("
                     'expense' AS doc_type,
                     ex.id AS doc_id,
@@ -180,94 +299,12 @@ class GstVerificationController extends BaseController
                     ->orWhere('ex.igst_amount >', 0)
                 ->groupEnd();
 
-            if ($from !== '') {
-                $e->where('ex.expense_date >=', $from);
-            }
-            if ($to !== '') {
-                $e->where('ex.expense_date <=', $to);
-            }
-            if ($status !== 'all') {
-                if ($status === 'Not Filed') {
-                    $e->groupStart()->where('ex.gst_filed_status', 'Not Filed')->orWhere('ex.gst_filed_status IS NULL', null, false)->orWhere('ex.gst_filed_status', '')->groupEnd();
-                } else {
-                    $e->where('ex.gst_filed_status', $status);
-                }
-            }
-            if ($search !== '') {
-                $e->groupStart()
-                    ->like('ex.reference_number', $search)
-                    ->orLike('ex.paid_to', $search)
-                    ->orLike('ex.vendor_gstin', $search)
-                    ->orLike('v.name', $search)
-                    ->orLike('v.gstin', $search)
-                    ->groupEnd();
-            }
-
-            foreach ($e->get()->getResultArray() as $row) {
+            $this->applyCommonFilters($q, 'expense_date', 'ex', $filters, ['ex.reference_number', 'ex.paid_to', 'ex.vendor_gstin', 'v.name', 'v.gstin']);
+            foreach ($q->orderBy('ex.expense_date', 'DESC')->get()->getResultArray() as $row) {
                 $row['view_url'] = site_url('expenses/view/' . $row['doc_id']);
                 $results[] = $row;
             }
         }
-
-        // 3. Sales Invoices with GST
-        if ($docType === 'all' || $docType === 'invoice') {
-            $i = $db->table('invoices inv')
-                ->select("
-                    'invoice' AS doc_type,
-                    inv.id AS doc_id,
-                    inv.invoice_number AS doc_number,
-                    inv.invoice_date AS doc_date,
-                    c.name AS party_name,
-                    c.gstin AS party_gstin,
-                    inv.subtotal,
-                    inv.cgst_amount,
-                    inv.sgst_amount,
-                    inv.igst_amount,
-                    GREATEST(COALESCE(inv.tax_amount, 0), COALESCE(inv.cgst_amount, 0) + COALESCE(inv.sgst_amount, 0) + COALESCE(inv.igst_amount, 0)) AS tax_amount,
-                    inv.total_amount,
-                    COALESCE(NULLIF(inv.gst_filed_status, ''), 'Not Filed') AS gst_filed_status,
-                    inv.gst_filed_period,
-                    inv.gst_filed_date,
-                    inv.gst_verification_notes
-                ")
-                ->join('customers c', 'c.id = inv.customer_id', 'left')
-                ->groupStart()
-                    ->where('inv.tax_amount >', 0)
-                    ->orWhere('inv.cgst_amount >', 0)
-                    ->orWhere('inv.sgst_amount >', 0)
-                    ->orWhere('inv.igst_amount >', 0)
-                ->groupEnd();
-
-            if ($from !== '') {
-                $i->where('inv.invoice_date >=', $from);
-            }
-            if ($to !== '') {
-                $i->where('inv.invoice_date <=', $to);
-            }
-            if ($status !== 'all') {
-                if ($status === 'Not Filed') {
-                    $i->groupStart()->where('inv.gst_filed_status', 'Not Filed')->orWhere('inv.gst_filed_status IS NULL', null, false)->orWhere('inv.gst_filed_status', '')->groupEnd();
-                } else {
-                    $i->where('inv.gst_filed_status', $status);
-                }
-            }
-            if ($search !== '') {
-                $i->groupStart()
-                    ->like('inv.invoice_number', $search)
-                    ->orLike('c.name', $search)
-                    ->orLike('c.gstin', $search)
-                    ->groupEnd();
-            }
-
-            foreach ($i->get()->getResultArray() as $row) {
-                $row['view_url'] = site_url('invoices/view/' . $row['doc_id']);
-                $results[] = $row;
-            }
-        }
-
-        usort($results, static function ($a, $b) {
-            return strcmp((string) ($b['doc_date'] ?? ''), (string) ($a['doc_date'] ?? ''));
-        });
 
         return $results;
     }
@@ -282,18 +319,12 @@ class GstVerificationController extends BaseController
         $date    = !empty($post['gst_filed_date']) ? $post['gst_filed_date'] : ($status === 'Filed' ? date('Y-m-d') : null);
         $notes   = trim((string) ($post['gst_verification_notes'] ?? '')) ?: null;
 
-        $tableMap = [
-            'bill'    => 'bills',
-            'expense' => 'expenses',
-            'invoice' => 'invoices',
-        ];
-
-        if (!isset($tableMap[$docType]) || $docId <= 0) {
+        if (!isset($this->tableMap[$docType]) || $docId <= 0) {
             return redirect()->back()->with('error', 'Invalid document reference.');
         }
 
         $db = db_connect();
-        $db->table($tableMap[$docType])
+        $db->table($this->tableMap[$docType])
             ->where('id', $docId)
             ->update([
                 'gst_filed_status'       => $status,
@@ -315,14 +346,8 @@ class GstVerificationController extends BaseController
         $date   = !empty($post['bulk_date']) ? $post['bulk_date'] : ($status === 'Filed' ? date('Y-m-d') : null);
 
         if (empty($items) || !is_array($items)) {
-            return redirect()->back()->with('error', 'Please select at least one GST bill to update.');
+            return redirect()->back()->with('error', 'Please select at least one GST document to update.');
         }
-
-        $tableMap = [
-            'bill'    => 'bills',
-            'expense' => 'expenses',
-            'invoice' => 'invoices',
-        ];
 
         $db    = db_connect();
         $count = 0;
@@ -333,10 +358,10 @@ class GstVerificationController extends BaseController
             }
             [$type, $id] = explode(':', (string) $token, 2);
             $id = (int) $id;
-            if (!isset($tableMap[$type]) || $id <= 0) {
+            if (!isset($this->tableMap[$type]) || $id <= 0) {
                 continue;
             }
-            $db->table($tableMap[$type])
+            $db->table($this->tableMap[$type])
                 ->where('id', $id)
                 ->update([
                     'gst_filed_status' => $status,
@@ -352,8 +377,13 @@ class GstVerificationController extends BaseController
 
     public function exportCsv()
     {
+        $activeTab = (string) ($this->request->getGet('tab') ?: $this->request->getGet('doc_type') ?: 'invoice');
+        if (!isset($this->tableMap[$activeTab])) {
+            $activeTab = 'invoice';
+        }
+
         $filters = [
-            'doc_type'   => $this->request->getGet('doc_type') ?: 'all',
+            'doc_type'   => $activeTab,
             'gst_status' => $this->request->getGet('gst_status') ?: 'all',
             'from_date'  => $this->request->getGet('from_date') ?: date('Y-m-01'),
             'to_date'    => $this->request->getGet('to_date') ?: date('Y-m-d'),
@@ -361,13 +391,13 @@ class GstVerificationController extends BaseController
         ];
 
         $rows     = $this->fetchGstDocuments($filters);
-        $filename = 'gst_verification_' . $filters['from_date'] . '_to_' . $filters['to_date'] . '.csv';
+        $filename = "gst_verification_{$activeTab}_{$filters['from_date']}_to_{$filters['to_date']}.csv";
 
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
 
         $out = fopen('php://output', 'w');
-        fputcsv($out, ['Type', 'Document #', 'Date', 'Party Name', 'GSTIN', 'Subtotal', 'CGST', 'SGST', 'IGST', 'Total Tax', 'Bill Total', 'GST Status', 'Return Period', 'Verified Date', 'Notes']);
+        fputcsv($out, ['Type', 'Document #', 'Date', 'Party Name', 'GSTIN', 'Subtotal', 'CGST', 'SGST', 'IGST', 'Total Tax', 'Total Amount', 'GST Status', 'Return Period', 'Verified Date', 'Notes']);
 
         foreach ($rows as $r) {
             fputcsv($out, [

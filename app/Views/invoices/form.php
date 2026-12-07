@@ -644,6 +644,10 @@
             <div class="col-lg-5">
                 <table class="table table-borderless gst-summary-table mb-0 w-100">
                     <tr>
+                        <td width="42%" class="gst-summary-label">Total Quantity</td>
+                        <td width="58%"><input type="text" id="totalQtyDisplay" class="form-control text-end fw-bold bg-light" readonly value="0"></td>
+                    </tr>
+                    <tr>
                         <td width="42%" class="gst-summary-label">Taxable Subtotal</td>
                         <td width="58%"><input type="text" id="subtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                     </tr>
@@ -953,6 +957,7 @@
 
     function calculateTotals() {
         let grossSubtotal = 0;
+        let totalQty = 0;
         const itemRows = document.querySelectorAll('.item-row');
         const itemData = [];
 
@@ -962,6 +967,7 @@
             const amount = qty * rate;
             const gstPercentage = parseFloat(row.querySelector('.gst').value) || 0;
 
+            totalQty += qty;
             grossSubtotal += amount;
             itemData.push({ amount, gstPercentage });
         });
@@ -1040,6 +1046,8 @@
 
         const totalTaxable = Math.max(0, grossSubtotal - totalDiscount);
 
+        const qtyEl = document.getElementById('totalQtyDisplay');
+        if (qtyEl) qtyEl.value = Number.isInteger(totalQty) ? String(totalQty) : totalQty.toFixed(2);
         document.getElementById('subtotal').value = grossSubtotal.toFixed(2);
         document.getElementById('calculatedDiscount').value = totalDiscount.toFixed(2);
         document.getElementById('taxableAmount').value = totalTaxable.toFixed(2);

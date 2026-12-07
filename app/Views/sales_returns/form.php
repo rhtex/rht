@@ -278,6 +278,11 @@
                         </tr>
                     </tbody>
                     <tfoot class="table-secondary">
+                        <tr id="totalQtyRow">
+                            <td colspan="5" class="text-end fw-bold">Total Quantity:</td>
+                            <td><input type="text" id="footerTotalQty" class="form-control fw-bold text-end" readonly value="0"></td>
+                            <td></td>
+                        </tr>
                         <tr id="subtotalRow">
                             <td colspan="5" class="text-end fw-bold">Subtotal:</td>
                             <td><input type="text" id="subtotal" class="form-control fw-bold text-end" readonly value="0.00"></td>
@@ -453,6 +458,7 @@
 
         $('#sumItemCount').text(activeRows || $('.item-row').length);
         $('#sumTotalQty').text(Number.isInteger(totalQty) ? totalQty : totalQty.toFixed(2));
+        $('#footerTotalQty').val(Number.isInteger(totalQty) ? totalQty : totalQty.toFixed(2));
         $('#sumTaxBadge').text('₹' + totalTax.toFixed(2));
         $('#sumGrandBadge').text('₹' + netTotal.toFixed(2));
     }

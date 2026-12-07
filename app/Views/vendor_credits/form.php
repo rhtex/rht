@@ -264,6 +264,10 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                 <div class="col-md-5">
                     <table class="table table-borderless gst-summary-table mb-0 w-100">
                         <tr>
+                            <td width="50%" class="gst-summary-label">Total Quantity</td>
+                            <td width="50%"><input type="text" id="vcTotalQty" class="form-control text-end fw-bold bg-light" readonly value="0"></td>
+                        </tr>
+                        <tr>
                             <td width="50%" class="gst-summary-label">Taxable Subtotal</td>
                             <td width="50%"><input type="text" id="vcSubtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                         </tr>
@@ -397,6 +401,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function recalcVcItems() {
         let subSum = 0;
+        let totalQty = 0;
         const rows = itemsBody.querySelectorAll('.vc-item-row');
         rows.forEach(tr => {
             const qty  = parseFloat(tr.querySelector('.vc-qty')?.value || 0) || 0;
@@ -406,6 +411,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const amt  = base + (base * (tax / 100));
             const amtEl = tr.querySelector('.vc-amt');
             if (amtEl) amtEl.value = amt.toFixed(2);
+            totalQty += qty;
             subSum += base;
         });
 
@@ -454,6 +460,8 @@ document.addEventListener('DOMContentLoaded', function() {
             roundoffInp.value = roundoff.toFixed(2);
         }
 
+        const vcQtyEl = document.getElementById('vcTotalQty');
+        if (vcQtyEl) vcQtyEl.value = Number.isInteger(totalQty) ? String(totalQty) : totalQty.toFixed(2);
         if (subtotalInp) subtotalInp.value = subSum.toFixed(2);
         if (calcDiscInp) calcDiscInp.value = '-' + discAmt.toFixed(2);
         if (taxableInp) taxableInp.value = taxable.toFixed(2);

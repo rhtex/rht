@@ -399,6 +399,10 @@
             <div class="col-lg-5">
                 <table class="table table-borderless gst-summary-table mb-0 w-100">
                     <tr>
+                        <td width="42%" class="gst-summary-label">Total Quantity</td>
+                        <td width="58%"><input type="text" id="totalQtyDisplay" class="form-control text-end fw-bold bg-light" readonly value="0"></td>
+                    </tr>
+                    <tr>
                         <td width="42%" class="gst-summary-label">Taxable Subtotal</td>
                         <td width="58%"><input type="text" id="subtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                     </tr>
@@ -824,6 +828,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Recalculate Grand Totals & Taxes
     function recalculateAll() {
         let subtotal = 0;
+        let totalQty = 0;
         let taxGroups = {};
 
         $('#itemsBody .item-row').each(function() {
@@ -832,6 +837,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const taxPct = parseFloat($(this).find('.item-tax').val()) || 0;
             const lineAmount = qty * rate;
 
+            totalQty += qty;
             subtotal += lineAmount;
 
             if (lineAmount > 0 && taxPct > 0) {
@@ -904,6 +910,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Update displays
         const totalTaxable = Math.max(0, subtotal - totalDiscount);
+        $('#totalQtyDisplay').val(Number.isInteger(totalQty) ? String(totalQty) : totalQty.toFixed(2));
         $('#subtotal').val(subtotal.toFixed(2));
         $('#calculatedDiscount').val(totalDiscount.toFixed(2));
         $('#taxableAmount').val(totalTaxable.toFixed(2));

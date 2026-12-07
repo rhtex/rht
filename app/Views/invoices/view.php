@@ -338,9 +338,16 @@
     <?php endif; ?>
 
     <!-- Line Items -->
+    <?php
+    $totalQty = 0.0;
+    foreach (($invoice['items'] ?? []) as $it) {
+        $totalQty += (float) ($it['quantity'] ?? 0);
+    }
+    ?>
     <div class="card card-outline card-secondary">
-        <div class="card-header text-white" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%) !important;">
+        <div class="card-header text-white d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%) !important;">
             <h3 class="card-title text-white fw-bold mb-0"><i class="fas fa-boxes me-2"></i>Line Items</h3>
+            <span class="badge bg-light text-dark ms-auto">Total Quantity: <?= $totalQty + 0 ?></span>
         </div>
         <div class="card-body p-0">
             <?php
@@ -419,6 +426,10 @@
 
                 <!-- Mobile Invoice Totals Summary -->
                 <div class="bg-white border rounded-3 p-3 mt-1">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Total Quantity</span>
+                        <span class="fw-semibold"><?= $totalQty + 0 ?></span>
+                    </div>
                     <div class="d-flex justify-content-between small mb-1">
                         <span class="text-muted">Subtotal</span>
                         <span class="fw-semibold">₹<?= format_inr((float)$invoice['subtotal']) ?></span>
@@ -522,7 +533,12 @@
                     <?php endforeach; ?>
                 </tbody>
                 <tfoot class="table-secondary">
-                    <tr><td colspan="6" class="text-end fw-bold">Subtotal:</td><td class="text-end">₹<?= number_format($invoice['subtotal'], 2) ?></td></tr>
+                    <tr>
+                        <td colspan="3" class="text-end fw-bold">Total Qty:</td>
+                        <td class="fw-bold"><?= $totalQty + 0 ?></td>
+                        <td colspan="2" class="text-end fw-bold">Subtotal:</td>
+                        <td class="text-end">₹<?= number_format($invoice['subtotal'], 2) ?></td>
+                    </tr>
                     
                     <?php $actualDiscount = ($invoice['discount_amount'] > 0) ? (($invoice['discount_type'] == 'Percentage') ? ($invoice['subtotal'] * $invoice['discount_amount'] / 100) : $invoice['discount_amount']) : 0; ?>
                     <?php if ($invoice['discount_amount'] > 0): ?>

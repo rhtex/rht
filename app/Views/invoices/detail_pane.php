@@ -249,9 +249,16 @@
     </div>
 
     <!-- Line Items Table -->
+    <?php
+    $totalQty = 0.0;
+    foreach (($invoice['items'] ?? []) as $it) {
+        $totalQty += (float) ($it['quantity'] ?? 0);
+    }
+    ?>
     <div class="card card-outline card-secondary mb-3 shadow-none border">
-        <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%) !important;">
+        <div class="card-header py-2 text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%) !important;">
             <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-boxes me-1"></i> Line Items (<?= count($invoice['items'] ?? []) ?>)</h6>
+            <span class="badge bg-light text-dark">Total Qty: <?= $totalQty + 0 ?></span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -287,7 +294,9 @@
                     </tbody>
                     <tfoot class="table-secondary">
                         <tr>
-                            <td colspan="6" class="text-end fw-bold">Subtotal:</td>
+                            <td colspan="3" class="text-end fw-bold">Total Qty:</td>
+                            <td class="text-center fw-bold"><?= $totalQty + 0 ?></td>
+                            <td colspan="2" class="text-end fw-bold">Subtotal:</td>
                             <td class="text-end fw-bold">₹<?= number_format($invoice['subtotal'], 2) ?></td>
                         </tr>
                         

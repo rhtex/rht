@@ -11,13 +11,7 @@ $curVendorId = old('vendor_id', $expense['vendor_id'] ?? '');
 $curPaidTo   = old('paid_to', $expense['paid_to'] ?? '');
 $curDate     = old('expense_date', $isEdit ? date('Y-m-d', strtotime($expense['expense_date'])) : date('Y-m-d'));
 $curRefNo    = old('reference_number', $expense['reference_number'] ?? ($next_reference_no ?? ''));
-$curTaxPct   = (float) old('tax_percentage', $expense['tax_percentage'] ?? 0);
 $curIncl     = (int) old('is_gst_inclusive', $expense['is_gst_inclusive'] ?? 0);
-$curSubtotal = (float) ($expense['subtotal'] ?? 0);
-$curAmount   = $isEdit
-    ? ($curIncl === 1 ? (float) ($expense['amount'] ?? 0) : ($curSubtotal > 0 ? $curSubtotal : (float) ($expense['amount'] ?? 0)))
-    : '';
-$enteredVal  = old('amount', $curAmount !== '' ? number_format((float) $curAmount, 2, '.', '') : '');
 $rawMode     = trim((string) old('payment_mode', $expense['payment_mode'] ?? 'Cash'));
 $modeMap     = [
     'cash'          => 'Cash',
@@ -30,9 +24,59 @@ $modeMap     = [
 $curMode     = $modeMap[strtolower($rawMode)] ?? ($rawMode ?: 'Cash');
 $curBankId   = old('bank_account_id', $expense['bank_account_id'] ?? '');
 $curDesc     = old('description', $expense['description'] ?? '');
+
+$expenseItems = !empty($items) ? $items : [];
+if (empty($expenseItems)) {
+    if ($isEdit && (float) ($expense['amount'] ?? 0) > 0) {
+        $expenseItems[] = [
+            'category_id'    => $expense['category_id'] ?? '',
+            'description'    => $expense['description'] ?: ($expense['category'] ?? 'Expense'),
+            'hsn_code'       => '',
+            'quantity'       => 1,
+            'rate'           => ($curIncl === 1) ? (float) $expense['amount'] : ((float) ($expense['subtotal'] ?? 0) > 0 ? (float) $expense['subtotal'] : (float) $expense['amount']),
+            'tax_percentage' => (float) ($expense['tax_percentage'] ?? 0),
+            'amount'         => (float) $expense['amount'],
+        ];
+    } else {
+        $expenseItems[] = [
+            'category_id'    => '',
+            'description'    => '',
+            'hsn_code'       => '',
+            'quantity'       => 1,
+            'rate'           => 0,
+            'tax_percentage' => 0,
+            'amount'         => 0,
+        ];
+    }
+}
 ?>
 
-<div class="container-fluid px-2 px-sm-3 mb-4">
+<style>
+    .gst-container { font-size: 0.85rem; }
+    .gst-container .form-label {
+        font-weight: 600;
+        margin-bottom: 2px;
+        color: #444;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+    }
+    .gst-table th {
+        background-color: #f8fafc !important;
+        color: #475569;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        vertical-align: middle;
+        padding: 8px 6px !important;
+        border-bottom: 2px solid #e2e8f0 !important;
+    }
+    .gst-table td { padding: 4px !important; vertical-align: middle; }
+    .gst-summary-table td { padding: 6px 12px; vertical-align: middle; border-bottom: 1px solid #dee2e6; }
+    .gst-summary-label { font-weight: 600; color: #333; }
+    .grand-total-row { background-color: #e9ecef; font-size: 1.05rem; font-weight: bold; }
+</style>
+
+<div class="gst-container container-fluid px-2 px-sm-3 mb-4">
     <div class="row mb-2 align-items-center">
         <div class="col-12 col-sm-6">
             <h1 class="m-0 text-dark fs-4 fs-sm-3">
@@ -53,7 +97,7 @@ $curDesc     = old('description', $expense['description'] ?? '');
         <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
             <div class="card-header text-white py-3 px-3 px-sm-4 d-flex flex-wrap align-items-center gap-2" style="background: linear-gradient(135deg, #1e293b 0%, #334155 100%);">
                 <h5 class="mb-0 fw-bold">
-                    <i class="fas fa-file-invoice-dollar me-2"></i><?= $isEdit ? 'Edit Expense Voucher' : 'New Expense Voucher' ?>
+                    <i class="fas fa-file-invoice-dollar me-2"></i><?= $isEdit ? 'Edit Itemised Expense Bill' : 'New Itemised Expense Bill' ?>
                 </h5>
                 <a href="<?= site_url('expenses') ?>" class="btn btn-sm btn-light text-dark fw-semibold ms-auto">
                     <i class="fas fa-arrow-left me-1"></i> Back
@@ -67,19 +111,19 @@ $curDesc     = old('description', $expense['description'] ?? '');
                         <h6 class="fw-bold mb-0 text-uppercase"><i class="fas fa-tags me-1"></i> Expense &amp; Vendor Details</h6>
                     </div>
 
-                    <div class="row g-3">
+                    <div class="row g-2">
                         <div class="col-sm-6">
-                            <label for="expense_date" class="form-label fw-semibold">Expense Date <span class="text-danger">*</span></label>
+                            <label for="expense_date" class="form-label">Expense Date <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" name="expense_date" id="expense_date" value="<?= esc($curDate) ?>" required>
                         </div>
 
                         <div class="col-sm-6">
-                            <label for="reference_number" class="form-label fw-semibold">Reference / Bill #</label>
+                            <label for="reference_number" class="form-label">Reference / Bill #</label>
                             <input type="text" class="form-control fw-semibold" name="reference_number" id="reference_number" value="<?= esc($curRefNo) ?>" placeholder="EXP-0001 / Bill # / UTR">
                         </div>
 
                         <div class="col-12">
-                            <label for="category_id" class="form-label fw-semibold">Expense Category <span class="text-danger">*</span></label>
+                            <label for="category_id" class="form-label">Primary Expense Category <span class="text-danger">*</span></label>
                             <select name="category_id" id="category_id" class="form-select select2" required>
                                 <option value="">-- Select Expense Category --</option>
                                 <?php foreach ($categories as $cat): ?>
@@ -91,7 +135,7 @@ $curDesc     = old('description', $expense['description'] ?? '');
                         </div>
 
                         <div class="col-sm-6">
-                            <label for="vendor_id" class="form-label fw-semibold">Vendor / Supplier (Optional)</label>
+                            <label for="vendor_id" class="form-label">Vendor / Supplier (Optional)</label>
                             <select name="vendor_id" id="vendor_id" class="form-select select2">
                                 <option value="">-- Non-Vendor / Petty Cash --</option>
                                 <?php foreach ($vendors ?? [] as $v): ?>
@@ -103,57 +147,21 @@ $curDesc     = old('description', $expense['description'] ?? '');
                         </div>
 
                         <div class="col-sm-6">
-                            <label for="paid_to" class="form-label fw-semibold">Paid To / Payee Name</label>
+                            <label for="paid_to" class="form-label">Paid To / Payee Name</label>
                             <input type="text" class="form-control" name="paid_to" id="paid_to" value="<?= esc($curPaidTo) ?>" placeholder="e.g. TNEB, Courier, Staff Name">
                         </div>
                     </div>
                 </div>
 
-                <!-- RIGHT: Amount, GST & Payment -->
+                <!-- RIGHT: Payment & Tax Mode -->
                 <div class="col-lg-6 p-3 bg-light bg-opacity-25">
                     <div class="rounded-2 px-3 py-2 mb-3 text-white" style="background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);">
-                        <h6 class="fw-bold mb-0 text-uppercase"><i class="fas fa-rupee-sign me-1"></i> Amount, GST &amp; Payment</h6>
+                        <h6 class="fw-bold mb-0 text-uppercase"><i class="fas fa-credit-card me-1"></i> Payment &amp; Tax Settings</h6>
                     </div>
 
-                    <div class="row g-3">
+                    <div class="row g-2">
                         <div class="col-sm-6">
-                            <label for="amount" class="form-label fw-semibold">Amount (₹) <span class="text-danger">*</span></label>
-                            <div class="input-group">
-                                <span class="input-group-text">₹</span>
-                                <input type="number" step="any" min="0.01" class="form-control fw-bold text-end no-spinner" name="amount" id="amount" value="<?= esc($enteredVal) ?>" placeholder="0.00" required>
-                            </div>
-                        </div>
-
-                        <div class="col-6 col-sm-3">
-                            <label for="tax_percentage" class="form-label fw-semibold">GST %</label>
-                            <select name="tax_percentage" id="tax_percentage" class="form-select no-select2">
-                                <option value="0" <?= $curTaxPct == 0 ? 'selected' : '' ?>>GST 0%</option>
-                                <?php foreach ($taxes ?? [] as $tx): ?>
-                                    <option value="<?= (float) $tx['percentage'] ?>" <?= abs($curTaxPct - (float) $tx['percentage']) < 0.01 ? 'selected' : '' ?>>
-                                        GST <?= (float) $tx['percentage'] + 0 ?>%
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <div class="col-6 col-sm-3">
-                            <label for="is_gst_inclusive" class="form-label fw-semibold">Tax Mode</label>
-                            <select name="is_gst_inclusive" id="is_gst_inclusive" class="form-select no-select2">
-                                <option value="0" <?= $curIncl === 0 ? 'selected' : '' ?>>Exclusive</option>
-                                <option value="1" <?= $curIncl === 1 ? 'selected' : '' ?>>Inclusive</option>
-                            </select>
-                        </div>
-
-                        <div class="col-12">
-                            <div class="bg-white border rounded p-2 d-flex flex-wrap justify-content-between align-items-center gap-2 small">
-                                <span>Subtotal: <strong id="expSubPreview">₹0.00</strong></span>
-                                <span>GST: <strong id="expTaxPreview" class="text-primary">₹0.00</strong></span>
-                                <span>Total Paid: <strong id="expTotalPreview" class="text-danger fs-6">₹0.00</strong></span>
-                            </div>
-                        </div>
-
-                        <div class="col-sm-6">
-                            <label for="payment_mode" class="form-label fw-semibold">Payment Mode <span class="text-danger">*</span></label>
+                            <label for="payment_mode" class="form-label">Payment Mode <span class="text-danger">*</span></label>
                             <select class="form-select no-select2" name="payment_mode" id="payment_mode" required onchange="toggleBankAccount()">
                                 <?php foreach (['Cash', 'Bank Transfer', 'UPI', 'Cheque', 'Card'] as $pm): ?>
                                     <option value="<?= $pm ?>" <?= ($curMode === $pm) ? 'selected' : '' ?>><?= $pm ?></option>
@@ -161,8 +169,16 @@ $curDesc     = old('description', $expense['description'] ?? '');
                             </select>
                         </div>
 
-                        <div class="col-sm-6" id="bank_account_div" style="display: none;">
-                            <label for="bank_account_id" class="form-label fw-semibold">Paid Through (Bank) <span class="text-danger">*</span></label>
+                        <div class="col-sm-6">
+                            <label for="is_gst_inclusive" class="form-label">Rate Tax Mode</label>
+                            <select name="is_gst_inclusive" id="is_gst_inclusive" class="form-select no-select2">
+                                <option value="0" <?= $curIncl === 0 ? 'selected' : '' ?>>GST Exclusive (Add GST)</option>
+                                <option value="1" <?= $curIncl === 1 ? 'selected' : '' ?>>GST Inclusive (Rate includes GST)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12" id="bank_account_div" style="display: none;">
+                            <label for="bank_account_id" class="form-label">Paid Through (Bank Account) <span class="text-danger">*</span></label>
                             <select class="form-select select2" name="bank_account_id" id="bank_account_id">
                                 <option value="">-- Select Bank Account --</option>
                                 <?php if (!empty($bank_accounts)): ?>
@@ -174,29 +190,122 @@ $curDesc     = old('description', $expense['description'] ?? '');
                                 <?php endif; ?>
                             </select>
                         </div>
+
+                        <div class="col-12">
+                            <label for="receipt_file" class="form-label">Receipt / Bill Attachment (Optional)</label>
+                            <input type="file" class="form-control" name="receipt_file" id="receipt_file" accept=".jpg,.jpeg,.png,.webp,.pdf">
+                            <?php if (!empty($expense['receipt_file']) && file_exists(FCPATH . 'uploads/expenses/' . $expense['receipt_file'])): ?>
+                                <div class="mt-1">
+                                    <a href="<?= base_url('uploads/expenses/' . rawurlencode($expense['receipt_file'])) ?>" target="_blank" class="btn btn-xs btn-outline-info py-0 px-2 small">
+                                        <i class="fas fa-paperclip me-1"></i> View Current Receipt
+                                    </a>
+                                </div>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- BOTTOM: Receipt & Notes -->
-            <div class="p-3">
-                <div class="row g-3">
-                    <div class="col-lg-5">
-                        <label for="receipt_file" class="form-label fw-semibold">Receipt / Bill Attachment (Optional)</label>
-                        <input type="file" class="form-control" name="receipt_file" id="receipt_file" accept=".jpg,.jpeg,.png,.webp,.pdf">
-                        <small class="text-muted">Upload bill photo or PDF (JPG, PNG, WEBP, PDF).</small>
-                        <?php if (!empty($expense['receipt_file']) && file_exists(FCPATH . 'uploads/expenses/' . $expense['receipt_file'])): ?>
-                            <div class="mt-2">
-                                <a href="<?= base_url('uploads/expenses/' . rawurlencode($expense['receipt_file'])) ?>" target="_blank" class="btn btn-sm btn-outline-info">
-                                    <i class="fas fa-paperclip me-1"></i> View Current Receipt
-                                </a>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                    <div class="col-lg-7">
-                        <label for="description" class="form-label fw-semibold">Notes / Description</label>
-                        <textarea class="form-control" name="description" id="description" rows="2" placeholder="What was this expense for? (e.g. Electricity bill for May, Loom spares, Courier charges...)"><?= esc($curDesc) ?></textarea>
-                    </div>
+            <!-- ITEMISED EXPENSE LINE ITEMS HEADER -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 text-white border-bottom border-secondary-subtle p-2 px-3" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);">
+                <h6 class="mb-0 text-uppercase fw-bold"><i class="fas fa-list me-1"></i> Expense Line Items</h6>
+                <button type="button" id="btnAddExpItem" class="btn btn-sm btn-success">
+                    <i class="fas fa-plus me-1"></i> Add Item Row
+                </button>
+            </div>
+
+            <!-- ITEMISED EXPENSE TABLE -->
+            <div class="table-responsive erp-table-wrap-visible p-0 m-0 border-bottom border-secondary-subtle">
+                <table class="table table-bordered gst-table mb-0 align-middle erp-responsive-items-table" id="expenseItemsTable">
+                    <thead>
+                        <tr>
+                            <th width="4%" class="text-center">#</th>
+                            <th width="22%">Sub-Category (Optional)</th>
+                            <th width="26%">Item / Expense Description</th>
+                            <th width="10%">HSN / SAC</th>
+                            <th width="8%" class="text-center">Qty</th>
+                            <th width="11%" class="text-end">Rate (₹)</th>
+                            <th width="9%">GST %</th>
+                            <th width="12%" class="text-end">Amount (₹)</th>
+                            <th width="5%" class="text-center"><i class="fas fa-trash"></i></th>
+                        </tr>
+                    </thead>
+                    <tbody id="expItemsBody">
+                        <?php foreach ($expenseItems as $idx => $it): ?>
+                        <tr class="exp-item-row">
+                            <td class="text-center fw-bold text-muted exp-row-num erp-col-num"><?= $idx + 1 ?></td>
+                            <td data-label="Sub-Category">
+                                <select name="items[<?= $idx ?>][category_id]" class="form-select form-select-sm exp-cat-select">
+                                    <option value="">-- Same as Primary --</option>
+                                    <?php foreach ($categories as $cat): ?>
+                                        <option value="<?= (int) $cat['id'] ?>" <?= ((int) ($it['category_id'] ?? 0) === (int) $cat['id']) ? 'selected' : '' ?>>
+                                            <?= esc($cat['category_name']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </td>
+                            <td class="erp-col-full" data-label="Item / Expense Description">
+                                <input type="text" name="items[<?= $idx ?>][description]" class="form-control form-control-sm exp-desc" value="<?= esc($it['description'] ?? '') ?>" placeholder="e.g. Loom Belt, Electricity Unit Charge, Tea &amp; Snacks...">
+                            </td>
+                            <td data-label="HSN / SAC"><input type="text" name="items[<?= $idx ?>][hsn_code]" class="form-control form-control-sm exp-hsn" value="<?= esc($it['hsn_code'] ?? '') ?>"></td>
+                            <td data-label="Qty"><input type="number" step="any" min="0.01" name="items[<?= $idx ?>][quantity]" class="form-control form-control-sm text-center exp-qty no-spinner" value="<?= esc($it['quantity'] ?? 1) ?>"></td>
+                            <td data-label="Rate (₹)"><input type="number" step="any" min="0" name="items[<?= $idx ?>][rate]" class="form-control form-control-sm text-end exp-rate no-spinner" value="<?= esc($it['rate'] ?? 0) ?>"></td>
+                            <td data-label="GST %">
+                                <select name="items[<?= $idx ?>][tax_percentage]" class="form-select form-select-sm exp-tax">
+                                    <option value="0">GST 0%</option>
+                                    <?php foreach ($taxes ?? [] as $tx): ?>
+                                        <option value="<?= (float) $tx['percentage'] ?>" <?= (abs((float) ($it['tax_percentage'] ?? 0) - (float) $tx['percentage']) < 0.01) ? 'selected' : '' ?>>
+                                            GST <?= (float) $tx['percentage'] + 0 ?>%
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </td>
+                            <td class="erp-col-amount" data-label="Amount (₹)"><input type="text" class="form-control form-control-sm text-end fw-bold exp-amt bg-light" value="<?= number_format((float) ($it['amount'] ?? 0), 2, '.', '') ?>" readonly></td>
+                            <td class="text-center text-nowrap erp-col-actions">
+                                <button type="button" class="btn btn-sm btn-link text-success p-0 me-1 exp-add-below" title="Add Row Below"><i class="fas fa-plus-circle"></i></button>
+                                <button type="button" class="btn btn-sm btn-link text-danger p-0 exp-del-row" title="Remove"><i class="fas fa-times-circle"></i></button>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- BOTTOM: Notes & Summary -->
+            <div class="row g-0">
+                <div class="col-lg-7 border-bottom border-bottom-lg-0 border-end-lg border-secondary-subtle p-3">
+                    <label for="description" class="form-label">Notes / Overall Remarks</label>
+                    <textarea class="form-control bg-light" name="description" id="description" rows="4" placeholder="Additional bill remarks or approval notes..."><?= esc($curDesc) ?></textarea>
+                </div>
+                <div class="col-lg-5">
+                    <table class="table table-borderless gst-summary-table mb-0 w-100">
+                        <tr>
+                            <td width="45%" class="gst-summary-label">Total Quantity</td>
+                            <td width="55%"><input type="text" id="expTotalQty" class="form-control text-end fw-bold bg-light" readonly value="0"></td>
+                        </tr>
+                        <tr>
+                            <td class="gst-summary-label">Subtotal (Excl. GST)</td>
+                            <td><input type="text" id="expSubtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
+                        </tr>
+                        <tr>
+                            <td class="gst-summary-label">Total GST</td>
+                            <td><input type="text" id="expTaxTotal" class="form-control text-end fw-bold text-primary bg-light" readonly value="0.00"></td>
+                        </tr>
+                        <tr>
+                            <td class="gst-summary-label">Round Off</td>
+                            <td>
+                                <input type="number" step="any" name="roundoff_amount" id="expRoundoff" class="form-control text-end no-spinner"
+                                    data-auto="<?= $isEdit ? 'false' : 'true' ?>"
+                                    value="<?= esc(number_format((float) old('roundoff_amount', $expense['roundoff_amount'] ?? 0), 2, '.', '')) ?>">
+                            </td>
+                        </tr>
+                        <tr class="grand-total-row border-top border-secondary-subtle">
+                            <td class="py-3">Total Paid (₹)</td>
+                            <td class="py-3">
+                                <input type="text" name="amount" id="expGrandTotal" class="form-control text-end fw-bold bg-transparent border-0 fs-5 text-danger" readonly value="<?= esc(number_format((float) ($expense['amount'] ?? 0), 2, '.', '')) ?>">
+                            </td>
+                        </tr>
+                    </table>
                 </div>
             </div>
 
@@ -232,42 +341,151 @@ function toggleBankAccount() {
     }
 }
 
-function recalcExpensePreview() {
-    const amt = Math.max(0, parseFloat(document.getElementById('amount')?.value || 0) || 0);
-    const pct = Math.max(0, parseFloat(document.getElementById('tax_percentage')?.value || 0) || 0);
-    const incl = document.getElementById('is_gst_inclusive')?.value === '1';
-
-    let sub = amt, tax = 0, total = amt;
-    if (pct > 0) {
-        if (incl) {
-            total = amt;
-            sub = amt / (1 + (pct / 100));
-            tax = total - sub;
-        } else {
-            sub = amt;
-            tax = amt * (pct / 100);
-            total = sub + tax;
-        }
-    }
-    const fmt = n => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const subEl = document.getElementById('expSubPreview');
-    const taxEl = document.getElementById('expTaxPreview');
-    const totEl = document.getElementById('expTotalPreview');
-    if (subEl) subEl.textContent = fmt(sub);
-    if (taxEl) taxEl.textContent = fmt(tax);
-    if (totEl) totEl.textContent = fmt(total);
-}
-
 document.addEventListener('DOMContentLoaded', function() {
     toggleBankAccount();
-    recalcExpensePreview();
-    ['amount', 'tax_percentage', 'is_gst_inclusive'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
-            el.addEventListener('input', recalcExpensePreview);
-            el.addEventListener('change', recalcExpensePreview);
+
+    const bodyEl      = document.getElementById('expItemsBody');
+    const btnAdd      = document.getElementById('btnAddExpItem');
+    const inclSel     = document.getElementById('is_gst_inclusive');
+    const roundoffInp = document.getElementById('expRoundoff');
+    let rowIdx        = <?= count($expenseItems) ?>;
+
+    const catOptsHtml = `<option value="">-- Same as Primary --</option><?php foreach ($categories as $cat): ?><option value="<?= (int) $cat['id'] ?>"><?= esc($cat['category_name']) ?></option><?php endforeach; ?>`;
+    const taxOptsHtml = `<option value="0">GST 0%</option><?php foreach ($taxes ?? [] as $tx): ?><option value="<?= (float) $tx['percentage'] ?>">GST <?= (float) $tx['percentage'] + 0 ?>%</option><?php endforeach; ?>`;
+
+    function renumberExpRows() {
+        bodyEl.querySelectorAll('.exp-item-row').forEach((tr, i) => {
+            const n = tr.querySelector('.exp-row-num');
+            if (n) n.textContent = String(i + 1);
+        });
+    }
+
+    function recalcExpItems() {
+        const isIncl = inclSel && inclSel.value === '1';
+        let totalQty = 0;
+        let subSum   = 0;
+        let taxSum   = 0;
+
+        bodyEl.querySelectorAll('.exp-item-row').forEach(tr => {
+            const qty  = parseFloat(tr.querySelector('.exp-qty')?.value || 0) || 0;
+            const rate = parseFloat(tr.querySelector('.exp-rate')?.value || 0) || 0;
+            const pct  = parseFloat(tr.querySelector('.exp-tax')?.value || 0) || 0;
+            const gross = qty * rate;
+
+            let base = gross, tax = 0, amt = gross;
+            if (pct > 0) {
+                if (isIncl) {
+                    amt  = gross;
+                    base = gross / (1 + (pct / 100));
+                    tax  = amt - base;
+                } else {
+                    base = gross;
+                    tax  = gross * (pct / 100);
+                    amt  = base + tax;
+                }
+            }
+            const amtEl = tr.querySelector('.exp-amt');
+            if (amtEl) amtEl.value = amt.toFixed(2);
+            totalQty += qty;
+            subSum   += base;
+            taxSum   += tax;
+        });
+
+        const preRound = subSum + taxSum;
+        let roundoff = parseFloat(roundoffInp?.value || 0) || 0;
+        if (roundoffInp && roundoffInp.dataset.auto !== 'false') {
+            roundoff = Math.round(preRound) - preRound;
+            roundoffInp.value = roundoff.toFixed(2);
+        }
+
+        const qtyEl = document.getElementById('expTotalQty');
+        const subEl = document.getElementById('expSubtotal');
+        const taxEl = document.getElementById('expTaxTotal');
+        const totEl = document.getElementById('expGrandTotal');
+        if (qtyEl) qtyEl.value = Number.isInteger(totalQty) ? String(totalQty) : totalQty.toFixed(2);
+        if (subEl) subEl.value = subSum.toFixed(2);
+        if (taxEl) taxEl.value = taxSum.toFixed(2);
+        if (totEl) totEl.value = Math.max(0, preRound + roundoff).toFixed(2);
+    }
+
+    function addExpRow(afterRow = null) {
+        const idx = rowIdx++;
+        const tr = document.createElement('tr');
+        tr.className = 'exp-item-row';
+        tr.innerHTML = `
+            <td class="text-center fw-bold text-muted exp-row-num erp-col-num">1</td>
+            <td data-label="Sub-Category"><select name="items[${idx}][category_id]" class="form-select form-select-sm exp-cat-select">${catOptsHtml}</select></td>
+            <td class="erp-col-full" data-label="Item / Expense Description"><input type="text" name="items[${idx}][description]" class="form-control form-control-sm exp-desc" placeholder="e.g. Loom Belt, Electricity Unit Charge, Tea &amp; Snacks..."></td>
+            <td data-label="HSN / SAC"><input type="text" name="items[${idx}][hsn_code]" class="form-control form-control-sm exp-hsn"></td>
+            <td data-label="Qty"><input type="number" step="any" min="0.01" name="items[${idx}][quantity]" class="form-control form-control-sm text-center exp-qty no-spinner" value="1"></td>
+            <td data-label="Rate (₹)"><input type="number" step="any" min="0" name="items[${idx}][rate]" class="form-control form-control-sm text-end exp-rate no-spinner" value="0"></td>
+            <td data-label="GST %"><select name="items[${idx}][tax_percentage]" class="form-select form-select-sm exp-tax">${taxOptsHtml}</select></td>
+            <td class="erp-col-amount" data-label="Amount (₹)"><input type="text" class="form-control form-control-sm text-end fw-bold exp-amt bg-light" value="0.00" readonly></td>
+            <td class="text-center text-nowrap erp-col-actions">
+                <button type="button" class="btn btn-sm btn-link text-success p-0 me-1 exp-add-below" title="Add Row Below"><i class="fas fa-plus-circle"></i></button>
+                <button type="button" class="btn btn-sm btn-link text-danger p-0 exp-del-row" title="Remove"><i class="fas fa-times-circle"></i></button>
+            </td>
+        `;
+        if (afterRow && afterRow.parentNode === bodyEl) {
+            afterRow.insertAdjacentElement('afterend', tr);
+        } else {
+            bodyEl.appendChild(tr);
+        }
+        if (window.initStyledSelects) window.initStyledSelects(tr);
+        renumberExpRows();
+        recalcExpItems();
+        return tr;
+    }
+
+    if (btnAdd) btnAdd.addEventListener('click', () => addExpRow());
+    if (inclSel) inclSel.addEventListener('change', recalcExpItems);
+    if (roundoffInp) {
+        roundoffInp.addEventListener('input', function() {
+            this.dataset.auto = 'false';
+            recalcExpItems();
+        });
+    }
+
+    $(document).on('input change', '.exp-qty, .exp-rate, .exp-tax', recalcExpItems);
+    $(document).on('click', '.exp-add-below', function() { addExpRow(this.closest('tr')); });
+    $(document).on('click', '.exp-del-row', function() {
+        if (bodyEl.querySelectorAll('.exp-item-row').length <= 1) {
+            const tr = this.closest('tr');
+            $(tr.querySelector('.exp-cat-select')).val('').trigger('change.select2');
+            tr.querySelector('.exp-desc').value = '';
+            tr.querySelector('.exp-hsn').value  = '';
+            tr.querySelector('.exp-qty').value  = '1';
+            tr.querySelector('.exp-rate').value = '0';
+            $(tr.querySelector('.exp-tax')).val('0').trigger('change.select2');
+        } else {
+            this.closest('tr').remove();
+            renumberExpRows();
+        }
+        recalcExpItems();
+    });
+
+    $(document).on('input', '.exp-desc', function() {
+        const tr = this.closest('tr');
+        const rows = bodyEl.querySelectorAll('.exp-item-row');
+        if (this.value.trim() !== '' && rows.length && tr === rows[rows.length - 1]) {
+            addExpRow();
         }
     });
+
+    $(document).on('keydown', '.exp-desc', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const tr = this.closest('tr');
+            let nextRow = tr ? tr.nextElementSibling : null;
+            if (!nextRow || !nextRow.classList.contains('exp-item-row')) {
+                nextRow = addExpRow();
+            }
+            const nextDesc = nextRow ? nextRow.querySelector('.exp-desc') : null;
+            if (nextDesc) nextDesc.focus();
+        }
+    });
+
+    recalcExpItems();
 });
 </script>
 <?= $this->endSection() ?>

@@ -9,6 +9,7 @@ use App\Models\ExpenseCategoryModel;
 class ExpenseController extends BaseController
 {
     protected $expenseModel;
+    protected $expenseItemModel;
     protected $bankAccountModel;
 
     protected $accountingModel;
@@ -16,6 +17,7 @@ class ExpenseController extends BaseController
     public function __construct()
     {
         $this->expenseModel = new ExpenseModel();
+        $this->expenseItemModel = new \App\Models\ExpenseItemModel();
         $this->bankAccountModel = new BankAccountModel();
         $this->accountingModel = new \App\Models\AccountingModel();
     }
@@ -79,12 +81,19 @@ class ExpenseController extends BaseController
 
     public function store()
     {
-        $payload = $this->buildExpensePayload();
+        [$payload, $parsedItems] = $this->buildExpensePayload();
         if (!$this->expenseModel->insert($payload)) {
             return redirect()->back()->withInput()->with('errors', $this->expenseModel->errors());
         }
 
-        $expenseId = $this->expenseModel->getInsertID();
+        $expenseId = (int) $this->expenseModel->getInsertID();
+        if (!empty($parsedItems)) {
+            foreach ($parsedItems as &$it) {
+                $it['expense_id'] = $expenseId;
+            }
+            unset($it);
+            $this->expenseItemModel->insertBatch($parsedItems);
+        }
 
         // --- ACCOUNTING LEDGER ---
         $categoryName   = $payload['category'] ?: 'General Expense';
@@ -124,6 +133,7 @@ class ExpenseController extends BaseController
         $data['bank_accounts'] = $this->bankAccountModel->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll();
         $data['vendors']       = $vendorModel->orderBy('name', 'ASC')->findAll();
         $data['taxes']         = $taxModel->orderBy('percentage', 'ASC')->findAll();
+        $data['items']         = $this->expenseItemModel->getItemsByExpense((int) $id);
         $data['title']         = 'Edit Expense';
         return view('expenses/form', $data);
     }
@@ -135,9 +145,18 @@ class ExpenseController extends BaseController
             return redirect()->to('expenses')->with('error', 'Expense not found.');
         }
 
-        $payload = $this->buildExpensePayload($oldExpense);
+        [$payload, $parsedItems] = $this->buildExpensePayload($oldExpense);
         if (!$this->expenseModel->update($id, $payload)) {
             return redirect()->back()->withInput()->with('errors', $this->expenseModel->errors());
+        }
+
+        $this->expenseItemModel->where('expense_id', (int) $id)->delete();
+        if (!empty($parsedItems)) {
+            foreach ($parsedItems as &$it) {
+                $it['expense_id'] = (int) $id;
+            }
+            unset($it);
+            $this->expenseItemModel->insertBatch($parsedItems);
         }
 
         // Adjust bank balances if changed
@@ -170,24 +189,79 @@ class ExpenseController extends BaseController
         $vendorId = (int) ($this->request->getPost('vendor_id') ?? 0);
         $paidTo   = trim((string) ($this->request->getPost('paid_to') ?? ''));
 
-        $enteredAmt = max(0, (float) ($this->request->getPost('amount') ?? 0));
-        $taxPct     = max(0, (float) ($this->request->getPost('tax_percentage') ?? 0));
-        $inclusive  = ((int) ($this->request->getPost('is_gst_inclusive') ?? 0) === 1) ? 1 : 0;
+        $inclusive = ((int) ($this->request->getPost('is_gst_inclusive') ?? 0) === 1) ? 1 : 0;
+        $roundoff  = round((float) ($this->request->getPost('roundoff_amount') ?? 0), 2);
+        $rawItems  = $this->request->getPost('items');
+        $parsedItems = [];
+        $subtotal    = 0.0;
+        $taxAmt      = 0.0;
+        $taxPct      = 0.0;
 
-        if ($taxPct > 0) {
-            if ($inclusive === 1) {
-                $total    = round($enteredAmt, 2);
-                $subtotal = round($total / (1 + ($taxPct / 100)), 2);
-                $taxAmt   = round($total - $subtotal, 2);
+        if (is_array($rawItems)) {
+            foreach ($rawItems as $row) {
+                $desc   = trim((string) ($row['description'] ?? ''));
+                $itemCat = (int) ($row['category_id'] ?? 0) ?: null;
+                $hsn    = trim((string) ($row['hsn_code'] ?? '')) ?: null;
+                $qty    = max(0.01, (float) ($row['quantity'] ?? 1));
+                $rate   = max(0, (float) ($row['rate'] ?? 0));
+                $rowTax = max(0, (float) ($row['tax_percentage'] ?? 0));
+                if ($desc === '' && $rate <= 0) {
+                    continue;
+                }
+                if ($desc === '') {
+                    $desc = $categoryName;
+                }
+                $gross = round($qty * $rate, 2);
+                if ($inclusive === 1 && $rowTax > 0) {
+                    $rowAmt    = $gross;
+                    $rowBase   = round($gross / (1 + ($rowTax / 100)), 2);
+                    $rowTaxAmt = round($rowAmt - $rowBase, 2);
+                } else {
+                    $rowBase   = $gross;
+                    $rowTaxAmt = round($rowBase * ($rowTax / 100), 2);
+                    $rowAmt    = round($rowBase + $rowTaxAmt, 2);
+                }
+                $subtotal += $rowBase;
+                $taxAmt   += $rowTaxAmt;
+                if ($rowTax > 0 && $taxPct <= 0) {
+                    $taxPct = $rowTax;
+                }
+                $parsedItems[] = [
+                    'category_id'    => $itemCat,
+                    'description'    => $desc,
+                    'hsn_code'       => $hsn,
+                    'quantity'       => $qty,
+                    'rate'           => $rate,
+                    'tax_percentage' => $rowTax,
+                    'tax_amount'     => $rowTaxAmt,
+                    'amount'         => $rowAmt,
+                ];
+            }
+        }
+
+        if (!empty($parsedItems)) {
+            $subtotal = round($subtotal, 2);
+            $taxAmt   = round($taxAmt, 2);
+            $total    = max(0, round($subtotal + $taxAmt + $roundoff, 2));
+        } else {
+            $enteredAmt = max(0, (float) ($this->request->getPost('amount') ?? 0));
+            $taxPct     = max(0, (float) ($this->request->getPost('tax_percentage') ?? 0));
+            if ($taxPct > 0) {
+                if ($inclusive === 1) {
+                    $total    = round($enteredAmt, 2);
+                    $subtotal = round($total / (1 + ($taxPct / 100)), 2);
+                    $taxAmt   = round($total - $subtotal, 2);
+                } else {
+                    $subtotal = round($enteredAmt, 2);
+                    $taxAmt   = round($subtotal * ($taxPct / 100), 2);
+                    $total    = round($subtotal + $taxAmt, 2);
+                }
             } else {
                 $subtotal = round($enteredAmt, 2);
-                $taxAmt   = round($subtotal * ($taxPct / 100), 2);
-                $total    = round($subtotal + $taxAmt, 2);
+                $taxAmt   = 0.0;
+                $total    = round($enteredAmt, 2);
             }
-        } else {
-            $subtotal = round($enteredAmt, 2);
-            $taxAmt   = 0.0;
-            $total    = round($enteredAmt, 2);
+            $roundoff = 0.0;
         }
 
         $paymentMode = trim((string) ($this->request->getPost('payment_mode') ?? 'Cash'));
@@ -223,6 +297,7 @@ class ExpenseController extends BaseController
             'tax_percentage'   => $taxPct,
             'tax_amount'       => $taxAmt,
             'is_gst_inclusive' => $inclusive,
+            'roundoff_amount'  => $roundoff,
             'amount'           => $total,
             'description'      => trim((string) ($this->request->getPost('description') ?? '')) ?: null,
             'payment_mode'     => $paymentMode,
@@ -234,7 +309,7 @@ class ExpenseController extends BaseController
         if (!$existing) {
             $data['created_by'] = $userId;
         }
-        return $data;
+        return [$data, $parsedItems];
     }
 
     public function delete($id)

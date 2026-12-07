@@ -164,14 +164,6 @@ class AgentController extends BaseController
                     unlink($uploadPath . $existing[$field]);
                 }
             }
-
-            $db = \Config\Database::connect();
-            foreach (['customers', 'invoices', 'sales_orders', 'quotations', 'sales_returns'] as $tbl) {
-                if ($db->tableExists($tbl) && $db->fieldExists('agent_id', $tbl)) {
-                    $db->table($tbl)->where('agent_id', (int) $id)->update(['agent_id' => null]);
-                }
-            }
-
             $this->agentModel->delete($id);
         }
         return redirect()->to('agents')->with('success', 'Agent deleted successfully.');

@@ -409,71 +409,89 @@
 
         <!-- <?= lang("App.recent_activity") ?> -->
         <div class="col-xl-4 col-md-12 mb-3">
-            <div class="card list-card border-0 card-warning">
+            <div class="card list-card border-0 card-warning h-100">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <span class="fw-bold text-white"><?= lang("App.recent_activity") ?></span>
                     <ul class="nav nav-pills nav-sm" id="recentTab" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link active py-1 px-3" style="font-size: 0.8rem; background: rgba(255,255,255,0.2); color: #fff;" id="inv-tab" data-bs-toggle="tab" data-bs-target="#inv" type="button" role="tab"><?= lang('App.invoices') ?></button>
+                            <button class="nav-link active py-1 px-3 recent-tab-btn" id="inv-tab" data-bs-toggle="tab" data-bs-target="#inv" type="button" role="tab"><?= lang('App.invoices') ?></button>
                         </li>
                         <li class="nav-item ms-1" role="presentation">
-                            <button class="nav-link py-1 px-3" style="font-size: 0.8rem; color: rgba(255,255,255,0.7);" id="bil-tab" data-bs-toggle="tab" data-bs-target="#bil" type="button" role="tab" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,0.7)'"><?= lang('App.bills') ?></button>
+                            <button class="nav-link py-1 px-3 recent-tab-btn" id="bil-tab" data-bs-toggle="tab" data-bs-target="#bil" type="button" role="tab"><?= lang('App.bills') ?></button>
                         </li>
                     </ul>
                 </div>
+                <style>
+                    #recentTab .recent-tab-btn { font-size: 0.8rem; color: rgba(255,255,255,0.8); background: transparent; border-radius: 6px; }
+                    #recentTab .recent-tab-btn.active { color: #fff !important; background: rgba(255,255,255,0.24) !important; font-weight: 700; }
+                    .recent-activity-item { transition: background-color 0.15s ease; }
+                    .recent-activity-item:hover { background-color: #f8fafc; }
+                </style>
                 <div class="card-body p-0">
                     <div class="tab-content" id="recentTabContent">
                         <div class="tab-pane fade show active" id="inv" role="tabpanel">
-                            <table class="table custom-table mb-0">
-                                <tbody>
+                            <?php if (!empty($recentInvoices)): ?>
+                                <div class="list-group list-group-flush">
                                     <?php foreach ($recentInvoices as $inv): ?>
-                                        <tr style="cursor: pointer;" onclick="window.location='<?= site_url('invoices/view/' . $inv['id']) ?>'">
-                                            <td class="ps-3">
-                                                <a href="<?= site_url('invoices/view/' . $inv['id']) ?>" class="fw-bold text-primary text-decoration-none d-inline-block mb-1" onclick="event.stopPropagation();">
+                                        <div class="list-group-item recent-activity-item px-3 py-2" style="cursor: pointer;" onclick="window.location='<?= site_url('invoices/view/' . $inv['id']) ?>'">
+                                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                                <a href="<?= site_url('invoices/view/' . $inv['id']) ?>" class="fw-bold text-primary text-decoration-none" onclick="event.stopPropagation();">
                                                     <?= esc($inv['invoice_number']) ?>
                                                 </a>
-                                                <div class="text-muted" style="font-size: 0.65rem;"><?= date('d M Y', strtotime($inv['invoice_date'])) ?></div>
-                                            </td>
-                                            <td>
-                                                <?php if (!empty($inv['customer_id'])): ?>
-                                                    <a href="<?= site_url('customers/view/' . $inv['customer_id']) ?>" class="text-dark text-decoration-none" style="white-space: normal; word-break: break-word;" onclick="event.stopPropagation();">
-                                                        <?= esc($inv['customer_name'] ?? 'N/A') ?>
-                                                    </a>
-                                                <?php else: ?>
-                                                    <div style="white-space: normal; word-break: break-word;"><?= esc($inv['customer_name'] ?? 'N/A') ?></div>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td class="text-end pe-3 fw-bold text-nowrap">₹<?= number_format($inv['total_amount'], 2) ?></td>
-                                        </tr>
+                                                <span class="fw-bold text-dark text-nowrap">₹<?= number_format((float) ($inv['total_amount'] ?? 0), 2) ?></span>
+                                            </div>
+                                            <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
+                                                <div class="small" style="min-width: 0; flex: 1 1 auto; white-space: normal; word-break: break-word;">
+                                                    <?php if (!empty($inv['customer_id'])): ?>
+                                                        <a href="<?= site_url('customers/view/' . $inv['customer_id']) ?>" class="text-secondary text-decoration-none" onclick="event.stopPropagation();">
+                                                            <?= esc($inv['customer_name'] ?? 'N/A') ?>
+                                                        </a>
+                                                    <?php else: ?>
+                                                        <span class="text-secondary"><?= esc($inv['customer_name'] ?? 'N/A') ?></span>
+                                                    <?php endif; ?>
+                                                </div>
+                                                <span class="text-muted text-nowrap" style="font-size: 0.72rem; flex: 0 0 auto;">
+                                                    <?= date('d M Y', strtotime($inv['invoice_date'])) ?>
+                                                </span>
+                                            </div>
+                                        </div>
                                     <?php endforeach; ?>
-                                </tbody>
-                            </table>
+                                </div>
+                            <?php else: ?>
+                                <div class="text-center text-muted py-4 small">No recent invoices found.</div>
+                            <?php endif; ?>
                         </div>
                         <div class="tab-pane fade" id="bil" role="tabpanel">
-                            <table class="table custom-table mb-0">
-                                <tbody>
+                            <?php if (!empty($recentBills)): ?>
+                                <div class="list-group list-group-flush">
                                     <?php foreach ($recentBills as $bill): ?>
-                                        <tr style="cursor: pointer;" onclick="window.location='<?= site_url('bills/view/' . $bill['id']) ?>'">
-                                            <td class="ps-3">
-                                                <a href="<?= site_url('bills/view/' . $bill['id']) ?>" class="fw-bold text-warning text-decoration-none d-inline-block mb-1" onclick="event.stopPropagation();">
+                                        <div class="list-group-item recent-activity-item px-3 py-2" style="cursor: pointer;" onclick="window.location='<?= site_url('bills/view/' . $bill['id']) ?>'">
+                                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                                <a href="<?= site_url('bills/view/' . $bill['id']) ?>" class="fw-bold text-warning-emphasis text-decoration-none" onclick="event.stopPropagation();">
                                                     <?= esc($bill['bill_number']) ?>
                                                 </a>
-                                                <div class="text-muted" style="font-size: 0.65rem;"><?= date('d M Y', strtotime($bill['bill_date'])) ?></div>
-                                            </td>
-                                            <td>
-                                                <?php if (!empty($bill['vendor_id'])): ?>
-                                                    <a href="<?= site_url('vendors/view/' . $bill['vendor_id']) ?>" class="text-dark text-decoration-none" style="white-space: normal; word-break: break-word;" onclick="event.stopPropagation();">
-                                                        <?= esc($bill['vendor_name'] ?? 'N/A') ?>
-                                                    </a>
-                                                <?php else: ?>
-                                                    <div style="white-space: normal; word-break: break-word;"><?= esc($bill['vendor_name'] ?? 'N/A') ?></div>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td class="text-end pe-3 fw-bold text-nowrap">₹<?= number_format($bill['total_amount'], 2) ?></td>
-                                        </tr>
+                                                <span class="fw-bold text-dark text-nowrap">₹<?= number_format((float) ($bill['total_amount'] ?? 0), 2) ?></span>
+                                            </div>
+                                            <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
+                                                <div class="small" style="min-width: 0; flex: 1 1 auto; white-space: normal; word-break: break-word;">
+                                                    <?php if (!empty($bill['vendor_id'])): ?>
+                                                        <a href="<?= site_url('vendors/view/' . $bill['vendor_id']) ?>" class="text-secondary text-decoration-none" onclick="event.stopPropagation();">
+                                                            <?= esc($bill['vendor_name'] ?? 'N/A') ?>
+                                                        </a>
+                                                    <?php else: ?>
+                                                        <span class="text-secondary"><?= esc($bill['vendor_name'] ?? 'N/A') ?></span>
+                                                    <?php endif; ?>
+                                                </div>
+                                                <span class="text-muted text-nowrap" style="font-size: 0.72rem; flex: 0 0 auto;">
+                                                    <?= date('d M Y', strtotime($bill['bill_date'])) ?>
+                                                </span>
+                                            </div>
+                                        </div>
                                     <?php endforeach; ?>
-                                </tbody>
-                            </table>
+                                </div>
+                            <?php else: ?>
+                                <div class="text-center text-muted py-4 small">No recent bills found.</div>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>

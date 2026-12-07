@@ -100,17 +100,6 @@
             </div>
         </div>
 
-        <div class="d-flex align-items-center gap-2">
-            <a id="btnDownloadPdf" href="<?= esc($initialPdfUrl . '&download=1') ?>" class="btn btn-sm btn-primary">
-                <i class="fas fa-download me-1"></i> Download PDF
-            </a>
-            <button type="button" id="btnPrintPdf" class="btn btn-sm btn-success" onclick="printIframePdf()">
-                <i class="fas fa-print me-1"></i> Print
-            </button>
-            <a href="<?= site_url('invoices/view/' . ($invoice['id'] ?? 0)) ?>" class="btn btn-sm btn-outline-secondary">
-                <i class="fas fa-arrow-left me-1"></i> Back
-            </a>
-        </div>
     </div>
 
     <div class="preview-stage">
@@ -129,8 +118,6 @@
             const chkEwb      = document.getElementById('chkEwaybill');
             const frame       = document.getElementById('pdfPreviewFrame');
             const emptyNotice = document.getElementById('emptyNotice');
-            const btnDownload = document.getElementById('btnDownloadPdf');
-            const btnPrint    = document.getElementById('btnPrintPdf');
 
             function updatePreview() {
                 const orig  = chkOrig.checked ? '1' : '0';
@@ -140,19 +127,18 @@
                 if (orig === '0' && trans === '0' && ewb === '0') {
                     frame.style.display = 'none';
                     emptyNotice.style.display = 'block';
-                    btnDownload.classList.add('disabled');
-                    btnPrint.disabled = true;
                     return;
                 }
 
                 const qs = `?pdf=1&original=${orig}&transporter=${trans}&ewaybill=${ewb}`;
                 frame.style.display = 'block';
                 emptyNotice.style.display = 'none';
-                btnDownload.classList.remove('disabled');
-                btnPrint.disabled = false;
 
                 frame.src = baseUrl + qs;
-                btnDownload.href = baseUrl + qs + '&download=1';
+                try {
+                    const parentDl = window.parent && window.parent.document.getElementById('erpPrintDownloadBtn');
+                    if (parentDl) parentDl.href = baseUrl + qs + '&download=1';
+                } catch (e) {}
             }
 
             [chkOrig, chkTrans, chkEwb].forEach(el => {

@@ -505,8 +505,12 @@
             if (printBtn) {
                 printBtn.addEventListener('click', function() {
                     try {
-                        iframe.contentWindow.focus();
-                        iframe.contentWindow.print();
+                        if (typeof iframe.contentWindow.printIframePdf === 'function') {
+                            iframe.contentWindow.printIframePdf();
+                        } else {
+                            iframe.contentWindow.focus();
+                            iframe.contentWindow.print();
+                        }
                     } catch (err) {
                         window.open(iframe.src, '_blank');
                     }
@@ -532,7 +536,11 @@
                     else if (href.indexOf('/vendor_credits/print/') !== -1) titleEl.textContent = 'Purchase Return Print Preview';
                     else titleEl.textContent = 'Print Preview';
                 }
-                if (dlBtn) dlBtn.href = href;
+                if (dlBtn) {
+                    dlBtn.href = href.indexOf('/invoices/print/') !== -1
+                        ? href + (href.indexOf('?') === -1 ? '?' : '&') + 'pdf=1&original=1&transporter=1&ewaybill=1&download=1'
+                        : href;
+                }
                 iframe.src = href;
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
             });

@@ -102,8 +102,15 @@
 
     <!-- Line Items Table -->
     <div class="card card-outline card-secondary mb-3 shadow-none border">
-        <div class="card-header py-2 bg-light">
+        <?php
+        $totalQty = 0.0;
+        foreach (($bill['items'] ?? []) as $it) {
+            $totalQty += (float) ($it['quantity'] ?? 0);
+        }
+        ?>
+        <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
             <h6 class="card-title m-0 fw-bold"><i class="fas fa-boxes text-secondary me-1"></i> Line Items (<?= count($bill['items'] ?? []) ?>)</h6>
+            <span class="badge bg-primary">Total Qty: <?= $totalQty + 0 ?></span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -163,7 +170,9 @@
                     ?>
                     <tfoot class="table-secondary">
                         <tr>
-                            <td colspan="6" class="text-end fw-bold">Subtotal:</td>
+                            <td colspan="3" class="text-end fw-bold">Total Qty:</td>
+                            <td class="text-end fw-bold"><?= $totalQty + 0 ?></td>
+                            <td colspan="2" class="text-end fw-bold">Subtotal:</td>
                             <td class="text-end fw-bold">₹<?= number_format($bill['subtotal'], 2) ?></td>
                         </tr>
                         

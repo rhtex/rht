@@ -168,33 +168,37 @@ $color = $statusColors[$bill['status']] ?? 'secondary';
     <?= view('bills/_bill_copy_card', ['bill' => $bill]) ?>
 
     <!-- Line Items Table -->
+    <?php
+    $subtotal = (float) ($bill['subtotal'] ?? 0);
+    $discAmt = (float) ($bill['discount_amount'] ?? 0);
+    $discType = $bill['discount_type'] ?? 'Amount';
+    $totalDiscount = ($discType == 'Percentage') ? ($subtotal * $discAmt / 100) : $discAmt;
+    $isInterState = !empty($bill['is_inter_state']);
+
+    $totalQty = 0.0;
+    $taxSlabs = [];
+    foreach (($bill['items'] ?? []) as $it) {
+        $qty = (float) ($it['quantity'] ?? 0);
+        $totalQty += $qty;
+        $taxRate = (float) ($it['tax_percentage'] ?? 0);
+        $lineAmt = $qty * (float) ($it['rate'] ?? 0);
+        $lineDisc = ($subtotal > 0) ? ($lineAmt / $subtotal * $totalDiscount) : 0;
+        $taxable = max(0, $lineAmt - $lineDisc);
+
+        if (!isset($taxSlabs[$taxRate])) {
+            $taxSlabs[$taxRate] = ['taxable' => 0, 'tax' => 0];
+        }
+        $taxSlabs[$taxRate]['taxable'] += $taxable;
+        $taxSlabs[$taxRate]['tax'] += ($taxable * $taxRate / 100);
+    }
+    ksort($taxSlabs);
+    ?>
     <div class="card card-outline card-secondary shadow-sm mb-3">
-        <div class="card-header">
-            <h3 class="card-title fw-bold"><i class="fas fa-boxes me-1"></i> Line Items</h3>
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h3 class="card-title fw-bold mb-0"><i class="fas fa-boxes me-1"></i> Line Items</h3>
+            <span class="badge bg-primary ms-auto">Total Quantity: <?= $totalQty + 0 ?></span>
         </div>
         <div class="card-body p-0">
-            <?php
-            $subtotal = (float) ($bill['subtotal'] ?? 0);
-            $discAmt = (float) ($bill['discount_amount'] ?? 0);
-            $discType = $bill['discount_type'] ?? 'Amount';
-            $totalDiscount = ($discType == 'Percentage') ? ($subtotal * $discAmt / 100) : $discAmt;
-            $isInterState = !empty($bill['is_inter_state']);
-
-            $taxSlabs = [];
-            foreach ($bill['items'] as $it) {
-                $taxRate = (float) ($it['tax_percentage'] ?? 0);
-                $lineAmt = (float) ($it['quantity'] ?? 0) * (float) ($it['rate'] ?? 0);
-                $lineDisc = ($subtotal > 0) ? ($lineAmt / $subtotal * $totalDiscount) : 0;
-                $taxable = max(0, $lineAmt - $lineDisc);
-
-                if (!isset($taxSlabs[$taxRate])) {
-                    $taxSlabs[$taxRate] = ['taxable' => 0, 'tax' => 0];
-                }
-                $taxSlabs[$taxRate]['taxable'] += $taxable;
-                $taxSlabs[$taxRate]['tax'] += ($taxable * $taxRate / 100);
-            }
-            ksort($taxSlabs);
-            ?>
 
             <!-- Mobile / Tablet Card List -->
             <div class="erp-mobile-list p-2 bg-light">
@@ -224,6 +228,7 @@ $color = $statusColors[$bill['status']] ?? 'secondary';
 
                 <div class="bg-white border rounded p-2 mt-2">
                     <table class="table table-sm table-borderless mb-0 w-100 small" style="min-width: 0 !important;">
+                        <tr><td class="text-muted">Total Quantity</td><td class="text-end fw-bold"><?= $totalQty + 0 ?></td></tr>
                         <tr><td class="text-muted">Subtotal</td><td class="text-end fw-bold">₹<?= number_format($bill['subtotal'], 2) ?></td></tr>
                         <?php if (!empty($bill['discount_amount']) && $bill['discount_amount'] > 0): ?>
                             <tr><td class="text-danger">Discount (<?= ($bill['discount_type'] ?? 'Amount') == 'Percentage' ? ($bill['discount_amount'] + 0) . '%' : 'Fixed' ?>)</td><td class="text-end text-danger fw-bold">-₹<?= number_format($totalDiscount, 2) ?></td></tr>
@@ -291,7 +296,9 @@ $color = $statusColors[$bill['status']] ?? 'secondary';
                     </tbody>
                     <tfoot class="table-secondary">
                         <tr>
-                            <td colspan="6" class="text-end fw-bold">Subtotal:</td>
+                            <td colspan="3" class="text-end fw-bold">Total Qty:</td>
+                            <td class="text-center fw-bold"><?= $totalQty + 0 ?></td>
+                            <td colspan="2" class="text-end fw-bold">Subtotal:</td>
                             <td class="text-end fw-bold">₹<?= number_format($bill['subtotal'], 2) ?></td>
                         </tr>
                         

@@ -792,13 +792,10 @@ class InvoiceController extends BaseController
             ->orderBy('id', 'DESC')
             ->first();
 
-        if ($this->request->getGet('format') === 'html') {
-            $data['auto_print'] = $this->request->getGet('auto_print') !== '0';
-            return view('invoices/print', $data);
-        }
+        $isHtmlFormat = $this->request->getGet('format') === 'html';
 
         // Default page: show Print Preview with 3 checkboxes (Original for Recipient, Transporter Copy, E-Way Bill)
-        if ($this->request->getGet('pdf') !== '1') {
+        if (!$isHtmlFormat && $this->request->getGet('pdf') !== '1') {
             return view('invoices/print_preview', array_merge($data, [
                 'hasEwayBill' => !empty($ewayBill),
             ]));
@@ -839,11 +836,16 @@ class InvoiceController extends BaseController
             return $this->response->setStatusCode(400)->setBody('No printable document selected or E-Way Bill not generated.');
         }
 
+        $combinedHtml = count($sections) === 1
+            ? $sections[0]['html']
+            : $this->combinePrintSections($sections);
+
+        if ($isHtmlFormat) {
+            return $this->response->setContentType('text/html')->setBody($combinedHtml);
+        }
+
         try {
             $docType = (count($sections) === 1 && $sections[0]['type'] === 'ewaybill') ? 'eway_bill' : 'invoice';
-            $combinedHtml = count($sections) === 1
-                ? $sections[0]['html']
-                : $this->combinePrintSections($sections);
 
             $filename = 'Invoice_' . $data['invoice']['invoice_number'];
             $response = \App\Libraries\PdfRenderer::streamDocument($docType, $combinedHtml, $filename);

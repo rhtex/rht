@@ -557,7 +557,7 @@
                         ? href + (href.indexOf('?') === -1 ? '?' : '&') + 'pdf=1&original=1&transporter=1&ewaybill=1&download=1'
                         : href + (href.indexOf('?') === -1 ? '?' : '&') + 'download=1';
                 }
-                iframe.src = isMobilePreview
+                iframe.src = (!isInv && isMobilePreview)
                     ? href + (href.indexOf('?') === -1 ? '?' : '&') + 'format=html&auto_print=0'
                     : href;
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();

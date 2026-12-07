@@ -33,11 +33,11 @@
             <h5 class="text-primary mb-3">Personal Information</h5>
             <div class="row">
                 <div class="col-md-4 mb-3">
-                    <label class="form-label">First Name <span class="text-danger">*</span></label>
+                    <label class="form-label">First Name <span class="text-danger fw-bold">* <small>(Required)</small></span></label>
                     <input type="text" class="form-control" name="first_name" value="<?= old('first_name') ?>" required>
                 </div>
                 <div class="col-md-4 mb-3">
-                    <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                    <label class="form-label">Last Name <span class="text-danger fw-bold">* <small>(Required)</small></span></label>
                     <input type="text" class="form-control" name="last_name" value="<?= old('last_name') ?>" required>
                 </div>
                 <div class="col-md-4 mb-3">
@@ -46,33 +46,33 @@
                 </div>
             
                 <div class="col-md-4 mb-3">
-                    <label class="form-label">Mobile Number <span class="text-danger">*</span></label>
+                    <label class="form-label">Mobile Number <span class="text-danger fw-bold">* <small>(Required)</small></span></label>
                     <input type="text" class="form-control" name="mobile_number" value="<?= old('mobile_number') ?>" required>
                 </div>
                 <div class="col-md-4 mb-3">
-                    <label class="form-label">Joining Date <span class="text-danger">*</span></label>
+                    <label class="form-label">Joining Date <span class="text-danger fw-bold">* <small>(Required)</small></span></label>
                     <input type="date" class="form-control" name="joining_date" value="<?= old('joining_date') ?>" required>
                 </div>
                 <div class="col-md-4 mb-3">
-                    <label class="form-label">Status</label>
-                    <select name="status" class="form-select">
+                    <label class="form-label">Status <span class="text-danger fw-bold">* <small>(Required)</small></span></label>
+                    <select name="status" class="form-select" required>
                         <option value="active" selected>Active</option>
                         <option value="inactive">Inactive</option>
                     </select>
                 </div>
                 <div class="col-md-4 mb-3">
-                    <label class="form-label"><?= lang('App.employment_type') ?></label>
-                    <select name="employment_type" class="form-select">
+                    <label class="form-label"><?= lang('App.employment_type') ?> <span class="text-danger fw-bold">* <small>(Required)</small></span></label>
+                    <select name="employment_type" class="form-select" required>
                         <option value="Permanent" selected><?= lang('App.permanent') ?></option>
                         <option value="Temporary"><?= lang('App.temporary') ?></option>
                     </select>
                 </div>
                 <div class="col-md-4 mb-3">
-                    <label class="form-label">Basic Salary <span class="text-danger">*</span></label>
+                    <label class="form-label">Basic Salary <span class="text-danger fw-bold">* <small>(Required)</small></span></label>
                     <input type="number" step="any" class="form-control" name="basic_salary" value="<?= old('basic_salary') ?>" required>
                 </div>
                 <div class="col-md-4 mb-3">
-                    <label class="form-label">Daily Working Hours <span class="text-danger">*</span></label>
+                    <label class="form-label">Daily Working Hours <span class="text-danger fw-bold">* <small>(Required)</small></span></label>
                     <input type="number" step="any" class="form-control" name="daily_working_hours" value="<?= old('daily_working_hours', '8.00') ?>" required>
                 </div>
             </div>
@@ -152,8 +152,8 @@
             <h5 class="text-primary mb-3 mt-4">Documents & Photos</h5>
             <div class="row">
                 <div class="col-md-4 mb-3">
-                    <label class="form-label">Employee Photo</label>
-                    <input type="file" class="form-control" name="photo" accept="image/*">
+                    <label class="form-label">Employee Photo <span class="text-danger fw-bold">* <small>(Required)</small></span></label>
+                    <input type="file" class="form-control" name="photo" accept="image/*" required>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Address Proof Type</label>

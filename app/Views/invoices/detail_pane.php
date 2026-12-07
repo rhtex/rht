@@ -186,7 +186,27 @@
                                 <span class="badge bg-<?= $delColor ?>"><?= esc($invoice['delivery_status']) ?></span>
                             </td>
                         </tr>
-                        <tr><th class="text-muted">Delivery Date:</th><td><?= !empty($invoice['delivered_date']) ? date('d/m/Y', strtotime($invoice['delivered_date'])) : '-' ?></td></tr>
+                        <tr>
+                            <th class="text-muted">Delivery Date:</th>
+                            <td>
+                                <?php if (!empty($invoice['delivered_date'])): ?>
+                                    <?= date('d/m/Y', strtotime($invoice['delivered_date'])) ?>
+                                    <?php if (!empty($invoice['waybill_date'])): ?>
+                                        <?php
+                                        $wbDiff = (new \DateTime(date('Y-m-d', strtotime($invoice['waybill_date']))))->diff(new \DateTime(date('Y-m-d', strtotime($invoice['delivered_date']))));
+                                        if (!$wbDiff->invert):
+                                            $wbDays = (int) $wbDiff->days;
+                                        ?>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">
+                                                <?= $wbDays === 0 ? 'Same day' : ($wbDays === 1 ? '1 day' : $wbDays . ' days') ?>
+                                            </span>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    -
+                                <?php endif; ?>
+                            </td>
+                        </tr>
                         <?php if (!empty($invoice['waybill_image'])): ?>
                             <tr>
                                 <th class="text-muted">Waybill Img:</th>
@@ -230,7 +250,27 @@
                                 <span class="badge bg-<?= $docColor ?>"><?= esc($docStatus) ?></span>
                             </td>
                         </tr>
-                        <tr><th class="text-muted">Doc Delivery Date:</th><td><?= !empty($invoice['doc_received_date']) ? date('d/m/Y', strtotime($invoice['doc_received_date'])) : '-' ?></td></tr>
+                        <tr>
+                            <th class="text-muted">Doc Delivery Date:</th>
+                            <td>
+                                <?php if (!empty($invoice['doc_received_date'])): ?>
+                                    <?= date('d/m/Y', strtotime($invoice['doc_received_date'])) ?>
+                                    <?php if (!empty($invoice['doc_dispatched_date'])): ?>
+                                        <?php
+                                        $docDiff = (new \DateTime(date('Y-m-d', strtotime($invoice['doc_dispatched_date']))))->diff(new \DateTime(date('Y-m-d', strtotime($invoice['doc_received_date']))));
+                                        if (!$docDiff->invert):
+                                            $docDays = (int) $docDiff->days;
+                                        ?>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">
+                                                <?= $docDays === 0 ? 'Same day' : ($docDays === 1 ? '1 day' : $docDays . ' days') ?>
+                                            </span>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    -
+                                <?php endif; ?>
+                            </td>
+                        </tr>
                         <?php if (!empty($invoice['doc_image'])): ?>
                             <tr>
                                 <th class="text-muted">Doc LR Img:</th>

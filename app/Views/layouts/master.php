@@ -281,6 +281,40 @@
                     }
                 }
             });
+
+            // Global copy-to-clipboard button handler (.copy-tracking-btn)
+            document.addEventListener('click', function(e) {
+                const btn = e.target.closest('.copy-tracking-btn');
+                if (!btn) return;
+                const text = btn.getAttribute('data-copy') || '';
+                if (!text) return;
+
+                const showCopied = function() {
+                    const origHtml = btn.innerHTML;
+                    btn.innerHTML = '<i class="fas fa-check text-success"></i>';
+                    setTimeout(function() { btn.innerHTML = origHtml; }, 1500);
+                };
+
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text).then(showCopied).catch(function() {
+                        fallbackCopyText(text, showCopied);
+                    });
+                } else {
+                    fallbackCopyText(text, showCopied);
+                }
+
+                function fallbackCopyText(val, cb) {
+                    const ta = document.createElement('textarea');
+                    ta.value = val;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try { document.execCommand('copy'); } catch (err) {}
+                    document.body.removeChild(ta);
+                    cb();
+                }
+            });
             document.addEventListener('hide.bs.collapse', function(e) {
                 const icon = e.target.closest('.card')?.querySelector('.filter-toggle-icon, #filterToggleIcon');
                 if (icon) { icon.classList.remove('fa-minus'); icon.classList.add('fa-plus'); }

@@ -206,7 +206,7 @@
                             <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Waybill Details</h6>
                             <table class="table table-sm mb-0">
                                 <tr><th width="42%">Transport:</th><td><?= esc($invoice['transport_name']) ?: '-' ?></td></tr>
-                                <tr><th>Waybill / LR:</th><td><?= esc($invoice['waybill_number']) ?: '-' ?></td></tr>
+                                <tr><th>Waybill / LR:</th><td><?= esc($invoice['waybill_number']) ?: '-' ?><?php if (!empty($invoice['waybill_number'])): ?><button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="<?= esc($invoice['waybill_number']) ?>" title="Copy Waybill / LR #"><i class="far fa-copy"></i></button><?php endif; ?></td></tr>
                                 <tr><th>Waybill Date:</th><td><?= $invoice['waybill_date'] ? date('d/m/Y', strtotime($invoice['waybill_date'])) : '-' ?></td></tr>
                                 <tr>
                                     <th>e-Way Bill No:</th>
@@ -287,7 +287,7 @@
                     <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Invoice Doc Details</h6>
                     <table class="table table-sm mb-0">
                         <tr><th width="42%">Doc Courier:</th><td><?= !empty($invoice['doc_courier_name']) ? esc($invoice['doc_courier_name']) : '-' ?></td></tr>
-                        <tr><th>Doc Tracking #:</th><td class="fw-semibold"><?= !empty($invoice['doc_tracking_number']) ? esc($invoice['doc_tracking_number']) : '-' ?></td></tr>
+                        <tr><th>Doc Tracking #:</th><td class="fw-semibold"><?= !empty($invoice['doc_tracking_number']) ? esc($invoice['doc_tracking_number']) : '-' ?><?php if (!empty($invoice['doc_tracking_number'])): ?><button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="<?= esc($invoice['doc_tracking_number']) ?>" title="Copy Doc Tracking #"><i class="far fa-copy"></i></button><?php endif; ?></td></tr>
                         <tr><th>Doc Dispatched:</th><td><?= !empty($invoice['doc_dispatched_date']) ? date('d/m/Y', strtotime($invoice['doc_dispatched_date'])) : '-' ?></td></tr>
                         <tr>
                             <th>Doc Status:</th>

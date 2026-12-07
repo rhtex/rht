@@ -463,7 +463,7 @@
 
     <!-- Global Print Preview Modal (Bills, Invoices, Sales Returns, Purchase Returns) -->
     <div class="modal fade" id="erpPrintPreviewModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header py-2 bg-light flex-wrap gap-2">
                     <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-print text-primary me-2"></i><span id="erpPrintModalTitle">Print Preview</span></h5>
@@ -477,12 +477,12 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                 </div>
-                <div class="modal-body p-0 position-relative bg-secondary-subtle" style="height: 80vh;">
+                <div class="modal-body p-0 position-relative bg-secondary-subtle" style="height: 80vh; min-height: 65vh;">
                     <div id="erpPrintLoading" class="position-absolute top-50 start-50 translate-middle text-center">
                         <div class="spinner-border text-primary" role="status"></div>
                         <div class="small text-muted mt-2">Loading document...</div>
                     </div>
-                    <iframe id="erpPrintIframe" src="about:blank" class="w-100 h-100 border-0 d-block" style="position: relative; z-index: 1;"></iframe>
+                    <iframe id="erpPrintIframe" src="about:blank" class="w-100 h-100 border-0 d-block bg-white" style="position: relative; z-index: 1;"></iframe>
                 </div>
             </div>
         </div>
@@ -499,6 +499,20 @@
 
             iframe.addEventListener('load', function() {
                 if (loading) loading.style.display = 'none';
+                try {
+                    const isMob = (window.innerWidth < 992) || document.body.classList.contains('is-mobile-device') || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+                    const doc = iframe.contentDocument;
+                    if (isMob && doc && doc.body && iframe.src !== 'about:blank') {
+                        const availW = Math.max(300, iframe.clientWidth - 16);
+                        const docW = Math.max(doc.documentElement.scrollWidth || 794, 794);
+                        const scale = Math.min(1, availW / docW);
+                        if (scale < 0.98) {
+                            const style = doc.createElement('style');
+                            style.textContent = `@media screen { body { transform: scale(${scale.toFixed(3)}); transform-origin: top left; width: ${docW}px !important; } }`;
+                            doc.head && doc.head.appendChild(style);
+                        }
+                    }
+                } catch (err) {}
             });
 
             if (printBtn) {
@@ -543,7 +557,7 @@
                         ? href + (href.indexOf('?') === -1 ? '?' : '&') + 'pdf=1&original=1&transporter=1&ewaybill=1&download=1'
                         : href + (href.indexOf('?') === -1 ? '?' : '&') + 'download=1';
                 }
-                iframe.src = (!isInv && isMobilePreview)
+                iframe.src = isMobilePreview
                     ? href + (href.indexOf('?') === -1 ? '?' : '&') + 'format=html&auto_print=0'
                     : href;
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();

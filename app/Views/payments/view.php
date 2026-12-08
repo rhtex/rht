@@ -16,11 +16,32 @@
     </div>
 
     <div class="row">
-        <div class="col-md-8">
+        <div class="col-md-10 col-lg-8">
+            <?php if (session()->getFlashdata('success')): ?>
+                <div class="alert alert-success alert-dismissible fade show">
+                    <i class="fas fa-check-circle me-1"></i> <?= esc(session()->getFlashdata('success')) ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            <?php endif; ?>
+            <?php if (session()->getFlashdata('error')): ?>
+                <div class="alert alert-danger alert-dismissible fade show">
+                    <i class="fas fa-exclamation-triangle me-1"></i> <?= esc(session()->getFlashdata('error')) ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            <?php endif; ?>
             <div class="card card-outline card-info">
-                <div class="card-header">
-                    <h3 class="card-title">Payment Transaction Information</h3>
-                    <div class="card-tools">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h3 class="card-title mb-0">
+                        Payment Transaction Information
+                        <?= function_exists('zoho_sync_badge') ? zoho_sync_badge('vendor_payments', (int) $payment['id']) : '' ?>
+                    </h3>
+                    <div class="card-tools d-flex align-items-center flex-wrap gap-2 ms-auto">
+                        <form action="<?= site_url('settings/integrations/zoho/sync-record/vendor_payments/' . (int) $payment['id']) ?>" method="post" class="d-inline m-0">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="btn btn-sm btn-primary" title="Sync this payment to Zoho Books">
+                                <i class="fas fa-sync-alt me-1"></i> Sync to Zoho
+                            </button>
+                        </form>
                         <a href="<?= site_url('payments/edit/' . $payment['id']) ?>" class="btn btn-sm btn-warning">
                             <i class="fas fa-edit"></i> Edit
                         </a>

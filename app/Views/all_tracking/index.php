@@ -226,6 +226,9 @@
                                     <?= !empty($r['dispatch_date']) ? esc(date('d M Y', strtotime($r['dispatch_date']))) : '-' ?>
                                 </span>
                                 <div class="d-flex gap-1">
+                                    <a href="<?= site_url('all_tracking/print-label/' . $r['source'] . '/' . $r['id']) ?>" class="btn btn-sm btn-outline-dark erp-print-modal" title="Print Address Label">
+                                        <i class="fas fa-tag me-1"></i> Label
+                                    </a>
                                     <?php if ($r['source'] === 'custom'): ?>
                                         <a href="<?= site_url('all_tracking/edit-custom/' . $r['id']) ?>" class="btn btn-sm btn-outline-primary">
                                             <i class="fas fa-edit me-1"></i> Edit
@@ -306,6 +309,9 @@
                                 </td>
                                 <td><span class="badge rounded-pill bg-<?= $stBadge ?> px-2 py-1"><?= esc($r['status']) ?></span></td>
                                 <td class="text-end text-nowrap">
+                                    <a href="<?= site_url('all_tracking/print-label/' . $r['source'] . '/' . $r['id']) ?>" class="btn btn-sm btn-outline-dark erp-print-modal" title="Print Customer Address Label">
+                                        <i class="fas fa-tag"></i>
+                                    </a>
                                     <?php if ($r['source'] === 'custom'): ?>
                                         <a href="<?= site_url('all_tracking/edit-custom/' . $r['id']) ?>" class="btn btn-sm btn-outline-primary" title="Edit">
                                             <i class="fas fa-edit"></i>

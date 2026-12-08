@@ -326,6 +326,7 @@ class AllTrackingController extends BaseController
             'reference_no'      => trim((string) ($post['reference_no'] ?? '')) ?: null,
             'party_name'        => trim((string) ($post['party_name'] ?? '')) ?: null,
             'party_phone'       => trim((string) ($post['party_phone'] ?? '')) ?: null,
+            'party_address'     => trim((string) ($post['party_address'] ?? '')) ?: null,
             'courier_transport' => trim((string) ($post['courier_transport'] ?? '')) ?: null,
             'tracking_number'   => trim((string) ($post['tracking_number'] ?? '')) ?: null,
             'dispatch_date'     => !empty($post['dispatch_date']) ? $post['dispatch_date'] : null,
@@ -354,5 +355,147 @@ class AllTrackingController extends BaseController
 
         $this->customModel->delete($id);
         return redirect()->to('all_tracking?tab=custom')->with('success', 'Custom tracking deleted.');
+    }
+
+    public function printLabel(string $source, int $id)
+    {
+        $db = db_connect();
+        $label = [
+            'source_label'      => 'Shipping Label',
+            'doc_number'        => '',
+            'party_name'        => '',
+            'party_phone'       => '',
+            'party_address'     => '',
+            'courier_transport' => '',
+            'tracking_number'   => '',
+            'dispatch_date'     => '',
+            'notes'             => '',
+        ];
+
+        if ($source === 'parcel' || $source === 'doc') {
+            $inv = $db->table('invoices i')
+                ->select('i.*, c.name as customer_name, c.phone as customer_phone, c.whatsapp_number as customer_whatsapp')
+                ->join('customers c', 'c.id = i.customer_id', 'left')
+                ->where('i.id', $id)
+                ->get()
+                ->getRowArray();
+
+            if (!$inv) {
+                return redirect()->to('all_tracking')->with('error', 'Invoice not found.');
+            }
+
+            $addr = $db->table('addresses a')
+                ->select('a.address_line1, a.address_line2, a.city, a.pincode, s.name as state_name')
+                ->join('states s', 's.id = a.state_id', 'left')
+                ->where('a.owner_id', (int) ($inv['customer_id'] ?? 0))
+                ->where('a.owner_type', 'customer')
+                ->where('a.is_active', 1)
+                ->orderBy("CASE WHEN a.address_type = 'shipping' THEN 0 ELSE 1 END", '', false)
+                ->get()
+                ->getRowArray();
+
+            $addrParts = $addr ? array_filter([
+                trim((string) ($addr['address_line1'] ?? '')),
+                trim((string) ($addr['address_line2'] ?? '')),
+                trim((string) ($addr['city'] ?? '')),
+                trim((string) ($addr['state_name'] ?? '')),
+                trim((string) ($addr['pincode'] ?? '')),
+            ]) : [];
+
+            $phones = array_unique(array_filter([
+                trim((string) ($inv['customer_phone'] ?? '')),
+                trim((string) ($inv['customer_whatsapp'] ?? '')),
+            ]));
+
+            $label['source_label']      = $source === 'doc' ? 'Document Courier Label' : 'Parcel Shipping Label';
+            $label['doc_number']        = $inv['invoice_number'] ?? '';
+            $label['party_name']        = $inv['customer_name'] ?? '';
+            $label['party_phone']       = implode(' / ', $phones);
+            $label['party_address']     = implode(', ', $addrParts);
+            $label['courier_transport'] = $source === 'doc'
+                ? ($inv['doc_courier_name'] ?: ($inv['transport_name'] ?? ''))
+                : ($inv['transport_name'] ?? '');
+            $label['tracking_number']   = $source === 'doc'
+                ? ($inv['doc_tracking_number'] ?: ($inv['waybill_number'] ?? ''))
+                : ($inv['waybill_number'] ?? '');
+            $label['dispatch_date']     = $source === 'doc'
+                ? ($inv['doc_dispatched_date'] ?: ($inv['invoice_date'] ?? ''))
+                : ($inv['waybill_date'] ?: ($inv['invoice_date'] ?? ''));
+            $label['notes']             = !empty($inv['bales_count']) ? ('Bales: ' . $inv['bales_count']) : '';
+        } elseif ($source === 'return_shipment') {
+            $rs = $db->table('return_shipments rs')
+                ->select('rs.*, v.name as vendor_name, v.phone as vendor_phone, v.whatsapp_number as vendor_whatsapp')
+                ->join('vendors v', 'v.id = rs.vendor_id', 'left')
+                ->where('rs.id', $id)
+                ->get()
+                ->getRowArray();
+
+            if (!$rs) {
+                return redirect()->to('all_tracking')->with('error', 'Return shipment not found.');
+            }
+
+            $addr = $db->table('addresses a')
+                ->select('a.address_line1, a.address_line2, a.city, a.pincode, s.name as state_name')
+                ->join('states s', 's.id = a.state_id', 'left')
+                ->where('a.owner_id', (int) ($rs['vendor_id'] ?? 0))
+                ->where('a.owner_type', 'vendor')
+                ->where('a.is_active', 1)
+                ->get()
+                ->getRowArray();
+
+            $addrParts = $addr ? array_filter([
+                trim((string) ($addr['address_line1'] ?? '')),
+                trim((string) ($addr['address_line2'] ?? '')),
+                trim((string) ($addr['city'] ?? '')),
+                trim((string) ($addr['state_name'] ?? '')),
+                trim((string) ($addr['pincode'] ?? '')),
+            ]) : [];
+
+            $phones = array_unique(array_filter([
+                trim((string) ($rs['vendor_phone'] ?? '')),
+                trim((string) ($rs['vendor_whatsapp'] ?? '')),
+            ]));
+
+            $label['source_label']      = 'Return Shipment Label';
+            $label['doc_number']        = $rs['reference_no'] ?: ('RS-' . $rs['id']);
+            $label['party_name']        = $rs['vendor_name'] ?? '';
+            $label['party_phone']       = implode(' / ', $phones);
+            $label['party_address']     = implode(', ', $addrParts);
+            $label['courier_transport'] = $rs['transport_name'] ?? '';
+            $label['tracking_number']   = $rs['waybill_number'] ?? '';
+            $label['dispatch_date']     = $rs['waybill_date'] ?: ($rs['return_date'] ?? '');
+            $label['notes']             = $rs['notes'] ?? '';
+        } elseif ($source === 'custom') {
+            $ct = $this->customModel->find($id);
+            if (!$ct) {
+                return redirect()->to('all_tracking')->with('error', 'Custom tracking not found.');
+            }
+
+            $label['source_label']      = 'Custom Shipping Label';
+            $label['doc_number']        = trim(($ct['tracking_title'] ?? '') . (!empty($ct['reference_no']) ? ' (' . $ct['reference_no'] . ')' : ''));
+            $label['party_name']        = $ct['party_name'] ?? '';
+            $label['party_phone']       = $ct['party_phone'] ?? '';
+            $label['party_address']     = $ct['party_address'] ?? '';
+            $label['courier_transport'] = $ct['courier_transport'] ?? '';
+            $label['tracking_number']   = $ct['tracking_number'] ?? '';
+            $label['dispatch_date']     = $ct['dispatch_date'] ?? '';
+            $label['notes']             = $ct['notes'] ?? '';
+        } else {
+            return redirect()->to('all_tracking')->with('error', 'Unsupported tracking type.');
+        }
+
+        return view('all_tracking/print_label', [
+            'title'         => 'Address Label - ' . $label['doc_number'],
+            'label'         => $label,
+            'fromName'      => get_setting('company_print_name', get_setting('org_name', get_setting('app_name', 'RASI HANDLOOM TEXTILES'))),
+            'fromAddress'   => trim(implode(', ', array_filter([
+                get_setting('company_print_address', get_setting('company_address_1', '')),
+                get_setting('company_city', ''),
+                get_setting('company_state', ''),
+                get_setting('company_pincode', ''),
+            ]))),
+            'fromPhone'     => get_setting('company_phone', ''),
+            'fromGstin'     => get_setting('company_print_gstin', get_setting('company_gstin', '')),
+        ]);
     }
 }

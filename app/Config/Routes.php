@@ -923,6 +923,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
         $routes->get('edit-custom/(:num)', 'AllTrackingController::editCustom/$1');
         $routes->post('save-custom', 'AllTrackingController::saveCustom');
         $routes->post('delete-custom/(:num)', 'AllTrackingController::deleteCustom/$1');
+        $routes->get('print-label/(:segment)/(:num)', 'AllTrackingController::printLabel/$1/$2');
     });
 
     // Reports (Document reports + GST report with bulk invoice PDF)

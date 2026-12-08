@@ -55,6 +55,10 @@
                                 <label class="form-label fw-semibold small">Party Phone</label>
                                 <input type="text" name="party_phone" class="form-control" placeholder="Mobile number" value="<?= esc(old('party_phone', $tracking['party_phone'] ?? '')) ?>">
                             </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">Party / Delivery Address (for Address Label Print)</label>
+                                <textarea name="party_address" rows="2" class="form-control" placeholder="Door No, Street, City, State, Pincode..."><?= esc(old('party_address', $tracking['party_address'] ?? '')) ?></textarea>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -120,12 +120,19 @@
                 <div class="erp-mobile-list p-2 bg-light">
                     <?php if (!empty($payments)): ?>
                         <?php foreach ($payments as $payment): ?>
+                            <?php
+                                $zohoMap = function_exists('zoho_get_mapping') ? zoho_get_mapping('vendor_payments', (int) $payment['id']) : null;
+                                $isZohoSynced = ($zohoMap && ($zohoMap['sync_status'] ?? '') === 'SYNCED');
+                                $zohoIconHtml = $isZohoSynced
+                                    ? '<i class="fas fa-sync-alt text-success" title="Zoho Synced"></i>'
+                                    : '<i class="fas fa-sync-alt text-danger" title="Not Synced to Zoho"></i>';
+                            ?>
                             <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="erp-mobile-card">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
                                     <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">
                                         <?= esc($payment['vendor_name'] ?? 'Vendor') ?>
                                     </div>
-                                    <div><?= function_exists('zoho_sync_badge') ? zoho_sync_badge('vendor_payments', (int) $payment['id']) : '' ?></div>
+                                    <div><?= $zohoIconHtml ?></div>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
                                     <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
@@ -167,9 +174,11 @@
                                     <?php
                                         $deductions = ($payment['discount_amount'] ?? 0) + ($payment['mahimai_amount'] ?? 0) + ($payment['postal_charges'] ?? 0);
                                         $settlement = $payment['amount'] + $deductions;
-                                        $zohoBadgeHtml = function_exists('zoho_sync_badge')
-                                            ? zoho_sync_badge('vendor_payments', (int) $payment['id'])
-                                            : '<span class="badge bg-secondary-subtle text-secondary">Not Synced</span>';
+                                        $zohoMap = function_exists('zoho_get_mapping') ? zoho_get_mapping('vendor_payments', (int) $payment['id']) : null;
+                                        $isZohoSynced = ($zohoMap && ($zohoMap['sync_status'] ?? '') === 'SYNCED');
+                                        $zohoIconHtml = $isZohoSynced
+                                            ? '<i class="fas fa-sync-alt text-success" title="Zoho Synced"></i>'
+                                            : '<i class="fas fa-sync-alt text-danger" title="Not Synced to Zoho"></i>';
                                     ?>
                                     <tr class="payment-row" data-id="<?= (int) $payment['id'] ?>" style="cursor: pointer;">
                                         <td class="text-truncate">
@@ -178,7 +187,7 @@
                                             </a>
                                             <div class="pay-split-only small text-muted mt-1">
                                                 <?= date('d/m/y', strtotime($payment['payment_date'])) ?>
-                                                <span class="ms-1"><?= $zohoBadgeHtml ?></span>
+                                                <span class="ms-1"><?= $zohoIconHtml ?></span>
                                             </div>
                                         </td>
                                         <td class="small pay-col-full-only d-none"><?= date('d/m/Y', strtotime($payment['payment_date'])) ?></td>
@@ -201,8 +210,8 @@
                                                 <span class="text-muted">-</span>
                                             <?php endif; ?>
                                         </td>
-                                        <td class="pay-col-full-only d-none">
-                                            <?= $zohoBadgeHtml ?>
+                                        <td class="pay-col-full-only d-none text-center">
+                                            <?= $zohoIconHtml ?>
                                         </td>
                                         <td class="text-end text-success fw-bold text-nowrap">&#8377;<?= number_format($payment['amount'], 2) ?></td>
                                         <td class="text-end text-danger pay-col-full-only d-none">

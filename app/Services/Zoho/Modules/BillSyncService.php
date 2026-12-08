@@ -142,6 +142,23 @@ class BillSyncService extends AbstractModuleSyncService
         $zohoBill  = $res['data']['bill'] ?? [];
         $newZohoId = (string) ($zohoBill['bill_id'] ?? $zohoId);
 
+        // Reconcile any rounding/tax difference so Zoho's bill total matches our local total_amount exactly
+        $localTotal = round((float) ($bill['total_amount'] ?? 0), 2);
+        $zohoTotal  = round((float) ($zohoBill['total'] ?? 0), 2);
+        if (!empty($newZohoId) && abs($localTotal - $zohoTotal) >= 0.01) {
+            $delta = round($localTotal - $zohoTotal, 2);
+            $payload['adjustment'] = round((float) ($payload['adjustment'] ?? 0) + $delta, 2);
+            $adjRes = $this->client->put("/bills/{$newZohoId}", $payload, [], [
+                'module'          => 'bills',
+                'local_record_id' => $localId,
+                'zoho_record_id'  => $newZohoId,
+                'operation'       => 'UPDATE',
+            ]);
+            if (!empty($adjRes['success']) && !empty($adjRes['data']['bill'])) {
+                $zohoBill = $adjRes['data']['bill'];
+            }
+        }
+
         if (($bill['status'] ?? 'Open') !== 'Draft' && strtolower((string) ($zohoBill['status'] ?? 'draft')) === 'draft' && !empty($newZohoId)) {
             $this->client->post("/bills/{$newZohoId}/status/open", [], [], [
                 'module'          => 'bills',
@@ -465,7 +482,7 @@ class BillSyncService extends AbstractModuleSyncService
             $li = [
                 'description' => (string) ($item['description'] ?? ''),
                 'quantity'    => (float) ($item['quantity'] ?? 1),
-                'rate'        => round((float) ($item['rate'] ?? 0), 2),
+                'rate'        => round((float) ($item['rate'] ?? 0), 6),
             ];
             if ($zohoItemId) {
                 $li['item_id'] = $zohoItemId;

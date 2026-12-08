@@ -37,6 +37,14 @@
             border-radius: 6px;
             padding: 20px 22px;
         }
+        .to-label {
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #334155;
+            margin-bottom: 6px;
+        }
         .to-name {
             font-size: 22px;
             font-weight: 800;
@@ -68,6 +76,7 @@
     </div>
 
     <div class="label-sheet">
+        <div class="to-label">To:</div>
         <div class="to-name"><?= esc($label['party_name'] ?: 'Customer / Recipient') ?></div>
         <div class="to-address"><?= !empty($label['party_address']) ? esc($label['party_address']) : '<span style="color:#94a3b8;">Address not recorded</span>' ?></div>
         <?php if (!empty($label['party_phone'])): ?>

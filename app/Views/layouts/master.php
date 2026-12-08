@@ -170,11 +170,16 @@
                 if (window.initStyledSelects) window.initStyledSelects(e.target);
             });
 
-            // Line-item qty: default 0 -> auto-update to 1 on focus and recalculate
+            // Line-item qty: on focus, keep 0 as 0 for Invoices/Bills (just select); auto-set 1 on Sales Orders/Purchase Returns
             document.addEventListener('focusin', function(e) {
                 const el = e.target;
                 if (!el || el.tagName !== 'INPUT') return;
                 if (!el.classList.contains('item-qty') && !el.classList.contains('qty') && !el.classList.contains('vc-qty')) return;
+                const p = (window.location.pathname || '').toLowerCase();
+                if (p.indexOf('/invoices/') !== -1 || p.indexOf('/bills/') !== -1) {
+                    setTimeout(function() { try { el.select(); } catch (err) {} }, 0);
+                    return;
+                }
                 const val = parseFloat(el.value);
                 if (el.value === '' || (!isNaN(val) && val === 0)) {
                     el.value = '1';

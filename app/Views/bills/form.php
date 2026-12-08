@@ -454,7 +454,7 @@
                                         <input type="text" name="items[<?= $index ?>][hsn_code]" class="form-control form-control-sm item-hsn text-center" value="<?= esc($item['hsn_code'] ?: '5208') ?>">
                                     </td>
                                     <td data-label="Quantity">
-                                        <input type="number" step="any" name="items[<?= $index ?>][quantity]" class="form-control form-control-sm item-qty text-center fw-bold" value="<?= $item['quantity'] + 0 ?>" min="0.01" required>
+                                        <input type="number" step="any" name="items[<?= $index ?>][quantity]" class="form-control form-control-sm item-qty text-center fw-bold" value="<?= $item['quantity'] + 0 ?>" min="0">
                                     </td>
                                     <td data-label="Rate (₹)">
                                         <input type="number" step="any" name="items[<?= $index ?>][rate]" class="form-control form-control-sm item-rate text-end fw-bold" value="<?= number_format($item['rate'], 2, '.', '') ?>" min="0" required>
@@ -501,7 +501,7 @@
                                     <input type="text" name="items[0][hsn_code]" class="form-control form-control-sm item-hsn text-center" value="5208">
                                 </td>
                                 <td data-label="Quantity">
-                                    <input type="number" step="any" name="items[0][quantity]" class="form-control form-control-sm item-qty text-center fw-bold" value="0" min="0.01" required>
+                                    <input type="number" step="any" name="items[0][quantity]" class="form-control form-control-sm item-qty text-center fw-bold" value="0" min="0">
                                 </td>
                                 <td data-label="Rate (₹)">
                                     <input type="number" step="any" name="items[0][rate]" class="form-control form-control-sm item-rate text-end fw-bold" value="0.00" min="0" required>
@@ -681,7 +681,7 @@
             <input type="text" class="form-control form-control-sm item-hsn text-center" value="5208">
         </td>
         <td data-label="Quantity">
-            <input type="number" step="any" class="form-control form-control-sm item-qty text-center fw-bold" value="0" min="0.01" required>
+            <input type="number" step="any" class="form-control form-control-sm item-qty text-center fw-bold" value="0" min="0">
         </td>
         <td data-label="Rate (₹)">
             <input type="number" step="any" class="form-control form-control-sm item-rate text-end fw-bold" value="0.00" min="0" required>
@@ -925,8 +925,9 @@ document.addEventListener('DOMContentLoaded', function() {
             if ($('#itemsBody .item-row').length <= 1) return false;
             const pid  = $(this).find('.product-select').val();
             const desc = ($(this).find('.item-desc').val() || '').trim();
+            const qty  = parseFloat($(this).find('.item-qty').val() || 0);
             const rate = parseFloat($(this).find('.item-rate').val() || 0);
-            if (!pid && desc === '' && rate <= 0) {
+            if ((!pid && desc === '' && rate <= 0) || qty <= 0) {
                 $(this).remove();
             }
         });
@@ -980,7 +981,7 @@ document.addEventListener('DOMContentLoaded', function() {
             tr.find('.product-select').val('').trigger('change');
             tr.find('.item-desc').val('');
             tr.find('.item-hsn').val('5208');
-            tr.find('.item-qty').val('1');
+            tr.find('.item-qty').val('0');
             tr.find('.item-rate').val('0.00');
             tr.find('.item-tax').val('0').trigger('change.select2');
             recalculateRow(tr);

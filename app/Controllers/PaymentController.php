@@ -63,10 +63,16 @@ class PaymentController extends BaseController
             ->find($id);
 
         if (!$data['payment']) {
+            if ($this->request->getGet('ajax') === '1' || $this->request->isAJAX()) {
+                return $this->response->setStatusCode(404)->setBody('<div class="alert alert-danger m-3">Payment not found.</div>');
+            }
             return redirect()->to('payments')->with('error', 'Payment not found.');
         }
 
         $data['title'] = 'Payment Details - ' . $data['payment']['payment_number'];
+        if ($this->request->getGet('ajax') === '1') {
+            return view('payments/detail_pane', $data);
+        }
         return view('payments/view', $data);
     }
 

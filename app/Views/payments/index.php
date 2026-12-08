@@ -8,7 +8,11 @@
         <h1 class="m-0"><i class="fas fa-hand-holding-usd text-primary me-2"></i>Vendor Payment History</h1>
     </div>
     <div class="col-sm-6 text-end">
-        <div class="d-inline-flex gap-2 align-items-center">
+        <div class="d-inline-flex gap-2 align-items-center flex-wrap">
+            <!-- View Mode Toggle: Split View vs Full View (Desktop) -->
+            <button type="button" id="btnTogglePaymentSplit" class="btn btn-sm btn-outline-primary fw-semibold shadow-sm d-none d-lg-inline-flex align-items-center" title="Toggle between Split View and Full View">
+                <i class="fas fa-expand me-1" id="paymentSplitIcon"></i> <span id="paymentSplitText">Full View</span>
+            </button>
             <a href="<?= site_url('payments') ?>" class="btn btn-sm btn-outline-secondary" title="Refresh List">
                 <i class="fas fa-sync-alt me-1"></i> Refresh
             </a>
@@ -34,7 +38,7 @@
     <div class="col-xl-3 col-sm-6">
         <div class="bt-stat bt-g-green" style="cursor:default;">
             <i class="fas fa-money-check-alt bt-stat-icon"></i>
-            <div class="bt-stat-num">₹<?= number_format($stats['total_amount'] ?? 0, 2) ?></div>
+            <div class="bt-stat-num">&#8377;<?= number_format($stats['total_amount'] ?? 0, 2) ?></div>
             <div class="bt-stat-label">Net Disbursed Amount</div>
             <div class="progress"><div class="progress-bar" style="width:100%"></div></div>
         </div>
@@ -42,15 +46,15 @@
     <div class="col-xl-3 col-sm-6">
         <div class="bt-stat bt-g-amber" style="cursor:default;">
             <i class="fas fa-cut bt-stat-icon"></i>
-            <div class="bt-stat-num">₹<?= number_format($stats['total_deductions'] ?? 0, 2) ?></div>
-            <div class="bt-stat-label">Discounts & Deductions</div>
+            <div class="bt-stat-num">&#8377;<?= number_format($stats['total_deductions'] ?? 0, 2) ?></div>
+            <div class="bt-stat-label">Discounts &amp; Deductions</div>
             <div class="progress"><div class="progress-bar" style="width:100%"></div></div>
         </div>
     </div>
     <div class="col-xl-3 col-sm-6">
         <div class="bt-stat bt-g-purple" style="cursor:default;">
             <i class="fas fa-check-double bt-stat-icon"></i>
-            <div class="bt-stat-num">₹<?= number_format($stats['total_settlement'] ?? 0, 2) ?></div>
+            <div class="bt-stat-num">&#8377;<?= number_format($stats['total_settlement'] ?? 0, 2) ?></div>
             <div class="bt-stat-label">Total Debt Settled</div>
             <div class="progress"><div class="progress-bar" style="width:100%"></div></div>
         </div>
@@ -68,152 +72,168 @@
         </div>
     </div>
     <div id="filterCollapse" class="collapse">
-    <div class="card-body">
-        <form action="<?= site_url('payments') ?>" method="get" class="row g-2 align-items-end">
-            <div class="col-md-3 col-sm-6">
-                <label for="vendor_id" class="form-label">Vendor</label>
-                <select name="vendor_id" id="vendor_id" class="form-select select2">
-                    <option value="">All Vendors</option>
-                    <?php foreach($vendors as $v): ?>
-                        <option value="<?= $v['id'] ?>" <?= (($filters['vendor_id'] ?? '') == $v['id']) ? 'selected' : '' ?>><?= esc($v['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <label for="payment_mode" class="form-label">Payment Mode</label>
-                <select name="payment_mode" id="payment_mode" class="form-select">
-                    <option value="">All Modes</option>
-                    <option value="Cash" <?= (($filters['payment_mode'] ?? '') == 'Cash') ? 'selected' : '' ?>>Cash</option>
-                    <option value="Bank Transfer" <?= (($filters['payment_mode'] ?? '') == 'Bank Transfer') ? 'selected' : '' ?>>Bank Transfer</option>
-                    <option value="Cheque" <?= (($filters['payment_mode'] ?? '') == 'Cheque') ? 'selected' : '' ?>>Cheque</option>
-                    <option value="Other" <?= (($filters['payment_mode'] ?? '') == 'Other') ? 'selected' : '' ?>>Other</option>
-                </select>
-            </div>
-            <div class="col-md-2 col-sm-4">
-                <label for="date_from" class="form-label">From Date</label>
-                <input type="date" name="date_from" id="date_from" class="form-control" value="<?= esc($filters['date_from'] ?? '') ?>">
-            </div>
-            <div class="col-md-2 col-sm-4">
-                <label for="date_to" class="form-label">To Date</label>
-                <input type="date" name="date_to" id="date_to" class="form-control" value="<?= esc($filters['date_to'] ?? '') ?>">
-            </div>
-            <div class="col-md-2 col-sm-4 d-flex gap-1">
-                <button type="submit" class="btn btn-primary w-100" title="Apply Filter"><i class="fas fa-search"></i> Search</button>
-                <a href="<?= site_url('payments') ?>" class="btn btn-outline-secondary" title="Reset Filters"><i class="fas fa-undo"></i></a>
-            </div>
-        </form>
-    </div>
+        <div class="card-body">
+            <form action="<?= site_url('payments') ?>" method="get" class="row g-2 align-items-end">
+                <div class="col-md-3 col-sm-6">
+                    <label for="vendor_id" class="form-label">Vendor</label>
+                    <select name="vendor_id" id="vendor_id" class="form-select select2">
+                        <option value="">All Vendors</option>
+                        <?php foreach($vendors as $v): ?>
+                            <option value="<?= $v['id'] ?>" <?= (($filters['vendor_id'] ?? '') == $v['id']) ? 'selected' : '' ?>><?= esc($v['name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <label for="payment_mode" class="form-label">Payment Mode</label>
+                    <select name="payment_mode" id="payment_mode" class="form-select">
+                        <option value="">All Modes</option>
+                        <option value="Cash" <?= (($filters['payment_mode'] ?? '') == 'Cash') ? 'selected' : '' ?>>Cash</option>
+                        <option value="Bank Transfer" <?= (($filters['payment_mode'] ?? '') == 'Bank Transfer') ? 'selected' : '' ?>>Bank Transfer</option>
+                        <option value="Cheque" <?= (($filters['payment_mode'] ?? '') == 'Cheque') ? 'selected' : '' ?>>Cheque</option>
+                        <option value="Other" <?= (($filters['payment_mode'] ?? '') == 'Other') ? 'selected' : '' ?>>Other</option>
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-4">
+                    <label for="date_from" class="form-label">From Date</label>
+                    <input type="date" name="date_from" id="date_from" class="form-control" value="<?= esc($filters['date_from'] ?? '') ?>">
+                </div>
+                <div class="col-md-2 col-sm-4">
+                    <label for="date_to" class="form-label">To Date</label>
+                    <input type="date" name="date_to" id="date_to" class="form-control" value="<?= esc($filters['date_to'] ?? '') ?>">
+                </div>
+                <div class="col-md-2 col-sm-4 d-flex gap-1">
+                    <button type="submit" class="btn btn-primary w-100" title="Apply Filter"><i class="fas fa-search"></i> Search</button>
+                    <a href="<?= site_url('payments') ?>" class="btn btn-outline-secondary" title="Reset Filters"><i class="fas fa-undo"></i></a>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
-<!-- Payments Table -->
-<div class="card card-outline card-secondary shadow-sm">
-    <div class="card-body p-0">
-        <div class="erp-mobile-list p-2 bg-light">
-            <?php if (!empty($payments)): ?>
-                <?php foreach ($payments as $payment): ?>
-                    <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="erp-mobile-card">
-                        <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">
-                            <?= esc($payment['vendor_name'] ?? 'Vendor') ?>
-                        </div>
-                        <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
-                            <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
-                                <?= esc($payment['payment_number']) ?> &middot; <?= date('d M Y', strtotime($payment['payment_date'])) ?>
-                                <?php if (!empty($payment['bill_number'])): ?>
-                                    &middot; <?= esc($payment['bill_number']) ?>
-                                <?php endif; ?>
-                            </span>
-                            <span class="fw-bold small text-danger" style="flex: 0 0 auto; white-space: nowrap;">
-                                &#8377;<?= format_inr((float)$payment['amount']) ?>
-                            </span>
-                        </div>
-                    </a>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <div class="text-center py-4 text-muted">No vendor payments found matching the filters.</div>
-            <?php endif; ?>
-        </div>
-        <div class="table-responsive erp-desktop-wrap">
-            <table class="table table-striped table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th style="min-width: 140px;">Payment #</th>
-                        <th style="min-width: 110px;">Date</th>
-                        <th style="min-width: 190px;">Vendor</th>
-                        <th style="min-width: 130px;">Bill #</th>
-                        <th style="min-width: 120px;">Mode</th>
-                        <th class="text-end" style="min-width: 120px;">Paid Amount</th>
-                        <th class="text-end" style="min-width: 120px;">Deductions</th>
-                        <th class="text-end" style="min-width: 130px;">Total Settled</th>
-                        <th class="text-end" style="min-width: 110px;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
+<!-- Split View / Full View Workspace -->
+<div class="row g-3 align-items-start" id="paymentSplitRow">
+    <!-- Payments List Column -->
+    <div class="col-12 col-lg-5" id="paymentListCol">
+        <div class="card card-outline card-secondary shadow-sm">
+            <div class="card-body p-0">
+                <!-- Mobile List -->
+                <div class="erp-mobile-list p-2 bg-light">
                     <?php if (!empty($payments)): ?>
                         <?php foreach ($payments as $payment): ?>
-                            <?php 
-                            $deductions = ($payment['discount_amount'] ?? 0) + ($payment['mahimai_amount'] ?? 0) + ($payment['postal_charges'] ?? 0);
-                            $settlement = $payment['amount'] + $deductions;
-                            ?>
-                            <tr>
-                                <td>
-                                    <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="fw-bold text-primary text-decoration-none">
-                                        <?= esc($payment['payment_number']) ?>
-                                    </a>
-                                </td>
-                                <td><?= date('d/m/Y', strtotime($payment['payment_date'])) ?></td>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <div class="rounded-circle bg-warning-subtle text-warning-emphasis fw-bold me-2 d-flex align-items-center justify-content-center" style="width:32px;height:32px;min-width:32px;font-size:0.8rem;">
-                                            <?= strtoupper(substr($payment['vendor_name'] ?? 'V', 0, 1)) ?>
-                                        </div>
-                                        <span class="fw-semibold text-dark"><?= esc($payment['vendor_name']) ?></span>
+                            <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="erp-mobile-card">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">
+                                        <?= esc($payment['vendor_name'] ?? 'Vendor') ?>
                                     </div>
-                                </td>
-                                <td>
-                                    <a href="<?= site_url('bills/view/' . $payment['bill_id']) ?>" class="badge bg-light text-primary border text-decoration-none">
-                                        <i class="fas fa-file-invoice me-1"></i><?= esc($payment['bill_number']) ?>
-                                    </a>
-                                </td>
-                                <td>
-                                    <span class="badge text-bg-info px-2 py-1">
-                                        <?= esc($payment['payment_mode']) ?>
+                                    <div><?= function_exists('zoho_sync_badge') ? zoho_sync_badge('vendor_payments', (int) $payment['id']) : '' ?></div>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
+                                    <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
+                                        <?= esc($payment['payment_number']) ?> &middot; <?= date('d M Y', strtotime($payment['payment_date'])) ?>
+                                        <?php if (!empty($payment['bill_number'])): ?>
+                                            &middot; <?= esc($payment['bill_number']) ?>
+                                        <?php endif; ?>
                                     </span>
-                                </td>
-                                <td class="text-end text-success fw-bold">₹<?= number_format($payment['amount'], 2) ?></td>
-                                <td class="text-end text-danger">
-                                    <?php if ($deductions > 0): ?>
-                                        ₹<?= number_format($deductions, 2) ?>
-                                    <?php else: ?>
-                                        <span class="text-muted">-</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="text-end fw-bold text-dark">₹<?= number_format($settlement, 2) ?></td>
-                                <td class="text-end">
-                                    <div class="btn-group btn-group-sm">
-                                        <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="btn btn-outline-primary" title="View">
-                                            <i class="fas fa-eye"></i>
-                                        </a>
-                                        <a href="<?= site_url('payments/edit/' . $payment['id']) ?>" class="btn btn-outline-warning" title="Edit">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                        <button type="button" class="btn btn-outline-danger" onclick="deletePayment(<?= $payment['id'] ?>)" title="Delete">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
+                                    <span class="fw-bold small text-danger" style="flex: 0 0 auto; white-space: nowrap;">
+                                        &#8377;<?= format_inr((float)$payment['amount']) ?>
+                                    </span>
+                                </div>
+                            </a>
                         <?php endforeach; ?>
                     <?php else: ?>
-                        <tr>
-                            <td colspan="9" class="text-center py-4 text-muted">
-                                <i class="fas fa-receipt fa-2x text-muted mb-2 d-block"></i>
-                                No vendor payments found matching the filters.
-                            </td>
-                        </tr>
+                        <div class="text-center py-4 text-muted">No vendor payments found matching the filters.</div>
                     <?php endif; ?>
-                </tbody>
-            </table>
+                </div>
+
+                <!-- Desktop Table (Mode removed, Zoho Sync added) -->
+                <div class="table-responsive erp-desktop-wrap" id="paymentListScrollContainer" style="max-height: 70vh; overflow-y: auto;">
+                    <table class="table table-striped table-hover align-middle mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>Payment #</th>
+                                <th>Date</th>
+                                <th>Vendor</th>
+                                <th>Bill #</th>
+                                <th>Zoho Sync</th>
+                                <th class="text-end">Paid</th>
+                                <th class="text-end pay-col-full-only d-none">Deductions</th>
+                                <th class="text-end pay-col-full-only d-none">Total Settled</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (!empty($payments)): ?>
+                                <?php foreach ($payments as $payment): ?>
+                                    <?php
+                                        $deductions = ($payment['discount_amount'] ?? 0) + ($payment['mahimai_amount'] ?? 0) + ($payment['postal_charges'] ?? 0);
+                                        $settlement = $payment['amount'] + $deductions;
+                                    ?>
+                                    <tr class="payment-row" data-id="<?= (int) $payment['id'] ?>" style="cursor: pointer;">
+                                        <td>
+                                            <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="fw-bold text-primary text-decoration-none payment-view-link" data-id="<?= (int) $payment['id'] ?>">
+                                                <?= esc($payment['payment_number']) ?>
+                                            </a>
+                                        </td>
+                                        <td class="small"><?= date('d/m/Y', strtotime($payment['payment_date'])) ?></td>
+                                        <td>
+                                            <span class="fw-semibold text-dark"><?= esc($payment['vendor_name']) ?></span>
+                                        </td>
+                                        <td>
+                                            <?php if (!empty($payment['bill_id'])): ?>
+                                                <a href="<?= site_url('bills/view/' . $payment['bill_id']) ?>" class="badge bg-light text-primary border text-decoration-none" onclick="event.stopPropagation();">
+                                                    <i class="fas fa-file-invoice me-1"></i><?= esc($payment['bill_number']) ?>
+                                                </a>
+                                            <?php else: ?>
+                                                <span class="text-muted">-</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?= function_exists('zoho_sync_badge') ? zoho_sync_badge('vendor_payments', (int) $payment['id']) : '<span class="badge bg-secondary-subtle text-secondary">Not Synced</span>' ?>
+                                        </td>
+                                        <td class="text-end text-success fw-bold">&#8377;<?= number_format($payment['amount'], 2) ?></td>
+                                        <td class="text-end text-danger pay-col-full-only d-none">
+                                            <?= $deductions > 0 ? '&#8377;' . number_format($deductions, 2) : '<span class="text-muted">-</span>' ?>
+                                        </td>
+                                        <td class="text-end fw-bold text-dark pay-col-full-only d-none">&#8377;<?= number_format($settlement, 2) ?></td>
+                                        <td class="text-end text-nowrap" onclick="event.stopPropagation();">
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="btn btn-outline-primary" title="View">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                <a href="<?= site_url('payments/edit/' . $payment['id']) ?>" class="btn btn-outline-warning" title="Edit">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                                <button type="button" class="btn btn-outline-danger" onclick="deletePayment(<?= $payment['id'] ?>)" title="Delete">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <tr>
+                                    <td colspan="9" class="text-center py-4 text-muted">
+                                        <i class="fas fa-receipt fa-2x text-muted mb-2 d-block"></i>
+                                        No vendor payments found matching the filters.
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Split View Right Detail Pane -->
+    <div class="col-12 col-lg-7 d-none d-lg-block" id="paymentDetailCol">
+        <div id="paymentDetailContainer">
+            <div class="card shadow-sm border-0">
+                <div class="card-body text-center py-5 text-muted">
+                    <i class="fas fa-hand-pointer fa-2x mb-2 opacity-50"></i>
+                    <div>Select a payment voucher from the list to view details</div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -230,5 +250,87 @@ function deletePayment(id) {
         form.submit();
     }
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+    const listCol   = document.getElementById('paymentListCol');
+    const detailCol = document.getElementById('paymentDetailCol');
+    const container = document.getElementById('paymentDetailContainer');
+    const splitBtn  = document.getElementById('btnTogglePaymentSplit');
+    const splitText = document.getElementById('paymentSplitText');
+    const splitIcon = document.getElementById('paymentSplitIcon');
+    const scrollBox = document.getElementById('paymentListScrollContainer');
+
+    let isSplitOn = window.innerWidth >= 992;
+    let activeId  = null;
+
+    function applyModeUI() {
+        const fullCols = document.querySelectorAll('.pay-col-full-only');
+        if (isSplitOn && window.innerWidth >= 992) {
+            listCol.className = 'col-12 col-lg-5';
+            detailCol.classList.remove('d-none');
+            detailCol.classList.add('d-lg-block');
+            if (scrollBox) scrollBox.style.maxHeight = '70vh';
+            fullCols.forEach(el => el.classList.add('d-none'));
+            if (splitText) splitText.textContent = 'Full View';
+            if (splitIcon) splitIcon.className = 'fas fa-expand me-1';
+            if (splitBtn) { splitBtn.classList.remove('btn-primary'); splitBtn.classList.add('btn-outline-primary'); }
+        } else {
+            listCol.className = 'col-12';
+            detailCol.classList.add('d-none');
+            detailCol.classList.remove('d-lg-block');
+            if (scrollBox) scrollBox.style.maxHeight = '';
+            fullCols.forEach(el => el.classList.remove('d-none'));
+            if (splitText) splitText.textContent = 'Split View';
+            if (splitIcon) splitIcon.className = 'fas fa-columns me-1';
+            if (splitBtn) { splitBtn.classList.remove('btn-outline-primary'); splitBtn.classList.add('btn-primary'); }
+        }
+    }
+
+    function loadPaymentDetail(id) {
+        if (!id || !container) return;
+        activeId = id;
+        document.querySelectorAll('.payment-row').forEach(r => {
+            r.classList.toggle('table-active', r.getAttribute('data-id') === String(id));
+        });
+        container.innerHTML = '<div class="card shadow-sm border-0"><div class="card-body text-center py-5"><div class="spinner-border text-primary"></div></div></div>';
+        fetch('<?= site_url('payments/view/') ?>' + id + '?ajax=1')
+            .then(r => r.text())
+            .then(html => { container.innerHTML = html; })
+            .catch(() => {
+                container.innerHTML = '<div class="alert alert-danger">Failed to load payment details.</div>';
+            });
+    }
+
+    document.querySelectorAll('.payment-row').forEach(row => {
+        row.addEventListener('click', function(e) {
+            const id = this.getAttribute('data-id');
+            if (isSplitOn && window.innerWidth >= 992) {
+                e.preventDefault();
+                loadPaymentDetail(id);
+            } else {
+                window.location.href = '<?= site_url('payments/view/') ?>' + id;
+            }
+        });
+    });
+
+    if (splitBtn) {
+        splitBtn.addEventListener('click', function() {
+            isSplitOn = !isSplitOn;
+            applyModeUI();
+            if (isSplitOn && activeId) {
+                loadPaymentDetail(activeId);
+            } else if (isSplitOn) {
+                const firstRow = document.querySelector('.payment-row');
+                if (firstRow) loadPaymentDetail(firstRow.getAttribute('data-id'));
+            }
+        });
+    }
+
+    applyModeUI();
+    if (isSplitOn) {
+        const firstRow = document.querySelector('.payment-row');
+        if (firstRow) loadPaymentDetail(firstRow.getAttribute('data-id'));
+    }
+});
 </script>
 <?= $this->endSection() ?>

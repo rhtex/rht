@@ -86,8 +86,12 @@ class BillSyncService extends AbstractModuleSyncService
         $items           = $bill['items'] ?? [];
         $normalizedLocal = $this->normalizeLocalBill($bill, $items);
 
-        if ($mapping && !empty($mapping['zoho_record_id']) && !empty($mapping['local_version_hash'])) {
-            if (ZohoHashService::hash($normalizedLocal) === $mapping['local_version_hash'] && $mapping['sync_status'] === 'SYNCED') {
+        if ($mapping && !empty($mapping['zoho_record_id']) && !empty($mapping['local_version_hash']) && !empty($mapping['zoho_version_hash'])) {
+            if (
+                ZohoHashService::hash($normalizedLocal) === $mapping['local_version_hash']
+                && $mapping['zoho_version_hash'] === $mapping['local_version_hash']
+                && $mapping['sync_status'] === 'SYNCED'
+            ) {
                 return [
                     'success'        => true,
                     'skipped'        => true,

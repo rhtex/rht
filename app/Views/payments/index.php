@@ -145,20 +145,20 @@
                     <?php endif; ?>
                 </div>
 
-                <!-- Desktop Table (Mode removed, Zoho Sync added) -->
-                <div class="table-responsive erp-desktop-wrap" id="paymentListScrollContainer" style="max-height: 70vh; overflow-y: auto;">
-                    <table class="table table-striped table-hover align-middle mb-0">
-                        <thead class="table-light sticky-top">
+                <!-- Desktop Table (Compact in Split View, All Columns in Full View) -->
+                <div class="erp-desktop-wrap" id="paymentListScrollContainer" style="max-height: 70vh; overflow-y: auto; overflow-x: hidden;">
+                    <table class="table table-striped table-hover align-middle mb-0 w-100" id="paymentsMasterTable" data-no-enhance="true" style="table-layout: fixed;">
+                        <thead class="table-light sticky-top" style="z-index: 10;">
                             <tr>
-                                <th>Payment #</th>
-                                <th>Date</th>
-                                <th>Vendor</th>
-                                <th>Bill #</th>
-                                <th>Zoho Sync</th>
-                                <th class="text-end">Paid</th>
+                                <th style="width: 36%;">Payment #</th>
+                                <th class="pay-col-full-only d-none">Date</th>
+                                <th style="width: 40%;">Vendor</th>
+                                <th class="pay-col-full-only d-none">Bill #</th>
+                                <th class="pay-col-full-only d-none">Zoho Sync</th>
+                                <th class="text-end" style="width: 24%;">Paid</th>
                                 <th class="text-end pay-col-full-only d-none">Deductions</th>
                                 <th class="text-end pay-col-full-only d-none">Total Settled</th>
-                                <th class="text-end">Actions</th>
+                                <th class="text-end pay-col-full-only d-none">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -167,18 +167,32 @@
                                     <?php
                                         $deductions = ($payment['discount_amount'] ?? 0) + ($payment['mahimai_amount'] ?? 0) + ($payment['postal_charges'] ?? 0);
                                         $settlement = $payment['amount'] + $deductions;
+                                        $zohoBadgeHtml = function_exists('zoho_sync_badge')
+                                            ? zoho_sync_badge('vendor_payments', (int) $payment['id'])
+                                            : '<span class="badge bg-secondary-subtle text-secondary">Not Synced</span>';
                                     ?>
                                     <tr class="payment-row" data-id="<?= (int) $payment['id'] ?>" style="cursor: pointer;">
-                                        <td>
-                                            <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="fw-bold text-primary text-decoration-none payment-view-link" data-id="<?= (int) $payment['id'] ?>">
+                                        <td class="text-truncate">
+                                            <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="fw-bold text-primary text-decoration-none payment-view-link d-block text-truncate" data-id="<?= (int) $payment['id'] ?>">
                                                 <?= esc($payment['payment_number']) ?>
                                             </a>
+                                            <div class="pay-split-only small text-muted mt-1">
+                                                <?= date('d/m/y', strtotime($payment['payment_date'])) ?>
+                                                <span class="ms-1"><?= $zohoBadgeHtml ?></span>
+                                            </div>
                                         </td>
-                                        <td class="small"><?= date('d/m/Y', strtotime($payment['payment_date'])) ?></td>
-                                        <td>
-                                            <span class="fw-semibold text-dark"><?= esc($payment['vendor_name']) ?></span>
+                                        <td class="small pay-col-full-only d-none"><?= date('d/m/Y', strtotime($payment['payment_date'])) ?></td>
+                                        <td class="text-truncate">
+                                            <div class="fw-semibold text-dark text-truncate" title="<?= esc($payment['vendor_name']) ?>">
+                                                <?= esc($payment['vendor_name']) ?>
+                                            </div>
+                                            <?php if (!empty($payment['bill_number'])): ?>
+                                                <div class="pay-split-only small text-muted text-truncate">
+                                                    <i class="fas fa-file-invoice me-1"></i><?= esc($payment['bill_number']) ?>
+                                                </div>
+                                            <?php endif; ?>
                                         </td>
-                                        <td>
+                                        <td class="pay-col-full-only d-none">
                                             <?php if (!empty($payment['bill_id'])): ?>
                                                 <a href="<?= site_url('bills/view/' . $payment['bill_id']) ?>" class="badge bg-light text-primary border text-decoration-none" onclick="event.stopPropagation();">
                                                     <i class="fas fa-file-invoice me-1"></i><?= esc($payment['bill_number']) ?>
@@ -187,15 +201,15 @@
                                                 <span class="text-muted">-</span>
                                             <?php endif; ?>
                                         </td>
-                                        <td>
-                                            <?= function_exists('zoho_sync_badge') ? zoho_sync_badge('vendor_payments', (int) $payment['id']) : '<span class="badge bg-secondary-subtle text-secondary">Not Synced</span>' ?>
+                                        <td class="pay-col-full-only d-none">
+                                            <?= $zohoBadgeHtml ?>
                                         </td>
-                                        <td class="text-end text-success fw-bold">&#8377;<?= number_format($payment['amount'], 2) ?></td>
+                                        <td class="text-end text-success fw-bold text-nowrap">&#8377;<?= number_format($payment['amount'], 2) ?></td>
                                         <td class="text-end text-danger pay-col-full-only d-none">
                                             <?= $deductions > 0 ? '&#8377;' . number_format($deductions, 2) : '<span class="text-muted">-</span>' ?>
                                         </td>
                                         <td class="text-end fw-bold text-dark pay-col-full-only d-none">&#8377;<?= number_format($settlement, 2) ?></td>
-                                        <td class="text-end text-nowrap" onclick="event.stopPropagation();">
+                                        <td class="text-end text-nowrap pay-col-full-only d-none" onclick="event.stopPropagation();">
                                             <div class="btn-group btn-group-sm">
                                                 <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="btn btn-outline-primary" title="View">
                                                     <i class="fas fa-eye"></i>
@@ -264,13 +278,17 @@ document.addEventListener('DOMContentLoaded', function() {
     let activeId  = null;
 
     function applyModeUI() {
-        const fullCols = document.querySelectorAll('.pay-col-full-only');
+        const fullCols  = document.querySelectorAll('.pay-col-full-only');
+        const splitMeta = document.querySelectorAll('.pay-split-only');
+        const tbl       = document.getElementById('paymentsMasterTable');
         if (isSplitOn && window.innerWidth >= 992) {
             listCol.className = 'col-12 col-lg-5';
             detailCol.classList.remove('d-none');
             detailCol.classList.add('d-lg-block');
             if (scrollBox) scrollBox.style.maxHeight = '70vh';
+            if (tbl) tbl.style.tableLayout = 'fixed';
             fullCols.forEach(el => el.classList.add('d-none'));
+            splitMeta.forEach(el => el.classList.remove('d-none'));
             if (splitText) splitText.textContent = 'Full View';
             if (splitIcon) splitIcon.className = 'fas fa-expand me-1';
             if (splitBtn) { splitBtn.classList.remove('btn-primary'); splitBtn.classList.add('btn-outline-primary'); }
@@ -279,7 +297,9 @@ document.addEventListener('DOMContentLoaded', function() {
             detailCol.classList.add('d-none');
             detailCol.classList.remove('d-lg-block');
             if (scrollBox) scrollBox.style.maxHeight = '';
+            if (tbl) tbl.style.tableLayout = 'auto';
             fullCols.forEach(el => el.classList.remove('d-none'));
+            splitMeta.forEach(el => el.classList.add('d-none'));
             if (splitText) splitText.textContent = 'Split View';
             if (splitIcon) splitIcon.className = 'fas fa-columns me-1';
             if (splitBtn) { splitBtn.classList.remove('btn-outline-primary'); splitBtn.classList.add('btn-primary'); }

@@ -274,6 +274,43 @@ class AllTrackingController extends BaseController
         return $this->applySearchAndStatusFilter($out, $filters);
     }
 
+    protected function getTransportsList(): array
+    {
+        $db = db_connect();
+        if (!$db->tableExists('transports')) {
+            return [];
+        }
+
+        return $db->table('transports')
+            ->select('id, transport_name, transport_type, branch')
+            ->orderBy('transport_name', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+
+    public function createCustom()
+    {
+        return view('all_tracking/form', [
+            'title'      => 'New Custom Tracking',
+            'tracking'   => null,
+            'transports' => $this->getTransportsList(),
+        ]);
+    }
+
+    public function editCustom(int $id)
+    {
+        $row = $this->customModel->find($id);
+        if (!$row) {
+            return redirect()->to('all_tracking?tab=custom')->with('error', 'Custom tracking record not found.');
+        }
+
+        return view('all_tracking/form', [
+            'title'      => 'Edit Custom Tracking',
+            'tracking'   => $row,
+            'transports' => $this->getTransportsList(),
+        ]);
+    }
+
     public function saveCustom()
     {
         $post  = $this->request->getPost();

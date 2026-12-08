@@ -919,6 +919,8 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     // All Tracking (Operations -> All Tracking)
     $routes->group('all_tracking', function ($routes) {
         $routes->get('', 'AllTrackingController::index');
+        $routes->get('create-custom', 'AllTrackingController::createCustom');
+        $routes->get('edit-custom/(:num)', 'AllTrackingController::editCustom/$1');
         $routes->post('save-custom', 'AllTrackingController::saveCustom');
         $routes->post('delete-custom/(:num)', 'AllTrackingController::deleteCustom/$1');
     });

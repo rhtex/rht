@@ -127,7 +127,7 @@
                                     ? '<i class="fas fa-sync-alt text-success" title="Zoho Synced"></i>'
                                     : '<i class="fas fa-sync-alt text-danger" title="Not Synced to Zoho"></i>';
                             ?>
-                            <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="erp-mobile-card">
+                            <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="erp-mobile-card <?= !$isZohoSynced ? 'bg-danger-subtle border-danger-subtle' : '' ?>">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
                                     <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">
                                         <?= esc($payment['vendor_name'] ?? 'Vendor') ?>
@@ -180,7 +180,7 @@
                                             ? '<i class="fas fa-sync-alt text-success" title="Zoho Synced"></i>'
                                             : '<i class="fas fa-sync-alt text-danger" title="Not Synced to Zoho"></i>';
                                     ?>
-                                    <tr class="payment-row" data-id="<?= (int) $payment['id'] ?>" style="cursor: pointer;">
+                                    <tr class="payment-row <?= !$isZohoSynced ? 'table-danger' : '' ?>" data-id="<?= (int) $payment['id'] ?>" style="cursor: pointer;">
                                         <td class="text-truncate">
                                             <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="fw-bold text-primary text-decoration-none payment-view-link d-block text-truncate" data-id="<?= (int) $payment['id'] ?>">
                                                 <?= esc($payment['payment_number']) ?>

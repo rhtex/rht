@@ -667,9 +667,28 @@ class BillController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Failed to record payment.');
         }
 
+        $zohoSyncWarning = null;
         if (function_exists('zoho_auto_sync')) {
-            zoho_auto_sync('vendor_payments', (int) $paymentId, 'CREATE');
-            zoho_auto_sync('bills', (int) $billId, 'UPDATE');
+            $paySyncRes = zoho_auto_sync('vendor_payments', (int) $paymentId, 'CREATE');
+            if (!empty($paySyncRes['success'])) {
+                zoho_auto_sync('bills', (int) $billId, 'UPDATE');
+            } else {
+                $zohoSyncWarning = $paySyncRes['message'] ?? 'Unknown Zoho sync error.';
+                try {
+                    $mapModel = new \App\Models\Zoho\ZohoSyncMappingModel();
+                    if ($mapModel->findByLocal('bills', (int) $billId)) {
+                        $mapModel->markStatus('bills', (int) $billId, 'FAILED', 'Payment #' . $paymentId . ' sync failed: ' . $zohoSyncWarning);
+                    }
+                } catch (\Throwable $e) {
+                    log_message('error', 'BillController::recordPayment mark bill FAILED error: ' . $e->getMessage());
+                }
+            }
+        }
+
+        if ($zohoSyncWarning !== null) {
+            return redirect()->to('bills/view/' . $billId)
+                ->with('success', 'Payment recorded locally.')
+                ->with('error', 'Zoho Books was NOT updated for this payment: ' . $zohoSyncWarning);
         }
 
         return redirect()->to('bills/view/' . $billId)->with('success', 'Payment recorded successfully.');

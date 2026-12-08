@@ -74,9 +74,15 @@ class VendorPaymentSyncService extends AbstractModuleSyncService
             if ($billMap && !empty($billMap['zoho_record_id'])) {
                 $zohoBillId = (string) $billMap['zoho_record_id'];
             } else {
-                $billSync = new BillSyncService($this->client);
-                $billRes  = $billSync->pushToZoho((int) $payment['bill_id'], 'CREATE');
+                $billSync   = new BillSyncService($this->client);
+                $billRes    = $billSync->pushToZoho((int) $payment['bill_id'], 'CREATE');
                 $zohoBillId = $billRes['zoho_record_id'] ?? null;
+            }
+
+            if (empty($zohoBillId)) {
+                $msg = 'Unable to sync Bill #' . $payment['bill_id'] . ' to Zoho Books before applying payment.';
+                $this->mappingModel->markStatus('vendor_payments', $localId, 'FAILED', $msg);
+                return ['success' => false, 'message' => $msg];
             }
         }
 

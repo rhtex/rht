@@ -156,8 +156,12 @@
                         ];
                         ?>
                         <?php foreach ($invoices as $invoice): ?>
-                            <?php $mColor = $mobileStatusColors[$invoice['status']] ?? 'secondary'; ?>
-                            <a href="<?= site_url('invoices/view/' . $invoice['id']) ?>" class="erp-mobile-card">
+                            <?php
+                                $mColor = $mobileStatusColors[$invoice['status']] ?? 'secondary';
+                                $iZohoMap = function_exists('zoho_get_mapping') ? zoho_get_mapping('invoices', (int) $invoice['id']) : null;
+                                $iSynced  = ($iZohoMap && ($iZohoMap['sync_status'] ?? '') === 'SYNCED');
+                            ?>
+                            <a href="<?= site_url('invoices/view/' . $invoice['id']) ?>" class="erp-mobile-card <?= !$iSynced ? 'bg-danger-subtle border-danger-subtle' : '' ?>">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
                                     <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
                                         <?= esc($invoice['customer_name']) ?>
@@ -215,8 +219,10 @@
                                     'Void'           => 'dark'
                                 ];
                                 $color = $statusColors[$invoice['status']] ?? 'secondary';
+                                $iZohoMap = function_exists('zoho_get_mapping') ? zoho_get_mapping('invoices', (int) $invoice['id']) : null;
+                                $iSynced  = ($iZohoMap && ($iZohoMap['sync_status'] ?? '') === 'SYNCED');
                                 ?>
-                                <tr class="invoice-row cursor-pointer <?= $idx === 0 ? 'table-active border-primary' : '' ?>" 
+                                <tr class="invoice-row cursor-pointer <?= !$iSynced ? 'table-danger' : '' ?> <?= $idx === 0 ? 'table-active border-primary' : '' ?>" 
                                     data-id="<?= $invoice['id'] ?>"
                                     id="inv-row-<?= $invoice['id'] ?>"
                                     style="cursor: pointer;">
@@ -581,8 +587,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         const statusClass = statusBadge ? statusBadge.className : 'badge text-bg-secondary';
                         const party = tr.querySelector('td:nth-child(2) .fw-semibold')?.textContent.trim() || '';
                         const amt = tr.querySelector('td:nth-child(3) .fw-bold')?.textContent.trim() || '';
+                        const unsyncedCls = tr.classList.contains('table-danger') ? ' bg-danger-subtle border-danger-subtle' : '';
                         const cardHtml = `
-                            <a href="<?= site_url('invoices/view/') ?>${id}" class="erp-mobile-card">
+                            <a href="<?= site_url('invoices/view/') ?>${id}" class="erp-mobile-card${unsyncedCls}">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
                                     <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">${escapeHtml(party)}</div>
                                     ${statusText ? `<span class="${escapeHtml(statusClass)}" style="font-size: 0.68rem; flex: 0 0 auto;">${escapeHtml(statusText)}</span>` : ''}

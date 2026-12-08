@@ -165,7 +165,11 @@
                         <div class="text-center py-4 text-muted">No purchase bills found matching criteria.</div>
                     <?php else: ?>
                         <?php foreach ($bills as $b): ?>
-                            <a href="<?= site_url('bills/view/' . $b['id']) ?>" class="erp-mobile-card">
+                            <?php
+                                $bZohoMap = function_exists('zoho_get_mapping') ? zoho_get_mapping('bills', (int) $b['id']) : null;
+                                $bSynced  = ($bZohoMap && ($bZohoMap['sync_status'] ?? '') === 'SYNCED');
+                            ?>
+                            <a href="<?= site_url('bills/view/' . $b['id']) ?>" class="erp-mobile-card <?= !$bSynced ? 'bg-danger-subtle border-danger-subtle' : '' ?>">
                                 <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">
                                     <?= esc($b['vendor_name']) ?>
                                 </div>
@@ -221,8 +225,10 @@
                                         'Void'           => 'dark'
                                     ];
                                     $color = $statusColors[$b['status']] ?? 'secondary';
+                                    $bZohoMap = function_exists('zoho_get_mapping') ? zoho_get_mapping('bills', (int) $b['id']) : null;
+                                    $bSynced  = ($bZohoMap && ($bZohoMap['sync_status'] ?? '') === 'SYNCED');
                                     ?>
-                                    <tr class="bill-row cursor-pointer <?= $idx === 0 ? 'table-active border-primary' : '' ?>" 
+                                    <tr class="bill-row cursor-pointer <?= !$bSynced ? 'table-danger' : '' ?> <?= $idx === 0 ? 'table-active border-primary' : '' ?>" 
                                         data-id="<?= $b['id'] ?>"
                                         id="bill-row-<?= $b['id'] ?>"
                                         style="cursor: pointer;">
@@ -554,8 +560,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         const docDate = tr.querySelector('td:nth-child(1) small')?.textContent.trim() || '';
                         const party = tr.querySelector('td:nth-child(2) .fw-semibold')?.textContent.trim() || '';
                         const amt = tr.querySelector('td:nth-child(3) .fw-bold')?.textContent.trim() || '';
+                        const unsyncedCls = tr.classList.contains('table-danger') ? ' bg-danger-subtle border-danger-subtle' : '';
                         const cardHtml = `
-                            <a href="<?= site_url('bills/view/') ?>${id}" class="erp-mobile-card">
+                            <a href="<?= site_url('bills/view/') ?>${id}" class="erp-mobile-card${unsyncedCls}">
                                 <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">${escapeHtml(party)}</div>
                                 <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
                                     <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">${escapeHtml(docNo)} &middot; ${escapeHtml(docDate)}</span>

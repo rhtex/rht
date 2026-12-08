@@ -10,8 +10,10 @@
             'Void'           => 'dark'
         ];
         $color = $statusColors[$invoice['status']] ?? 'secondary';
+        $iZohoMap = function_exists('zoho_get_mapping') ? zoho_get_mapping('invoices', (int) $invoice['id']) : null;
+        $iSynced  = ($iZohoMap && ($iZohoMap['sync_status'] ?? '') === 'SYNCED');
         ?>
-        <tr class="invoice-row cursor-pointer" 
+        <tr class="invoice-row cursor-pointer <?= !$iSynced ? 'table-danger' : '' ?>" 
             data-id="<?= $invoice['id'] ?>"
             id="inv-row-<?= $invoice['id'] ?>"
             style="cursor: pointer;">

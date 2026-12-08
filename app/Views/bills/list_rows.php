@@ -10,8 +10,10 @@
             'Void'           => 'dark'
         ];
         $color = $statusColors[$b['status']] ?? 'secondary';
+        $bZohoMap = function_exists('zoho_get_mapping') ? zoho_get_mapping('bills', (int) $b['id']) : null;
+        $bSynced  = ($bZohoMap && ($bZohoMap['sync_status'] ?? '') === 'SYNCED');
         ?>
-        <tr class="bill-row cursor-pointer" 
+        <tr class="bill-row cursor-pointer <?= !$bSynced ? 'table-danger' : '' ?>" 
             data-id="<?= $b['id'] ?>"
             id="bill-row-<?= $b['id'] ?>"
             style="cursor: pointer;">

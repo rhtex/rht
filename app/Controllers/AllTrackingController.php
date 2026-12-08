@@ -357,31 +357,18 @@ class AllTrackingController extends BaseController
         return redirect()->to('all_tracking?tab=custom')->with('success', 'Custom tracking deleted.');
     }
 
-    public function printLabel(string $source, int $id)
+    protected function resolveLabelData(string $source, int $id): ?array
     {
         $db = db_connect();
-        $label = [
-            'source_label'      => 'Shipping Label',
-            'doc_number'        => '',
-            'party_name'        => '',
-            'party_phone'       => '',
-            'party_address'     => '',
-            'courier_transport' => '',
-            'tracking_number'   => '',
-            'dispatch_date'     => '',
-            'notes'             => '',
-        ];
-
         if ($source === 'parcel' || $source === 'doc') {
             $inv = $db->table('invoices i')
-                ->select('i.*, c.name as customer_name, c.phone as customer_phone, c.whatsapp_number as customer_whatsapp')
+                ->select('i.id, i.invoice_number, i.customer_id, c.name as customer_name, c.phone as customer_phone, c.whatsapp_number as customer_whatsapp')
                 ->join('customers c', 'c.id = i.customer_id', 'left')
                 ->where('i.id', $id)
                 ->get()
                 ->getRowArray();
-
             if (!$inv) {
-                return redirect()->to('all_tracking')->with('error', 'Invoice not found.');
+                return null;
             }
 
             $addr = $db->table('addresses a')
@@ -407,31 +394,23 @@ class AllTrackingController extends BaseController
                 trim((string) ($inv['customer_whatsapp'] ?? '')),
             ]));
 
-            $label['source_label']      = $source === 'doc' ? 'Document Courier Label' : 'Parcel Shipping Label';
-            $label['doc_number']        = $inv['invoice_number'] ?? '';
-            $label['party_name']        = $inv['customer_name'] ?? '';
-            $label['party_phone']       = implode(' / ', $phones);
-            $label['party_address']     = implode(', ', $addrParts);
-            $label['courier_transport'] = $source === 'doc'
-                ? ($inv['doc_courier_name'] ?: ($inv['transport_name'] ?? ''))
-                : ($inv['transport_name'] ?? '');
-            $label['tracking_number']   = $source === 'doc'
-                ? ($inv['doc_tracking_number'] ?: ($inv['waybill_number'] ?? ''))
-                : ($inv['waybill_number'] ?? '');
-            $label['dispatch_date']     = $source === 'doc'
-                ? ($inv['doc_dispatched_date'] ?: ($inv['invoice_date'] ?? ''))
-                : ($inv['waybill_date'] ?: ($inv['invoice_date'] ?? ''));
-            $label['notes']             = !empty($inv['bales_count']) ? ('Bales: ' . $inv['bales_count']) : '';
-        } elseif ($source === 'return_shipment') {
+            return [
+                'doc_number'    => $inv['invoice_number'] ?? '',
+                'party_name'    => $inv['customer_name'] ?? '',
+                'party_phone'   => implode(' / ', $phones),
+                'party_address' => implode(', ', $addrParts),
+            ];
+        }
+
+        if ($source === 'return_shipment') {
             $rs = $db->table('return_shipments rs')
-                ->select('rs.*, v.name as vendor_name, v.phone as vendor_phone, v.whatsapp_number as vendor_whatsapp')
+                ->select('rs.id, rs.reference_no, rs.vendor_id, v.name as vendor_name, v.phone as vendor_phone, v.whatsapp_number as vendor_whatsapp')
                 ->join('vendors v', 'v.id = rs.vendor_id', 'left')
                 ->where('rs.id', $id)
                 ->get()
                 ->getRowArray();
-
             if (!$rs) {
-                return redirect()->to('all_tracking')->with('error', 'Return shipment not found.');
+                return null;
             }
 
             $addr = $db->table('addresses a')
@@ -456,46 +435,71 @@ class AllTrackingController extends BaseController
                 trim((string) ($rs['vendor_whatsapp'] ?? '')),
             ]));
 
-            $label['source_label']      = 'Return Shipment Label';
-            $label['doc_number']        = $rs['reference_no'] ?: ('RS-' . $rs['id']);
-            $label['party_name']        = $rs['vendor_name'] ?? '';
-            $label['party_phone']       = implode(' / ', $phones);
-            $label['party_address']     = implode(', ', $addrParts);
-            $label['courier_transport'] = $rs['transport_name'] ?? '';
-            $label['tracking_number']   = $rs['waybill_number'] ?? '';
-            $label['dispatch_date']     = $rs['waybill_date'] ?: ($rs['return_date'] ?? '');
-            $label['notes']             = $rs['notes'] ?? '';
-        } elseif ($source === 'custom') {
+            return [
+                'doc_number'    => $rs['reference_no'] ?: ('RS-' . $rs['id']),
+                'party_name'    => $rs['vendor_name'] ?? '',
+                'party_phone'   => implode(' / ', $phones),
+                'party_address' => implode(', ', $addrParts),
+            ];
+        }
+
+        if ($source === 'custom') {
             $ct = $this->customModel->find($id);
             if (!$ct) {
-                return redirect()->to('all_tracking')->with('error', 'Custom tracking not found.');
+                return null;
             }
+            return [
+                'doc_number'    => $ct['tracking_title'] ?? '',
+                'party_name'    => $ct['party_name'] ?? '',
+                'party_phone'   => $ct['party_phone'] ?? '',
+                'party_address' => $ct['party_address'] ?? '',
+            ];
+        }
 
-            $label['source_label']      = 'Custom Shipping Label';
-            $label['doc_number']        = trim(($ct['tracking_title'] ?? '') . (!empty($ct['reference_no']) ? ' (' . $ct['reference_no'] . ')' : ''));
-            $label['party_name']        = $ct['party_name'] ?? '';
-            $label['party_phone']       = $ct['party_phone'] ?? '';
-            $label['party_address']     = $ct['party_address'] ?? '';
-            $label['courier_transport'] = $ct['courier_transport'] ?? '';
-            $label['tracking_number']   = $ct['tracking_number'] ?? '';
-            $label['dispatch_date']     = $ct['dispatch_date'] ?? '';
-            $label['notes']             = $ct['notes'] ?? '';
-        } else {
-            return redirect()->to('all_tracking')->with('error', 'Unsupported tracking type.');
+        return null;
+    }
+
+    public function printLabel(string $source, int $id)
+    {
+        $label = $this->resolveLabelData($source, $id);
+        if (!$label) {
+            return redirect()->to('all_tracking')->with('error', 'Tracking record not found.');
         }
 
         return view('all_tracking/print_label', [
-            'title'         => 'Address Label - ' . $label['doc_number'],
-            'label'         => $label,
-            'fromName'      => get_setting('company_print_name', get_setting('org_name', get_setting('app_name', 'RASI HANDLOOM TEXTILES'))),
-            'fromAddress'   => trim(implode(', ', array_filter([
-                get_setting('company_print_address', get_setting('company_address_1', '')),
-                get_setting('company_city', ''),
-                get_setting('company_state', ''),
-                get_setting('company_pincode', ''),
-            ]))),
-            'fromPhone'     => get_setting('company_phone', ''),
-            'fromGstin'     => get_setting('company_print_gstin', get_setting('company_gstin', '')),
+            'title' => 'Address Label - ' . $label['doc_number'],
+            'label' => $label,
+        ]);
+    }
+
+    public function printMultipleLabels()
+    {
+        $rawItems = trim((string) ($this->request->getGet('items') ?: $this->request->getPost('items') ?: ''));
+        $tokens   = array_filter(array_map('trim', explode(',', $rawItems)));
+        $labels   = [];
+
+        foreach ($tokens as $tok) {
+            if (!str_contains($tok, ':')) {
+                continue;
+            }
+            [$src, $idStr] = explode(':', $tok, 2);
+            $id = (int) $idStr;
+            if ($id <= 0) {
+                continue;
+            }
+            $data = $this->resolveLabelData(trim($src), $id);
+            if ($data) {
+                $labels[] = $data;
+            }
+        }
+
+        if (empty($labels)) {
+            return $this->response->setStatusCode(400)->setBody('Please select at least one tracking record to print labels.');
+        }
+
+        return view('all_tracking/print_labels_bulk', [
+            'title'  => 'Print Address Labels (' . count($labels) . ')',
+            'labels' => $labels,
         ]);
     }
 }

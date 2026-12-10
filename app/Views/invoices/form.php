@@ -983,8 +983,8 @@
             totalDiscount = Math.min(Math.max(discountInput, 0), grossSubtotal);
         }
 
+        const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
         let taxBreakdown = {};
-        let totalTax = 0;
 
         itemData.forEach(item => {
             const itemDiscount = (grossSubtotal > 0) ? (item.amount / grossSubtotal * totalDiscount) : 0;
@@ -993,35 +993,38 @@
 
             if (item.gstPercentage > 0) {
                 taxBreakdown[item.gstPercentage] = (taxBreakdown[item.gstPercentage] || 0) + taxAmount;
-                totalTax += taxAmount;
             }
         });
 
         const taxBody = document.getElementById('taxBreakdownBody');
         taxBody.innerHTML = '';
+        let totalTax = 0;
 
         Object.keys(taxBreakdown).sort((a, b) => a - b).forEach(percentage => {
             const amount = taxBreakdown[percentage];
             const rate = parseFloat(percentage);
 
             if (isInterState) {
+                const igstRounded = round2(amount);
+                totalTax = round2(totalTax + igstRounded);
                 taxBody.innerHTML += `
                     <tr>
                         <td class="gst-summary-label text-primary">Add: IGST (${rate}%)</td>
-                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${amount.toFixed(2)}"></td>
+                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${igstRounded.toFixed(2)}"></td>
                     </tr>
                 `;
             } else {
-                const halfAmount = amount / 2;
+                const halfRounded = round2(amount / 2);
                 const halfRate = rate / 2;
+                totalTax = round2(totalTax + halfRounded + halfRounded);
                 taxBody.innerHTML += `
                     <tr>
                         <td class="gst-summary-label text-primary">Add: CGST (${halfRate}%)</td>
-                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${halfAmount.toFixed(2)}"></td>
+                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${halfRounded.toFixed(2)}"></td>
                     </tr>
                     <tr>
                         <td class="gst-summary-label text-primary">Add: SGST (${halfRate}%)</td>
-                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${halfAmount.toFixed(2)}"></td>
+                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${halfRounded.toFixed(2)}"></td>
                     </tr>
                 `;
             }
@@ -1029,16 +1032,16 @@
 
         const shipping = Math.max(0, parseFloat(document.getElementById('shipping_charge').value) || 0);
         const roundoffEl = document.getElementById('roundoff_amount');
-        const preRoundoffTotal = (grossSubtotal - totalDiscount) + totalTax + shipping;
+        const preRoundoffTotal = round2((grossSubtotal - totalDiscount) + totalTax + shipping);
         let roundoff = 0;
         let netTotal = 0;
 
         if (roundoffEl && roundoffEl.dataset.auto === 'false') {
             roundoff = parseFloat(roundoffEl.value) || 0;
-            netTotal = Math.max(0, preRoundoffTotal + roundoff);
+            netTotal = Math.max(0, round2(preRoundoffTotal + roundoff));
         } else {
             netTotal = Math.round(preRoundoffTotal);
-            roundoff = netTotal - preRoundoffTotal;
+            roundoff = round2(netTotal - preRoundoffTotal);
             if (roundoffEl) {
                 roundoffEl.value = roundoff.toFixed(2);
             }

@@ -250,6 +250,7 @@ class InvoiceModel extends Model
         $cgst = 0;
         $sgst = 0;
         $igst = 0;
+        $taxByRate = [];
 
         // Priority 1: Use the flag store on the invoice record if available
         // Priority 2: Use the newly fetched state comparison
@@ -262,28 +263,45 @@ class InvoiceModel extends Model
             $itemDiscount = ($subtotal > 0) ? ($itemAmount / $subtotal * $totalDiscount) : 0;
             $taxableValue = $itemAmount - $itemDiscount;
 
-            $taxAmount = ($taxableValue * $item['tax_percentage']) / 100;
+            $rate = (float) ($item['tax_percentage'] ?? 0);
+            $taxAmount = ($taxableValue * $rate) / 100;
+
+            if ($rate > 0) {
+                $rateKey = (string) $rate;
+                $taxByRate[$rateKey] = ($taxByRate[$rateKey] ?? 0) + $taxAmount;
+            }
 
             if ($isInterState) {
-                $igst += $taxAmount;
                 $itemModel->update($item['id'], [
-                    'igst_rate' => $item['tax_percentage'],
+                    'igst_rate' => $rate,
                     'cgst_rate' => 0,
                     'sgst_rate' => 0
                 ]);
             } else {
-                $cgst += $taxAmount / 2;
-                $sgst += $taxAmount / 2;
                 $itemModel->update($item['id'], [
-                    'cgst_rate' => $item['tax_percentage'] / 2,
-                    'sgst_rate' => $item['tax_percentage'] / 2,
+                    'cgst_rate' => $rate / 2,
+                    'sgst_rate' => $rate / 2,
                     'igst_rate' => 0
                 ]);
             }
         }
 
-        $totalTax = $cgst + $sgst + $igst;
-        $total = ($subtotal - $totalDiscount) + $totalTax + $shippingCharge + $roundoffAmount;
+        // Round each displayed GST component to 2 decimals before summing totalTax
+        foreach ($taxByRate as $rateTax) {
+            if ($isInterState) {
+                $igst += round($rateTax, 2);
+            } else {
+                $halfRounded = round($rateTax / 2, 2);
+                $cgst += $halfRounded;
+                $sgst += $halfRounded;
+            }
+        }
+
+        $cgst = round($cgst, 2);
+        $sgst = round($sgst, 2);
+        $igst = round($igst, 2);
+        $totalTax = round($cgst + $sgst + $igst, 2);
+        $total = round(($subtotal - $totalDiscount) + $totalTax + $shippingCharge + $roundoffAmount, 2);
 
         // Explicitly set non-applicable taxes to 0 to avoid residual values
         $updateData = [

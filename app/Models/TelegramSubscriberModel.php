@@ -79,18 +79,74 @@ class TelegramSubscriberModel extends Model
     }
 
     /**
-     * Return all stored Telegram subscribers joined with any matching vendor, customer, or employee.
+     * Return all stored Telegram subscribers with all mapped vendors, customers, and employees per chat_id.
      */
     public function getAllWithVendor(): array
     {
-        return $this->db->table('telegram_subscribers ts')
-            ->select("ts.*, v.id AS vendor_id, v.name AS vendor_name, c.id AS customer_id, c.name AS customer_name, e.id AS employee_id, TRIM(CONCAT(COALESCE(e.first_name, ''), ' ', COALESCE(e.last_name, ''))) AS employee_name")
-            ->join('vendors v', 'v.telegram_chat_id = ts.chat_id', 'left')
-            ->join('customers c', 'c.telegram_chat_id = ts.chat_id', 'left')
-            ->join('employees e', 'e.telegram_chat_id = ts.chat_id', 'left')
-            ->orderBy('ts.last_seen_at', 'DESC')
-            ->orderBy('ts.id', 'DESC')
+        $subs = $this->orderBy('last_seen_at', 'DESC')
+            ->orderBy('id', 'DESC')
+            ->findAll();
+
+        if (empty($subs)) {
+            return [];
+        }
+
+        $vendorsByChat   = [];
+        $customersByChat = [];
+        $employeesByChat = [];
+
+        $vRows = $this->db->table('vendors')
+            ->select('id, name, telegram_chat_id')
+            ->where('telegram_chat_id IS NOT NULL', null, false)
+            ->where('telegram_chat_id !=', '')
+            ->orderBy('name', 'ASC')
             ->get()
             ->getResultArray();
+        foreach ($vRows as $r) {
+            $vendorsByChat[trim((string) $r['telegram_chat_id'])][] = ['id' => (int) $r['id'], 'name' => $r['name']];
+        }
+
+        $cRows = $this->db->table('customers')
+            ->select('id, name, telegram_chat_id')
+            ->where('telegram_chat_id IS NOT NULL', null, false)
+            ->where('telegram_chat_id !=', '')
+            ->orderBy('name', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($cRows as $r) {
+            $customersByChat[trim((string) $r['telegram_chat_id'])][] = ['id' => (int) $r['id'], 'name' => $r['name']];
+        }
+
+        $eRows = $this->db->table('employees')
+            ->select("id, TRIM(CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, ''))) AS name, telegram_chat_id")
+            ->where('telegram_chat_id IS NOT NULL', null, false)
+            ->where('telegram_chat_id !=', '')
+            ->orderBy('first_name', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($eRows as $r) {
+            $employeesByChat[trim((string) $r['telegram_chat_id'])][] = ['id' => (int) $r['id'], 'name' => $r['name']];
+        }
+
+        foreach ($subs as &$s) {
+            $cid = trim((string) ($s['chat_id'] ?? ''));
+            $mv  = $vendorsByChat[$cid] ?? [];
+            $mc  = $customersByChat[$cid] ?? [];
+            $me  = $employeesByChat[$cid] ?? [];
+
+            $s['mapped_vendors']   = $mv;
+            $s['mapped_customers'] = $mc;
+            $s['mapped_employees'] = $me;
+
+            $s['vendor_id']     = $mv[0]['id'] ?? null;
+            $s['vendor_name']   = implode(', ', array_column($mv, 'name'));
+            $s['customer_id']   = $mc[0]['id'] ?? null;
+            $s['customer_name'] = implode(', ', array_column($mc, 'name'));
+            $s['employee_id']   = $me[0]['id'] ?? null;
+            $s['employee_name'] = implode(', ', array_column($me, 'name'));
+        }
+        unset($s);
+
+        return $subs;
     }
 }

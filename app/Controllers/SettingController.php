@@ -225,6 +225,38 @@ class SettingController extends BaseController
     }
 
     /**
+     * Unlink a Telegram Chat ID from a specific vendor, customer, or employee record.
+     */
+    public function telegramUnlinkEntity()
+    {
+        $entityType = trim((string) $this->request->getPost('entity_type'));
+        $entityId   = (int) $this->request->getPost('entity_id');
+
+        if ($entityId <= 0 || !in_array($entityType, ['vendor', 'customer', 'employee'], true)) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'ok'        => false,
+                'error'     => 'Invalid entity type or ID.',
+                'csrf_hash' => csrf_hash(),
+            ]);
+        }
+
+        if ($entityType === 'customer') {
+            $model = new \App\Models\CustomerModel();
+        } elseif ($entityType === 'employee') {
+            $model = new \App\Models\EmployeeModel();
+        } else {
+            $model = new \App\Models\VendorModel();
+        }
+
+        $model->update($entityId, ['telegram_chat_id' => null]);
+
+        return $this->response->setJSON([
+            'ok'        => true,
+            'csrf_hash' => csrf_hash(),
+        ]);
+    }
+
+    /**
      * Dedicated Telegram Bot Settings & Subscribers page.
      */
     public function telegram()

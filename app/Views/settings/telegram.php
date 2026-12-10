@@ -118,15 +118,24 @@
                                         <td>
                                             <strong><?= esc($fullName) ?></strong>
                                             <div class="d-flex flex-wrap gap-1 mt-1">
-                                                <?php if (!empty($s['vendor_name'])): ?>
-                                                    <span class="badge bg-primary-subtle text-primary border">Vendor: <?= esc($s['vendor_name']) ?></span>
-                                                <?php endif; ?>
-                                                <?php if (!empty($s['customer_name'])): ?>
-                                                    <span class="badge bg-success-subtle text-success border">Customer: <?= esc($s['customer_name']) ?></span>
-                                                <?php endif; ?>
-                                                <?php if (!empty($s['employee_name'])): ?>
-                                                    <span class="badge bg-info-subtle text-info border">Employee: <?= esc($s['employee_name']) ?></span>
-                                                <?php endif; ?>
+                                                <?php foreach ($s['mapped_vendors'] ?? [] as $mv): ?>
+                                                    <span class="badge bg-primary-subtle text-primary border">
+                                                        Vendor: <?= esc($mv['name']) ?>
+                                                        <button type="button" class="btn-close ms-1" style="font-size: 0.55em; vertical-align: middle;" title="Unlink" onclick="unlinkTelegramEntity('vendor', <?= (int) $mv['id'] ?>)"></button>
+                                                    </span>
+                                                <?php endforeach; ?>
+                                                <?php foreach ($s['mapped_customers'] ?? [] as $mc): ?>
+                                                    <span class="badge bg-success-subtle text-success border">
+                                                        Customer: <?= esc($mc['name']) ?>
+                                                        <button type="button" class="btn-close ms-1" style="font-size: 0.55em; vertical-align: middle;" title="Unlink" onclick="unlinkTelegramEntity('customer', <?= (int) $mc['id'] ?>)"></button>
+                                                    </span>
+                                                <?php endforeach; ?>
+                                                <?php foreach ($s['mapped_employees'] ?? [] as $me): ?>
+                                                    <span class="badge bg-info-subtle text-info border">
+                                                        Employee: <?= esc($me['name']) ?>
+                                                        <button type="button" class="btn-close ms-1" style="font-size: 0.55em; vertical-align: middle;" title="Unlink" onclick="unlinkTelegramEntity('employee', <?= (int) $me['id'] ?>)"></button>
+                                                    </span>
+                                                <?php endforeach; ?>
                                             </div>
                                             <?php if (!empty($s['last_message'])): ?>
                                                 <div class="small text-muted"><?= esc($s['last_message']) ?></div>
@@ -232,10 +241,10 @@ function loadTelegramSubscribers(refresh = true) {
                 const defaultType = (s.employee_id && !s.vendor_id && !s.customer_id) ? 'employee' : ((s.customer_id && !s.vendor_id) ? 'customer' : 'vendor');
                 const selId = defaultType === 'employee' ? (s.employee_id || '') : (defaultType === 'customer' ? (s.customer_id || '') : (s.vendor_id || ''));
                 const badges = [
-                    s.vendor_name ? `<span class="badge bg-primary-subtle text-primary border">Vendor: ${escHtml(s.vendor_name)}</span>` : '',
-                    s.customer_name ? `<span class="badge bg-success-subtle text-success border">Customer: ${escHtml(s.customer_name)}</span>` : '',
-                    s.employee_name ? `<span class="badge bg-info-subtle text-info border">Employee: ${escHtml(s.employee_name)}</span>` : ''
-                ].filter(Boolean).join(' ');
+                    ...(s.mapped_vendors || []).map(v => `<span class="badge bg-primary-subtle text-primary border">Vendor: ${escHtml(v.name)} <button type="button" class="btn-close ms-1" style="font-size: 0.55em; vertical-align: middle;" title="Unlink" onclick="unlinkTelegramEntity('vendor', ${v.id})"></button></span>`),
+                    ...(s.mapped_customers || []).map(c => `<span class="badge bg-success-subtle text-success border">Customer: ${escHtml(c.name)} <button type="button" class="btn-close ms-1" style="font-size: 0.55em; vertical-align: middle;" title="Unlink" onclick="unlinkTelegramEntity('customer', ${c.id})"></button></span>`),
+                    ...(s.mapped_employees || []).map(e => `<span class="badge bg-info-subtle text-info border">Employee: ${escHtml(e.name)} <button type="button" class="btn-close ms-1" style="font-size: 0.55em; vertical-align: middle;" title="Unlink" onclick="unlinkTelegramEntity('employee', ${e.id})"></button></span>`)
+                ].join(' ');
                 return `<tr>
                     <td><strong>${escHtml(fullName)}</strong><div class="d-flex flex-wrap gap-1 mt-1">${badges}</div><div class="small text-muted">${escHtml(s.last_message || '')}</div></td>
                     <td>${uname}</td>
@@ -298,6 +307,25 @@ function linkTelegramEntity(btn, chatId) {
             }
         })
         .catch(() => { btn.disabled = false; alert('Failed to map record.'); });
+}
+
+function unlinkTelegramEntity(entityType, entityId) {
+    const fd = new FormData();
+    fd.append(tgCsrfName, tgCsrfToken);
+    fd.append('entity_type', entityType);
+    fd.append('entity_id', entityId);
+
+    fetch('<?= site_url('settings/telegram-unlink-entity') ?>', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.csrf_hash) tgCsrfToken = data.csrf_hash;
+            if (data.ok) {
+                loadTelegramSubscribers(false);
+            } else {
+                alert(data.error || 'Failed to unlink record.');
+            }
+        })
+        .catch(() => { alert('Failed to unlink record.'); });
 }
 </script>
 <?= $this->endSection() ?>

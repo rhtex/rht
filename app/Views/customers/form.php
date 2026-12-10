@@ -70,6 +70,15 @@
                     <input type="text" name="whatsapp_number" class="form-control" value="<?= old('whatsapp_number', $customer['whatsapp_number'] ?? '') ?>">
                 </div>
                 <div class="col-md-4 mb-3">
+                    <label class="form-label">Telegram Chat ID</label>
+                    <div class="input-group">
+                        <input type="text" name="telegram_chat_id" id="customerTelegramChatId" class="form-control" value="<?= old('telegram_chat_id', $customer['telegram_chat_id'] ?? '') ?>" placeholder="e.g. 123456789 or @channel">
+                        <button type="button" class="btn btn-outline-info" onclick="openCustomerTgPicker()" title="Pick from Bot Subscribers">
+                            <i class="fab fa-telegram-plane"></i> Pick
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
                     <label class="form-label">Email</label>
                     <input type="email" name="email" class="form-control" value="<?= old('email', $customer['email'] ?? '') ?>">
                 </div>
@@ -327,5 +336,71 @@
         // Trigger generic change event to ensure Select2 updates visual display if needed
         // But for copying, direct modification might need explicit trigger.
     });
+</script>
+<div class="modal fade" id="customerTgPickerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white py-2">
+                <h5 class="modal-title fs-6 fw-bold"><i class="fab fa-telegram-plane me-2"></i>Pick Telegram Subscriber</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted">Users who started your Telegram bot:</span>
+                    <button type="button" class="btn btn-sm btn-outline-info" onclick="loadCustomerTgSubscribers()"><i class="fas fa-sync-alt me-1"></i> Refresh</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Name</th><th>Username</th><th>Chat ID</th><th>Linked To</th><th></th></tr>
+                        </thead>
+                        <tbody id="customerTgPickerBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+function openCustomerTgPicker() {
+    const el = document.getElementById('customerTgPickerModal');
+    if (el) bootstrap.Modal.getOrCreateInstance(el).show();
+    loadCustomerTgSubscribers();
+}
+function loadCustomerTgSubscribers() {
+    const tbody = document.getElementById('customerTgPickerBody');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>';
+    fetch('<?= site_url('settings/telegram-subscribers') ?>?refresh=1')
+        .then(r => r.json())
+        .then(data => {
+            const subs = data.subscribers || [];
+            if (!subs.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No subscribers found yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = subs.map(s => {
+                const name = [s.first_name, s.last_name].filter(Boolean).join(' ') || 'Telegram User';
+                const uname = s.username ? '@' + s.username : '-';
+                const cid = String(s.chat_id || '').replace(/'/g, "\\'");
+                const linked = [s.vendor_name ? 'Vendor: ' + s.vendor_name : '', s.customer_name ? 'Customer: ' + s.customer_name : ''].filter(Boolean).join(' | ') || '-';
+                return `<tr>
+                    <td>${name.replace(/</g, '&lt;')}</td>
+                    <td>${uname.replace(/</g, '&lt;')}</td>
+                    <td><code>${cid}</code></td>
+                    <td class="small text-muted">${linked.replace(/</g, '&lt;')}</td>
+                    <td class="text-end"><button type="button" class="btn btn-sm btn-primary" onclick="selectCustomerTgChatId('${cid}')">Select</button></td>
+                </tr>`;
+            }).join('');
+        })
+        .catch(() => {
+            if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-3">Failed to load subscribers.</td></tr>';
+        });
+}
+function selectCustomerTgChatId(chatId) {
+    const inp = document.getElementById('customerTelegramChatId');
+    if (inp) inp.value = chatId;
+    const el = document.getElementById('customerTgPickerModal');
+    if (el) bootstrap.Modal.getOrCreateInstance(el).hide();
+}
 </script>
 <?= $this->endSection() ?>

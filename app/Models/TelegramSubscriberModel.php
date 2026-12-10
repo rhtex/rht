@@ -79,13 +79,14 @@ class TelegramSubscriberModel extends Model
     }
 
     /**
-     * Return all stored Telegram subscribers joined with any matching vendor.
+     * Return all stored Telegram subscribers joined with any matching vendor or customer.
      */
     public function getAllWithVendor(): array
     {
         return $this->db->table('telegram_subscribers ts')
-            ->select('ts.*, v.id AS vendor_id, v.name AS vendor_name')
+            ->select('ts.*, v.id AS vendor_id, v.name AS vendor_name, c.id AS customer_id, c.name AS customer_name')
             ->join('vendors v', 'v.telegram_chat_id = ts.chat_id', 'left')
+            ->join('customers c', 'c.telegram_chat_id = ts.chat_id', 'left')
             ->orderBy('ts.last_seen_at', 'DESC')
             ->orderBy('ts.id', 'DESC')
             ->get()

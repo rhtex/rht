@@ -153,48 +153,60 @@ class SettingController extends BaseController
             ->orderBy('name', 'ASC')
             ->findAll();
 
+        $customerModel = new \App\Models\CustomerModel();
+        $customers = $customerModel->select('id, name, telegram_chat_id')
+            ->where('status', 'active')
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
         return $this->response->setJSON([
             'ok'          => $result['ok'],
             'error'       => $result['error'],
             'synced'      => $result['synced'],
             'subscribers' => $result['subscribers'],
             'vendors'     => $vendors,
+            'customers'   => $customers,
             'csrf_hash'   => csrf_hash(),
         ]);
     }
 
     /**
-     * Link a Telegram Chat ID to a vendor record.
+     * Link a Telegram Chat ID to a vendor or customer record.
      */
     public function telegramLinkVendor()
     {
-        $chatId   = trim((string) $this->request->getPost('chat_id'));
-        $vendorId = (int) $this->request->getPost('vendor_id');
+        $chatId     = trim((string) $this->request->getPost('chat_id'));
+        $entityType = trim((string) ($this->request->getPost('entity_type') ?: 'vendor'));
+        $entityId   = (int) ($this->request->getPost('entity_id') ?: $this->request->getPost('vendor_id'));
 
-        if ($chatId === '' || $vendorId <= 0) {
+        if ($chatId === '' || $entityId <= 0 || !in_array($entityType, ['vendor', 'customer'], true)) {
             return $this->response->setStatusCode(400)->setJSON([
                 'ok'        => false,
-                'error'     => 'Both Chat ID and Vendor are required.',
+                'error'     => 'Chat ID, type (vendor/customer), and record are required.',
                 'csrf_hash' => csrf_hash(),
             ]);
         }
 
-        $vendorModel = new \App\Models\VendorModel();
-        $vendor = $vendorModel->find($vendorId);
-        if (!$vendor) {
+        $model = $entityType === 'customer'
+            ? new \App\Models\CustomerModel()
+            : new \App\Models\VendorModel();
+
+        $record = $model->find($entityId);
+        if (!$record) {
             return $this->response->setStatusCode(404)->setJSON([
                 'ok'        => false,
-                'error'     => 'Vendor not found.',
+                'error'     => ucfirst($entityType) . ' not found.',
                 'csrf_hash' => csrf_hash(),
             ]);
         }
 
-        $vendorModel->update($vendorId, ['telegram_chat_id' => $chatId]);
+        $model->update($entityId, ['telegram_chat_id' => $chatId]);
 
         return $this->response->setJSON([
             'ok'          => true,
-            'vendor_id'   => $vendorId,
-            'vendor_name' => $vendor['name'],
+            'entity_type' => $entityType,
+            'entity_id'   => $entityId,
+            'entity_name' => $record['name'],
             'chat_id'     => $chatId,
             'csrf_hash'   => csrf_hash(),
         ]);
@@ -205,15 +217,20 @@ class SettingController extends BaseController
      */
     public function telegram()
     {
-        $subModel = new \App\Models\TelegramSubscriberModel();
-        $vendorModel = new \App\Models\VendorModel();
+        $subModel      = new \App\Models\TelegramSubscriberModel();
+        $vendorModel   = new \App\Models\VendorModel();
+        $customerModel = new \App\Models\CustomerModel();
 
         return view('settings/telegram', [
-            'title'              => 'Telegram Bot Settings',
-            'telegram_enabled'   => (string) get_setting('telegram_enabled', '1'),
-            'has_bot_token'      => trim((string) get_setting('telegram_bot_token', '')) !== '',
-            'subscribers'        => $subModel->getAllWithVendor(),
-            'vendors'            => $vendorModel->select('id, name, telegram_chat_id')
+            'title'            => 'Telegram Bot Settings',
+            'telegram_enabled' => (string) get_setting('telegram_enabled', '1'),
+            'has_bot_token'    => trim((string) get_setting('telegram_bot_token', '')) !== '',
+            'subscribers'      => $subModel->getAllWithVendor(),
+            'vendors'          => $vendorModel->select('id, name, telegram_chat_id')
+                ->where('status', 'active')
+                ->orderBy('name', 'ASC')
+                ->findAll(),
+            'customers'        => $customerModel->select('id, name, telegram_chat_id')
                 ->where('status', 'active')
                 ->orderBy('name', 'ASC')
                 ->findAll(),

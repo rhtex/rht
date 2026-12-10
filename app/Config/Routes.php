@@ -156,7 +156,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('settings/telegram/save', 'SettingController::saveTelegram', ['filter' => 'permission:setting.edit']);
     $routes->post('settings/telegram/test', 'SettingController::testTelegram', ['filter' => 'permission:setting.edit']);
     $routes->get('settings/telegram-subscribers', 'SettingController::telegramSubscribers');
-    $routes->post('settings/telegram-link-vendor', 'SettingController::telegramLinkVendor', ['filter' => 'permission:vendor.edit']);
+    $routes->post('settings/telegram-link-vendor', 'SettingController::telegramLinkVendor');
 
     // Print Settings / Document Print Configuration
     $routes->group('settings/print', ['filter' => 'permission:setting.view'], function ($routes) {

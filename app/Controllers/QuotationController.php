@@ -148,17 +148,32 @@ class QuotationController extends BaseController
         $discountType = $this->request->getPost('discount_type') ?? 'Fixed';
         $totalDiscount = ($discountType == 'Percentage') ? ($subtotal * $discountAmount / 100) : $discountAmount;
 
-        $taxAmount = 0;
+        $isInterState = (bool) $this->request->getPost('is_inter_state');
+        $taxByRate = [];
         foreach ($items as $item) {
-            $itemAmt = (float) $item['quantity'] * (float) $item['rate'];
+            $itemAmt = ((float) $item['quantity']) * ((float) $item['rate']);
             $itemDiscount = ($subtotal > 0) ? ($itemAmt / $subtotal * $totalDiscount) : 0;
             $taxableVal = max(0, $itemAmt - $itemDiscount);
-            $taxAmount += ($taxableVal * ((float) ($item['tax_percentage'] ?? 0)) / 100);
+            $rate = (float) ($item['tax_percentage'] ?? 0);
+            if ($rate > 0) {
+                $key = (string) $rate;
+                $taxByRate[$key] = ($taxByRate[$key] ?? 0.0) + ($taxableVal * ($rate / 100));
+            }
         }
+        $taxAmount = 0.0;
+        foreach ($taxByRate as $rateTax) {
+            if ($isInterState) {
+                $taxAmount += round($rateTax, 2);
+            } else {
+                $half = round($rateTax / 2, 2);
+                $taxAmount += $half + $half;
+            }
+        }
+        $taxAmount = round($taxAmount, 2);
 
         $shippingCharge = (float) ($this->request->getPost('shipping_charge') ?? 0);
         $roundoffAmount = (float) ($this->request->getPost('roundoff_amount') ?? 0);
-        $totalAmount = max(0, ($subtotal - $totalDiscount) + $taxAmount + $shippingCharge + $roundoffAmount);
+        $totalAmount = round(max(0, ($subtotal - $totalDiscount) + $taxAmount + $shippingCharge + $roundoffAmount), 2);
 
         $agentId = $this->request->getPost('agent_id') ?: null;
         $agentCommissionPercent = (float) ($this->request->getPost('agent_commission_percent') ?? 0);
@@ -304,17 +319,32 @@ class QuotationController extends BaseController
         $discountType = $this->request->getPost('discount_type') ?? 'Fixed';
         $totalDiscount = ($discountType == 'Percentage') ? ($subtotal * $discountAmount / 100) : $discountAmount;
 
-        $taxAmount = 0;
+        $isInterState = (bool) $this->request->getPost('is_inter_state');
+        $taxByRate = [];
         foreach ($items as $item) {
-            $itemAmt = (float) $item['quantity'] * (float) $item['rate'];
+            $itemAmt = ((float) $item['quantity']) * ((float) $item['rate']);
             $itemDiscount = ($subtotal > 0) ? ($itemAmt / $subtotal * $totalDiscount) : 0;
             $taxableVal = max(0, $itemAmt - $itemDiscount);
-            $taxAmount += ($taxableVal * ((float) ($item['tax_percentage'] ?? 0)) / 100);
+            $rate = (float) ($item['tax_percentage'] ?? 0);
+            if ($rate > 0) {
+                $key = (string) $rate;
+                $taxByRate[$key] = ($taxByRate[$key] ?? 0.0) + ($taxableVal * ($rate / 100));
+            }
         }
+        $taxAmount = 0.0;
+        foreach ($taxByRate as $rateTax) {
+            if ($isInterState) {
+                $taxAmount += round($rateTax, 2);
+            } else {
+                $half = round($rateTax / 2, 2);
+                $taxAmount += $half + $half;
+            }
+        }
+        $taxAmount = round($taxAmount, 2);
 
         $shippingCharge = (float) ($this->request->getPost('shipping_charge') ?? 0);
         $roundoffAmount = (float) ($this->request->getPost('roundoff_amount') ?? 0);
-        $totalAmount = max(0, ($subtotal - $totalDiscount) + $taxAmount + $shippingCharge + $roundoffAmount);
+        $totalAmount = round(max(0, ($subtotal - $totalDiscount) + $taxAmount + $shippingCharge + $roundoffAmount), 2);
 
         $agentId = $this->request->getPost('agent_id') ?: null;
         $agentCommissionPercent = (float) ($this->request->getPost('agent_commission_percent') ?? 0);

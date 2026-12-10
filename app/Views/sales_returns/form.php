@@ -397,44 +397,47 @@
             ? Math.max(0, (grossSubtotal - discountValue) / grossSubtotal)
             : 1;
 
+        const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
         let taxBreakdown = {};
-        let totalTax = 0;
 
         itemData.forEach(item => {
             const taxAmount = ((item.amount * item.taxPercentage) / 100) * taxFactor;
             if (item.taxPercentage > 0) {
                 taxBreakdown[item.taxPercentage] = (taxBreakdown[item.taxPercentage] || 0) + taxAmount;
-                totalTax += taxAmount;
             }
         });
 
         $('#itemsTable tfoot tr.tax-breakdown-row').remove();
 
         let breakdownHtml = '';
+        let totalTax = 0;
         Object.keys(taxBreakdown).sort((a, b) => a - b).forEach(percentage => {
             const amount = taxBreakdown[percentage];
             const rate = parseFloat(percentage);
 
             if (isInterState) {
+                const igstRounded = round2(amount);
+                totalTax = round2(totalTax + igstRounded);
                 breakdownHtml += `
                     <tr class="tax-breakdown-row">
                         <td colspan="5" class="text-end">IGST (${rate}%):</td>
-                        <td><input type="text" class="form-control text-end" readonly value="${amount.toFixed(2)}"></td>
+                        <td><input type="text" class="form-control text-end" readonly value="${igstRounded.toFixed(2)}"></td>
                         <td></td>
                     </tr>
                 `;
             } else {
-                const halfAmount = amount / 2;
+                const halfRounded = round2(amount / 2);
                 const halfRate = rate / 2;
+                totalTax = round2(totalTax + halfRounded + halfRounded);
                 breakdownHtml += `
                     <tr class="tax-breakdown-row">
                         <td colspan="5" class="text-end">CGST (${halfRate}%):</td>
-                        <td><input type="text" class="form-control text-end" readonly value="${halfAmount.toFixed(2)}"></td>
+                        <td><input type="text" class="form-control text-end" readonly value="${halfRounded.toFixed(2)}"></td>
                         <td></td>
                     </tr>
                     <tr class="tax-breakdown-row">
                         <td colspan="5" class="text-end">SGST (${halfRate}%):</td>
-                        <td><input type="text" class="form-control text-end" readonly value="${halfAmount.toFixed(2)}"></td>
+                        <td><input type="text" class="form-control text-end" readonly value="${halfRounded.toFixed(2)}"></td>
                         <td></td>
                     </tr>
                 `;
@@ -446,7 +449,7 @@
 
         const adjustment = parseFloat($('#adjustmentInput').val()) || 0;
         const taxableAfterDisc = Math.max(0, grossSubtotal - discountValue);
-        const netTotal = taxableAfterDisc + totalTax + adjustment;
+        const netTotal = round2(taxableAfterDisc + totalTax + adjustment);
         $('#subtotal').val(grossSubtotal.toFixed(2));
         $('#taxAmount').val(totalTax.toFixed(2));
         $('#totalAmount').val(netTotal.toFixed(2));

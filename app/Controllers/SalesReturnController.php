@@ -300,7 +300,7 @@ class SalesReturnController extends BaseController
         ]);
 
         $subtotal = 0;
-        $taxAmount = 0;
+        $taxByRate = [];
 
         foreach ($validItems as $item) {
             $qty  = (float) ($item['quantity'] ?? 0);
@@ -326,7 +326,10 @@ class SalesReturnController extends BaseController
             ]);
 
             $subtotal += $lineAmount;
-            $taxAmount += $lineTax;
+            if ($taxPct > 0) {
+                $key = (string) $taxPct;
+                $taxByRate[$key] = ($taxByRate[$key] ?? 0.0) + $lineTax;
+            }
         }
 
         $includeDiscount = !empty($this->request->getPost('include_discount'));
@@ -341,7 +344,19 @@ class SalesReturnController extends BaseController
         $taxFactor = ($subtotal > 0 && $discountValue > 0)
             ? max(0.0, ($subtotal - $discountValue) / $subtotal)
             : 1.0;
-        $effectiveTax = round($taxAmount * $taxFactor, 2);
+
+        $isInterState = !empty($this->request->getPost('is_inter_state'));
+        $effectiveTax = 0.0;
+        foreach ($taxByRate as $rateTax) {
+            $scaled = $rateTax * $taxFactor;
+            if ($isInterState) {
+                $effectiveTax += round($scaled, 2);
+            } else {
+                $half = round($scaled / 2, 2);
+                $effectiveTax += $half + $half;
+            }
+        }
+        $effectiveTax = round($effectiveTax, 2);
         $totalAmount  = round(max(0.0, $subtotal - $discountValue) + $effectiveTax + $adjustment, 2);
 
         $agentAmountAdjustment = ($agentId && $agentPct > 0)

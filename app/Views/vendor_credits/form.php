@@ -423,6 +423,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const taxable  = Math.max(0, subSum - discAmt);
         const ratio    = subSum > 0 ? Math.max(0, taxable / subSum) : 1;
 
+        const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
         let totalTax = 0;
         const taxBuckets = {};
         rows.forEach(tr => {
@@ -431,34 +432,36 @@ document.addEventListener('DOMContentLoaded', function() {
             const tax  = parseFloat(tr.querySelector('.vc-tax')?.value || 0) || 0;
             const rowTaxable = (qty * rate) * ratio;
             const rowTax = rowTaxable * (tax / 100);
-            totalTax += rowTax;
             if (tax > 0) {
                 const key = tax.toString();
                 taxBuckets[key] = (taxBuckets[key] || 0) + rowTax;
             }
         });
 
+        let html = '';
+        Object.keys(taxBuckets).sort((a, b) => parseFloat(a) - parseFloat(b)).forEach(rateStr => {
+            const amt = taxBuckets[rateStr];
+            if (isInterState) {
+                const igstRounded = round2(amt);
+                totalTax = round2(totalTax + igstRounded);
+                html += `<tr><td class="gst-summary-label">IGST (${rateStr}%)</td><td class="text-end fw-semibold">₹${igstRounded.toFixed(2)}</td></tr>`;
+            } else {
+                const halfRate = (parseFloat(rateStr) / 2).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+                const halfRounded = round2(amt / 2);
+                totalTax = round2(totalTax + halfRounded + halfRounded);
+                html += `<tr><td class="gst-summary-label">CGST (${halfRate}%)</td><td class="text-end fw-semibold">₹${halfRounded.toFixed(2)}</td></tr>`;
+                html += `<tr><td class="gst-summary-label">SGST (${halfRate}%)</td><td class="text-end fw-semibold">₹${halfRounded.toFixed(2)}</td></tr>`;
+            }
+        });
         if (taxBody) {
-            let html = '';
-            Object.keys(taxBuckets).sort((a, b) => parseFloat(a) - parseFloat(b)).forEach(rateStr => {
-                const amt = taxBuckets[rateStr];
-                if (isInterState) {
-                    html += `<tr><td class="gst-summary-label">IGST (${rateStr}%)</td><td class="text-end fw-semibold">₹${amt.toFixed(2)}</td></tr>`;
-                } else {
-                    const halfRate = (parseFloat(rateStr) / 2).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
-                    const halfAmt  = (amt / 2).toFixed(2);
-                    html += `<tr><td class="gst-summary-label">CGST (${halfRate}%)</td><td class="text-end fw-semibold">₹${halfAmt}</td></tr>`;
-                    html += `<tr><td class="gst-summary-label">SGST (${halfRate}%)</td><td class="text-end fw-semibold">₹${halfAmt}</td></tr>`;
-                }
-            });
             taxBody.innerHTML = html;
         }
 
         const shipping = parseFloat(shippingInp?.value || 0) || 0;
-        const preRound = taxable + totalTax + shipping;
+        const preRound = round2(taxable + totalTax + shipping);
         let roundoff = parseFloat(roundoffInp?.value || 0) || 0;
         if (roundoffInp && roundoffInp.dataset.auto !== 'false') {
-            roundoff = Math.round(preRound) - preRound;
+            roundoff = round2(Math.round(preRound) - preRound);
             roundoffInp.value = roundoff.toFixed(2);
         }
 

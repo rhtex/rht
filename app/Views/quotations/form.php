@@ -858,7 +858,8 @@ document.addEventListener('DOMContentLoaded', function() {
             totalDiscount = Math.min(Math.max(discInput, 0), subtotal);
         }
 
-        // Taxes with proportional discount deduction
+        // Taxes with proportional discount deduction (round each GST component to 2 decimals before summing)
+        const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
         let totalTax = 0;
         const taxBody = document.getElementById('taxBreakdownBody');
         taxBody.innerHTML = '';
@@ -870,25 +871,27 @@ document.addEventListener('DOMContentLoaded', function() {
             const rate = parseFloat(slab);
             const slabTax = (taxableValue * rate) / 100;
 
-            totalTax += slabTax;
             if (isInterState) {
+                const igstRounded = round2(slabTax);
+                totalTax = round2(totalTax + igstRounded);
                 taxBody.innerHTML += `
                     <tr>
                         <td class="gst-summary-label text-primary">Add: IGST (${rate}%)</td>
-                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${slabTax.toFixed(2)}"></td>
+                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${igstRounded.toFixed(2)}"></td>
                     </tr>
                 `;
             } else {
-                const halfTax = slabTax / 2;
+                const halfRounded = round2(slabTax / 2);
                 const halfRate = rate / 2;
+                totalTax = round2(totalTax + halfRounded + halfRounded);
                 taxBody.innerHTML += `
                     <tr>
                         <td class="gst-summary-label text-primary">Add: CGST (${halfRate}%)</td>
-                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${halfTax.toFixed(2)}"></td>
+                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${halfRounded.toFixed(2)}"></td>
                     </tr>
                     <tr>
                         <td class="gst-summary-label text-primary">Add: SGST (${halfRate}%)</td>
-                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${halfTax.toFixed(2)}"></td>
+                        <td><input type="text" class="form-control text-end text-primary fw-bold bg-light" readonly value="${halfRounded.toFixed(2)}"></td>
                     </tr>
                 `;
             }
@@ -897,15 +900,15 @@ document.addEventListener('DOMContentLoaded', function() {
         const shipping = Math.max(0, parseFloat($('#shippingChargeInput').val()) || 0);
         let roundoff = parseFloat($('#roundoffInput').val()) || 0;
 
-        const baseGrandTotal = (subtotal - totalDiscount) + totalTax + shipping;
+        const baseGrandTotal = round2((subtotal - totalDiscount) + totalTax + shipping);
         let grandTotal = 0;
 
         if ($('#roundoffInput').data('auto') !== false && $('#roundoffInput').attr('data-auto') !== 'false') {
             grandTotal = Math.round(baseGrandTotal);
-            roundoff = +(grandTotal - baseGrandTotal).toFixed(2);
+            roundoff = round2(grandTotal - baseGrandTotal);
             $('#roundoffInput').val(roundoff.toFixed(2));
         } else {
-            grandTotal = Math.max(0, baseGrandTotal + roundoff);
+            grandTotal = Math.max(0, round2(baseGrandTotal + roundoff));
         }
 
         // Update displays

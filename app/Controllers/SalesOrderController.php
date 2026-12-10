@@ -168,23 +168,10 @@ class SalesOrderController extends BaseController
             $db->transRollback();
             return redirect()->back()->withInput()->with('error', 'Please add at least one line item with quantity.');
         }
-        $subtotal = 0;
-        foreach ($items as $item) {
-            $subtotal += ($item['quantity'] * $item['rate']);
-        }
-
-        $totalDiscount = ($orderData['discount_type'] == 'Percentage') ? ($subtotal * $orderData['discount_amount'] / 100) : $orderData['discount_amount'];
-
-        $taxAmount = 0;
-        foreach ($items as $item) {
-            $itemAmt = $item['quantity'] * $item['rate'];
-            $itemDiscount = ($subtotal > 0) ? ($itemAmt / $subtotal * $totalDiscount) : 0;
-            $taxAmount += ($itemAmt - $itemDiscount) * ($item['tax_percentage'] / 100);
-        }
-
-        $orderData['subtotal'] = $subtotal;
-        $orderData['tax_amount'] = $taxAmount;
-        $orderData['total_amount'] = ($subtotal - $totalDiscount) + $taxAmount + $orderData['shipping_charge'] + $orderData['roundoff_amount'];
+        $totals = $this->calculateOrderTotals($items, $orderData);
+        $orderData['subtotal'] = $totals['subtotal'];
+        $orderData['tax_amount'] = $totals['tax_amount'];
+        $orderData['total_amount'] = $totals['total_amount'];
 
         if (!$this->orderModel->insert($orderData)) {
             return redirect()->back()->withInput()->with('errors', $this->orderModel->errors());
@@ -322,23 +309,10 @@ class SalesOrderController extends BaseController
             $db->transRollback();
             return redirect()->back()->withInput()->with('error', 'Please add at least one line item with quantity.');
         }
-        $subtotal = 0;
-        foreach ($items as $item) {
-            $subtotal += ($item['quantity'] * $item['rate']);
-        }
-
-        $totalDiscount = ($orderData['discount_type'] == 'Percentage') ? ($subtotal * $orderData['discount_amount'] / 100) : $orderData['discount_amount'];
-
-        $taxAmount = 0;
-        foreach ($items as $item) {
-            $itemAmt = $item['quantity'] * $item['rate'];
-            $itemDiscount = ($subtotal > 0) ? ($itemAmt / $subtotal * $totalDiscount) : 0;
-            $taxAmount += ($itemAmt - $itemDiscount) * ($item['tax_percentage'] / 100);
-        }
-
-        $orderData['subtotal'] = $subtotal;
-        $orderData['tax_amount'] = $taxAmount;
-        $orderData['total_amount'] = ($subtotal - $totalDiscount) + $taxAmount + $orderData['shipping_charge'] + $orderData['roundoff_amount'];
+        $totals = $this->calculateOrderTotals($items, $orderData);
+        $orderData['subtotal'] = $totals['subtotal'];
+        $orderData['tax_amount'] = $totals['tax_amount'];
+        $orderData['total_amount'] = $totals['total_amount'];
 
         $this->orderModel->update($id, $orderData);
 
@@ -387,6 +361,54 @@ class SalesOrderController extends BaseController
 
         // Redirect to invoice creation page with SO id
         return redirect()->to('invoices/create?so_id=' . $id);
+    }
+
+    /**
+     * Calculate subtotal, 2-decimal-rounded GST total, and grand total for a sales order.
+     */
+    private function calculateOrderTotals(array $items, array $orderData): array
+    {
+        $subtotal = 0.0;
+        foreach ($items as $item) {
+            $subtotal += ((float) $item['quantity']) * ((float) $item['rate']);
+        }
+
+        $discAmt = (float) ($orderData['discount_amount'] ?? 0);
+        $totalDiscount = ($orderData['discount_type'] ?? 'Fixed') === 'Percentage'
+            ? ($subtotal * $discAmt / 100)
+            : $discAmt;
+
+        $isInterState = !empty($orderData['is_inter_state']);
+        $taxByRate = [];
+        foreach ($items as $item) {
+            $itemAmt = ((float) $item['quantity']) * ((float) $item['rate']);
+            $itemDiscount = ($subtotal > 0) ? ($itemAmt / $subtotal * $totalDiscount) : 0;
+            $rate = (float) ($item['tax_percentage'] ?? 0);
+            if ($rate > 0) {
+                $key = (string) $rate;
+                $taxByRate[$key] = ($taxByRate[$key] ?? 0.0) + max(0.0, $itemAmt - $itemDiscount) * ($rate / 100);
+            }
+        }
+
+        $taxAmount = 0.0;
+        foreach ($taxByRate as $rateTax) {
+            if ($isInterState) {
+                $taxAmount += round($rateTax, 2);
+            } else {
+                $half = round($rateTax / 2, 2);
+                $taxAmount += $half + $half;
+            }
+        }
+        $taxAmount = round($taxAmount, 2);
+        $shipping = (float) ($orderData['shipping_charge'] ?? 0);
+        $roundoff = (float) ($orderData['roundoff_amount'] ?? 0);
+        $totalAmount = round(($subtotal - $totalDiscount) + $taxAmount + $shipping + $roundoff, 2);
+
+        return [
+            'subtotal'     => round($subtotal, 2),
+            'tax_amount'   => $taxAmount,
+            'total_amount' => $totalAmount,
+        ];
     }
 
     public function delete($id)

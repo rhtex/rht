@@ -208,10 +208,11 @@ class BillModel extends Model
             $totalDiscount = $discountAmount;
         }
 
-        // 3. Calculate Taxable Amounts and Taxes
+        // 3. Calculate Taxable Amounts and Taxes (round each displayed GST component to 2 decimals)
         $cgst = 0;
         $sgst = 0;
         $igst = 0;
+        $taxByRate = [];
 
         // Prioritize the is_inter_state flag if it's explicitly set on the bill
         $isInterState = isset($currentBill['is_inter_state']) ? (bool) $currentBill['is_inter_state'] : ($vendorStateId != $companyStateId);
@@ -223,20 +224,32 @@ class BillModel extends Model
             $itemDiscount = ($subtotal > 0) ? ($itemAmount / $subtotal * $totalDiscount) : 0;
             $taxableValue = $itemAmount - $itemDiscount;
 
-            $taxAmount = ($taxableValue * $item['tax_percentage']) / 100;
+            $rate = (float) ($item['tax_percentage'] ?? 0);
+            $taxAmount = ($taxableValue * $rate) / 100;
 
-            if ($isInterState) {
-                $igst += $taxAmount;
-            } else {
-                $cgst += $taxAmount / 2;
-                $sgst += $taxAmount / 2;
+            if ($rate > 0) {
+                $rateKey = (string) $rate;
+                $taxByRate[$rateKey] = ($taxByRate[$rateKey] ?? 0) + $taxAmount;
             }
         }
 
-        $totalTax = $cgst + $sgst + $igst;
+        foreach ($taxByRate as $rateTax) {
+            if ($isInterState) {
+                $igst += round($rateTax, 2);
+            } else {
+                $halfRounded = round($rateTax / 2, 2);
+                $cgst += $halfRounded;
+                $sgst += $halfRounded;
+            }
+        }
+
+        $cgst = round($cgst, 2);
+        $sgst = round($sgst, 2);
+        $igst = round($igst, 2);
+        $totalTax = round($cgst + $sgst + $igst, 2);
 
         // Total = (Subtotal - TotalDiscount) + Tax + Shipping + Roundoff
-        $total = ($subtotal - $totalDiscount) + $totalTax + $shippingCharge + $roundoffAmount;
+        $total = round(($subtotal - $totalDiscount) + $totalTax + $shippingCharge + $roundoffAmount, 2);
 
         $this->update($billId, [
             'subtotal' => $subtotal,

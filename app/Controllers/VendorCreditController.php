@@ -437,16 +437,32 @@ class VendorCreditController extends BaseController
             : round($discVal, 2);
         $discountRatio = $subtotal > 0 ? max(0.0, ($subtotal - $discountAmt) / $subtotal) : 1.0;
 
-        $totalTax = 0.0;
+        $taxByRate = [];
         foreach ($parsedItems as $it) {
-            $rowBase = ((float) $it['quantity'] * (float) $it['rate']) * $discountRatio;
-            $totalTax += $rowBase * ((float) $it['tax_percentage'] / 100);
+            $rate = (float) $it['tax_percentage'];
+            if ($rate > 0) {
+                $rowBase = ((float) $it['quantity'] * (float) $it['rate']) * $discountRatio;
+                $key = (string) $rate;
+                $taxByRate[$key] = ($taxByRate[$key] ?? 0.0) + ($rowBase * ($rate / 100));
+            }
         }
-        $totalTax = round($totalTax, 2);
 
-        $cgst = $isInterState ? 0.0 : round($totalTax / 2, 2);
-        $sgst = $isInterState ? 0.0 : round($totalTax - $cgst, 2);
-        $igst = $isInterState ? $totalTax : 0.0;
+        $cgst = 0.0;
+        $sgst = 0.0;
+        $igst = 0.0;
+        foreach ($taxByRate as $rateTax) {
+            if ($isInterState) {
+                $igst += round($rateTax, 2);
+            } else {
+                $half = round($rateTax / 2, 2);
+                $cgst += $half;
+                $sgst += $half;
+            }
+        }
+        $cgst = round($cgst, 2);
+        $sgst = round($sgst, 2);
+        $igst = round($igst, 2);
+        $totalTax = round($cgst + $sgst + $igst, 2);
 
         $grandTotal = round(max(0.0, $subtotal - $discountAmt) + $totalTax + $shipping + $roundoff, 2);
 

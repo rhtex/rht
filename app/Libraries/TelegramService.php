@@ -100,25 +100,36 @@ class TelegramService
             return ['ok' => false, 'error' => 'PHP cURL extension is not enabled.'];
         }
 
-        $url = self::API_BASE . $botToken . '/' . $method;
-        $ch  = curl_init($url);
-
+        $url    = self::API_BASE . $botToken . '/' . $method;
         $isProd = defined('ENVIRONMENT') && ENVIRONMENT === 'production';
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4,
-            CURLOPT_TIMEOUT        => 30,
-            CURLOPT_CONNECTTIMEOUT => 15,
-            CURLOPT_SSL_VERIFYPEER => $isProd,
-            CURLOPT_SSL_VERIFYHOST => $isProd ? 2 : 0,
-            CURLOPT_POSTFIELDS     => $isMultipart ? $payload : http_build_query($payload),
-        ]);
 
-        $raw      = curl_exec($ch);
-        $curlErr  = curl_error($ch);
-        $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        $raw      = false;
+        $curlErr  = '';
+        $httpCode = 0;
+
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_POST           => true,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4,
+                CURLOPT_HTTP_VERSION   => CURL_HTTP_VERSION_1_1,
+                CURLOPT_TIMEOUT        => 30,
+                CURLOPT_CONNECTTIMEOUT => 15,
+                CURLOPT_SSL_VERIFYPEER => $isProd,
+                CURLOPT_SSL_VERIFYHOST => $isProd ? 2 : 0,
+                CURLOPT_POSTFIELDS     => $isMultipart ? $payload : http_build_query($payload),
+            ]);
+
+            $raw      = curl_exec($ch);
+            $curlErr  = curl_error($ch);
+            $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($raw !== false) {
+                break;
+            }
+        }
 
         if ($raw === false) {
             return ['ok' => false, 'error' => 'Telegram API connection failed: ' . ($curlErr ?: 'Unknown cURL error')];

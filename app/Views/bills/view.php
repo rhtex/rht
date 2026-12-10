@@ -511,4 +511,43 @@ $color = $statusColors[$bill['status']] ?? 'secondary';
     <?php endif; ?>
 
 </div>
+
+<?php $advicePrompt = session()->getFlashdata('prompt_payment_advice'); ?>
+<?php if (!empty($advicePrompt) && is_array($advicePrompt)): ?>
+<div class="modal fade" id="sendPaymentAdviceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="<?= site_url('bills/send-payment-advice/' . (int) $advicePrompt['payment_id']) ?>" method="post" class="modal-content">
+            <?= csrf_field() ?>
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-envelope me-2"></i>Send Payment Advice PDF?</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">
+                    Payment <strong><?= esc($advicePrompt['payment_number']) ?></strong> (&#8377;<?= number_format((float) $advicePrompt['amount'], 2) ?>) has been recorded for <strong><?= esc($advicePrompt['vendor_name']) ?></strong>.
+                </p>
+                <p class="small text-muted mb-3">Would you like to email the <strong>Payment Advice PDF</strong> to this vendor now?</p>
+                <div class="mb-0">
+                    <label class="form-label small fw-semibold">Vendor Email Address</label>
+                    <input type="email" name="recipient_email" class="form-control" value="<?= esc($advicePrompt['vendor_email']) ?>" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">No, Skip</button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-paper-plane me-1"></i> Yes, Send Payment Advice PDF
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const el = document.getElementById('sendPaymentAdviceModal');
+    if (el && window.bootstrap) {
+        bootstrap.Modal.getOrCreateInstance(el).show();
+    }
+});
+</script>
+<?php endif; ?>
 <?= $this->endSection() ?>

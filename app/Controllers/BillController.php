@@ -685,13 +685,142 @@ class BillController extends BaseController
             }
         }
 
+        $vendor = !empty($bill['vendor_id'])
+            ? (new \App\Models\VendorModel())->find((int) $bill['vendor_id'])
+            : null;
+        $vendorEmail = trim((string) ($vendor['email'] ?? ''));
+        $promptAdvice = ($vendorEmail !== '' && filter_var($vendorEmail, FILTER_VALIDATE_EMAIL))
+            ? [
+                'payment_id'     => (int) $paymentId,
+                'payment_number' => $paymentNumber,
+                'vendor_name'    => $vendor['name'] ?? 'Vendor',
+                'vendor_email'   => $vendorEmail,
+                'amount'         => $amount,
+                'bill_number'    => $bill['bill_number'] ?? '',
+            ]
+            : null;
+
+        $redirect = redirect()->to('bills/view/' . $billId);
+        if ($promptAdvice) {
+            $redirect->with('prompt_payment_advice', $promptAdvice);
+        }
+
         if ($zohoSyncWarning !== null) {
-            return redirect()->to('bills/view/' . $billId)
+            return $redirect
                 ->with('success', 'Payment recorded locally.')
                 ->with('error', 'Zoho Books was NOT updated for this payment: ' . $zohoSyncWarning);
         }
 
-        return redirect()->to('bills/view/' . $billId)->with('success', 'Payment recorded successfully.');
+        return $redirect->with('success', 'Payment recorded successfully.');
+    }
+
+    /**
+     * Generate Payment Advice PDF and email it to the vendor after user confirmation.
+     */
+    public function sendPaymentAdvice(int $paymentId)
+    {
+        $payment = $this->paymentModel->find($paymentId);
+        if (!$payment) {
+            return redirect()->to('bills')->with('error', 'Payment record not found.');
+        }
+
+        $billId = (int) ($payment['bill_id'] ?? 0);
+        $bill   = $billId > 0 ? $this->billModel->getBillById($billId) : null;
+        $vendor = !empty($payment['vendor_id'])
+            ? (new \App\Models\VendorModel())->find((int) $payment['vendor_id'])
+            : null;
+
+        $toEmail = trim((string) ($this->request->getPost('recipient_email') ?: ($vendor['email'] ?? '')));
+        if ($toEmail === '' || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->to($billId > 0 ? 'bills/view/' . $billId : 'payments/view/' . $paymentId)
+                ->with('error', 'Valid vendor email address is required to send Payment Advice.');
+        }
+
+        $bank = !empty($payment['bank_account_id'])
+            ? $this->bankAccountModel->find((int) $payment['bank_account_id'])
+            : null;
+
+        $db   = \Config\Database::connect();
+        $addr = !empty($payment['vendor_id']) ? $db->table('addresses a')
+            ->select('a.address_line1, a.address_line2, a.city, a.pincode, s.name as state_name')
+            ->join('states s', 's.id = a.state_id', 'left')
+            ->where('a.owner_id', (int) $payment['vendor_id'])
+            ->where('a.owner_type', 'vendor')
+            ->where('a.is_active', 1)
+            ->get()
+            ->getRowArray() : null;
+
+        $vendorAddr = $addr ? implode(', ', array_filter([
+            trim((string) ($addr['address_line1'] ?? '')),
+            trim((string) ($addr['address_line2'] ?? '')),
+            trim((string) ($addr['city'] ?? '')),
+            trim((string) ($addr['state_name'] ?? '')),
+            trim((string) ($addr['pincode'] ?? '')),
+        ])) : '';
+
+        $companyName    = get_setting('company_print_name', get_setting('org_name', get_setting('app_name', 'RASI HANDLOOM TEXTILES')));
+        $companyAddress = trim(implode(', ', array_filter([
+            get_setting('company_print_address', get_setting('company_address_1', '')),
+            get_setting('company_city', ''),
+            get_setting('company_state', ''),
+            get_setting('company_pincode', ''),
+        ])));
+        $companyEmail   = get_setting('company_email', 'noreply@rhtex.in');
+        $companyPhone   = get_setting('company_phone', '');
+        $companyGstin   = get_setting('company_print_gstin', get_setting('company_gstin', ''));
+
+        try {
+            $html = view('bills/payment_advice_pdf', [
+                'payment'         => $payment,
+                'bill'            => $bill ?? [],
+                'vendor'          => $vendor ?? [],
+                'vendor_address'  => $vendorAddr,
+                'bank'            => $bank ?? [],
+                'company_name'    => $companyName,
+                'company_address' => $companyAddress,
+                'company_email'   => $companyEmail,
+                'company_phone'   => $companyPhone,
+                'company_gstin'   => $companyGstin,
+            ]);
+
+            $pdfBinary = \App\Libraries\PdfRenderer::render($html);
+
+            $email = \Config\Services::email();
+            if (empty($email->fromEmail)) {
+                $email->setFrom($companyEmail, $companyName);
+            }
+            $email->setTo($toEmail);
+            $email->setMailType('html');
+
+            $billNo = $bill['bill_number'] ?? ('#' . $billId);
+            $payNo  = $payment['payment_number'] ?? ('PAY-' . $paymentId);
+            $email->setSubject("Payment Advice - {$payNo} (Bill #{$billNo})");
+
+            $bodyHtml = '<p>Dear ' . esc($vendor['name'] ?? 'Vendor') . ',</p>'
+                . '<p>Please find attached the <strong>Payment Advice</strong> for payment <strong>' . esc($payNo) . '</strong> '
+                . 'against Bill <strong>#' . esc($billNo) . '</strong> dated ' . esc(date('d/m/Y', strtotime($payment['payment_date']))) . '.</p>'
+                . '<p><strong>Amount Paid:</strong> Rs. ' . number_format((float) $payment['amount'], 2) . '<br>'
+                . '<strong>Mode:</strong> ' . esc($payment['payment_mode'] ?? '-') . '</p>'
+                . '<p>Regards,<br><strong>' . esc($companyName) . '</strong></p>';
+
+            $email->setMessage($bodyHtml);
+            $safePayNo = preg_replace('/[^A-Za-z0-9_.-]/', '_', $payNo);
+            $email->attach($pdfBinary, 'attachment', "Payment_Advice_{$safePayNo}.pdf", 'application/pdf');
+
+            if ($email->send()) {
+                return redirect()->to($billId > 0 ? 'bills/view/' . $billId : 'payments/view/' . $paymentId)
+                    ->with('success', "Payment Advice PDF emailed successfully to {$toEmail}.");
+            }
+
+            $errInfo = strip_tags((string) $email->printDebugger(['headers']));
+            log_message('error', 'Payment Advice email failed: ' . $errInfo);
+            return redirect()->to($billId > 0 ? 'bills/view/' . $billId : 'payments/view/' . $paymentId)
+                ->with('error', 'Failed to send Payment Advice email. Please verify email/SMTP settings on the server.');
+        } catch (\Throwable $e) {
+            log_message('error', 'Payment Advice PDF/Email error: ' . $e->getMessage());
+            return redirect()->to($billId > 0 ? 'bills/view/' . $billId : 'payments/view/' . $paymentId)
+                ->with('error', 'Error sending Payment Advice: ' . $e->getMessage());
+        }
     }
 
     /**

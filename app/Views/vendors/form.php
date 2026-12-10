@@ -57,6 +57,10 @@
                     <input type="text" name="whatsapp_number" class="form-control" value="<?= old('whatsapp_number', $vendor['whatsapp_number'] ?? '') ?>">
                 </div>
                 <div class="col-md-4 mb-3">
+                    <label class="form-label">Telegram Chat ID</label>
+                    <input type="text" name="telegram_chat_id" class="form-control" value="<?= old('telegram_chat_id', $vendor['telegram_chat_id'] ?? '') ?>" placeholder="e.g. 123456789 or @channel">
+                </div>
+                <div class="col-md-4 mb-3">
                     <label class="form-label">Email</label>
                     <input type="email" name="email" class="form-control" value="<?= old('email', $vendor['email'] ?? '') ?>">
                 </div>

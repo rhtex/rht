@@ -46,6 +46,10 @@
                             onclick="openSendPaymentAdviceModal(<?= (int) $payment['id'] ?>, '<?= esc($payment['payment_number'] ?? ('#' . $payment['id']), 'js') ?>', '<?= esc($payment['vendor_name'] ?? '', 'js') ?>', '<?= esc($payment['vendor_email'] ?? '', 'js') ?>')">
                             <i class="fas fa-envelope me-1"></i> Send Advice
                         </button>
+                        <button type="button" class="btn btn-sm btn-info text-white" title="Send Payment Notification via Telegram"
+                            onclick="openSendPaymentTelegramModal(<?= (int) $payment['id'] ?>, '<?= esc($payment['payment_number'] ?? ('#' . $payment['id']), 'js') ?>', '<?= esc($payment['vendor_name'] ?? '', 'js') ?>', '<?= esc($payment['vendor_telegram_chat_id'] ?? '', 'js') ?>')">
+                            <i class="fab fa-telegram-plane me-1"></i> Telegram
+                        </button>
                         <a href="<?= site_url('bills/preview-payment-advice/' . (int) $payment['id'] . '?pdf=1') ?>" class="btn btn-sm btn-outline-danger erp-print-modal" title="View & Download Payment Advice PDF">
                             <i class="fas fa-file-pdf me-1"></i> Advice PDF
                         </a>

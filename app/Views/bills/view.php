@@ -474,6 +474,10 @@ $color = $statusColors[$bill['status']] ?? 'secondary';
                                             onclick="openSendPaymentAdviceModal(<?= (int) $payment['id'] ?>, '<?= esc($payment['payment_number'] ?? ('#' . $payment['id']), 'js') ?>', '<?= esc($bill['vendor_name'] ?? '', 'js') ?>', '<?= esc($bill['vendor_email'] ?? '', 'js') ?>')">
                                             <i class="fas fa-envelope"></i>
                                         </button>
+                                        <button type="button" class="btn btn-xs btn-outline-info py-1 px-2 ms-1" title="Send via Telegram"
+                                            onclick="openSendPaymentTelegramModal(<?= (int) $payment['id'] ?>, '<?= esc($payment['payment_number'] ?? ('#' . $payment['id']), 'js') ?>', '<?= esc($bill['vendor_name'] ?? '', 'js') ?>', '<?= esc($bill['vendor_telegram_chat_id'] ?? '', 'js') ?>')">
+                                            <i class="fab fa-telegram-plane"></i>
+                                        </button>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>

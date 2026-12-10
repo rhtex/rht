@@ -333,6 +333,24 @@
                             <input type="text" class="form-control" name="settings[smtp_from_name]" value="<?= esc($settings['smtp_from_name'] ?? ($settings['company_print_name'] ?? ($settings['app_name'] ?? ''))) ?>" placeholder="Company Name">
                         </div>
                     </div>
+
+                    <hr class="my-4">
+                    <h5 class="text-info mb-3"><i class="fab fa-telegram-plane me-2"></i>Telegram Bot API Settings (for Vendor Payment Notifications)</h5>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Enable Telegram</label>
+                            <?php $tgEnabled = $settings['telegram_enabled'] ?? '1'; ?>
+                            <select class="form-select" name="settings[telegram_enabled]">
+                                <option value="1" <?= $tgEnabled === '1' ? 'selected' : '' ?>>Enabled</option>
+                                <option value="0" <?= $tgEnabled === '0' ? 'selected' : '' ?>>Disabled</option>
+                            </select>
+                        </div>
+                        <div class="col-md-9 mb-3">
+                            <label class="form-label">Telegram Bot Token (from @BotFather)</label>
+                            <input type="password" class="form-control" name="settings[telegram_bot_token]" placeholder="<?= !empty($settings['telegram_bot_token']) ? '•••••••• (Saved - leave blank to keep)' : 'e.g. 123456789:ABCdefGHIjklMNOpqrsTUVwxyz' ?>">
+                            <div class="form-text">Create a bot with <code>@BotFather</code> on Telegram, paste the Bot Token here, and add each vendor's Telegram Chat ID in their Vendor profile.</div>
+                        </div>
+                    </div>
                 </div>
                 <div class="card-footer">
                     <button type="submit" class="btn btn-primary"><?= lang("App.save") ?> Changes</button>

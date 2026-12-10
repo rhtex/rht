@@ -11,7 +11,7 @@ class VendorModel extends Model
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $allowedFields    = [
-        'name', 'contact_person', 'email', 'website', 'phone', 'whatsapp_number', 'gst_type', 
+        'name', 'contact_person', 'email', 'website', 'phone', 'whatsapp_number', 'telegram_chat_id', 'gst_type', 
         'gstin', 'pan_number', 'opening_balance', 'balance_type', 'notes', 'status',
         'bank_name', 'bank_account_no', 'bank_ifsc', 'bank_branch'
     ];

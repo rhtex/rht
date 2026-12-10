@@ -913,6 +913,116 @@ class BillController extends BaseController
     }
 
     /**
+     * Return pre-filled Telegram message & Chat ID for a vendor payment.
+     */
+    public function telegramPreviewData(int $paymentId)
+    {
+        $adviceData = $this->buildPaymentAdviceData($paymentId);
+        if (!$adviceData) {
+            return $this->response->setStatusCode(404)->setJSON(['error' => 'Payment not found.']);
+        }
+
+        $payment     = $adviceData['payment'];
+        $bill        = $adviceData['bill'];
+        $vendor      = $adviceData['vendor'];
+        $payNo       = $payment['payment_number'] ?? ('#' . $paymentId);
+        $billNo      = $bill['bill_number'] ?? ($payment['bill_number'] ?? '-');
+        $vName       = $vendor['name'] ?? ($bill['vendor_name'] ?? 'Vendor');
+        $payDate     = !empty($payment['payment_date']) ? date('d/m/Y', strtotime($payment['payment_date'])) : date('d/m/Y');
+        $amtFormatted = 'Rs. ' . number_format((float) ($payment['amount'] ?? 0), 2);
+        $mode        = $payment['payment_mode'] ?? '-';
+        $ref         = trim((string) ($payment['reference_number'] ?? ''));
+        $companyName = $adviceData['company_name'] ?? 'Rasi Handloom Textiles';
+
+        $msg = "<b>Payment Advice - {$payNo}</b>\n"
+            . "Dear {$vName},\n\n"
+            . "Payment has been made against <b>Bill #{$billNo}</b>.\n"
+            . "<b>Date:</b> {$payDate}\n"
+            . "<b>Amount Paid:</b> {$amtFormatted}\n"
+            . "<b>Mode:</b> {$mode}\n"
+            . ($ref !== '' ? "<b>Reference:</b> {$ref}\n" : '')
+            . "\nRegards,\n{$companyName}";
+
+        return $this->response->setJSON([
+            'payment_id'              => $paymentId,
+            'payment_number'          => $payNo,
+            'vendor_name'             => $vName,
+            'vendor_telegram_chat_id' => trim((string) ($vendor['telegram_chat_id'] ?? '')),
+            'telegram_configured'     => trim((string) get_setting('telegram_bot_token', '')) !== '',
+            'message'                 => $msg,
+        ]);
+    }
+
+    /**
+     * Send payment notification (and optional Payment Advice PDF) to vendor via Telegram Bot API.
+     */
+    public function sendPaymentTelegram(int $paymentId)
+    {
+        $adviceData = $this->buildPaymentAdviceData($paymentId);
+        if (!$adviceData) {
+            return redirect()->to('bills')->with('error', 'Payment record not found.');
+        }
+
+        $payment  = $adviceData['payment'];
+        $billId   = (int) $adviceData['bill_id'];
+        $vendor   = $adviceData['vendor'];
+        $redirect = $billId > 0 ? 'bills/view/' . $billId : 'payments/view/' . $paymentId;
+
+        if (get_setting('telegram_enabled', '1') === '0') {
+            return redirect()->to($redirect)->with('error', 'Telegram notifications are disabled in Settings.');
+        }
+
+        $botToken = trim((string) get_setting('telegram_bot_token', ''));
+        if ($botToken === '') {
+            return redirect()->to($redirect)->with('error', 'Telegram Bot Token is not configured in Settings.');
+        }
+
+        $chatId = trim((string) ($this->request->getPost('telegram_chat_id') ?: ($vendor['telegram_chat_id'] ?? '')));
+        if ($chatId === '') {
+            return redirect()->to($redirect)->with('error', 'Vendor Telegram Chat ID is required.');
+        }
+
+        $message = trim((string) $this->request->getPost('telegram_message'));
+        if ($message === '') {
+            $message = $adviceData['default_body'];
+        }
+
+        $attachPdf = (bool) $this->request->getPost('attach_pdf');
+
+        try {
+            if ($attachPdf) {
+                $html      = view('bills/payment_advice_pdf', $adviceData);
+                $pdfBinary = \App\Libraries\PdfRenderer::render($html);
+                $payNo     = $payment['payment_number'] ?? ('PAY-' . $paymentId);
+                $safePayNo = preg_replace('/[^A-Za-z0-9_.-]/', '_', $payNo);
+                $filename  = "Payment_Advice_{$safePayNo}.pdf";
+
+                if (mb_strlen($message) > 1000) {
+                    $msgRes = \App\Libraries\TelegramService::sendMessage($botToken, $chatId, $message, 'HTML');
+                    if (!$msgRes['ok']) {
+                        return redirect()->to($redirect)->with('error', 'Telegram send failed: ' . $msgRes['error']);
+                    }
+                    $res = \App\Libraries\TelegramService::sendDocument($botToken, $chatId, $pdfBinary, $filename, '');
+                } else {
+                    $res = \App\Libraries\TelegramService::sendDocument($botToken, $chatId, $pdfBinary, $filename, $message, 'HTML');
+                }
+            } else {
+                $res = \App\Libraries\TelegramService::sendMessage($botToken, $chatId, $message, 'HTML');
+            }
+
+            if ($res['ok']) {
+                return redirect()->to($redirect)->with('success', "Payment notification sent via Telegram to {$chatId}.");
+            }
+
+            log_message('error', 'Telegram payment send failed: ' . ($res['error'] ?? 'Unknown error'));
+            return redirect()->to($redirect)->with('error', 'Failed to send Telegram message: ' . ($res['error'] ?? 'Unknown error'));
+        } catch (\Throwable $e) {
+            log_message('error', 'Telegram payment send exception: ' . $e->getMessage());
+            return redirect()->to($redirect)->with('error', 'Error sending Telegram message: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Print bill
      */
     /**

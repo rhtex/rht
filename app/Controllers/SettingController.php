@@ -81,6 +81,8 @@ class SettingController extends BaseController
         'smtp_pass',
         'smtp_from_email',
         'smtp_from_name',
+        'telegram_enabled',
+        'telegram_bot_token',
     ];
 
     public function update()
@@ -116,7 +118,7 @@ class SettingController extends BaseController
 
         if (!empty($settings)) {
             foreach ($settings as $key => $value) {
-                if ($key === 'smtp_pass' && trim((string) $value) === '') {
+                if (($key === 'smtp_pass' || $key === 'telegram_bot_token') && trim((string) $value) === '') {
                     continue;
                 }
                 $this->settingModel->updateSetting($key, $value);

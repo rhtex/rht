@@ -164,6 +164,11 @@ $settled = (float) ($payment['amount'] ?? 0) + $deductions;
                 <div class="lbl">Payment Details</div>
                 <strong>Payment Mode:</strong> <?= esc($payment['payment_mode'] ?? '-') ?><br>
                 <strong>Reference / UTR #:</strong> <?= esc($payment['reference_number'] ?: '-') ?>
+                <?php if (!empty($vendor['bank_account_no'])): ?>
+                    <br><strong>Paid To Account #:</strong> <?= esc($vendor['bank_account_no']) ?>
+                    <?php if (!empty($vendor['bank_name'])): ?> (<?= esc($vendor['bank_name']) ?>)<?php endif; ?>
+                    <?php if (!empty($vendor['bank_ifsc'])): ?><br><strong>IFSC:</strong> <?= esc($vendor['bank_ifsc']) ?><?php endif; ?>
+                <?php endif; ?>
             </td>
         </tr>
     </table>

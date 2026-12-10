@@ -128,4 +128,75 @@ class SettingController extends BaseController
 
         return redirect()->back()->with('error', 'Invalid settings data.');
     }
+
+    /**
+     * Sync recent /start users from Telegram getUpdates and return all stored subscribers + vendors.
+     */
+    public function telegramSubscribers()
+    {
+        $subModel = new \App\Models\TelegramSubscriberModel();
+        $botToken = trim((string) get_setting('telegram_bot_token', ''));
+        $refresh  = $this->request->getGet('refresh') !== '0';
+
+        $result = $refresh
+            ? $subModel->syncFromBot($botToken)
+            : [
+                'ok'          => true,
+                'error'       => null,
+                'synced'      => 0,
+                'subscribers' => $subModel->getAllWithVendor(),
+            ];
+
+        $vendorModel = new \App\Models\VendorModel();
+        $vendors = $vendorModel->select('id, name, telegram_chat_id')
+            ->where('status', 'active')
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
+        return $this->response->setJSON([
+            'ok'          => $result['ok'],
+            'error'       => $result['error'],
+            'synced'      => $result['synced'],
+            'subscribers' => $result['subscribers'],
+            'vendors'     => $vendors,
+            'csrf_hash'   => csrf_hash(),
+        ]);
+    }
+
+    /**
+     * Link a Telegram Chat ID to a vendor record.
+     */
+    public function telegramLinkVendor()
+    {
+        $chatId   = trim((string) $this->request->getPost('chat_id'));
+        $vendorId = (int) $this->request->getPost('vendor_id');
+
+        if ($chatId === '' || $vendorId <= 0) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'ok'        => false,
+                'error'     => 'Both Chat ID and Vendor are required.',
+                'csrf_hash' => csrf_hash(),
+            ]);
+        }
+
+        $vendorModel = new \App\Models\VendorModel();
+        $vendor = $vendorModel->find($vendorId);
+        if (!$vendor) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'ok'        => false,
+                'error'     => 'Vendor not found.',
+                'csrf_hash' => csrf_hash(),
+            ]);
+        }
+
+        $vendorModel->update($vendorId, ['telegram_chat_id' => $chatId]);
+
+        return $this->response->setJSON([
+            'ok'          => true,
+            'vendor_id'   => $vendorId,
+            'vendor_name' => $vendor['name'],
+            'chat_id'     => $chatId,
+            'csrf_hash'   => csrf_hash(),
+        ]);
+    }
 }

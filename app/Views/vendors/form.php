@@ -58,7 +58,12 @@
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Telegram Chat ID</label>
-                    <input type="text" name="telegram_chat_id" class="form-control" value="<?= old('telegram_chat_id', $vendor['telegram_chat_id'] ?? '') ?>" placeholder="e.g. 123456789 or @channel">
+                    <div class="input-group">
+                        <input type="text" name="telegram_chat_id" id="vendorTelegramChatId" class="form-control" value="<?= old('telegram_chat_id', $vendor['telegram_chat_id'] ?? '') ?>" placeholder="e.g. 123456789 or @channel">
+                        <button type="button" class="btn btn-outline-info" onclick="openVendorTgPicker()" title="Pick from Bot Subscribers">
+                            <i class="fab fa-telegram-plane"></i> Pick
+                        </button>
+                    </div>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Email</label>
@@ -170,4 +175,70 @@
         </div>
     </form>
 </div>
+
+<div class="modal fade" id="vendorTgPickerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white py-2">
+                <h5 class="modal-title fs-6 fw-bold"><i class="fab fa-telegram-plane me-2"></i>Pick Telegram Subscriber</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted">Users who started your Telegram bot:</span>
+                    <button type="button" class="btn btn-sm btn-outline-info" onclick="loadVendorTgSubscribers()"><i class="fas fa-sync-alt me-1"></i> Refresh</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Name</th><th>Username</th><th>Chat ID</th><th>Linked Vendor</th><th></th></tr>
+                        </thead>
+                        <tbody id="vendorTgPickerBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+function openVendorTgPicker() {
+    const el = document.getElementById('vendorTgPickerModal');
+    if (el) bootstrap.Modal.getOrCreateInstance(el).show();
+    loadVendorTgSubscribers();
+}
+function loadVendorTgSubscribers() {
+    const tbody = document.getElementById('vendorTgPickerBody');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>';
+    fetch('<?= site_url('settings/telegram-subscribers') ?>?refresh=1')
+        .then(r => r.json())
+        .then(data => {
+            const subs = data.subscribers || [];
+            if (!subs.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No subscribers found yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = subs.map(s => {
+                const name = [s.first_name, s.last_name].filter(Boolean).join(' ') || 'Telegram User';
+                const uname = s.username ? '@' + s.username : '-';
+                const cid = String(s.chat_id || '').replace(/'/g, "\\'");
+                return `<tr>
+                    <td>${name.replace(/</g, '&lt;')}</td>
+                    <td>${uname.replace(/</g, '&lt;')}</td>
+                    <td><code>${cid}</code></td>
+                    <td class="small text-muted">${(s.vendor_name || '-').replace(/</g, '&lt;')}</td>
+                    <td class="text-end"><button type="button" class="btn btn-sm btn-primary" onclick="selectVendorTgChatId('${cid}')">Select</button></td>
+                </tr>`;
+            }).join('');
+        })
+        .catch(() => {
+            if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-3">Failed to load subscribers.</td></tr>';
+        });
+}
+function selectVendorTgChatId(chatId) {
+    const inp = document.getElementById('vendorTelegramChatId');
+    if (inp) inp.value = chatId;
+    const el = document.getElementById('vendorTgPickerModal');
+    if (el) bootstrap.Modal.getOrCreateInstance(el).hide();
+}
+</script>
 <?= $this->endSection() ?>

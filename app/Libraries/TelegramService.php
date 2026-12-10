@@ -75,6 +75,21 @@ class TelegramService
     }
 
     /**
+     * Fetch recent incoming updates (e.g. /start messages) from Telegram Bot API getUpdates.
+     *
+     * @return array{ok: bool, error: ?string, result?: array}
+     */
+    public static function getUpdates(string $botToken, int $limit = 100): array
+    {
+        $botToken = trim($botToken);
+        if ($botToken === '') {
+            return ['ok' => false, 'error' => 'Telegram Bot Token is not configured.'];
+        }
+
+        return self::request($botToken, 'getUpdates', ['limit' => $limit], false);
+    }
+
+    /**
      * Execute a Telegram Bot API HTTP POST call via cURL.
      *
      * @return array{ok: bool, error: ?string, result?: array}

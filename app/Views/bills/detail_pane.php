@@ -291,10 +291,14 @@
                                 <td><span class="badge bg-light text-dark border"><?= esc($payment['payment_mode'] ?? 'Bank') ?></span></td>
                                 <td class="text-end fw-bold text-success">₹<?= number_format($payment['amount'], 2) ?></td>
                                 <td class="text-end text-danger"><?= $deductions > 0 ? '₹' . number_format($deductions, 2) : '-' ?></td>
-                                <td class="text-center">
+                                <td class="text-center text-nowrap">
                                     <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="btn btn-xs btn-outline-primary py-0 px-1" title="View Details">
                                         <i class="fas fa-eye"></i>
                                     </a>
+                                    <button type="button" class="btn btn-xs btn-outline-success py-0 px-1 ms-1" title="Email Payment Advice PDF"
+                                        onclick="openSendPaymentAdviceModal(<?= (int) $payment['id'] ?>, '<?= esc($payment['payment_number'] ?? ('#' . $payment['id']), 'js') ?>', '<?= esc($bill['vendor_name'] ?? '', 'js') ?>', '<?= esc($bill['vendor_email'] ?? '', 'js') ?>')">
+                                        <i class="fas fa-envelope"></i>
+                                    </button>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

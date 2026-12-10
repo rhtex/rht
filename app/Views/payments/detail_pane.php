@@ -16,6 +16,10 @@
                     <i class="fas fa-sync-alt me-1"></i> Sync to Zoho
                 </button>
             </form>
+            <button type="button" class="btn btn-sm btn-success" title="Email Payment Advice PDF to Vendor"
+                onclick="openSendPaymentAdviceModal(<?= (int) $payment['id'] ?>, '<?= esc($payment['payment_number'] ?? ('#' . $payment['id']), 'js') ?>', '<?= esc($payment['vendor_name'] ?? '', 'js') ?>', '<?= esc($payment['vendor_email'] ?? '', 'js') ?>')">
+                <i class="fas fa-envelope me-1"></i> Send Advice
+            </button>
             <a href="<?= site_url('payments/edit/' . $payment['id']) ?>" class="btn btn-sm btn-warning">
                 <i class="fas fa-edit me-1"></i> Edit
             </a>

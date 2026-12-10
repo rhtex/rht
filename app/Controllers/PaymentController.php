@@ -56,7 +56,7 @@ class PaymentController extends BaseController
 
     public function view($id)
     {
-        $data['payment'] = $this->paymentModel->select('payments.*, bills.bill_number, vendors.name as vendor_name, bank_accounts.bank_name, bank_accounts.account_number')
+        $data['payment'] = $this->paymentModel->select('payments.*, bills.bill_number, vendors.name as vendor_name, vendors.email as vendor_email, bank_accounts.bank_name, bank_accounts.account_number')
             ->join('bills', 'bills.id = payments.bill_id', 'left')
             ->join('vendors', 'vendors.id = payments.vendor_id')
             ->join('bank_accounts', 'bank_accounts.id = payments.bank_account_id', 'left')

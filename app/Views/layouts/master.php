@@ -466,6 +466,50 @@
     <!-- List UI Enhancements -->
     <script src="<?= base_url('assets/js/list-ui.js') ?>"></script>
 
+    <!-- Global Manual Send Payment Advice Modal -->
+    <div class="modal fade" id="erpManualPaymentAdviceModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="erpManualAdviceForm" action="" method="post" class="modal-content">
+                <?= csrf_field() ?>
+                <div class="modal-header bg-primary text-white py-2">
+                    <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-envelope me-2"></i>Email Payment Advice PDF</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="small text-muted mb-2">
+                        Payment: <strong id="erpAdvicePayNo" class="text-dark"></strong> &middot; Vendor: <strong id="erpAdviceVendorName" class="text-dark"></strong>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-semibold">Recipient Email Address <span class="text-danger">*</span></label>
+                        <input type="email" name="recipient_email" id="erpAdviceEmailInput" class="form-control" placeholder="vendor@example.com" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-paper-plane me-1"></i> Send Payment Advice PDF
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        window.openSendPaymentAdviceModal = function(paymentId, paymentNo, vendorName, vendorEmail) {
+            const modalEl = document.getElementById('erpManualPaymentAdviceModal');
+            const form    = document.getElementById('erpManualAdviceForm');
+            const noEl    = document.getElementById('erpAdvicePayNo');
+            const vendEl  = document.getElementById('erpAdviceVendorName');
+            const emailEl = document.getElementById('erpAdviceEmailInput');
+            if (!modalEl || !form) return;
+
+            form.action = '<?= site_url('bills/send-payment-advice/') ?>' + paymentId;
+            if (noEl) noEl.textContent = paymentNo || ('#' + paymentId);
+            if (vendEl) vendEl.textContent = vendorName || 'Vendor';
+            if (emailEl) emailEl.value = vendorEmail || '';
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        };
+    </script>
+
     <!-- Global Print Preview Modal (Bills, Invoices, Sales Returns, Purchase Returns) -->
     <div class="modal fade" id="erpPrintPreviewModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-centered">

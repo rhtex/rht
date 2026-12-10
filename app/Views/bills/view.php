@@ -466,10 +466,14 @@ $color = $statusColors[$bill['status']] ?? 'secondary';
                                     </td>
                                     <td class="text-end fw-bold text-dark">₹<?= number_format($grossSettled, 2) ?></td>
                                     <td class="text-muted small"><?= esc($payment['notes'] ?? '-') ?></td>
-                                    <td class="text-center">
+                                    <td class="text-center text-nowrap">
                                         <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="btn btn-xs btn-outline-primary py-1 px-2" title="View Payment Details">
                                             <i class="fas fa-eye me-1"></i>View
                                         </a>
+                                        <button type="button" class="btn btn-xs btn-outline-success py-1 px-2 ms-1" title="Email Payment Advice PDF"
+                                            onclick="openSendPaymentAdviceModal(<?= (int) $payment['id'] ?>, '<?= esc($payment['payment_number'] ?? ('#' . $payment['id']), 'js') ?>', '<?= esc($bill['vendor_name'] ?? '', 'js') ?>', '<?= esc($bill['vendor_email'] ?? '', 'js') ?>')">
+                                            <i class="fas fa-envelope"></i>
+                                        </button>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>

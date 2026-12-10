@@ -466,22 +466,41 @@
     <!-- List UI Enhancements -->
     <script src="<?= base_url('assets/js/list-ui.js') ?>"></script>
 
-    <!-- Global Manual Send Payment Advice Modal -->
+    <!-- Global Send Payment Advice Preview & Email Modal -->
     <div class="modal fade" id="erpManualPaymentAdviceModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-centered">
             <form id="erpManualAdviceForm" action="" method="post" class="modal-content">
                 <?= csrf_field() ?>
                 <div class="modal-header bg-primary text-white py-2">
-                    <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-envelope me-2"></i>Email Payment Advice PDF</h5>
+                    <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-envelope me-2"></i>Payment Advice Email &amp; PDF Preview</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
-                    <div class="small text-muted mb-2">
-                        Payment: <strong id="erpAdvicePayNo" class="text-dark"></strong> &middot; Vendor: <strong id="erpAdviceVendorName" class="text-dark"></strong>
-                    </div>
-                    <div class="mb-0">
-                        <label class="form-label small fw-semibold">Recipient Email Address <span class="text-danger">*</span></label>
-                        <input type="email" name="recipient_email" id="erpAdviceEmailInput" class="form-control" placeholder="vendor@example.com" required>
+                <div class="modal-body p-3">
+                    <div class="row g-3">
+                        <div class="col-lg-5">
+                            <div class="small text-muted mb-2">
+                                Payment: <strong id="erpAdvicePayNo" class="text-dark"></strong> &middot; Vendor: <strong id="erpAdviceVendorName" class="text-dark"></strong>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold mb-1">To (Recipient Email) <span class="text-danger">*</span></label>
+                                <input type="email" name="recipient_email" id="erpAdviceEmailInput" class="form-control form-control-sm" placeholder="vendor@example.com" required>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold mb-1">Email Subject <span class="text-danger">*</span></label>
+                                <input type="text" name="email_subject" id="erpAdviceSubjectInput" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="mb-0">
+                                <label class="form-label small fw-semibold mb-1">Email Content <span class="text-danger">*</span></label>
+                                <textarea name="email_body" id="erpAdviceBodyInput" rows="10" class="form-control form-control-sm" required></textarea>
+                                <div class="form-text small">The Payment Advice PDF shown on the right will be attached automatically.</div>
+                            </div>
+                        </div>
+                        <div class="col-lg-7">
+                            <div class="small fw-semibold text-muted mb-1"><i class="fas fa-file-pdf text-danger me-1"></i>Payment Advice PDF Template Preview</div>
+                            <div class="border rounded bg-light" style="height: 430px; overflow: hidden;">
+                                <iframe id="erpAdvicePreviewFrame" src="about:blank" class="w-100 h-100 border-0 d-block bg-white"></iframe>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -494,19 +513,47 @@
         </div>
     </div>
     <script>
-        window.openSendPaymentAdviceModal = function(paymentId, paymentNo, vendorName, vendorEmail) {
+        (function() {
             const modalEl = document.getElementById('erpManualPaymentAdviceModal');
-            const form    = document.getElementById('erpManualAdviceForm');
-            const noEl    = document.getElementById('erpAdvicePayNo');
-            const vendEl  = document.getElementById('erpAdviceVendorName');
-            const emailEl = document.getElementById('erpAdviceEmailInput');
+            const frameEl = document.getElementById('erpAdvicePreviewFrame');
+            if (modalEl && frameEl) {
+                modalEl.addEventListener('hidden.bs.modal', function() {
+                    frameEl.src = 'about:blank';
+                });
+            }
+        })();
+
+        window.openSendPaymentAdviceModal = function(paymentId, paymentNo, vendorName, vendorEmail) {
+            const modalEl   = document.getElementById('erpManualPaymentAdviceModal');
+            const form      = document.getElementById('erpManualAdviceForm');
+            const noEl      = document.getElementById('erpAdvicePayNo');
+            const vendEl    = document.getElementById('erpAdviceVendorName');
+            const emailEl   = document.getElementById('erpAdviceEmailInput');
+            const subjEl    = document.getElementById('erpAdviceSubjectInput');
+            const bodyEl    = document.getElementById('erpAdviceBodyInput');
+            const frameEl   = document.getElementById('erpAdvicePreviewFrame');
             if (!modalEl || !form) return;
 
             form.action = '<?= site_url('bills/send-payment-advice/') ?>' + paymentId;
             if (noEl) noEl.textContent = paymentNo || ('#' + paymentId);
             if (vendEl) vendEl.textContent = vendorName || 'Vendor';
             if (emailEl) emailEl.value = vendorEmail || '';
+            if (subjEl) subjEl.value = 'Payment Advice - ' + (paymentNo || ('#' + paymentId));
+            if (bodyEl) bodyEl.value = 'Loading email content...';
+            if (frameEl) frameEl.src = '<?= site_url('bills/preview-payment-advice/') ?>' + paymentId;
+
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+            fetch('<?= site_url('bills/advice-preview-data/') ?>' + paymentId)
+                .then(r => r.json())
+                .then(data => {
+                    if (noEl && data.payment_number) noEl.textContent = data.payment_number;
+                    if (vendEl && data.vendor_name) vendEl.textContent = data.vendor_name;
+                    if (emailEl && !emailEl.value && data.vendor_email) emailEl.value = data.vendor_email;
+                    if (subjEl && data.subject) subjEl.value = data.subject;
+                    if (bodyEl && data.body) bodyEl.value = data.body;
+                })
+                .catch(() => {});
         };
     </script>
 

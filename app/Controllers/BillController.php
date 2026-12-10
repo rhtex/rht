@@ -714,14 +714,11 @@ class BillController extends BaseController
         return $redirect->with('success', 'Payment recorded successfully.');
     }
 
-    /**
-     * Generate Payment Advice PDF and email it to the vendor after user confirmation.
-     */
-    public function sendPaymentAdvice(int $paymentId)
+    protected function buildPaymentAdviceData(int $paymentId): ?array
     {
         $payment = $this->paymentModel->find($paymentId);
         if (!$payment) {
-            return redirect()->to('bills')->with('error', 'Payment record not found.');
+            return null;
         }
 
         $billId = (int) ($payment['bill_id'] ?? 0);
@@ -729,13 +726,6 @@ class BillController extends BaseController
         $vendor = !empty($payment['vendor_id'])
             ? (new \App\Models\VendorModel())->find((int) $payment['vendor_id'])
             : null;
-
-        $toEmail = trim((string) ($this->request->getPost('recipient_email') ?: ($vendor['email'] ?? '')));
-        if ($toEmail === '' || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
-            return redirect()->to($billId > 0 ? 'bills/view/' . $billId : 'payments/view/' . $paymentId)
-                ->with('error', 'Valid vendor email address is required to send Payment Advice.');
-        }
-
         $bank = !empty($payment['bank_account_id'])
             ? $this->bankAccountModel->find((int) $payment['bank_account_id'])
             : null;
@@ -769,41 +759,100 @@ class BillController extends BaseController
         $companyPhone   = get_setting('company_phone', '');
         $companyGstin   = get_setting('company_print_gstin', get_setting('company_gstin', ''));
 
-        try {
-            $html = view('bills/payment_advice_pdf', [
-                'payment'         => $payment,
-                'bill'            => $bill ?? [],
-                'vendor'          => $vendor ?? [],
-                'vendor_address'  => $vendorAddr,
-                'bank'            => $bank ?? [],
-                'company_name'    => $companyName,
-                'company_address' => $companyAddress,
-                'company_email'   => $companyEmail,
-                'company_phone'   => $companyPhone,
-                'company_gstin'   => $companyGstin,
-            ]);
+        $billNo = $bill['bill_number'] ?? ('#' . $billId);
+        $payNo  = $payment['payment_number'] ?? ('PAY-' . $paymentId);
+        $vName  = $vendor['name'] ?? ($bill['vendor_name'] ?? 'Vendor');
 
+        $defaultSubject = "Payment Advice - {$payNo} (Bill #{$billNo})";
+        $defaultBody    = "Dear {$vName},\n\n"
+            . "Please find attached the Payment Advice for payment {$payNo} against Bill #{$billNo} dated "
+            . date('d/m/Y', strtotime($payment['payment_date'])) . ".\n\n"
+            . "Amount Paid: Rs. " . number_format((float) $payment['amount'], 2) . "\n"
+            . "Payment Mode: " . ($payment['payment_mode'] ?? '-') . "\n\n"
+            . "Regards,\n{$companyName}";
+
+        return [
+            'bill_id'         => $billId,
+            'payment'         => $payment,
+            'bill'            => $bill ?? [],
+            'vendor'          => $vendor ?? [],
+            'vendor_address'  => $vendorAddr,
+            'bank'            => $bank ?? [],
+            'company_name'    => $companyName,
+            'company_address' => $companyAddress,
+            'company_email'   => $companyEmail,
+            'company_phone'   => $companyPhone,
+            'company_gstin'   => $companyGstin,
+            'default_subject' => $defaultSubject,
+            'default_body'    => $defaultBody,
+        ];
+    }
+
+    public function previewPaymentAdvice(int $paymentId)
+    {
+        $adviceData = $this->buildPaymentAdviceData($paymentId);
+        if (!$adviceData) {
+            return $this->response->setStatusCode(404)->setBody('Payment not found.');
+        }
+        return view('bills/payment_advice_pdf', $adviceData);
+    }
+
+    public function advicePreviewData(int $paymentId)
+    {
+        $adviceData = $this->buildPaymentAdviceData($paymentId);
+        if (!$adviceData) {
+            return $this->response->setStatusCode(404)->setJSON(['error' => 'Payment not found.']);
+        }
+
+        return $this->response->setJSON([
+            'payment_id'     => $paymentId,
+            'payment_number' => $adviceData['payment']['payment_number'] ?? ('#' . $paymentId),
+            'vendor_name'    => $adviceData['vendor']['name'] ?? ($adviceData['bill']['vendor_name'] ?? 'Vendor'),
+            'vendor_email'   => trim((string) ($adviceData['vendor']['email'] ?? '')),
+            'subject'        => $adviceData['default_subject'],
+            'body'           => $adviceData['default_body'],
+        ]);
+    }
+
+    /**
+     * Generate Payment Advice PDF and email it to the vendor after user confirmation.
+     */
+    public function sendPaymentAdvice(int $paymentId)
+    {
+        $adviceData = $this->buildPaymentAdviceData($paymentId);
+        if (!$adviceData) {
+            return redirect()->to('bills')->with('error', 'Payment record not found.');
+        }
+
+        $payment = $adviceData['payment'];
+        $billId  = (int) $adviceData['bill_id'];
+        $vendor  = $adviceData['vendor'];
+
+        $toEmail = trim((string) ($this->request->getPost('recipient_email') ?: ($vendor['email'] ?? '')));
+        if ($toEmail === '' || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->to($billId > 0 ? 'bills/view/' . $billId : 'payments/view/' . $paymentId)
+                ->with('error', 'Valid vendor email address is required to send Payment Advice.');
+        }
+
+        try {
+            $html      = view('bills/payment_advice_pdf', $adviceData);
             $pdfBinary = \App\Libraries\PdfRenderer::render($html);
 
             $email = \Config\Services::email();
             if (empty($email->fromEmail)) {
-                $email->setFrom($companyEmail, $companyName);
+                $email->setFrom($adviceData['company_email'], $adviceData['company_name']);
             }
             $email->setTo($toEmail);
             $email->setMailType('html');
 
-            $billNo = $bill['bill_number'] ?? ('#' . $billId);
-            $payNo  = $payment['payment_number'] ?? ('PAY-' . $paymentId);
-            $email->setSubject("Payment Advice - {$payNo} (Bill #{$billNo})");
+            $customSubject = trim((string) $this->request->getPost('email_subject'));
+            $customBody    = trim((string) $this->request->getPost('email_body'));
 
-            $bodyHtml = '<p>Dear ' . esc($vendor['name'] ?? 'Vendor') . ',</p>'
-                . '<p>Please find attached the <strong>Payment Advice</strong> for payment <strong>' . esc($payNo) . '</strong> '
-                . 'against Bill <strong>#' . esc($billNo) . '</strong> dated ' . esc(date('d/m/Y', strtotime($payment['payment_date']))) . '.</p>'
-                . '<p><strong>Amount Paid:</strong> Rs. ' . number_format((float) $payment['amount'], 2) . '<br>'
-                . '<strong>Mode:</strong> ' . esc($payment['payment_mode'] ?? '-') . '</p>'
-                . '<p>Regards,<br><strong>' . esc($companyName) . '</strong></p>';
-
+            $email->setSubject($customSubject !== '' ? $customSubject : $adviceData['default_subject']);
+            $bodyHtml = nl2br(esc($customBody !== '' ? $customBody : $adviceData['default_body']));
             $email->setMessage($bodyHtml);
+
+            $payNo     = $payment['payment_number'] ?? ('PAY-' . $paymentId);
             $safePayNo = preg_replace('/[^A-Za-z0-9_.-]/', '_', $payNo);
             $email->attach($pdfBinary, 'attachment', "Payment_Advice_{$safePayNo}.pdf", 'application/pdf');
 

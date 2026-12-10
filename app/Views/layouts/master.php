@@ -573,7 +573,7 @@
                 </div>
                 <div class="modal-body p-3">
                     <div id="erpTelegramNotConfiguredAlert" class="alert alert-warning py-2 small mb-2 d-none">
-                        <i class="fas fa-exclamation-triangle me-1"></i> Telegram Bot Token is not configured. Please add it in <a href="<?= site_url('settings') ?>" class="alert-link">Settings</a>.
+                        <i class="fas fa-exclamation-triangle me-1"></i> Telegram Bot Token is not configured. Please add it in <a href="<?= site_url('settings/telegram') ?>" class="alert-link">Settings &rarr; Telegram Bot</a>.
                     </div>
                     <div class="small text-muted mb-2">
                         Payment: <strong id="erpTelegramPayNo" class="text-dark"></strong> &middot; Vendor: <strong id="erpTelegramVendorName" class="text-dark"></strong>

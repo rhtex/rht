@@ -152,6 +152,9 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     // Setting Management
     $routes->get('settings', 'SettingController::index', ['filter' => 'permission:setting.view']);
     $routes->post('settings/update', 'SettingController::update', ['filter' => 'permission:setting.edit']);
+    $routes->get('settings/telegram', 'SettingController::telegram', ['filter' => 'permission:setting.view']);
+    $routes->post('settings/telegram/save', 'SettingController::saveTelegram', ['filter' => 'permission:setting.edit']);
+    $routes->post('settings/telegram/test', 'SettingController::testTelegram', ['filter' => 'permission:setting.edit']);
     $routes->get('settings/telegram-subscribers', 'SettingController::telegramSubscribers');
     $routes->post('settings/telegram-link-vendor', 'SettingController::telegramLinkVendor', ['filter' => 'permission:vendor.edit']);
 

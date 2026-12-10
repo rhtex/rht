@@ -199,4 +199,70 @@ class SettingController extends BaseController
             'csrf_hash'   => csrf_hash(),
         ]);
     }
+
+    /**
+     * Dedicated Telegram Bot Settings & Subscribers page.
+     */
+    public function telegram()
+    {
+        $subModel = new \App\Models\TelegramSubscriberModel();
+        $vendorModel = new \App\Models\VendorModel();
+
+        return view('settings/telegram', [
+            'title'              => 'Telegram Bot Settings',
+            'telegram_enabled'   => (string) get_setting('telegram_enabled', '1'),
+            'has_bot_token'      => trim((string) get_setting('telegram_bot_token', '')) !== '',
+            'subscribers'        => $subModel->getAllWithVendor(),
+            'vendors'            => $vendorModel->select('id, name, telegram_chat_id')
+                ->where('status', 'active')
+                ->orderBy('name', 'ASC')
+                ->findAll(),
+        ]);
+    }
+
+    /**
+     * Save Telegram Bot Settings.
+     */
+    public function saveTelegram()
+    {
+        $enabled = $this->request->getPost('telegram_enabled') === '0' ? '0' : '1';
+        $token   = trim((string) $this->request->getPost('telegram_bot_token'));
+
+        $this->settingModel->updateSetting('telegram_enabled', $enabled);
+        if ($token !== '') {
+            $this->settingModel->updateSetting('telegram_bot_token', $token);
+        }
+
+        return redirect()->to('settings/telegram')->with('success', 'Telegram Bot settings saved successfully.');
+    }
+
+    /**
+     * Test Telegram Bot connection (and optionally send a test message to a Chat ID).
+     */
+    public function testTelegram()
+    {
+        $token = trim((string) get_setting('telegram_bot_token', ''));
+        if ($token === '') {
+            return redirect()->to('settings/telegram')->with('error', 'Please save a Telegram Bot Token first.');
+        }
+
+        $chatId = trim((string) $this->request->getPost('test_chat_id'));
+        if ($chatId !== '') {
+            $res = \App\Libraries\TelegramService::sendMessage(
+                $token,
+                $chatId,
+                "<b>Test Notification</b>\nYour Telegram Bot connection from <b>Rasi Handloom Textiles ERP</b> is working!"
+            );
+            if ($res['ok']) {
+                return redirect()->to('settings/telegram')->with('success', "Test message sent successfully to Chat ID {$chatId}.");
+            }
+            return redirect()->to('settings/telegram')->with('error', 'Telegram test failed: ' . ($res['error'] ?? 'Unknown error'));
+        }
+
+        $res = \App\Libraries\TelegramService::getUpdates($token, 1);
+        if ($res['ok']) {
+            return redirect()->to('settings/telegram')->with('success', 'Telegram Bot Token is valid and connected!');
+        }
+        return redirect()->to('settings/telegram')->with('error', 'Telegram connection failed: ' . ($res['error'] ?? 'Unknown error'));
+    }
 }

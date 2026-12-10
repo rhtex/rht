@@ -825,6 +825,12 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
 
                                 <?php if(can('setting.view') || session('role') === 'admin'): ?>
                                 <li class="nav-item">
+                                    <a href="<?= site_url('settings/telegram') ?>" class="nav-link <?= ($segment1 === 'settings' && $segment2 === 'telegram') ? 'active' : '' ?>">
+                                        <i class="fab fa-telegram-plane nav-icon text-info"></i>
+                                        <p>Telegram Bot</p>
+                                    </a>
+                                </li>
+                                <li class="nav-item">
                                     <a href="<?= site_url('settings/backup') ?>" class="nav-link <?= ($segment1 === 'settings' && $segment2 === 'backup') ? 'active' : '' ?>">
                                         <i class="fas fa-database nav-icon text-warning"></i>
                                         <p>Database Backup</p>

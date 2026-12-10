@@ -187,13 +187,164 @@ class VendorController extends BaseController
 
     public function statement($id)
     {
-        $data['vendor'] = $this->vendorModel->find($id);
-        if (!$data['vendor']) {
+        $dateFrom = $this->request->getGet('date_from');
+        $dateTo = $this->request->getGet('date_to');
+        $data = $this->buildStatementData((int) $id, $dateFrom, $dateTo);
+        if (!$data) {
             return redirect()->to('vendors')->with('error', 'Vendor not found.');
         }
 
-        $dateFrom = $this->request->getGet('date_from');
-        $dateTo = $this->request->getGet('date_to');
+        // Fetch Bills & Payments below handled in buildStatementData
+        $format = $this->request->getGet('format');
+
+        if ($format == 'pdf') {
+            $data['is_pdf'] = true;
+            $dompdf = new \Dompdf\Dompdf();
+            $dompdf->loadHtml(view('vendors/statement', $data));
+            $dompdf->setPaper('A4', 'portrait');
+            $dompdf->render();
+            $dompdf->stream("Statement_{$data['vendor']['name']}_" . date('Ymd') . ".pdf", ["Attachment" => true]);
+            exit();
+        }
+
+        if ($format == 'csv') {
+            $transactions = $data['transactions'];
+            $openingType = $data['opening_type'];
+            $openingBalance = $data['opening_balance'];
+            $totalDebit = $data['totalDebit'];
+            $totalCredit = $data['totalCredit'];
+            $finalBalance = $data['finalBalance'];
+
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename=Statement_' . str_replace(' ', '_', $data['vendor']['name']) . '_' . date('Ymd') . '.csv');
+            $output = fopen('php://output', 'w');
+
+            // Header Info
+            fputcsv($output, ['RASI DESIGNS']);
+            fputcsv($output, ['Vendor Statement']);
+            fputcsv($output, ['Vendor:', $data['vendor']['name']]);
+            fputcsv($output, ['Period:', ($dateFrom ?: 'Beginning') . ' - ' . ($dateTo ?: date('Y-m-d'))]);
+            fputcsv($output, ['Net Balance Payable:', number_format(abs($finalBalance), 2, '.', '') . ' ' . ($finalBalance >= 0 ? 'Cr' : 'Dr')]);
+            fputcsv($output, []);
+
+            // Table Header
+            fputcsv($output, ['Date', 'Type', 'Reference', 'Description', 'Debit (Dr)', 'Credit (Cr)', 'Running Balance']);
+
+            // Opening Balance
+            fputcsv($output, [
+                $dateFrom ?: '---',
+                'Opening Balance',
+                '',
+                $data['opening_balance_desc'],
+                $openingType == 'Dr' ? number_format($openingBalance, 2, '.', '') : '0.00',
+                $openingType == 'Cr' ? number_format($openingBalance, 2, '.', '') : '0.00',
+                number_format($openingBalance, 2, '.', '') . ' ' . $openingType
+            ]);
+
+            $runningBalance = ($openingType == 'Cr' ? $openingBalance : -$openingBalance);
+            foreach ($transactions as $t) {
+                $runningBalance += ($t['credit'] - $t['debit']);
+                $balanceType = $runningBalance >= 0 ? 'Cr' : 'Dr';
+                fputcsv($output, [
+                    $t['date'],
+                    $t['type'],
+                    $t['reference'],
+                    $t['description'],
+                    $t['debit'] > 0 ? number_format($t['debit'], 2, '.', '') : '0.00',
+                    $t['credit'] > 0 ? number_format($t['credit'], 2, '.', '') : '0.00',
+                    number_format(abs($runningBalance), 2, '.', '') . ' ' . $balanceType
+                ]);
+            }
+
+            fputcsv($output, []);
+            fputcsv($output, ['', '', '', 'TOTALS', number_format($totalDebit, 2, '.', ''), number_format($totalCredit, 2, '.', ''), '']);
+            fputcsv($output, ['', '', '', 'NET PAYABLE', '', '', number_format(abs($finalBalance), 2, '.', '') . ' ' . ($finalBalance >= 0 ? 'Cr' : 'Dr')]);
+
+            fclose($output);
+            exit();
+        }
+
+        return view('vendors/statement', $data);
+    }
+
+    /**
+     * Send Vendor Statement PDF via Telegram Bot API to a mapped vendor.
+     */
+    public function sendStatementTelegram(int $id)
+    {
+        $vendor = $this->vendorModel->find($id);
+        if (!$vendor) {
+            return redirect()->to('vendors')->with('error', 'Vendor not found.');
+        }
+
+        $returnTo = trim((string) $this->request->getPost('return_to'));
+        $redirect = $returnTo !== '' ? $returnTo : ('vendors/view/' . $id);
+
+        if (get_setting('telegram_enabled', '1') === '0') {
+            return redirect()->to($redirect)->with('error', 'Telegram notifications are disabled in Settings.');
+        }
+
+        $botToken = trim((string) get_setting('telegram_bot_token', ''));
+        if ($botToken === '') {
+            return redirect()->to($redirect)->with('error', 'Telegram Bot Token is not configured in Settings -> Telegram Bot.');
+        }
+
+        $chatId = trim((string) ($vendor['telegram_chat_id'] ?? ''));
+        if ($chatId === '') {
+            return redirect()->to($redirect)->with('error', 'This vendor is not mapped with a Telegram Chat ID.');
+        }
+
+        $dateFrom = trim((string) $this->request->getPost('date_from')) ?: null;
+        $dateTo   = trim((string) $this->request->getPost('date_to')) ?: null;
+        $data     = $this->buildStatementData($id, $dateFrom, $dateTo);
+        if (!$data) {
+            return redirect()->to($redirect)->with('error', 'Unable to generate vendor statement.');
+        }
+
+        $data['is_pdf'] = true;
+        $dompdf = new \Dompdf\Dompdf();
+        $dompdf->loadHtml(view('vendors/statement', $data));
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+        $pdfBinary = $dompdf->output();
+
+        $safeName = preg_replace('/[^A-Za-z0-9_.-]/', '_', $vendor['name'] ?? ('Vendor_' . $id));
+        $filename = "Statement_{$safeName}_" . date('Ymd') . '.pdf';
+
+        $periodText = ($dateFrom ? date('d/m/Y', strtotime($dateFrom)) : 'Beginning')
+            . ' to '
+            . ($dateTo ? date('d/m/Y', strtotime($dateTo)) : date('d/m/Y'));
+        $netBal = (float) ($data['finalBalance'] ?? 0);
+        $balText = 'Rs. ' . number_format(abs($netBal), 2) . ' ' . ($netBal >= 0 ? 'Cr (Payable)' : 'Dr');
+        $companyName = trim((string) get_setting('company_print_name', get_setting('app_name', 'Rasi Handloom Textiles')));
+
+        $customMsg = trim((string) $this->request->getPost('telegram_message'));
+        $caption = $customMsg !== '' ? $customMsg : (
+            "<b>Vendor Statement - {$vendor['name']}</b>\n"
+            . "<b>Period:</b> {$periodText}\n"
+            . "<b>Net Balance:</b> {$balText}\n\n"
+            . "Please find your statement PDF attached.\n\n"
+            . "Regards,\n{$companyName}"
+        );
+
+        $res = \App\Libraries\TelegramService::sendDocument($botToken, $chatId, $pdfBinary, $filename, $caption, 'HTML');
+        if ($res['ok']) {
+            return redirect()->to($redirect)->with('success', "Vendor Statement PDF sent via Telegram to {$vendor['name']}.");
+        }
+
+        log_message('error', 'Vendor statement Telegram send failed: ' . ($res['error'] ?? 'Unknown error'));
+        return redirect()->to($redirect)->with('error', 'Failed to send statement via Telegram: ' . ($res['error'] ?? 'Unknown error'));
+    }
+
+    /**
+     * Build statement data array for HTML, PDF, CSV, and Telegram export.
+     */
+    private function buildStatementData(int $id, ?string $dateFrom, ?string $dateTo): ?array
+    {
+        $data['vendor'] = $this->vendorModel->find($id);
+        if (!$data['vendor']) {
+            return null;
+        }
 
         // Fetch Bills
         $billModel = new \App\Models\BillModel();
@@ -317,69 +468,7 @@ class VendorController extends BaseController
         $data['billing_address'] = $this->addressModel->getActiveAddress('vendor', $id, 'billing');
         $data['billing_state'] = $data['billing_address'] ? $this->stateModel->find($data['billing_address']['state_id']) : null;
 
-        $format = $this->request->getGet('format');
-
-        if ($format == 'pdf') {
-            $data['is_pdf'] = true;
-            $dompdf = new \Dompdf\Dompdf();
-            $dompdf->loadHtml(view('vendors/statement', $data));
-            $dompdf->setPaper('A4', 'portrait');
-            $dompdf->render();
-            $dompdf->stream("Statement_{$data['vendor']['name']}_" . date('Ymd') . ".pdf", ["Attachment" => true]);
-            exit();
-        }
-
-        if ($format == 'csv') {
-            header('Content-Type: text/csv; charset=utf-8');
-            header('Content-Disposition: attachment; filename=Statement_' . str_replace(' ', '_', $data['vendor']['name']) . '_' . date('Ymd') . '.csv');
-            $output = fopen('php://output', 'w');
-
-            // Header Info
-            fputcsv($output, ['RASI DESIGNS']);
-            fputcsv($output, ['Vendor Statement']);
-            fputcsv($output, ['Vendor:', $data['vendor']['name']]);
-            fputcsv($output, ['Period:', ($dateFrom ?: 'Beginning') . ' - ' . ($dateTo ?: date('Y-m-d'))]);
-            fputcsv($output, ['Net Balance Payable:', number_format(abs($finalBalance), 2, '.', '') . ' ' . ($finalBalance >= 0 ? 'Cr' : 'Dr')]);
-            fputcsv($output, []);
-
-            // Table Header
-            fputcsv($output, ['Date', 'Type', 'Reference', 'Description', 'Debit (Dr)', 'Credit (Cr)', 'Running Balance']);
-
-            // Opening Balance
-            fputcsv($output, [
-                $dateFrom ?: '---',
-                'Opening Balance',
-                '',
-                $data['opening_balance_desc'],
-                $openingType == 'Dr' ? number_format($openingBalance, 2, '.', '') : '0.00',
-                $openingType == 'Cr' ? number_format($openingBalance, 2, '.', '') : '0.00',
-                number_format($openingBalance, 2, '.', '') . ' ' . $openingType
-            ]);
-
-            $runningBalance = ($openingType == 'Cr' ? $openingBalance : -$openingBalance);
-            foreach ($transactions as $t) {
-                $runningBalance += ($t['credit'] - $t['debit']);
-                $balanceType = $runningBalance >= 0 ? 'Cr' : 'Dr';
-                fputcsv($output, [
-                    $t['date'],
-                    $t['type'],
-                    $t['reference'],
-                    $t['description'],
-                    $t['debit'] > 0 ? number_format($t['debit'], 2, '.', '') : '0.00',
-                    $t['credit'] > 0 ? number_format($t['credit'], 2, '.', '') : '0.00',
-                    number_format(abs($runningBalance), 2, '.', '') . ' ' . $balanceType
-                ]);
-            }
-
-            fputcsv($output, []);
-            fputcsv($output, ['', '', '', 'TOTALS', number_format($totalDebit, 2, '.', ''), number_format($totalCredit, 2, '.', ''), '']);
-            fputcsv($output, ['', '', '', 'NET PAYABLE', '', '', number_format(abs($finalBalance), 2, '.', '') . ' ' . ($finalBalance >= 0 ? 'Cr' : 'Dr')]);
-
-            fclose($output);
-            exit();
-        }
-
-        return view('vendors/statement', $data);
+        return $data;
     }
 
 

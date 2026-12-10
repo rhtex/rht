@@ -279,6 +279,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('vendors/update/(:num)', 'VendorController::update/$1', ['filter' => 'permission:vendor.edit']);
     $routes->get('vendors/delete/(:num)', 'VendorController::delete/$1', ['filter' => 'permission:vendor.delete']);
     $routes->get('vendors/statement/(:num)', 'VendorController::statement/$1', ['filter' => 'permission:vendor.view']);
+    $routes->post('vendors/send-statement-telegram/(:num)', 'VendorController::sendStatementTelegram/$1', ['filter' => 'permission:vendor.view']);
 
     // Return Shipments
     $routes->get('vendors/returns/shipments', 'VendorController::listShipments', ['filter' => 'permission:vendor.view']);
@@ -524,6 +525,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('vendors/update/(:num)', 'VendorController::update/$1', ['filter' => 'permission:vendor.edit']);
     $routes->get('vendors/delete/(:num)', 'VendorController::delete/$1', ['filter' => 'permission:vendor.delete']);
     $routes->get('vendors/statement/(:num)', 'VendorController::statement/$1', ['filter' => 'permission:vendor.view']);
+    $routes->post('vendors/send-statement-telegram/(:num)', 'VendorController::sendStatementTelegram/$1', ['filter' => 'permission:vendor.view']);
     $routes->post('vendors/processReturn/(:num)', 'VendorController::processReturn/$1', ['filter' => 'permission:vendor.edit']);
 
     // Return Shipments

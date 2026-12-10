@@ -16,6 +16,12 @@
             <a href="<?= site_url('vendors/statement/'.$vendor['id']) ?>" class="btn btn-info shadow-sm text-white">
                 <i class="fas fa-file-invoice me-1"></i> Statement
             </a>
+            <?php if (!empty(trim((string) ($vendor['telegram_chat_id'] ?? '')))): ?>
+            <button type="button" class="btn btn-primary shadow-sm" title="Send Statement via Telegram"
+                onclick="openSendVendorStatementTelegramModal(<?= (int) $vendor['id'] ?>, '<?= esc($vendor['name'] ?? '', 'js') ?>', '<?= esc($vendor['telegram_chat_id'] ?? '', 'js') ?>', '', '', 'vendors/view/<?= (int) $vendor['id'] ?>')">
+                <i class="fab fa-telegram-plane me-1"></i> Send Statement
+            </button>
+            <?php endif; ?>
             <?php if (can('vendor.edit')): ?>
             <a href="<?= site_url('vendors/edit/'.$vendor['id']) ?>" class="btn btn-warning shadow-sm">
                 <i class="fas fa-edit me-1"></i> Edit Profile

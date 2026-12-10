@@ -216,6 +216,12 @@
                                         <a href="<?= site_url('vendors/view/' . $vendor['id']) ?>" class="btn btn-outline-info" title="View">
                                             <i class="fas fa-eye"></i>
                                         </a>
+                                        <?php if (!empty(trim((string) ($vendor['telegram_chat_id'] ?? '')))): ?>
+                                        <button type="button" class="btn btn-outline-primary" title="Send Statement via Telegram"
+                                            onclick="openSendVendorStatementTelegramModal(<?= (int) $vendor['id'] ?>, '<?= esc($vendor['name'] ?? '', 'js') ?>', '<?= esc($vendor['telegram_chat_id'] ?? '', 'js') ?>', '', '', 'vendors')">
+                                            <i class="fab fa-telegram-plane"></i>
+                                        </button>
+                                        <?php endif; ?>
                                         <?php if (can('vendor.edit')): ?>
                                         <a href="<?= site_url('vendors/edit/' . $vendor['id']) ?>" class="btn btn-outline-warning" title="Edit">
                                             <i class="fas fa-edit"></i>
@@ -331,6 +337,11 @@
                                             <a href="<?= site_url('vendors/view/') ?>${vendor.id}" class="btn btn-outline-info" title="View">
                                                 <i class="fas fa-eye"></i>
                                             </a>
+                                            ${(vendor.telegram_chat_id && String(vendor.telegram_chat_id).trim() !== '') ? `
+                                            <button type="button" class="btn btn-outline-primary" title="Send Statement via Telegram"
+                                                onclick="openSendVendorStatementTelegramModal(${vendor.id}, ${JSON.stringify(vendor.name || '')}, ${JSON.stringify(vendor.telegram_chat_id || '')}, '', '', 'vendors')">
+                                                <i class="fab fa-telegram-plane"></i>
+                                            </button>` : ''}
                                             <?php if (can('vendor.edit')): ?>
                                             <a href="<?= site_url('vendors/edit/') ?>${vendor.id}" class="btn btn-outline-warning" title="Edit">
                                                 <i class="fas fa-edit"></i>

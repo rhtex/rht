@@ -635,6 +635,66 @@
         };
     </script>
 
+    <!-- Send Vendor Statement via Telegram Modal -->
+    <div class="modal fade" id="erpVendorStatementTelegramModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="erpVendorStmtTelegramForm" action="" method="post" class="modal-content">
+                <?= csrf_field() ?>
+                <input type="hidden" name="return_to" id="erpVendorStmtReturnTo" value="">
+                <div class="modal-header bg-info text-white py-2">
+                    <h5 class="modal-title fs-6 fw-bold"><i class="fab fa-telegram-plane me-2"></i>Send Vendor Statement via Telegram</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="small text-muted mb-2">
+                        Vendor: <strong id="erpVendorStmtName" class="text-dark"></strong> &middot; Chat ID: <code id="erpVendorStmtChatId"></code>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">From Date (Optional)</label>
+                            <input type="date" name="date_from" id="erpVendorStmtFrom" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">To Date (Optional)</label>
+                            <input type="date" name="date_to" id="erpVendorStmtTo" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label small fw-semibold mb-1">Caption / Message <span class="text-muted fw-normal">(Optional)</span></label>
+                        <textarea name="telegram_message" id="erpVendorStmtMsg" rows="4" class="form-control form-control-sm" placeholder="Leave blank to send default statement summary with PDF attachment"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer flex-wrap gap-2 py-2">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-info text-white btn-sm">
+                        <i class="fab fa-telegram-plane me-1"></i> Send Statement PDF
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        window.openSendVendorStatementTelegramModal = function(vendorId, vendorName, chatId, dateFrom, dateTo, returnTo) {
+            const modalEl = document.getElementById('erpVendorStatementTelegramModal');
+            const form    = document.getElementById('erpVendorStmtTelegramForm');
+            if (!modalEl || !form) return;
+            form.action = '<?= site_url('vendors/send-statement-telegram/') ?>' + vendorId;
+            const nameEl = document.getElementById('erpVendorStmtName');
+            const cidEl  = document.getElementById('erpVendorStmtChatId');
+            const fromEl = document.getElementById('erpVendorStmtFrom');
+            const toEl   = document.getElementById('erpVendorStmtTo');
+            const retEl  = document.getElementById('erpVendorStmtReturnTo');
+            const msgEl  = document.getElementById('erpVendorStmtMsg');
+            if (nameEl) nameEl.textContent = vendorName || 'Vendor';
+            if (cidEl) cidEl.textContent = chatId || '';
+            if (fromEl) fromEl.value = dateFrom || '';
+            if (toEl) toEl.value = dateTo || '';
+            if (retEl) retEl.value = returnTo || '';
+            if (msgEl) msgEl.value = '';
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        };
+    </script>
+
     <!-- Global Print Preview Modal (Bills, Invoices, Sales Returns, Purchase Returns) -->
     <div class="modal fade" id="erpPrintPreviewModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-centered">

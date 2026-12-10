@@ -14,6 +14,12 @@
             <a href="<?= current_url() . '?' . http_build_query(array_merge($_GET, ['format' => 'pdf'])) ?>" class="btn btn-danger shadow-sm">
                 <i class="fas fa-file-pdf me-1"></i> PDF
             </a>
+            <?php if (!empty(trim((string) ($vendor['telegram_chat_id'] ?? '')))): ?>
+            <button type="button" class="btn btn-info text-white shadow-sm" title="Send Statement via Telegram"
+                onclick="openSendVendorStatementTelegramModal(<?= (int) $vendor['id'] ?>, '<?= esc($vendor['name'] ?? '', 'js') ?>', '<?= esc($vendor['telegram_chat_id'] ?? '', 'js') ?>', '<?= esc($date_from ?? '', 'js') ?>', '<?= esc($date_to ?? '', 'js') ?>', 'vendors/statement/<?= (int) $vendor['id'] ?>')">
+                <i class="fab fa-telegram-plane me-1"></i> Telegram
+            </button>
+            <?php endif; ?>
             <a href="<?= current_url() . '?' . http_build_query(array_merge($_GET, ['format' => 'csv'])) ?>" class="btn btn-success shadow-sm">
                 <i class="fas fa-file-excel me-1"></i> Excel
             </a>

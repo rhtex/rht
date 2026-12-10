@@ -749,14 +749,18 @@ class BillController extends BaseController
         ])) : '';
 
         $companyName    = get_setting('company_print_name', get_setting('org_name', get_setting('app_name', 'RASI HANDLOOM TEXTILES')));
-        $companyAddress = trim(implode(', ', array_filter([
-            get_setting('company_print_address', get_setting('company_address_1', '')),
-            get_setting('company_city', ''),
-            get_setting('company_state', ''),
-            get_setting('company_pincode', ''),
-        ])));
-        $companyEmail   = get_setting('company_email', 'noreply@rhtex.in');
-        $companyPhone   = get_setting('company_phone', '');
+        $companyAddress = trim((string) get_setting('company_print_address', ''));
+        if ($companyAddress === '') {
+            $companyAddress = trim(implode(', ', array_filter([
+                get_setting('company_address_1', ''),
+                get_setting('company_address_2', ''),
+                get_setting('company_city', ''),
+                get_setting('company_state', ''),
+                get_setting('company_pincode', ''),
+            ])));
+        }
+        $companyEmail   = get_setting('company_print_email', get_setting('company_email', 'noreply@rhtex.in'));
+        $companyPhone   = get_setting('company_print_phone', get_setting('company_phone', get_setting('company_mobile', '')));
         $companyGstin   = get_setting('company_print_gstin', get_setting('company_gstin', ''));
 
         $billNo = $bill['bill_number'] ?? ('#' . $billId);

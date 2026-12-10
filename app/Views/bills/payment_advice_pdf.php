@@ -121,7 +121,7 @@ $settled = (float) ($payment['amount'] ?? 0) + $deductions;
                 <td style="width: 62%;">
                     <div class="company-name"><?= esc($company_name ?? 'RASI HANDLOOM TEXTILES') ?></div>
                     <?php if (!empty($company_address)): ?>
-                        <div><?= esc($company_address) ?></div>
+                        <div><?= nl2br(esc($company_address)) ?></div>
                     <?php endif; ?>
                     <div>
                         <?php if (!empty($company_phone)): ?>Ph: <?= esc($company_phone) ?><?php endif; ?>

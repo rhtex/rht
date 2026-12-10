@@ -286,6 +286,53 @@
                             <small class="text-muted">Numbered or bulleted list of terms shown in the footer box. (General notes are omitted per your preference so Terms & Conditions remains the sole footer message).</small>
                         </div>
                     </div>
+
+                    <hr class="my-4">
+                    <h5 class="text-primary mb-3"><i class="fas fa-envelope me-2"></i>Email / SMTP Settings (for Sending Payment Advice &amp; Documents)</h5>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Mail Protocol</label>
+                            <?php $mailProto = $settings['mail_protocol'] ?? 'smtp'; ?>
+                            <select class="form-select" name="settings[mail_protocol]">
+                                <option value="smtp" <?= $mailProto === 'smtp' ? 'selected' : '' ?>>SMTP</option>
+                                <option value="mail" <?= $mailProto === 'mail' ? 'selected' : '' ?>>PHP mail()</option>
+                                <option value="sendmail" <?= $mailProto === 'sendmail' ? 'selected' : '' ?>>Sendmail</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5 mb-3">
+                            <label class="form-label">SMTP Host</label>
+                            <input type="text" class="form-control" name="settings[smtp_host]" value="<?= esc($settings['smtp_host'] ?? '') ?>" placeholder="e.g. smtp.gmail.com or mail.yourdomain.com">
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <label class="form-label">SMTP Port</label>
+                            <input type="number" class="form-control" name="settings[smtp_port]" value="<?= esc($settings['smtp_port'] ?? '587') ?>" placeholder="587">
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <label class="form-label">Encryption</label>
+                            <?php $smtpCrypto = $settings['smtp_crypto'] ?? 'tls'; ?>
+                            <select class="form-select" name="settings[smtp_crypto]">
+                                <option value="tls" <?= $smtpCrypto === 'tls' ? 'selected' : '' ?>>TLS (587)</option>
+                                <option value="ssl" <?= $smtpCrypto === 'ssl' ? 'selected' : '' ?>>SSL (465)</option>
+                                <option value="" <?= $smtpCrypto === '' ? 'selected' : '' ?>>None</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">SMTP Username / Email</label>
+                            <input type="text" class="form-control" name="settings[smtp_user]" value="<?= esc($settings['smtp_user'] ?? '') ?>" placeholder="your-email@gmail.com">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">SMTP Password / App Password</label>
+                            <input type="password" class="form-control" name="settings[smtp_pass]" placeholder="<?= !empty($settings['smtp_pass']) ? '•••••••• (Saved - leave blank to keep)' : 'App Password / SMTP Password' ?>">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">From Email</label>
+                            <input type="email" class="form-control" name="settings[smtp_from_email]" value="<?= esc($settings['smtp_from_email'] ?? ($settings['company_email'] ?? '')) ?>" placeholder="noreply@yourdomain.com">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">From Name</label>
+                            <input type="text" class="form-control" name="settings[smtp_from_name]" value="<?= esc($settings['smtp_from_name'] ?? ($settings['company_print_name'] ?? ($settings['app_name'] ?? ''))) ?>" placeholder="Company Name">
+                        </div>
+                    </div>
                 </div>
                 <div class="card-footer">
                     <button type="submit" class="btn btn-primary"><?= lang("App.save") ?> Changes</button>

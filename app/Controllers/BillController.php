@@ -857,8 +857,29 @@ class BillController extends BaseController
             $pdfBinary = \App\Libraries\PdfRenderer::render($html);
 
             $email = \Config\Services::email();
-            if (empty($email->fromEmail)) {
-                $email->setFrom($adviceData['company_email'], $adviceData['company_name']);
+            $smtpHost     = trim((string) get_setting('smtp_host', ''));
+            $mailProtocol = trim((string) get_setting('mail_protocol', $smtpHost !== '' ? 'smtp' : 'mail'));
+            $fromEmail    = trim((string) get_setting('smtp_from_email', $adviceData['company_email']));
+            $fromName     = trim((string) get_setting('smtp_from_name', $adviceData['company_name']));
+
+            if ($smtpHost !== '') {
+                $email->initialize([
+                    'protocol'    => $mailProtocol ?: 'smtp',
+                    'SMTPHost'    => $smtpHost,
+                    'SMTPPort'    => (int) get_setting('smtp_port', 587),
+                    'SMTPCrypto'  => (string) get_setting('smtp_crypto', 'tls'),
+                    'SMTPUser'    => trim((string) get_setting('smtp_user', '')),
+                    'SMTPPass'    => (string) get_setting('smtp_pass', ''),
+                    'SMTPTimeout' => 15,
+                    'mailType'    => 'html',
+                    'charset'     => 'utf-8',
+                    'newline'     => "\r\n",
+                    'CRLF'        => "\r\n",
+                ]);
+            }
+
+            if ($fromEmail !== '') {
+                $email->setFrom($fromEmail, $fromName ?: $adviceData['company_name']);
             }
             $email->setTo($toEmail);
             $email->setMailType('html');

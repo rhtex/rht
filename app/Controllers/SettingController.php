@@ -73,6 +73,14 @@ class SettingController extends BaseController
         'print_font_size',
         'print_selected_bank_ids',
         'print_default_terms',
+        'mail_protocol',
+        'smtp_host',
+        'smtp_port',
+        'smtp_crypto',
+        'smtp_user',
+        'smtp_pass',
+        'smtp_from_email',
+        'smtp_from_name',
     ];
 
     public function update()
@@ -108,6 +116,9 @@ class SettingController extends BaseController
 
         if (!empty($settings)) {
             foreach ($settings as $key => $value) {
+                if ($key === 'smtp_pass' && trim((string) $value) === '') {
+                    continue;
+                }
                 $this->settingModel->updateSetting($key, $value);
             }
             return redirect()->to('settings')->with('success', 'Settings updated successfully.');

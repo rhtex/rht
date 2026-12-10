@@ -107,8 +107,9 @@ class TelegramService
         curl_setopt_array($ch, [
             CURLOPT_POST           => true,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => 25,
-            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4,
+            CURLOPT_TIMEOUT        => 30,
+            CURLOPT_CONNECTTIMEOUT => 15,
             CURLOPT_SSL_VERIFYPEER => $isProd,
             CURLOPT_SSL_VERIFYHOST => $isProd ? 2 : 0,
             CURLOPT_POSTFIELDS     => $isMultipart ? $payload : http_build_query($payload),

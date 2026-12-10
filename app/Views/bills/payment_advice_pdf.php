@@ -121,7 +121,7 @@ $settled = (float) ($payment['amount'] ?? 0) + $deductions;
                 <td style="width: 62%;">
                     <div class="company-name"><?= esc($company_name ?? 'RASI HANDLOOM TEXTILES') ?></div>
                     <?php if (!empty($company_address)): ?>
-                        <div><?= nl2br(esc(preg_replace('/,\s*(?!\n)/', ",\n", trim((string) $company_address)))) ?></div>
+                        <div><?= nl2br(esc($company_address)) ?></div>
                     <?php endif; ?>
                     <?php if (!empty($company_phone)): ?>
                         <div>Ph: <?= esc($company_phone) ?></div>
@@ -150,7 +150,7 @@ $settled = (float) ($payment['amount'] ?? 0) + $deductions;
                 <div class="lbl">Paid To (Vendor)</div>
                 <strong style="font-size: 12px;"><?= esc($vendor['name'] ?? ($bill['vendor_name'] ?? '')) ?></strong><br>
                 <?php if (!empty($vendor_address)): ?>
-                    <?= nl2br(esc(preg_replace('/,\s*(?!\n)/', ",\n", trim((string) $vendor_address)))) ?><br>
+                    <?= nl2br(esc($vendor_address)) ?><br>
                 <?php endif; ?>
                 <?php if (!empty($vendor['gstin'])): ?>
                     GSTIN: <?= esc($vendor['gstin']) ?><br>

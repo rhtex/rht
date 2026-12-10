@@ -902,7 +902,7 @@ class BillController extends BaseController
 
             $errInfo = trim(preg_replace('/\s+/', ' ', strip_tags((string) $email->printDebugger(['headers']))));
             log_message('error', 'Payment Advice email failed: ' . $errInfo);
-            $shortErr = $errInfo !== '' ? mb_substr($errInfo, 0, 260) : 'Verify SMTP host, port, encryption, username, and password in Settings.';
+            $shortErr = $errInfo !== '' ? mb_substr($errInfo, -350) : 'Verify SMTP host, port, encryption, username, and password in Settings.';
             return redirect()->to($billId > 0 ? 'bills/view/' . $billId : 'payments/view/' . $paymentId)
                 ->with('error', 'Failed to send Payment Advice email: ' . $shortErr);
         } catch (\Throwable $e) {

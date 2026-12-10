@@ -856,13 +856,13 @@ class BillController extends BaseController
             $html      = view('bills/payment_advice_pdf', $adviceData);
             $pdfBinary = \App\Libraries\PdfRenderer::render($html);
 
-            $email = \Config\Services::email();
+            $email        = \Config\Services::email(null, false);
             $smtpHost     = trim((string) get_setting('smtp_host', ''));
             $mailProtocol = trim((string) get_setting('mail_protocol', $smtpHost !== '' ? 'smtp' : 'mail'));
             $fromEmail    = trim((string) get_setting('smtp_from_email', $adviceData['company_email']));
             $fromName     = trim((string) get_setting('smtp_from_name', $adviceData['company_name']));
 
-            if ($smtpHost !== '') {
+            if ($smtpHost !== '' || $mailProtocol !== 'mail') {
                 $email->initialize([
                     'protocol'    => $mailProtocol ?: 'smtp',
                     'SMTPHost'    => $smtpHost,
@@ -895,15 +895,16 @@ class BillController extends BaseController
             $safePayNo = preg_replace('/[^A-Za-z0-9_.-]/', '_', $payNo);
             $email->attach($pdfBinary, 'attachment', "Payment_Advice_{$safePayNo}.pdf", 'application/pdf');
 
-            if ($email->send()) {
+            if ($email->send(false)) {
                 return redirect()->to($billId > 0 ? 'bills/view/' . $billId : 'payments/view/' . $paymentId)
                     ->with('success', "Payment Advice PDF emailed successfully to {$toEmail}.");
             }
 
-            $errInfo = strip_tags((string) $email->printDebugger(['headers']));
+            $errInfo = trim(preg_replace('/\s+/', ' ', strip_tags((string) $email->printDebugger(['headers']))));
             log_message('error', 'Payment Advice email failed: ' . $errInfo);
+            $shortErr = $errInfo !== '' ? mb_substr($errInfo, 0, 260) : 'Verify SMTP host, port, encryption, username, and password in Settings.';
             return redirect()->to($billId > 0 ? 'bills/view/' . $billId : 'payments/view/' . $paymentId)
-                ->with('error', 'Failed to send Payment Advice email. Please verify email/SMTP settings on the server.');
+                ->with('error', 'Failed to send Payment Advice email: ' . $shortErr);
         } catch (\Throwable $e) {
             log_message('error', 'Payment Advice PDF/Email error: ' . $e->getMessage());
             return redirect()->to($billId > 0 ? 'bills/view/' . $billId : 'payments/view/' . $paymentId)

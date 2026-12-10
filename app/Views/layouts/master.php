@@ -622,7 +622,7 @@
             });
 
             document.addEventListener('click', function(e) {
-                const link = e.target.closest('a.erp-print-modal, a[href*="/bills/print/"], a[href*="/invoices/print/"], a[href*="/sales_returns/print/"], a[href*="/vendor_credits/print/"]');
+                const link = e.target.closest('a.erp-print-modal, a[href*="/bills/print/"], a[href*="/invoices/print/"], a[href*="/sales_returns/print/"], a[href*="/vendor_credits/print/"], a[href*="/bills/preview-payment-advice/"]');
                 if (!link || link.closest('#erpPrintPreviewModal')) return;
                 const href = link.getAttribute('href');
                 if (!href || href === '#') return;
@@ -634,6 +634,7 @@
                     else if (href.indexOf('/invoices/print/') !== -1) titleEl.textContent = 'Invoice Print Preview';
                     else if (href.indexOf('/sales_returns/print/') !== -1) titleEl.textContent = 'Sales Return Print Preview';
                     else if (href.indexOf('/vendor_credits/print/') !== -1) titleEl.textContent = 'Purchase Return Print Preview';
+                    else if (href.indexOf('/bills/preview-payment-advice/') !== -1) titleEl.textContent = 'Payment Advice PDF';
                     else titleEl.textContent = 'Print Preview';
                 }
                 const isInv = href.indexOf('/invoices/print/') !== -1;

@@ -795,15 +795,16 @@ class BillController extends BaseController
             return $this->response->setStatusCode(404)->setBody('Payment not found.');
         }
 
-        if ($this->request->getGet('download') === '1') {
+        if ($this->request->getGet('download') === '1' || $this->request->getGet('pdf') === '1') {
             $html      = view('bills/payment_advice_pdf', $adviceData);
             $pdfBinary = \App\Libraries\PdfRenderer::render($html);
             $payNo     = $adviceData['payment']['payment_number'] ?? ('PAY-' . $paymentId);
             $safePayNo = preg_replace('/[^A-Za-z0-9_.-]/', '_', $payNo);
+            $disp      = $this->request->getGet('download') === '1' ? 'attachment' : 'inline';
 
             return $this->response
                 ->setHeader('Content-Type', 'application/pdf')
-                ->setHeader('Content-Disposition', 'attachment; filename="Payment_Advice_' . $safePayNo . '.pdf"')
+                ->setHeader('Content-Disposition', $disp . '; filename="Payment_Advice_' . $safePayNo . '.pdf"')
                 ->setBody($pdfBinary);
         }
 

@@ -46,7 +46,7 @@
                             onclick="openSendPaymentAdviceModal(<?= (int) $payment['id'] ?>, '<?= esc($payment['payment_number'] ?? ('#' . $payment['id']), 'js') ?>', '<?= esc($payment['vendor_name'] ?? '', 'js') ?>', '<?= esc($payment['vendor_email'] ?? '', 'js') ?>')">
                             <i class="fas fa-envelope me-1"></i> Send Advice
                         </button>
-                        <a href="<?= site_url('bills/preview-payment-advice/' . (int) $payment['id'] . '?download=1') ?>" class="btn btn-sm btn-outline-danger" title="Download Payment Advice PDF">
+                        <a href="<?= site_url('bills/preview-payment-advice/' . (int) $payment['id'] . '?pdf=1') ?>" class="btn btn-sm btn-outline-danger erp-print-modal" title="View & Download Payment Advice PDF">
                             <i class="fas fa-file-pdf me-1"></i> Advice PDF
                         </a>
                         <a href="<?= site_url('payments/edit/' . $payment['id']) ?>" class="btn btn-sm btn-warning">

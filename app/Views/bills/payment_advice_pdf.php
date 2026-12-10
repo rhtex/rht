@@ -121,12 +121,14 @@ $settled = (float) ($payment['amount'] ?? 0) + $deductions;
                 <td style="width: 62%;">
                     <div class="company-name"><?= esc($company_name ?? 'RASI HANDLOOM TEXTILES') ?></div>
                     <?php if (!empty($company_address)): ?>
-                        <div><?= nl2br(esc($company_address)) ?></div>
+                        <div><?= nl2br(esc(preg_replace('/,\s*(?!\n)/', ",\n", trim((string) $company_address)))) ?></div>
                     <?php endif; ?>
-                    <div>
-                        <?php if (!empty($company_phone)): ?>Ph: <?= esc($company_phone) ?><?php endif; ?>
-                        <?php if (!empty($company_email)): ?> &middot; Email: <?= esc($company_email) ?><?php endif; ?>
-                    </div>
+                    <?php if (!empty($company_phone)): ?>
+                        <div>Ph: <?= esc($company_phone) ?></div>
+                    <?php endif; ?>
+                    <?php if (!empty($company_email)): ?>
+                        <div>Email: <?= esc($company_email) ?></div>
+                    <?php endif; ?>
                     <?php if (!empty($company_gstin)): ?>
                         <div>GSTIN: <strong><?= esc($company_gstin) ?></strong></div>
                     <?php endif; ?>
@@ -148,16 +150,16 @@ $settled = (float) ($payment['amount'] ?? 0) + $deductions;
                 <div class="lbl">Paid To (Vendor)</div>
                 <strong style="font-size: 12px;"><?= esc($vendor['name'] ?? ($bill['vendor_name'] ?? '')) ?></strong><br>
                 <?php if (!empty($vendor_address)): ?>
-                    <?= esc($vendor_address) ?><br>
+                    <?= nl2br(esc(preg_replace('/,\s*(?!\n)/', ",\n", trim((string) $vendor_address)))) ?><br>
                 <?php endif; ?>
                 <?php if (!empty($vendor['gstin'])): ?>
                     GSTIN: <?= esc($vendor['gstin']) ?><br>
                 <?php endif; ?>
                 <?php if (!empty($vendor['phone'])): ?>
-                    Ph: <?= esc($vendor['phone']) ?>
+                    Ph: <?= esc($vendor['phone']) ?><br>
                 <?php endif; ?>
                 <?php if (!empty($vendor['email'])): ?>
-                    &middot; <?= esc($vendor['email']) ?>
+                    Email: <?= esc($vendor['email']) ?>
                 <?php endif; ?>
             </td>
             <td>

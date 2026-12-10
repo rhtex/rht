@@ -103,8 +103,9 @@
             <?php if (!empty($vendors)): ?>
                 <?php foreach ($vendors as $vendor): ?>
                     <?php
-                    $isPayable = $vendor['pending_balance'] >= 0;
-                    $balText = '&#8377;' . format_inr(abs($vendor['pending_balance'])) . ' ' . ($isPayable ? 'Payable' : 'Advance');
+                    $pendingBal = (float) ($vendor['pending_balance'] ?? 0);
+                    $isZeroBal  = abs($pendingBal) < 0.005;
+                    $balText    = '&#8377;' . format_inr(abs($pendingBal)) . ($pendingBal < -0.005 ? ' Advance' : '');
                     ?>
                     <a href="<?= site_url('vendors/view/' . $vendor['id']) ?>" class="erp-mobile-card">
                         <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">
@@ -114,7 +115,7 @@
                             <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
                                 <i class="fas fa-map-marker-alt text-danger me-1"></i><?= esc($vendor['city'] ?: '-') ?>
                             </span>
-                            <span class="fw-bold small <?= $isPayable ? 'text-danger' : 'text-success' ?>" style="flex: 0 0 auto; white-space: nowrap;">
+                            <span class="fw-bold small <?= $isZeroBal ? 'text-success' : 'text-danger' ?>" style="flex: 0 0 auto; white-space: nowrap;">
                                 <?= $balText ?>
                             </span>
                         </div>
@@ -201,9 +202,12 @@
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-end fw-bold">
-                                    <span class="<?= $vendor['pending_balance'] >= 0 ? 'text-danger' : 'text-success' ?>">
-                                        ₹<?= number_format(abs($vendor['pending_balance']), 2) ?>
-                                        <?= $vendor['pending_balance'] >= 0 ? 'Payable' : 'Advance' ?>
+                                    <?php
+                                    $pendingBal = (float) ($vendor['pending_balance'] ?? 0);
+                                    $isZeroBal  = abs($pendingBal) < 0.005;
+                                    ?>
+                                    <span class="<?= $isZeroBal ? 'text-success' : 'text-danger' ?>">
+                                        ₹<?= number_format(abs($pendingBal), 2) ?><?= $pendingBal < -0.005 ? ' Advance' : '' ?>
                                     </span>
                                 </td>
                                 <td class="text-center">
@@ -281,10 +285,11 @@
                             const mobileList = document.getElementById('vendorMobileList');
                             data.data.forEach(vendor => {
                                 const rowIndex = tbody.querySelectorAll('tr').length + 1;
-                                const pendingBalance = parseFloat(vendor.pending_balance);
-                                const balanceType = pendingBalance >= 0 ? 'Payable' : 'Advance';
-                                const balanceClass = pendingBalance >= 0 ? 'text-danger' : 'text-success';
-                                const formattedBalance = '₹' + Math.abs(pendingBalance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + balanceType;
+                                const pendingBalance = parseFloat(vendor.pending_balance) || 0;
+                                const isZeroBalance = Math.abs(pendingBalance) < 0.005;
+                                const balanceSuffix = pendingBalance < -0.005 ? ' Advance' : '';
+                                const balanceClass = isZeroBalance ? 'text-success' : 'text-danger';
+                                const formattedBalance = '₹' + Math.abs(pendingBalance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + balanceSuffix;
 
                                 if (mobileList) {
                                     const escapeHtml = (str) => String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));

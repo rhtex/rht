@@ -503,7 +503,10 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer flex-wrap gap-2">
+                    <a href="#" id="erpAdviceDownloadBtn" class="btn btn-outline-danger me-auto" download>
+                        <i class="fas fa-file-pdf me-1"></i> Download PDF
+                    </a>
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary">
                         <i class="fas fa-paper-plane me-1"></i> Send Payment Advice PDF
@@ -532,9 +535,11 @@
             const subjEl    = document.getElementById('erpAdviceSubjectInput');
             const bodyEl    = document.getElementById('erpAdviceBodyInput');
             const frameEl   = document.getElementById('erpAdvicePreviewFrame');
+            const dlBtn     = document.getElementById('erpAdviceDownloadBtn');
             if (!modalEl || !form) return;
 
             form.action = '<?= site_url('bills/send-payment-advice/') ?>' + paymentId;
+            if (dlBtn) dlBtn.href = '<?= site_url('bills/preview-payment-advice/') ?>' + paymentId + '?download=1';
             if (noEl) noEl.textContent = paymentNo || ('#' + paymentId);
             if (vendEl) vendEl.textContent = vendorName || 'Vendor';
             if (emailEl) emailEl.value = vendorEmail || '';

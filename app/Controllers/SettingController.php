@@ -159,6 +159,12 @@ class SettingController extends BaseController
             ->orderBy('name', 'ASC')
             ->findAll();
 
+        $employeeModel = new \App\Models\EmployeeModel();
+        $employees = $employeeModel->select("id, TRIM(CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, ''))) AS name, telegram_chat_id")
+            ->where('status', 'active')
+            ->orderBy('first_name', 'ASC')
+            ->findAll();
+
         return $this->response->setJSON([
             'ok'          => $result['ok'],
             'error'       => $result['error'],
@@ -166,12 +172,13 @@ class SettingController extends BaseController
             'subscribers' => $result['subscribers'],
             'vendors'     => $vendors,
             'customers'   => $customers,
+            'employees'   => $employees,
             'csrf_hash'   => csrf_hash(),
         ]);
     }
 
     /**
-     * Link a Telegram Chat ID to a vendor or customer record.
+     * Link a Telegram Chat ID to a vendor, customer, or employee record.
      */
     public function telegramLinkVendor()
     {
@@ -179,17 +186,21 @@ class SettingController extends BaseController
         $entityType = trim((string) ($this->request->getPost('entity_type') ?: 'vendor'));
         $entityId   = (int) ($this->request->getPost('entity_id') ?: $this->request->getPost('vendor_id'));
 
-        if ($chatId === '' || $entityId <= 0 || !in_array($entityType, ['vendor', 'customer'], true)) {
+        if ($chatId === '' || $entityId <= 0 || !in_array($entityType, ['vendor', 'customer', 'employee'], true)) {
             return $this->response->setStatusCode(400)->setJSON([
                 'ok'        => false,
-                'error'     => 'Chat ID, type (vendor/customer), and record are required.',
+                'error'     => 'Chat ID, type (vendor/customer/employee), and record are required.',
                 'csrf_hash' => csrf_hash(),
             ]);
         }
 
-        $model = $entityType === 'customer'
-            ? new \App\Models\CustomerModel()
-            : new \App\Models\VendorModel();
+        if ($entityType === 'customer') {
+            $model = new \App\Models\CustomerModel();
+        } elseif ($entityType === 'employee') {
+            $model = new \App\Models\EmployeeModel();
+        } else {
+            $model = new \App\Models\VendorModel();
+        }
 
         $record = $model->find($entityId);
         if (!$record) {
@@ -201,12 +212,13 @@ class SettingController extends BaseController
         }
 
         $model->update($entityId, ['telegram_chat_id' => $chatId]);
+        $entityName = $record['name'] ?? trim(($record['first_name'] ?? '') . ' ' . ($record['last_name'] ?? ''));
 
         return $this->response->setJSON([
             'ok'          => true,
             'entity_type' => $entityType,
             'entity_id'   => $entityId,
-            'entity_name' => $record['name'],
+            'entity_name' => $entityName,
             'chat_id'     => $chatId,
             'csrf_hash'   => csrf_hash(),
         ]);
@@ -220,6 +232,7 @@ class SettingController extends BaseController
         $subModel      = new \App\Models\TelegramSubscriberModel();
         $vendorModel   = new \App\Models\VendorModel();
         $customerModel = new \App\Models\CustomerModel();
+        $employeeModel = new \App\Models\EmployeeModel();
 
         return view('settings/telegram', [
             'title'            => 'Telegram Bot Settings',
@@ -233,6 +246,10 @@ class SettingController extends BaseController
             'customers'        => $customerModel->select('id, name, telegram_chat_id')
                 ->where('status', 'active')
                 ->orderBy('name', 'ASC')
+                ->findAll(),
+            'employees'        => $employeeModel->select("id, TRIM(CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, ''))) AS name, telegram_chat_id")
+                ->where('status', 'active')
+                ->orderBy('first_name', 'ASC')
                 ->findAll(),
         ]);
     }

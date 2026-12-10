@@ -90,7 +90,7 @@
                                 <th>Username</th>
                                 <th>Chat ID</th>
                                 <th>Last Seen</th>
-                                <th style="min-width: 280px;">Map to Customer / Vendor</th>
+                                <th style="min-width: 280px;">Map to Vendor / Customer / Employee</th>
                             </tr>
                         </thead>
                         <tbody id="tgSubscribersBody">
@@ -104,9 +104,15 @@
                                 <?php foreach ($subscribers as $s): ?>
                                     <?php
                                     $fullName = trim(($s['first_name'] ?? '') . ' ' . ($s['last_name'] ?? '')) ?: 'Telegram User';
-                                    $defaultType = !empty($s['customer_id']) && empty($s['vendor_id']) ? 'customer' : 'vendor';
-                                    $list = $defaultType === 'customer' ? ($customers ?? []) : ($vendors ?? []);
-                                    $selectedId = $defaultType === 'customer' ? ($s['customer_id'] ?? '') : ($s['vendor_id'] ?? '');
+                                    $defaultType = !empty($s['employee_id']) && empty($s['vendor_id']) && empty($s['customer_id'])
+                                        ? 'employee'
+                                        : (!empty($s['customer_id']) && empty($s['vendor_id']) ? 'customer' : 'vendor');
+                                    $list = $defaultType === 'employee'
+                                        ? ($employees ?? [])
+                                        : ($defaultType === 'customer' ? ($customers ?? []) : ($vendors ?? []));
+                                    $selectedId = $defaultType === 'employee'
+                                        ? ($s['employee_id'] ?? '')
+                                        : ($defaultType === 'customer' ? ($s['customer_id'] ?? '') : ($s['vendor_id'] ?? ''));
                                     ?>
                                     <tr>
                                         <td>
@@ -117,6 +123,9 @@
                                                 <?php endif; ?>
                                                 <?php if (!empty($s['customer_name'])): ?>
                                                     <span class="badge bg-success-subtle text-success border">Customer: <?= esc($s['customer_name']) ?></span>
+                                                <?php endif; ?>
+                                                <?php if (!empty($s['employee_name'])): ?>
+                                                    <span class="badge bg-info-subtle text-info border">Employee: <?= esc($s['employee_name']) ?></span>
                                                 <?php endif; ?>
                                             </div>
                                             <?php if (!empty($s['last_message'])): ?>
@@ -134,12 +143,13 @@
                                         <td class="small"><?= !empty($s['last_seen_at']) ? esc($s['last_seen_at']) : '-' ?></td>
                                         <td>
                                             <div class="input-group input-group-sm">
-                                                <select class="form-select form-select-sm tg-type-select" style="max-width: 105px;" onchange="onTgTypeChange(this)">
+                                                <select class="form-select form-select-sm tg-type-select" style="max-width: 112px;" onchange="onTgTypeChange(this)">
                                                     <option value="vendor" <?= $defaultType === 'vendor' ? 'selected' : '' ?>>Vendor</option>
                                                     <option value="customer" <?= $defaultType === 'customer' ? 'selected' : '' ?>>Customer</option>
+                                                    <option value="employee" <?= $defaultType === 'employee' ? 'selected' : '' ?>>Employee</option>
                                                 </select>
                                                 <select class="form-select form-select-sm tg-entity-select" data-chat-id="<?= esc($s['chat_id']) ?>"
-                                                    data-vendor-id="<?= esc($s['vendor_id'] ?? '') ?>" data-customer-id="<?= esc($s['customer_id'] ?? '') ?>">
+                                                    data-vendor-id="<?= esc($s['vendor_id'] ?? '') ?>" data-customer-id="<?= esc($s['customer_id'] ?? '') ?>" data-employee-id="<?= esc($s['employee_id'] ?? '') ?>">
                                                     <option value="">-- Select --</option>
                                                     <?php foreach ($list as $item): ?>
                                                         <option value="<?= (int) $item['id'] ?>" <?= ((string) $selectedId === (string) $item['id']) ? 'selected' : '' ?>>
@@ -168,13 +178,14 @@ let tgCsrfToken = '<?= csrf_hash() ?>';
 const tgCsrfName = '<?= csrf_token() ?>';
 let tgVendorsList = <?= json_encode(array_map(fn($v) => ['id' => (int) $v['id'], 'name' => $v['name']], $vendors ?? [])) ?>;
 let tgCustomersList = <?= json_encode(array_map(fn($c) => ['id' => (int) $c['id'], 'name' => $c['name']], $customers ?? [])) ?>;
+let tgEmployeesList = <?= json_encode(array_map(fn($e) => ['id' => (int) $e['id'], 'name' => $e['name']], $employees ?? [])) ?>;
 
 function escHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 }
 
 function buildEntityOptions(type, selectedId) {
-    const list = type === 'customer' ? tgCustomersList : tgVendorsList;
+    const list = type === 'employee' ? tgEmployeesList : (type === 'customer' ? tgCustomersList : tgVendorsList);
     return '<option value="">-- Select --</option>' + list.map(item =>
         `<option value="${item.id}" ${String(item.id) === String(selectedId || '') ? 'selected' : ''}>${escHtml(item.name)}</option>`
     ).join('');
@@ -185,7 +196,7 @@ function onTgTypeChange(typeSel) {
     const entitySel = group?.querySelector('.tg-entity-select');
     if (!entitySel) return;
     const type = typeSel.value;
-    const preId = type === 'customer' ? entitySel.dataset.customerId : entitySel.dataset.vendorId;
+    const preId = type === 'employee' ? entitySel.dataset.employeeId : (type === 'customer' ? entitySel.dataset.customerId : entitySel.dataset.vendorId);
     entitySel.innerHTML = buildEntityOptions(type, preId);
 }
 
@@ -201,6 +212,7 @@ function loadTelegramSubscribers(refresh = true) {
             if (data.csrf_hash) tgCsrfToken = data.csrf_hash;
             if (Array.isArray(data.vendors)) tgVendorsList = data.vendors;
             if (Array.isArray(data.customers)) tgCustomersList = data.customers;
+            if (Array.isArray(data.employees)) tgEmployeesList = data.employees;
             if (statusEl) {
                 if (data.error) {
                     statusEl.innerHTML = '<div class="alert alert-warning py-2 small mb-2">' + escHtml(data.error) + '</div>';
@@ -217,11 +229,12 @@ function loadTelegramSubscribers(refresh = true) {
                 const fullName = [s.first_name, s.last_name].filter(Boolean).join(' ') || 'Telegram User';
                 const uname = s.username ? '@' + s.username : '<span class="text-muted">-</span>';
                 const seen = s.last_seen_at ? escHtml(s.last_seen_at) : '-';
-                const defaultType = (s.customer_id && !s.vendor_id) ? 'customer' : 'vendor';
-                const selId = defaultType === 'customer' ? (s.customer_id || '') : (s.vendor_id || '');
+                const defaultType = (s.employee_id && !s.vendor_id && !s.customer_id) ? 'employee' : ((s.customer_id && !s.vendor_id) ? 'customer' : 'vendor');
+                const selId = defaultType === 'employee' ? (s.employee_id || '') : (defaultType === 'customer' ? (s.customer_id || '') : (s.vendor_id || ''));
                 const badges = [
                     s.vendor_name ? `<span class="badge bg-primary-subtle text-primary border">Vendor: ${escHtml(s.vendor_name)}</span>` : '',
-                    s.customer_name ? `<span class="badge bg-success-subtle text-success border">Customer: ${escHtml(s.customer_name)}</span>` : ''
+                    s.customer_name ? `<span class="badge bg-success-subtle text-success border">Customer: ${escHtml(s.customer_name)}</span>` : '',
+                    s.employee_name ? `<span class="badge bg-info-subtle text-info border">Employee: ${escHtml(s.employee_name)}</span>` : ''
                 ].filter(Boolean).join(' ');
                 return `<tr>
                     <td><strong>${escHtml(fullName)}</strong><div class="d-flex flex-wrap gap-1 mt-1">${badges}</div><div class="small text-muted">${escHtml(s.last_message || '')}</div></td>
@@ -230,11 +243,12 @@ function loadTelegramSubscribers(refresh = true) {
                     <td class="small">${seen}</td>
                     <td>
                         <div class="input-group input-group-sm">
-                            <select class="form-select form-select-sm tg-type-select" style="max-width: 105px;" onchange="onTgTypeChange(this)">
+                            <select class="form-select form-select-sm tg-type-select" style="max-width: 112px;" onchange="onTgTypeChange(this)">
                                 <option value="vendor" ${defaultType === 'vendor' ? 'selected' : ''}>Vendor</option>
                                 <option value="customer" ${defaultType === 'customer' ? 'selected' : ''}>Customer</option>
+                                <option value="employee" ${defaultType === 'employee' ? 'selected' : ''}>Employee</option>
                             </select>
-                            <select class="form-select form-select-sm tg-entity-select" data-chat-id="${escHtml(s.chat_id)}" data-vendor-id="${escHtml(s.vendor_id || '')}" data-customer-id="${escHtml(s.customer_id || '')}">
+                            <select class="form-select form-select-sm tg-entity-select" data-chat-id="${escHtml(s.chat_id)}" data-vendor-id="${escHtml(s.vendor_id || '')}" data-customer-id="${escHtml(s.customer_id || '')}" data-employee-id="${escHtml(s.employee_id || '')}">
                                 ${buildEntityOptions(defaultType, selId)}
                             </select>
                             <button type="button" class="btn btn-outline-primary" onclick="linkTelegramEntity(this, '${escHtml(s.chat_id)}')">Map</button>
@@ -272,7 +286,8 @@ function linkTelegramEntity(btn, chatId) {
             btn.disabled = false;
             if (data.ok) {
                 if (entitySel) {
-                    if (entityType === 'customer') entitySel.dataset.customerId = entityId;
+                    if (entityType === 'employee') entitySel.dataset.employeeId = entityId;
+                    else if (entityType === 'customer') entitySel.dataset.customerId = entityId;
                     else entitySel.dataset.vendorId = entityId;
                 }
                 btn.className = 'btn btn-success';

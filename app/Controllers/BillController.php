@@ -856,7 +856,7 @@ class BillController extends BaseController
             $html      = view('bills/payment_advice_pdf', $adviceData);
             $pdfBinary = \App\Libraries\PdfRenderer::render($html);
 
-            $email        = \Config\Services::email(null, false);
+            $email        = new \App\Libraries\AppEmail(config('Email'));
             $smtpHost     = trim((string) get_setting('smtp_host', ''));
             $mailProtocol = trim((string) get_setting('mail_protocol', $smtpHost !== '' ? 'smtp' : 'mail'));
             $fromEmail    = trim((string) get_setting('smtp_from_email', $adviceData['company_email']));

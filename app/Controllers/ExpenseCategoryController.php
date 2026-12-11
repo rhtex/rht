@@ -53,19 +53,57 @@ class ExpenseCategoryController extends BaseController
             $totalTax    += (float) ($ex['tax_amount'] ?? 0);
         }
 
+        // Also fetch Purchase Bill line items tagged with this Expense Category
+        $db = \Config\Database::connect();
+        $billBuilder = $db->table('bill_items bi')
+            ->select('bi.*, b.id AS bill_id, b.bill_number, b.bill_date, v.name AS vendor_name, p.product_name')
+            ->join('bills b', 'b.id = bi.bill_id', 'inner')
+            ->join('vendors v', 'v.id = b.vendor_id', 'left')
+            ->join('products p', 'p.id = bi.product_id', 'left')
+            ->where('bi.expense_category_id', (int) $id)
+            ->where('b.status !=', 'Void');
+
+        if ($filters['vendor_id'] !== '') {
+            $billBuilder->where('b.vendor_id', (int) $filters['vendor_id']);
+        }
+        if ($filters['date_from'] !== '') {
+            $billBuilder->where('b.bill_date >=', $filters['date_from']);
+        }
+        if ($filters['date_to'] !== '') {
+            $billBuilder->where('b.bill_date <=', $filters['date_to']);
+        }
+        if ($filters['search'] !== '') {
+            $term = $filters['search'];
+            $billBuilder->groupStart()
+                ->like('b.bill_number', $term)
+                ->orLike('v.name', $term)
+                ->orLike('bi.description', $term)
+                ->orLike('p.product_name', $term)
+                ->groupEnd();
+        }
+        $billItems = $billBuilder->orderBy('b.bill_date', 'DESC')->orderBy('bi.id', 'DESC')->get()->getResultArray();
+
+        $billTotalAmount = 0.0;
+        foreach ($billItems as $bi) {
+            $billTotalAmount += (float) ($bi['amount'] ?? 0);
+        }
+
         $vendorModel = new \App\Models\VendorModel();
         $bankModel   = new \App\Models\BankAccountModel();
 
         return view('expense_categories/view', [
-            'title'        => 'Category Expenses - ' . $category['category_name'],
-            'category'     => $category,
-            'expenses'     => $expenses,
-            'filters'      => $filters,
-            'vendors'      => $vendorModel->orderBy('name', 'ASC')->findAll(),
-            'bankAccounts' => $bankModel->orderBy('bank_name', 'ASC')->findAll(),
-            'totalCount'   => count($expenses),
-            'totalAmount'  => $totalAmount,
-            'totalTax'     => $totalTax,
+            'title'           => 'Category Expenses - ' . $category['category_name'],
+            'category'        => $category,
+            'expenses'        => $expenses,
+            'billItems'       => $billItems,
+            'filters'         => $filters,
+            'vendors'         => $vendorModel->orderBy('name', 'ASC')->findAll(),
+            'bankAccounts'    => $bankModel->orderBy('bank_name', 'ASC')->findAll(),
+            'totalCount'      => count($expenses),
+            'totalAmount'     => $totalAmount,
+            'totalTax'        => $totalTax,
+            'billTotalCount'  => count($billItems),
+            'billTotalAmount' => $billTotalAmount,
         ]);
     }
 

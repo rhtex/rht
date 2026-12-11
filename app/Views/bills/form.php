@@ -422,7 +422,7 @@
                         <tr>
                             <th width="3%" class="text-center">#</th>
                             <th width="22%">Product / Item Description</th>
-                            <th width="14%">Purchase Category</th>
+                            <th width="14%">Expense Category</th>
                             <th width="10%">HSN / SAC</th>
                             <th width="8%" class="text-center">Quantity</th>
                             <th width="10%" class="text-end">Rate (₹)</th>
@@ -451,12 +451,12 @@
                                         </select>
                                         <input type="text" name="items[<?= $index ?>][description]" class="form-control form-control-sm item-desc" placeholder="Item description" value="<?= esc($item['description']) ?>" required>
                                     </td>
-                                    <td data-label="Purchase Category">
-                                        <select name="items[<?= $index ?>][purchase_category_id]" class="form-select form-select-sm item-purchase-category">
+                                    <td data-label="Expense Category">
+                                        <select name="items[<?= $index ?>][expense_category_id]" class="form-select form-select-sm item-expense-category">
                                             <option value="">-- Category --</option>
-                                            <?php foreach ($purchase_categories ?? [] as $pc): ?>
-                                                <option value="<?= (int) $pc['id'] ?>" <?= ((string) ($item['purchase_category_id'] ?? '') === (string) $pc['id']) ? 'selected' : '' ?>>
-                                                    <?= esc($pc['category_name']) ?>
+                                            <?php foreach ($expense_categories ?? [] as $ec): ?>
+                                                <option value="<?= (int) $ec['id'] ?>" <?= ((string) ($item['expense_category_id'] ?? '') === (string) $ec['id']) ? 'selected' : '' ?>>
+                                                    <?= esc($ec['category_name']) ?>
                                                 </option>
                                             <?php endforeach; ?>
                                         </select>
@@ -508,11 +508,11 @@
                                     </select>
                                     <input type="text" name="items[0][description]" class="form-control form-control-sm item-desc" placeholder="Item description" required>
                                 </td>
-                                <td data-label="Purchase Category">
-                                    <select name="items[0][purchase_category_id]" class="form-select form-select-sm item-purchase-category">
+                                <td data-label="Expense Category">
+                                    <select name="items[0][expense_category_id]" class="form-select form-select-sm item-expense-category">
                                         <option value="">-- Category --</option>
-                                        <?php foreach ($purchase_categories ?? [] as $pc): ?>
-                                            <option value="<?= (int) $pc['id'] ?>"><?= esc($pc['category_name']) ?></option>
+                                        <?php foreach ($expense_categories ?? [] as $ec): ?>
+                                            <option value="<?= (int) $ec['id'] ?>"><?= esc($ec['category_name']) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </td>
@@ -696,11 +696,11 @@
             </select>
             <input type="text" class="form-control form-control-sm item-desc" placeholder="Item description" required>
         </td>
-        <td data-label="Purchase Category">
-            <select class="form-select form-select-sm item-purchase-category">
+        <td data-label="Expense Category">
+            <select class="form-select form-select-sm item-expense-category">
                 <option value="">-- Category --</option>
-                <?php foreach ($purchase_categories ?? [] as $pc): ?>
-                    <option value="<?= (int) $pc['id'] ?>"><?= esc($pc['category_name']) ?></option>
+                <?php foreach ($expense_categories ?? [] as $ec): ?>
+                    <option value="<?= (int) $ec['id'] ?>"><?= esc($ec['category_name']) ?></option>
                 <?php endforeach; ?>
             </select>
         </td>
@@ -912,7 +912,7 @@ document.addEventListener('DOMContentLoaded', function() {
             $(this).attr('data-index', index);
             $(this).find('.row-number').text(index + 1);
             $(this).find('.product-select').attr('name', `items[${index}][product_id]`);
-            $(this).find('.item-purchase-category').attr('name', `items[${index}][purchase_category_id]`);
+            $(this).find('.item-expense-category').attr('name', `items[${index}][expense_category_id]`);
             $(this).find('.item-desc').attr('name', `items[${index}][description]`);
             $(this).find('.item-hsn').attr('name', `items[${index}][hsn_code]`);
             $(this).find('.item-qty').attr('name', `items[${index}][quantity]`);

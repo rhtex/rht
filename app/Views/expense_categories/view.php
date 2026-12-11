@@ -36,27 +36,35 @@
 <?= $this->section('content') ?>
 <!-- Summary KPIs -->
 <div class="row g-3 mb-3">
-    <div class="col-md-4 col-sm-6">
+    <div class="col-md-3 col-sm-6">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body py-3">
-                <div class="small text-muted text-uppercase fw-semibold">Expenses Count</div>
-                <div class="fs-4 fw-bold text-primary"><?= number_format((int) $totalCount) ?></div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4 col-sm-6">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body py-3">
-                <div class="small text-muted text-uppercase fw-semibold">Total Amount</div>
+                <div class="small text-muted text-uppercase fw-semibold">Expenses (<?= number_format((int) $totalCount) ?>)</div>
                 <div class="fs-4 fw-bold text-danger">₹<?= format_inr((float) $totalAmount) ?></div>
             </div>
         </div>
     </div>
-    <div class="col-md-4 col-sm-12">
+    <div class="col-md-3 col-sm-6">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body py-3">
-                <div class="small text-muted text-uppercase fw-semibold">Total GST</div>
+                <div class="small text-muted text-uppercase fw-semibold">Expense GST</div>
                 <div class="fs-4 fw-bold text-info">₹<?= format_inr((float) $totalTax) ?></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body py-3">
+                <div class="small text-muted text-uppercase fw-semibold">Bill Items (<?= number_format((int) ($billTotalCount ?? 0)) ?>)</div>
+                <div class="fs-4 fw-bold text-primary">₹<?= format_inr((float) ($billTotalAmount ?? 0)) ?></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body py-3">
+                <div class="small text-muted text-uppercase fw-semibold">Combined Total</div>
+                <div class="fs-4 fw-bold text-dark">₹<?= format_inr((float) $totalAmount + (float) ($billTotalAmount ?? 0)) ?></div>
             </div>
         </div>
     </div>
@@ -197,6 +205,75 @@
                             <td colspan="6" class="text-end">Total (<?= (int) $totalCount ?>):</td>
                             <td class="text-end">₹<?= number_format((float) $totalTax, 2) ?></td>
                             <td class="text-end text-danger">₹<?= number_format((float) $totalAmount, 2) ?></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                <?php endif; ?>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Purchase Bill Items List -->
+<div class="card card-outline card-primary shadow-sm mt-3">
+    <div class="card-header py-2 bg-white">
+        <h3 class="card-title fw-bold mb-0"><i class="fas fa-file-invoice-dollar text-primary me-1"></i> Purchase Bill Items in <?= esc($category['category_name']) ?></h3>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle mb-0 w-100">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 50px;">#</th>
+                        <th>Bill Date</th>
+                        <th>Bill #</th>
+                        <th>Vendor</th>
+                        <th>Product / Description</th>
+                        <th class="text-end">Qty</th>
+                        <th class="text-end">Rate</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (!empty($billItems)): ?>
+                        <?php foreach ($billItems as $idx => $bi): ?>
+                            <tr>
+                                <td class="text-muted fw-semibold"><?= $idx + 1 ?></td>
+                                <td><?= !empty($bi['bill_date']) ? date('d/m/Y', strtotime($bi['bill_date'])) : '-' ?></td>
+                                <td>
+                                    <a href="<?= site_url('bills/view/' . $bi['bill_id']) ?>" class="fw-semibold text-decoration-none">
+                                        <?= esc($bi['bill_number']) ?>
+                                    </a>
+                                </td>
+                                <td><?= esc($bi['vendor_name'] ?: '-') ?></td>
+                                <td>
+                                    <strong><?= esc($bi['product_name'] ?: $bi['description']) ?></strong>
+                                    <?php if (!empty($bi['product_name']) && !empty($bi['description']) && $bi['description'] !== $bi['product_name']): ?>
+                                        <div class="small text-muted"><?= esc($bi['description']) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end"><?= number_format((float) ($bi['quantity'] ?? 0), 2) ?></td>
+                                <td class="text-end">₹<?= number_format((float) ($bi['rate'] ?? 0), 2) ?></td>
+                                <td class="text-end fw-bold text-primary">₹<?= number_format((float) ($bi['amount'] ?? 0), 2) ?></td>
+                                <td class="text-end">
+                                    <a href="<?= site_url('bills/view/' . $bi['bill_id']) ?>" class="btn btn-sm btn-outline-info" title="View Bill">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <tr>
+                            <td colspan="9" class="text-center py-4 text-muted">No purchase bill items tagged with this category.</td>
+                        </tr>
+                    <?php endif; ?>
+                </tbody>
+                <?php if (!empty($billItems)): ?>
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td colspan="7" class="text-end">Total (<?= (int) ($billTotalCount ?? 0) ?>):</td>
+                            <td class="text-end text-primary">₹<?= number_format((float) ($billTotalAmount ?? 0), 2) ?></td>
                             <td></td>
                         </tr>
                     </tfoot>

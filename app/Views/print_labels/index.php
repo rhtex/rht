@@ -169,9 +169,9 @@
             border: 0 !important;
             box-shadow: none !important;
             padding: 0 !important;
-            height: 279mm !important;
-            min-height: 279mm !important;
-            gap: 4mm !important;
+            height: 281mm !important;
+            min-height: 281mm !important;
+            gap: 2mm !important;
         }
         .pl-label-card {
             border-radius: 0 !important;
@@ -530,12 +530,12 @@
             const perSheet = cols * rows;
             const totalSheets = Math.ceil(cards.length / perSheet);
             if (hasFixedSize) {
-                const needW = cols * labelW + (cols - 1) * 3;
-                const needH = rows * labelH + (rows - 1) * 3;
-                const maxCols = Math.max(1, Math.floor((198 + 3) / (labelW + 3)));
-                const maxRows = Math.max(1, Math.floor((284 + 3) / (labelH + 3)));
-                if (needW > 198 || needH > 284) {
-                    sizeWarn = 'Warning: ' + cols + ' × ' + rows + ' labels of ' + labelW + '×' + labelH + ' mm need ' + needW.toFixed(1) + '×' + needH.toFixed(1) + ' mm but A4 printable area is 198×284 mm. Max that fits: ' + maxCols + ' cols × ' + maxRows + ' rows.';
+                const needW = cols * labelW + (cols - 1) * 2;
+                const needH = rows * labelH + (rows - 1) * 2;
+                const maxCols = Math.max(1, Math.floor((198 + 2) / (labelW + 2)));
+                const maxRows = Math.max(1, Math.floor((281 + 2) / (labelH + 2)));
+                if (needW > 198 || needH > 281) {
+                    sizeWarn = 'Warning: ' + cols + ' × ' + rows + ' labels of ' + labelW + '×' + labelH + ' mm need ' + needW.toFixed(1) + '×' + needH.toFixed(1) + ' mm but A4 printable area is 198×281 mm. Max that fits: ' + maxCols + ' cols × ' + maxRows + ' rows.';
                 }
             }
             const sheetGridCss = hasFixedSize
@@ -710,7 +710,7 @@
 <title>Print Labels</title>
 <style>
     * { box-sizing: border-box; }
-    @page { size: A4 portrait; margin: 6mm; }
+    @page { size: A4 portrait; margin: 8mm 6mm; }
     html, body {
         margin: 0;
         padding: 0;
@@ -741,7 +741,7 @@
     }
     .pl-a4-sheet-wrap {
         width: 198mm;
-        height: 284mm;
+        height: 281mm;
         margin: 0 auto 12px auto;
         background: #ffffff;
         padding: 0;
@@ -756,8 +756,8 @@
     .pl-a4-sheet {
         display: grid;
         width: 100%;
-        height: 284mm;
-        gap: 3mm;
+        height: 281mm;
+        gap: 2mm;
     }
     .pl-grid {
         display: grid;
@@ -765,7 +765,7 @@
         margin: 0 auto;
         background: #ffffff;
         padding: 0;
-        gap: 3mm;
+        gap: 2mm;
     }
     .pl-label-card {
         background: #ffffff;

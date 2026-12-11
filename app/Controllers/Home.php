@@ -130,25 +130,10 @@ class Home extends BaseController
         $data['salesTrend'] = $salesTrend;
         $data['purchaseTrend'] = $purchaseTrend;
 
-        // 7. Category Performance
-        $data['categorySales'] = $db->table('invoice_items')
-            ->select('product_categories.category_name as label, SUM(invoice_items.amount) as value')
-            ->join('products', 'products.id = invoice_items.product_id')
-            ->join('product_categories', 'product_categories.id = products.category_id')
-            ->groupBy('products.category_id')
-            ->orderBy('value', 'DESC')
-            ->limit(5)
-            ->get()->getResultArray();
-
-        $data['categoryPurchases'] = $db->table('bill_items')
-            ->select("COALESCE(expense_categories.category_name, 'Uncategorized') as label, SUM(bill_items.amount) as value", false)
-            ->join('bills', 'bills.id = bill_items.bill_id', 'inner')
-            ->join('expense_categories', 'expense_categories.id = bill_items.expense_category_id', 'left')
-            ->where('bills.status !=', 'Void')
-            ->groupBy('bill_items.expense_category_id')
-            ->orderBy('value', 'DESC')
-            ->limit(6)
-            ->get()->getResultArray();
+        // 7. Category Performance (Default: Current Month)
+        [$catStart, $catEnd] = $this->resolveCategoryDateRange('current_month');
+        $data['categorySales']     = $this->fetchCategorySales($catStart, $catEnd);
+        $data['categoryPurchases'] = $this->fetchCategoryPurchases($catStart, $catEnd);
 
         // 8. Top Products (Default: Current Financial Year)
         $data['topProducts'] = $this->fetchTopProducts($fyStartDate, $fyEndDate);
@@ -432,6 +417,84 @@ class Home extends BaseController
             ->groupBy('invoices.customer_id')
             ->orderBy('total_spent', 'DESC')
             ->limit($limit)
+            ->get()->getResultArray();
+    }
+
+    /**
+     * AJAX endpoint for Revenue by Category and Purchase by Category doughnut charts.
+     */
+    public function categoryChartData()
+    {
+        $type   = (string) ($this->request->getGet('type') ?: 'revenue');
+        $period = (string) ($this->request->getGet('period') ?: 'current_month');
+
+        [$startDate, $endDate] = $this->resolveCategoryDateRange($period);
+        $rows = ($type === 'purchase')
+            ? $this->fetchCategoryPurchases($startDate, $endDate)
+            : $this->fetchCategorySales($startDate, $endDate);
+
+        return $this->response->setJSON([
+            'labels' => array_column($rows, 'label'),
+            'values' => array_map('floatval', array_column($rows, 'value')),
+        ]);
+    }
+
+    private function resolveCategoryDateRange(string $period): array
+    {
+        $curMonth = (int) date('n');
+        $curYear  = (int) date('Y');
+        $fyStartYear = ($curMonth < 4) ? $curYear - 1 : $curYear;
+
+        return match ($period) {
+            'last_month' => [
+                date('Y-m-01', strtotime('first day of last month')),
+                date('Y-m-t', strtotime('last day of last month')),
+            ],
+            'current_fy' => [
+                sprintf('%04d-04-01', $fyStartYear),
+                sprintf('%04d-03-31', $fyStartYear + 1),
+            ],
+            'last_fy' => [
+                sprintf('%04d-04-01', $fyStartYear - 1),
+                sprintf('%04d-03-31', $fyStartYear),
+            ],
+            default => [
+                date('Y-m-01'),
+                date('Y-m-t'),
+            ],
+        };
+    }
+
+    private function fetchCategorySales(string $startDate, string $endDate): array
+    {
+        $db = \Config\Database::connect();
+        return $db->table('invoice_items')
+            ->select('product_categories.category_name as label, SUM(invoice_items.amount) as value')
+            ->join('invoices', 'invoices.id = invoice_items.invoice_id', 'inner')
+            ->join('products', 'products.id = invoice_items.product_id', 'inner')
+            ->join('product_categories', 'product_categories.id = products.category_id', 'inner')
+            ->whereNotIn('invoices.status', ['Void', 'Draft'])
+            ->where('invoices.invoice_date >=', $startDate)
+            ->where('invoices.invoice_date <=', $endDate)
+            ->groupBy('products.category_id')
+            ->orderBy('value', 'DESC')
+            ->limit(6)
+            ->get()->getResultArray();
+    }
+
+    private function fetchCategoryPurchases(string $startDate, string $endDate): array
+    {
+        $db = \Config\Database::connect();
+        return $db->table('bill_items')
+            ->select("COALESCE(expense_categories.category_name, 'Uncategorized') as label, SUM(bill_items.amount) as value", false)
+            ->join('bills', 'bills.id = bill_items.bill_id', 'inner')
+            ->join('expense_categories', 'expense_categories.id = bill_items.expense_category_id', 'left')
+            ->where('bills.status !=', 'Void')
+            ->where('bills.bill_date >=', $startDate)
+            ->where('bills.bill_date <=', $endDate)
+            ->groupBy('bill_items.expense_category_id')
+            ->orderBy('value', 'DESC')
+            ->limit(6)
             ->get()->getResultArray();
     }
 }

@@ -325,7 +325,15 @@
         </div>
         <div class="col-xl-3 col-md-6">
             <div class="card chart-card card-info">
-                <div class="card-header text-center"><?= lang("App.revenue_by_category") ?></div>
+                <div class="card-header d-flex justify-content-between align-items-center gap-1">
+                    <span class="text-truncate"><?= lang("App.revenue_by_category") ?></span>
+                    <select id="revenueCategoryFilter" class="form-select form-select-sm border-0 fw-semibold text-white" style="background-color: rgba(255,255,255,0.18); width: auto; font-size: 0.72rem; padding: 2px 22px 2px 8px; cursor: pointer; border-radius: 6px;">
+                        <option value="current_month" style="color:#000;" selected>Current Month</option>
+                        <option value="last_month" style="color:#000;">Last Month</option>
+                        <option value="current_fy" style="color:#000;">Current FY</option>
+                        <option value="last_fy" style="color:#000;">Last FY</option>
+                    </select>
+                </div>
                 <div class="card-body chart-body-wrap" style="display: flex; align-items: center; justify-content: center;">
                     <canvas id="categoryDoughnutChart"></canvas>
                 </div>
@@ -333,7 +341,15 @@
         </div>
         <div class="col-xl-3 col-md-6">
             <div class="card chart-card card-warning">
-                <div class="card-header text-center">Purchase by Category</div>
+                <div class="card-header d-flex justify-content-between align-items-center gap-1">
+                    <span class="text-truncate">Purchase by Category</span>
+                    <select id="purchaseCategoryFilter" class="form-select form-select-sm border-0 fw-semibold text-dark" style="background-color: rgba(255,255,255,0.55); width: auto; font-size: 0.72rem; padding: 2px 22px 2px 8px; cursor: pointer; border-radius: 6px;">
+                        <option value="current_month" style="color:#000;" selected>Current Month</option>
+                        <option value="last_month" style="color:#000;">Last Month</option>
+                        <option value="current_fy" style="color:#000;">Current FY</option>
+                        <option value="last_fy" style="color:#000;">Last FY</option>
+                    </select>
+                </div>
                 <div class="card-body chart-body-wrap" style="display: flex; align-items: center; justify-content: center;">
                     <canvas id="purchaseCategoryDoughnutChart"></canvas>
                 </div>
@@ -577,13 +593,13 @@
 
         // Category Doughnut Chart
         const catCtx = document.getElementById('categoryDoughnutChart').getContext('2d');
-        new Chart(catCtx, {
+        window.revCatChart = new Chart(catCtx, {
             type: 'doughnut',
             data: {
                 labels: <?= json_encode(array_column($categorySales, 'label')) ?>,
                 datasets: [{
-                    data: <?= json_encode(array_column($categorySales, 'value')) ?>,
-                    backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#0ea5e9', '#ec4899'],
+                    data: <?= json_encode(array_map('floatval', array_column($categorySales, 'value'))) ?>,
+                    backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#0ea5e9', '#ec4899', '#64748b'],
                     borderWidth: 0,
                     hoverOffset: 4
                 }]
@@ -599,7 +615,7 @@
         // Purchase by Category Doughnut Chart
         const purchCatEl = document.getElementById('purchaseCategoryDoughnutChart');
         if (purchCatEl) {
-            new Chart(purchCatEl.getContext('2d'), {
+            window.purchCatChart = new Chart(purchCatEl.getContext('2d'), {
                 type: 'doughnut',
                 data: {
                     labels: <?= json_encode(array_column($categoryPurchases ?? [], 'label')) ?>,
@@ -618,6 +634,25 @@
                 }
             });
         }
+
+        function bindCategoryFilter(selectId, type, chartGetter) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return;
+            sel.addEventListener('change', function() {
+                const chart = chartGetter();
+                if (!chart) return;
+                fetch('<?= site_url('dashboard/category-chart-data') ?>?type=' + encodeURIComponent(type) + '&period=' + encodeURIComponent(this.value))
+                    .then(r => r.json())
+                    .then(data => {
+                        chart.data.labels = data.labels || [];
+                        chart.data.datasets[0].data = data.values || [];
+                        chart.update();
+                    })
+                    .catch(err => console.error('Error updating category chart:', err));
+            });
+        }
+        bindCategoryFilter('revenueCategoryFilter', 'revenue', () => window.revCatChart);
+        bindCategoryFilter('purchaseCategoryFilter', 'purchase', () => window.purchCatChart);
 
         // Top Products Filter
         const topProductsFilter = document.getElementById('topProductsFilter');

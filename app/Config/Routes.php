@@ -18,6 +18,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
         $routes->get('dashboard', 'Home::index');
         $routes->get('dashboard/chart-data', 'Home::getChartData');
         $routes->get('dashboard/top-data', 'Home::getTopData');
+        $routes->get('dashboard/category-chart-data', 'Home::categoryChartData');
 
 
     // Profile

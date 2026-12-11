@@ -247,8 +247,9 @@
                     <option value="1x2">2 / A4 (1 &times; 2)</option>
                     <option value="2x2">4 / A4 (2 &times; 2)</option>
                     <option value="2x3">6 / A4 (2 &times; 3)</option>
-                    <option value="2x4" selected>8 / A4 (2 &times; 4)</option>
+                    <option value="2x4">8 / A4 (2 &times; 4)</option>
                     <option value="2x5">10 / A4 (2 &times; 5)</option>
+                    <option value="2x6" selected>12 / A4 (2 &times; 6)</option>
                     <option value="3x4">12 / A4 (3 &times; 4)</option>
                     <option value="custom">Custom Grid</option>
                 </select>
@@ -261,7 +262,7 @@
 
             <div class="col-3 col-md-2 col-lg-1">
                 <label for="plRowsInput" class="form-label fw-semibold small mb-1">Rows</label>
-                <input type="number" id="plRowsInput" class="form-control form-control-sm" value="4" min="1" max="12">
+                <input type="number" id="plRowsInput" class="form-control form-control-sm" value="6" min="1" max="12">
             </div>
 
             <div class="col-4 col-md-2 col-lg-2">
@@ -601,12 +602,11 @@
             frame = document.createElement('iframe');
             frame.id = 'plPrintFrame';
             frame.style.position = 'fixed';
-            frame.style.right = '0';
-            frame.style.bottom = '0';
-            frame.style.width = '0';
-            frame.style.height = '0';
+            frame.style.left = '-10000px';
+            frame.style.top = '0';
+            frame.style.width = '210mm';
+            frame.style.height = '297mm';
             frame.style.border = '0';
-            frame.style.visibility = 'hidden';
             document.body.appendChild(frame);
         }
 
@@ -617,7 +617,7 @@
 <title>Print Labels</title>
 <style>
     * { box-sizing: border-box; }
-    @page { size: A4 portrait; margin: 8mm; }
+    @page { size: A4 portrait; margin: 6mm; }
     html, body {
         margin: 0;
         padding: 0;
@@ -639,24 +639,25 @@
     .pl-a4-sheet {
         display: grid;
         width: 100%;
-        height: 279mm;
-        gap: 4mm;
+        height: 278mm;
+        gap: 3mm;
     }
     .pl-grid {
         display: grid;
         width: 100%;
-        gap: 4mm;
+        gap: 3mm;
     }
     .pl-label-card {
         background: #ffffff;
-        border: 2px solid #0f172a;
-        padding: 12px 14px;
+        border: 1.5px solid #0f172a;
+        padding: 7px 10px;
         color: #000000;
         break-inside: avoid;
         page-break-inside: avoid;
         display: flex;
         flex-direction: column;
         justify-content: center;
+        overflow: hidden;
     }
     .pl-label-card.no-border {
         border: 0 !important;
@@ -666,37 +667,37 @@
         border: 0 !important;
     }
     .pl-to-prefix {
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.4px;
         color: #334155;
-        margin-bottom: 4px;
+        margin-bottom: 2px;
     }
     .pl-to-name {
-        font-size: 18px;
+        font-size: 15px;
         font-weight: 800;
-        margin-bottom: 5px;
+        margin-bottom: 3px;
         color: #000000;
     }
     .pl-to-address {
-        font-size: 14px;
-        line-height: 1.45;
+        font-size: 12.5px;
+        line-height: 1.35;
         color: #0f172a;
     }
     .pl-to-address-line { display: block; }
     .pl-to-phone {
-        margin-top: 7px;
-        font-size: 14px;
+        margin-top: 4px;
+        font-size: 12.5px;
         font-weight: 700;
         color: #000000;
     }
     .size-sm .pl-to-prefix { font-size: 10px; }
-    .size-sm .pl-to-name { font-size: 14px; }
-    .size-sm .pl-to-address, .size-sm .pl-to-phone { font-size: 12px; }
-    .size-lg .pl-to-prefix { font-size: 14px; }
-    .size-lg .pl-to-name { font-size: 21px; }
-    .size-lg .pl-to-address, .size-lg .pl-to-phone { font-size: 16px; }
+    .size-sm .pl-to-name { font-size: 13px; }
+    .size-sm .pl-to-address, .size-sm .pl-to-phone { font-size: 11px; }
+    .size-lg .pl-to-prefix { font-size: 12px; }
+    .size-lg .pl-to-name { font-size: 18px; }
+    .size-lg .pl-to-address, .size-lg .pl-to-phone { font-size: 14px; }
     .text-muted { color: #64748b; font-style: italic; }
 </style>
 </head>
@@ -711,7 +712,7 @@
         setTimeout(function() {
             frame.contentWindow.focus();
             frame.contentWindow.print();
-        }, 120);
+        }, 150);
     };
 })();
 </script>

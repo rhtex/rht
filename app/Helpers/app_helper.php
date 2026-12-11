@@ -69,7 +69,7 @@ if (!function_exists('zoho_sync_badge')) {
         $lastAt = !empty($map['last_successful_sync_at']) ? date('d M Y H:i', strtotime($map['last_successful_sync_at'])) : '';
 
         $badgeHtml = match ($status) {
-            'SYNCED'   => '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" title="Zoho ID: ' . $zohoId . ' | Synced: ' . $lastAt . '"><i class="fas fa-check-circle me-1"></i>Zoho Synced</span>',
+            'SYNCED'   => '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" title="Zoho ID: ' . $zohoId . ' | Synced: ' . $lastAt . '"><i class="fas fa-check-circle text-success me-1"></i>Zoho Synced</span>',
             'PENDING'  => '<span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1" title="Queued for Zoho sync"><i class="fas fa-clock me-1"></i>Pending</span>',
             'CONFLICT' => '<a href="' . site_url('settings/integrations/zoho/conflicts') . '" class="badge bg-danger text-white text-decoration-none px-2 py-1" title="Conflict: ' . $err . '"><i class="fas fa-exclamation-triangle me-1"></i>Conflict</a>',
             'VOIDED'   => '<span class="badge bg-dark-subtle text-dark border px-2 py-1" title="Voided in Zoho Books (' . $zohoId . ')"><i class="fas fa-ban me-1"></i>Zoho Void</span>',

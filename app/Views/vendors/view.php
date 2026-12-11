@@ -86,11 +86,16 @@
                     <i class="fas fa-wallet fa-2x opacity-25"></i>
                 </div>
                 <h2 class="fw-bold mb-1">₹<?= number_format(abs($pending_balance), 2) ?></h2>
-                <div class="d-flex align-items-center">
-                    <?php if ($pending_balance >= 0): ?>
-                        <span class="badge bg-danger bg-opacity-75 me-2">PAYABLE (Dr)</span>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <?php if ($pending_balance > 0.005): ?>
+                        <span class="badge bg-danger bg-opacity-75">PAYABLE (Cr)</span>
+                    <?php elseif ($pending_balance < -0.005): ?>
+                        <span class="badge bg-success bg-opacity-75">ADVANCE (Dr)</span>
                     <?php else: ?>
-                        <span class="badge bg-success bg-opacity-75 me-2">ADVANCE (Cr)</span>
+                        <span class="badge bg-success bg-opacity-75">SETTLED</span>
+                    <?php endif; ?>
+                    <?php if (!empty($advance_balance) && $advance_balance > 0.005): ?>
+                        <span class="badge bg-info text-dark">Advance Paid: ₹<?= number_format((float) $advance_balance, 2) ?></span>
                     <?php endif; ?>
                 </div>
             </div>

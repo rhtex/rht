@@ -158,18 +158,9 @@ class VendorController extends BaseController
         $shipmentModel = new \App\Models\ReturnShipmentModel();
         $data['shipments'] = $shipmentModel->where('vendor_id', $id)->orderBy('created_at', 'DESC')->findAll();
 
-        // Pending Balance calculation (matching Model logic)
-        $pendingBalanceSql = "(
-            CASE 
-                WHEN balance_type = 'Dr' THEN -opening_balance 
-                ELSE opening_balance 
-            END + 
-            COALESCE((SELECT SUM(balance) FROM bills WHERE vendor_id = vendors.id), 0)
-        )";
-        // Since we already have the vendor, let's just do a manual calc or fetch again with calc.
-        // Easiest is to use the model method we just added but for a single vendor.
-        $vendorWithBalance = $this->vendorModel->getVendorsWithFilters(['search' => $data['vendor']['name']], 1, 0);
-        $data['pending_balance'] = !empty($vendorWithBalance) ? $vendorWithBalance[0]['pending_balance'] : 0;
+        $vendorWithBalance = $this->vendorModel->getVendorsWithFilters(['vendor_id' => $id], 1, 0);
+        $data['pending_balance'] = !empty($vendorWithBalance) ? (float) $vendorWithBalance[0]['pending_balance'] : 0.0;
+        $data['advance_balance'] = !empty($vendorWithBalance) ? (float) ($vendorWithBalance[0]['advance_balance'] ?? 0) : 0.0;
 
         $data['title'] = $data['vendor']['name'];
         return view('vendors/view', $data);
@@ -355,16 +346,16 @@ class VendorController extends BaseController
             $billsBuilder->where('bill_date <=', $dateTo);
         $bills = $billsBuilder->orderBy('bill_date', 'ASC')->findAll();
 
-        // Fetch Payments
+        // Fetch Payments (including unlinked Supplier Advances)
         $paymentModel = new \App\Models\PaymentModel();
         $paymentsBuilder = $paymentModel->select('payments.*, bills.bill_number')
-            ->join('bills', 'bills.id = payments.bill_id')
-            ->where('bills.vendor_id', $id);
+            ->join('bills', 'bills.id = payments.bill_id', 'left')
+            ->where('payments.vendor_id', $id);
         if ($dateFrom)
-            $paymentsBuilder->where('payment_date >=', $dateFrom);
+            $paymentsBuilder->where('payments.payment_date >=', $dateFrom);
         if ($dateTo)
-            $paymentsBuilder->where('payment_date <=', $dateTo);
-        $payments = $paymentsBuilder->orderBy('payment_date', 'ASC')->findAll();
+            $paymentsBuilder->where('payments.payment_date <=', $dateTo);
+        $payments = $paymentsBuilder->orderBy('payments.payment_date', 'ASC')->findAll();
 
         // Fetch Credits (Returns)
         $creditsBuilder = $this->creditModel->where('vendor_id', $id);
@@ -384,8 +375,8 @@ class VendorController extends BaseController
         if ($dateFrom) {
             // Calculate balance before dateFrom
             $prevBills = $billModel->where('vendor_id', $id)->where('bill_date <', $dateFrom)->selectSum('total_amount')->first();
-            $prevPayments = $paymentModel->join('bills', 'bills.id = payments.bill_id')
-                ->where('bills.vendor_id', $id)->where('payment_date <', $dateFrom)->selectSum('amount')->first();
+            $prevPayments = $paymentModel->join('bills', 'bills.id = payments.bill_id', 'left')
+                ->where('payments.vendor_id', $id)->where('payments.payment_date <', $dateFrom)->selectSum('payments.amount')->first();
             $prevCredits = $this->creditModel->where('vendor_id', $id)->where('created_at <', $dateFrom . ' 00:00:00')->selectSum('amount')->first();
 
             // Vendor Liability: Cr (Opening Cr + Bills) - Dr (Opening Dr + Payments + Credits)
@@ -421,13 +412,16 @@ class VendorController extends BaseController
 
         // Payments (Debit - Decrease Liability)
         foreach ($payments as $pay) {
+            $desc = !empty($pay['bill_number'])
+                ? 'Payment for Bill #' . $pay['bill_number'] . ' (' . $pay['payment_mode'] . ')'
+                : 'Vendor Advance (' . ($pay['payment_mode'] ?? 'Bank') . ')';
             $transactions[] = [
                 'date' => $pay['payment_date'],
-                'type' => 'Payment',
+                'type' => ($pay['payment_type'] ?? '') === 'supplier_advance' ? 'Advance' : 'Payment',
                 'reference' => $pay['payment_number'] ?: 'PAY-' . $pay['id'],
                 'debit' => $pay['amount'],
                 'credit' => 0,
-                'description' => 'Payment for Bill #' . $pay['bill_number'] . ' (' . $pay['payment_mode'] . ')'
+                'description' => $desc
             ];
         }
 

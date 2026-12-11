@@ -11,16 +11,16 @@
     <div class="col-12 col-lg-8 d-flex flex-wrap gap-2 justify-content-lg-end align-items-center">
         <div class="d-flex flex-wrap gap-1">
             <?php if (can('invoice.view')): ?>
-            <a href="<?= site_url('invoices') ?>" class="btn btn-outline-secondary btn-sm fw-bold shadow-sm"><i class="fas fa-list me-1"></i> Invoices</a>
+            <a href="<?= site_url('invoices') ?>" class="btn btn-primary text-white btn-sm fw-bold shadow-sm"><i class="fas fa-list me-1"></i> Invoices</a>
             <?php endif; ?>
             <?php if (can('bill.view')): ?>
-            <a href="<?= site_url('bills') ?>" class="btn btn-outline-secondary btn-sm fw-bold shadow-sm"><i class="fas fa-list me-1"></i> Bills</a>
+            <a href="<?= site_url('bills') ?>" class="btn btn-info text-dark btn-sm fw-bold shadow-sm"><i class="fas fa-list me-1"></i> Bills</a>
             <?php endif; ?>
             <?php if (can('invoice.create')): ?>
-            <a href="<?= site_url('invoices/create') ?>" class="btn btn-outline-primary btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> <?= lang('App.invoice') ?></a>
+            <a href="<?= site_url('invoices/create') ?>" class="btn btn-outline-success btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> <?= lang('App.invoice') ?></a>
             <?php endif; ?>
             <?php if (can('bill.create')): ?>
-            <a href="<?= site_url('bills/create') ?>" class="btn btn-outline-warning btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> <?= lang('App.bill') ?></a>
+            <a href="<?= site_url('bills/create') ?>" class="btn btn-sm fw-bold shadow-sm" style="color: #7c3aed; border: 1px solid #7c3aed; background-color: #f5f3ff;"><i class="fas fa-plus me-1"></i> <?= lang('App.bill') ?></a>
             <?php endif; ?>
             <?php if (can('expense.create')): ?>
             <a href="<?= site_url('expenses/create') ?>" class="btn btn-outline-danger btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> Expense</a>

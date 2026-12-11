@@ -75,13 +75,25 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
             </div>
             <div class="modal-body text-center p-2 bg-dark">
                 <video id="docCamVideo" autoplay playsinline class="w-100 rounded" style="max-height: 60vh;"></video>
+                <img id="docCamPreviewImg" alt="Captured Preview" class="w-100 rounded d-none" style="max-height: 60vh; object-fit: contain;">
                 <canvas id="docCamCanvas" class="d-none"></canvas>
+                <div id="docCamConfirmHint" class="text-white-50 small mt-2 d-none">Review the captured image below and confirm to upload.</div>
             </div>
             <div class="modal-footer py-2 justify-content-between">
                 <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-sm btn-success px-3" id="docCamCaptureBtn">
-                    <i class="fas fa-camera me-1"></i> Capture &amp; Upload
-                </button>
+                <div id="docCamLiveActions">
+                    <button type="button" class="btn btn-sm btn-success px-3" id="docCamCaptureBtn">
+                        <i class="fas fa-camera me-1"></i> Capture
+                    </button>
+                </div>
+                <div id="docCamConfirmActions" class="d-none d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-warning" id="docCamRetakeBtn">
+                        <i class="fas fa-redo me-1"></i> Retake
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary px-3" id="docCamConfirmUploadBtn">
+                        <i class="fas fa-upload me-1"></i> Confirm &amp; Upload
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -90,9 +102,46 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
 (function() {
     let activeStream = null;
     let activeUid = null;
+    let usedFallback = false;
+    let previewUrl = null;
     const modalEl = document.getElementById('docCameraModal');
     const video = document.getElementById('docCamVideo');
+    const previewImg = document.getElementById('docCamPreviewImg');
     const canvas = document.getElementById('docCamCanvas');
+    const confirmHint = document.getElementById('docCamConfirmHint');
+    const liveActions = document.getElementById('docCamLiveActions');
+    const confirmActions = document.getElementById('docCamConfirmActions');
+
+    function revokePreview() {
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
+        if (previewImg) previewImg.src = '';
+    }
+
+    function showLiveMode() {
+        revokePreview();
+        video?.classList.remove('d-none');
+        previewImg?.classList.add('d-none');
+        confirmHint?.classList.add('d-none');
+        liveActions?.classList.remove('d-none');
+        confirmActions?.classList.add('d-none');
+    }
+
+    function showPreviewMode(fileOrBlob) {
+        revokePreview();
+        previewUrl = URL.createObjectURL(fileOrBlob);
+        if (previewImg) {
+            previewImg.src = previewUrl;
+            previewImg.classList.remove('d-none');
+        }
+        video?.classList.add('d-none');
+        confirmHint?.classList.remove('d-none');
+        liveActions?.classList.add('d-none');
+        confirmActions?.classList.remove('d-none');
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
 
     function stopStream() {
         if (activeStream) {
@@ -103,25 +152,33 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
     }
 
     if (modalEl) {
-        modalEl.addEventListener('hidden.bs.modal', stopStream);
+        modalEl.addEventListener('hidden.bs.modal', function() {
+            stopStream();
+            showLiveMode();
+        });
+    }
+
+    function handleFallbackPicker(uid) {
+        const fallback = document.getElementById('cam_fallback_' + uid);
+        if (!fallback) return;
+        usedFallback = true;
+        fallback.value = '';
+        fallback.onchange = function() {
+            if (!fallback.files || !fallback.files[0]) return;
+            const dt = new DataTransfer();
+            dt.items.add(fallback.files[0]);
+            document.getElementById('file_' + uid).files = dt.files;
+            showPreviewMode(fallback.files[0]);
+        };
+        fallback.click();
     }
 
     window.openDocCamera = function(uid) {
         activeUid = uid;
-        const fallback = document.getElementById('cam_fallback_' + uid);
+        usedFallback = false;
+        showLiveMode();
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            if (fallback) {
-                fallback.onchange = function() {
-                    if (!fallback.files || !fallback.files[0]) return;
-                    const dt = new DataTransfer();
-                    dt.items.add(fallback.files[0]);
-                    document.getElementById('file_' + uid).files = dt.files;
-                    if (confirm('Upload selected photo?')) {
-                        document.getElementById('form_' + uid).submit();
-                    }
-                };
-                fallback.click();
-            }
+            handleFallbackPicker(uid);
             return;
         }
 
@@ -132,19 +189,7 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
             })
             .catch(function() {
-                // Permission denied or no camera available: fall back to native capture/file picker
-                if (fallback) {
-                    fallback.onchange = function() {
-                        if (!fallback.files || !fallback.files[0]) return;
-                        const dt = new DataTransfer();
-                        dt.items.add(fallback.files[0]);
-                        document.getElementById('file_' + uid).files = dt.files;
-                        if (confirm('Upload selected photo?')) {
-                            document.getElementById('form_' + uid).submit();
-                        }
-                    };
-                    fallback.click();
-                }
+                handleFallbackPicker(uid);
             });
     };
 
@@ -165,12 +210,25 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
             const dt = new DataTransfer();
             dt.items.add(file);
             document.getElementById('file_' + activeUid).files = dt.files;
-            stopStream();
-            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
-            if (confirm('Upload captured photo?')) {
-                document.getElementById('form_' + activeUid).submit();
-            }
+            showPreviewMode(blob);
         }, 'image/jpeg', 0.78);
+    });
+
+    document.getElementById('docCamRetakeBtn')?.addEventListener('click', function() {
+        if (usedFallback && activeUid) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            handleFallbackPicker(activeUid);
+        } else {
+            showLiveMode();
+        }
+    });
+
+    document.getElementById('docCamConfirmUploadBtn')?.addEventListener('click', function() {
+        if (!activeUid) return;
+        const uid = activeUid;
+        stopStream();
+        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        document.getElementById('form_' + uid).submit();
     });
 })();
 </script>

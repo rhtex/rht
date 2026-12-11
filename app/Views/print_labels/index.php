@@ -512,6 +512,7 @@
         });
 
         let html = '';
+        let sizeWarn = '';
 
         if (preset === 'auto') {
             const gridColsCss = hasFixedSize
@@ -528,6 +529,15 @@
         } else {
             const perSheet = cols * rows;
             const totalSheets = Math.ceil(cards.length / perSheet);
+            if (hasFixedSize) {
+                const needW = cols * labelW + (cols - 1) * 3;
+                const needH = rows * labelH + (rows - 1) * 3;
+                const maxCols = Math.max(1, Math.floor((198 + 3) / (labelW + 3)));
+                const maxRows = Math.max(1, Math.floor((284 + 3) / (labelH + 3)));
+                if (needW > 198 || needH > 284) {
+                    sizeWarn = 'Warning: ' + cols + ' × ' + rows + ' labels of ' + labelW + '×' + labelH + ' mm need ' + needW.toFixed(1) + '×' + needH.toFixed(1) + ' mm but A4 printable area is 198×284 mm. Max that fits: ' + maxCols + ' cols × ' + maxRows + ' rows.';
+                }
+            }
             const sheetGridCss = hasFixedSize
                 ? 'grid-template-columns: repeat(' + cols + ', ' + labelW + 'mm); grid-template-rows: repeat(' + rows + ', ' + labelH + 'mm); justify-content: start; align-content: start; height: auto;'
                 : 'grid-template-columns: repeat(' + cols + ', minmax(0, 1fr)); grid-template-rows: repeat(' + rows + ', minmax(0, 1fr));';
@@ -552,6 +562,9 @@
             }
         }
 
+        if (sizeWarn) {
+            html = '<div class="alert alert-warning small py-2 no-print">' + sizeWarn + '</div>' + html;
+        }
         previewContainer.innerHTML = html;
         previewContainer.classList.remove('d-none');
         emptyState.classList.add('d-none');
@@ -727,10 +740,12 @@
         font-size: 13px;
     }
     .pl-a4-sheet-wrap {
-        width: 210mm;
+        width: 198mm;
+        height: 284mm;
         margin: 0 auto 12px auto;
         background: #ffffff;
-        padding: 6mm;
+        padding: 0;
+        overflow: hidden;
         page-break-after: always;
         break-after: page;
     }
@@ -741,15 +756,15 @@
     .pl-a4-sheet {
         display: grid;
         width: 100%;
-        height: 272mm;
+        height: 284mm;
         gap: 3mm;
     }
     .pl-grid {
         display: grid;
-        width: 210mm;
+        width: 198mm;
         margin: 0 auto;
         background: #ffffff;
-        padding: 6mm;
+        padding: 0;
         gap: 3mm;
     }
     .pl-label-card {

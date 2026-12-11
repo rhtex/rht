@@ -584,6 +584,22 @@ class BillController extends BaseController
             return redirect()->to('bills')->with('error', 'Bill not found.');
         }
 
+        $vendorId = (int) ($data['bill']['vendor_id'] ?? 0);
+        $data['available_advances'] = $this->paymentModel
+            ->where('vendor_id', $vendorId)
+            ->where('payment_type', 'supplier_advance')
+            ->where('unapplied_amount >', 0.005)
+            ->orderBy('payment_date', 'ASC')
+            ->findAll();
+
+        $vcModel = new \App\Models\VendorCreditModel();
+        $data['available_credits'] = $vcModel
+            ->where('vendor_id', $vendorId)
+            ->where('balance >', 0.005)
+            ->whereNotIn('status', ['Void', 'Draft', 'Closed', 'Used'])
+            ->orderBy('credit_note_date', 'ASC')
+            ->findAll();
+
         $data['bank_accounts'] = $this->bankAccountModel->findAll();
         $data['title'] = 'Record Payment - Bill #' . $data['bill']['bill_number'];
 
@@ -597,77 +613,140 @@ class BillController extends BaseController
             return redirect()->to('bills')->with('error', 'Bill not found.');
         }
 
-        $grossSettlement = (float) $this->request->getPost('gross_settlement');
-        $amount = (float) $this->request->getPost('amount');
-        $discount = (float) ($this->request->getPost('discount_amount') ?? 0);
-        $mahimai = (float) ($this->request->getPost('mahimai_amount') ?? 0);
-        $postal = (float) ($this->request->getPost('postal_charges') ?? 0);
-        $bankAccountId = $this->request->getPost('bank_account_id');
+        $grossSettlement = round((float) $this->request->getPost('gross_settlement'), 2);
+        $amount          = round(max(0.0, (float) $this->request->getPost('amount')), 2);
+        $discount        = round(max(0.0, (float) ($this->request->getPost('discount_amount') ?? 0)), 2);
+        $mahimai         = round(max(0.0, (float) ($this->request->getPost('mahimai_amount') ?? 0)), 2);
+        $postal          = round(max(0.0, (float) ($this->request->getPost('postal_charges') ?? 0)), 2);
+        $bankAccountId   = $this->request->getPost('bank_account_id');
+        $rawAdvances     = $this->request->getPost('apply_advances') ?? [];
+        $rawCredits      = $this->request->getPost('apply_credits') ?? [];
 
-        if (empty($bankAccountId)) {
-            return redirect()->back()->withInput()->with('error', 'Bank account is mandatory.');
+        if ($amount > 0.005 && empty($bankAccountId)) {
+            return redirect()->back()->withInput()->with('error', 'Bank account is mandatory when paying cash/bank amount.');
         }
 
-        if ($grossSettlement > $bill['balance'] + 0.01) {
+        if ($grossSettlement <= 0) {
+            return redirect()->back()->withInput()->with('error', 'Gross settlement must be greater than 0.');
+        }
+
+        if ($grossSettlement > (float) $bill['balance'] + 0.01) {
             return redirect()->back()->withInput()->with('error', 'Gross settlement cannot exceed bill balance.');
+        }
+
+        $appliedAdvances = [];
+        $totalAdvApplied = 0.0;
+        foreach ($rawAdvances as $advId => $val) {
+            $amt = round(max(0.0, (float) $val), 2);
+            if ($amt <= 0) continue;
+            $advRow = $this->paymentModel->find((int) $advId);
+            if (!$advRow || (int) $advRow['vendor_id'] !== (int) $bill['vendor_id'] || ($advRow['payment_type'] ?? '') !== 'supplier_advance') {
+                return redirect()->back()->withInput()->with('error', 'Invalid advance selected.');
+            }
+            if ($amt > (float) $advRow['unapplied_amount'] + 0.01) {
+                return redirect()->back()->withInput()->with('error', "Applied advance exceeds available balance on #{$advRow['payment_number']}.");
+            }
+            $appliedAdvances[] = ['row' => $advRow, 'amount' => $amt];
+            $totalAdvApplied = round($totalAdvApplied + $amt, 2);
+        }
+
+        $vcModel = new \App\Models\VendorCreditModel();
+        $appliedCredits = [];
+        $totalCredApplied = 0.0;
+        foreach ($rawCredits as $credId => $val) {
+            $amt = round(max(0.0, (float) $val), 2);
+            if ($amt <= 0) continue;
+            $credRow = $vcModel->find((int) $credId);
+            if (!$credRow || (int) $credRow['vendor_id'] !== (int) $bill['vendor_id']) {
+                return redirect()->back()->withInput()->with('error', 'Invalid vendor credit selected.');
+            }
+            if ($amt > (float) $credRow['balance'] + 0.01) {
+                return redirect()->back()->withInput()->with('error', 'Applied vendor credit exceeds available credit balance.');
+            }
+            $appliedCredits[] = ['row' => $credRow, 'amount' => $amt];
+            $totalCredApplied = round($totalCredApplied + $amt, 2);
         }
 
         $db = \Config\Database::connect();
         $db->transStart();
 
-        // Generate payment number
-        $paymentNumber = $this->paymentModel->generatePaymentNumber();
-
-        // Create payment
-        $paymentData = [
-            'bill_id' => $billId,
-            'vendor_id' => $bill['vendor_id'],
-            'payment_number' => $paymentNumber,
-            'payment_date' => $this->request->getPost('payment_date'),
-            'payment_mode' => $this->request->getPost('payment_mode'),
-            'amount' => $amount,
-            'discount_amount' => $discount,
-            'mahimai_amount' => $mahimai,
-            'postal_charges' => $postal,
-            'reference_number' => $this->request->getPost('reference_number'),
-            'bank_account_id' => $this->request->getPost('bank_account_id') ?: null,
-            'bank_transaction_id' => $this->request->getPost('bank_transaction_id') ?: null,
-            'notes' => $this->request->getPost('notes'),
-            'created_by' => session('user_id'),
-            'updated_by' => session('user_id'),
-        ];
-
-        $this->paymentModel->insert($paymentData);
-        $paymentId = $this->paymentModel->getInsertID();
-
-        // --- ACCOUNTING LEDGER ---
-        $paymentDate = $paymentData['payment_date'];
-        $paymentRef = "Vendor Payment: " . $paymentNumber . " (Ref: " . $bill['bill_number'] . ")";
-
-        // 1. Dr Accounts Payable (Liability decreases)
-        $this->accountingModel->postEntry('Accounts Payable', $paymentDate, $grossSettlement, 0, "Gross settlement for $paymentNumber", 'vendor_payment', $paymentId);
-
-        // 2. Cr Bank/Cash (Asset decreases)
-        $paymentAccount = ($paymentData['payment_mode'] == 'Cash') ? 'Cash' : 'Bank Account';
-        $this->accountingModel->postEntry($paymentAccount, $paymentDate, 0, $amount, $paymentRef, 'vendor_payment', $paymentId);
-
-        // 3. Cr Vendor Payment Discount (Income increases)
-        if ($discount > 0) {
-            $this->accountingModel->postEntry('Vendor Payment Discount', $paymentDate, 0, $discount, "Discount received on $paymentNumber", 'vendor_payment', $paymentId);
+        // 1. Apply existing Supplier Advances
+        foreach ($appliedAdvances as $aa) {
+            $adv = $aa['row'];
+            $amt = $aa['amount'];
+            $newUnapplied = round(max(0.0, (float) $adv['unapplied_amount'] - $amt), 2);
+            $this->paymentModel->update((int) $adv['id'], ['unapplied_amount' => $newUnapplied]);
+            $db->table('payment_allocations')->insert([
+                'payment_id'      => (int) $adv['id'],
+                'bill_id'         => (int) $billId,
+                'amount'          => $amt,
+                'discount_amount' => 0.00,
+            ]);
         }
-        // ------------------------
+
+        // 2. Apply unused Vendor Credits
+        foreach ($appliedCredits as $ac) {
+            $cred = $ac['row'];
+            $amt  = $ac['amount'];
+            $newUsed = round((float) ($cred['used_amount'] ?? 0) + $amt, 2);
+            $newBal  = round(max(0.0, (float) $cred['balance'] - $amt), 2);
+            $vcModel->update((int) $cred['id'], [
+                'used_amount' => $newUsed,
+                'balance'     => $newBal,
+                'status'      => $newBal <= 0.005 ? 'Closed' : 'Partial',
+            ]);
+        }
+
+        $paymentId     = 0;
+        $paymentNumber = '';
+        // 3. Create new payment voucher if cash/bank or deductions are present
+        if ($amount > 0.005 || $discount > 0.005 || $mahimai > 0.005 || $postal > 0.005) {
+            $paymentNumber = $this->paymentModel->generatePaymentNumber();
+            $paymentData = [
+                'bill_id'             => $billId,
+                'vendor_id'           => $bill['vendor_id'],
+                'payment_number'      => $paymentNumber,
+                'payment_date'        => $this->request->getPost('payment_date'),
+                'payment_mode'        => $this->request->getPost('payment_mode'),
+                'amount'              => $amount,
+                'discount_amount'     => $discount,
+                'mahimai_amount'      => $mahimai,
+                'postal_charges'      => $postal,
+                'reference_number'    => $this->request->getPost('reference_number'),
+                'bank_account_id'     => $bankAccountId ?: null,
+                'bank_transaction_id' => $this->request->getPost('bank_transaction_id') ?: null,
+                'notes'               => $this->request->getPost('notes'),
+                'created_by'          => session('user_id'),
+                'updated_by'          => session('user_id'),
+            ];
+
+            $this->paymentModel->insert($paymentData);
+            $paymentId = (int) $this->paymentModel->getInsertID();
+
+            $paymentDate = $paymentData['payment_date'];
+            $paymentRef = "Vendor Payment: " . $paymentNumber . " (Ref: " . $bill['bill_number'] . ")";
+            $cashAndDed = round($amount + $discount + $mahimai + $postal, 2);
+
+            $this->accountingModel->postEntry('Accounts Payable', $paymentDate, $cashAndDed, 0, "Gross settlement for $paymentNumber", 'vendor_payment', $paymentId);
+            if ($amount > 0) {
+                $paymentAccount = ($paymentData['payment_mode'] == 'Cash') ? 'Cash' : 'Bank Account';
+                $this->accountingModel->postEntry($paymentAccount, $paymentDate, 0, $amount, $paymentRef, 'vendor_payment', $paymentId);
+            }
+            if ($discount > 0) {
+                $this->accountingModel->postEntry('Vendor Payment Discount', $paymentDate, 0, $discount, "Discount received on $paymentNumber", 'vendor_payment', $paymentId);
+            }
+
+            if ($paymentData['bank_transaction_id']) {
+                $this->paymentModel->linkToBankTransaction($paymentId, $paymentData['bank_transaction_id']);
+            }
+        }
 
         // Update bill paid amount with gross settlement
-        $newPaidAmount = $bill['paid_amount'] + $grossSettlement;
+        $newPaidAmount = round((float) $bill['paid_amount'] + $grossSettlement, 2);
         $this->billModel->update($billId, ['paid_amount' => $newPaidAmount]);
 
         // Update balance and status
         $this->billModel->updateBalance($billId);
-
-        // Link to bank transaction if provided
-        if ($paymentData['bank_transaction_id']) {
-            $this->paymentModel->linkToBankTransaction($paymentId, $paymentData['bank_transaction_id']);
-        }
 
         $db->transComplete();
 
@@ -677,19 +756,23 @@ class BillController extends BaseController
 
         $zohoSyncWarning = null;
         if (function_exists('zoho_auto_sync')) {
-            $paySyncRes = zoho_auto_sync('vendor_payments', (int) $paymentId, 'CREATE');
-            if (!empty($paySyncRes['success'])) {
-                zoho_auto_sync('bills', (int) $billId, 'UPDATE');
-            } else {
-                $zohoSyncWarning = $paySyncRes['message'] ?? 'Unknown Zoho sync error.';
-                try {
-                    $mapModel = new \App\Models\Zoho\ZohoSyncMappingModel();
-                    if ($mapModel->findByLocal('bills', (int) $billId)) {
-                        $mapModel->markStatus('bills', (int) $billId, 'FAILED', 'Payment #' . $paymentId . ' sync failed: ' . $zohoSyncWarning);
+            if ($paymentId > 0) {
+                $paySyncRes = zoho_auto_sync('vendor_payments', $paymentId, 'CREATE');
+                if (!empty($paySyncRes['success'])) {
+                    zoho_auto_sync('bills', (int) $billId, 'UPDATE');
+                } else {
+                    $zohoSyncWarning = $paySyncRes['message'] ?? 'Unknown Zoho sync error.';
+                    try {
+                        $mapModel = new \App\Models\Zoho\ZohoSyncMappingModel();
+                        if ($mapModel->findByLocal('bills', (int) $billId)) {
+                            $mapModel->markStatus('bills', (int) $billId, 'FAILED', 'Payment #' . $paymentId . ' sync failed: ' . $zohoSyncWarning);
+                        }
+                    } catch (\Throwable $e) {
+                        log_message('error', 'BillController::recordPayment mark bill FAILED error: ' . $e->getMessage());
                     }
-                } catch (\Throwable $e) {
-                    log_message('error', 'BillController::recordPayment mark bill FAILED error: ' . $e->getMessage());
                 }
+            } elseif ($totalAdvApplied > 0 || $totalCredApplied > 0) {
+                zoho_auto_sync('bills', (int) $billId, 'UPDATE');
             }
         }
 
@@ -697,7 +780,7 @@ class BillController extends BaseController
             ? (new \App\Models\VendorModel())->find((int) $bill['vendor_id'])
             : null;
         $vendorEmail = trim((string) ($vendor['email'] ?? ''));
-        $promptAdvice = ($vendorEmail !== '' && filter_var($vendorEmail, FILTER_VALIDATE_EMAIL))
+        $promptAdvice = ($paymentId > 0 && $vendorEmail !== '' && filter_var($vendorEmail, FILTER_VALIDATE_EMAIL))
             ? [
                 'payment_id'     => (int) $paymentId,
                 'payment_number' => $paymentNumber,

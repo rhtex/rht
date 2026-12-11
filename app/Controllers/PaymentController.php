@@ -61,8 +61,12 @@ class PaymentController extends BaseController
     {
         $selectedVendorId = (int) ($vendorId ?? $this->request->getGet('vendor_id') ?? 0);
         $unpaidBills = [];
+        $availableAdvances = [];
+        $availableCredits = [];
         if ($selectedVendorId > 0) {
             $unpaidBills = $this->getUnpaidVendorBills($selectedVendorId);
+            $availableAdvances = $this->getAvailableVendorAdvances($selectedVendorId);
+            $availableCredits = $this->getAvailableVendorCredits($selectedVendorId);
         }
 
         return view('payments/create', [
@@ -71,18 +75,48 @@ class PaymentController extends BaseController
             'bank_accounts'      => $this->bankAccountModel->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
             'selected_vendor_id' => $selectedVendorId,
             'unpaid_bills'       => $unpaidBills,
+            'available_advances' => $availableAdvances,
+            'available_credits'  => $availableCredits,
         ]);
     }
 
     /**
-     * AJAX endpoint returning unpaid bills for a vendor.
+     * AJAX endpoint returning unpaid bills and available advances/credits for a vendor.
      */
     public function vendorBills(int $vendorId)
     {
         return $this->response->setJSON([
-            'status' => 'success',
-            'bills'  => $this->getUnpaidVendorBills($vendorId),
+            'status'   => 'success',
+            'bills'    => $this->getUnpaidVendorBills($vendorId),
+            'advances' => $this->getAvailableVendorAdvances($vendorId),
+            'credits'  => $this->getAvailableVendorCredits($vendorId),
         ]);
+    }
+
+    private function getAvailableVendorAdvances(int $vendorId): array
+    {
+        if ($vendorId <= 0) {
+            return [];
+        }
+        return $this->paymentModel
+            ->where('vendor_id', $vendorId)
+            ->where('payment_type', 'supplier_advance')
+            ->where('unapplied_amount >', 0.005)
+            ->orderBy('payment_date', 'ASC')
+            ->findAll();
+    }
+
+    private function getAvailableVendorCredits(int $vendorId): array
+    {
+        if ($vendorId <= 0) {
+            return [];
+        }
+        return (new \App\Models\VendorCreditModel())
+            ->where('vendor_id', $vendorId)
+            ->where('balance >', 0.005)
+            ->whereNotIn('status', ['Void', 'Draft', 'Closed', 'Used'])
+            ->orderBy('credit_note_date', 'ASC')
+            ->findAll();
     }
 
     private function getUnpaidVendorBills(int $vendorId): array
@@ -111,17 +145,54 @@ class PaymentController extends BaseController
         $bankAccountId = (int) $this->request->getPost('bank_account_id');
         $refNo         = trim((string) $this->request->getPost('reference_number'));
         $notes         = trim((string) $this->request->getPost('notes'));
-        $totalTransfer = round((float) $this->request->getPost('total_transfer_amount'), 2);
+        $totalTransfer = round(max(0.0, (float) $this->request->getPost('total_transfer_amount')), 2);
         $rawAllocs     = $this->request->getPost('allocations') ?? [];
+        $rawAdvances   = $this->request->getPost('apply_advances') ?? [];
+        $rawCredits    = $this->request->getPost('apply_credits') ?? [];
 
         if ($vendorId <= 0) {
             return redirect()->back()->withInput()->with('error', 'Please select a vendor.');
         }
-        if ($bankAccountId <= 0) {
-            return redirect()->back()->withInput()->with('error', 'Bank / Cash account is required.');
+
+        $appliedAdvances = [];
+        $totalAdvApplied = 0.0;
+        foreach ($rawAdvances as $advId => $val) {
+            $amt = round(max(0.0, (float) $val), 2);
+            if ($amt <= 0) continue;
+            $advRow = $this->paymentModel->find((int) $advId);
+            if (!$advRow || (int) $advRow['vendor_id'] !== $vendorId || ($advRow['payment_type'] ?? '') !== 'supplier_advance') {
+                return redirect()->back()->withInput()->with('error', 'Invalid advance selected.');
+            }
+            if ($amt > (float) $advRow['unapplied_amount'] + 0.01) {
+                return redirect()->back()->withInput()->with('error', "Applied advance exceeds available balance on #{$advRow['payment_number']}.");
+            }
+            $appliedAdvances[] = ['row' => $advRow, 'amount' => $amt];
+            $totalAdvApplied = round($totalAdvApplied + $amt, 2);
         }
-        if ($totalTransfer <= 0) {
-            return redirect()->back()->withInput()->with('error', 'Total payment amount must be greater than 0.');
+
+        $vcModel = new \App\Models\VendorCreditModel();
+        $appliedCredits = [];
+        $totalCredApplied = 0.0;
+        foreach ($rawCredits as $credId => $val) {
+            $amt = round(max(0.0, (float) $val), 2);
+            if ($amt <= 0) continue;
+            $credRow = $vcModel->find((int) $credId);
+            if (!$credRow || (int) $credRow['vendor_id'] !== $vendorId) {
+                return redirect()->back()->withInput()->with('error', 'Invalid vendor credit selected.');
+            }
+            if ($amt > (float) $credRow['balance'] + 0.01) {
+                return redirect()->back()->withInput()->with('error', 'Applied vendor credit exceeds available credit balance.');
+            }
+            $appliedCredits[] = ['row' => $credRow, 'amount' => $amt];
+            $totalCredApplied = round($totalCredApplied + $amt, 2);
+        }
+
+        $totalFunding = round($totalTransfer + $totalAdvApplied + $totalCredApplied, 2);
+        if ($totalFunding <= 0.005) {
+            return redirect()->back()->withInput()->with('error', 'Please enter a payment amount or apply an existing Advance / Credit.');
+        }
+        if ($totalTransfer > 0.005 && $bankAccountId <= 0) {
+            return redirect()->back()->withInput()->with('error', 'Bank / Cash account is required when paying a new transfer amount.');
         }
 
         $allocations = [];
@@ -151,11 +222,14 @@ class PaymentController extends BaseController
             $totalAllocatedCash = round($totalAllocatedCash + $payAmt, 2);
         }
 
-        if ($totalAllocatedCash > $totalTransfer + 0.01) {
-            return redirect()->back()->withInput()->with('error', 'Total allocated to bills (₹' . number_format($totalAllocatedCash, 2) . ') cannot exceed Total Payment Amount (₹' . number_format($totalTransfer, 2) . ').');
+        if ($totalAllocatedCash > $totalFunding + 0.01) {
+            return redirect()->back()->withInput()->with('error', 'Total allocated to bills (₹' . number_format($totalAllocatedCash, 2) . ') cannot exceed available funds (₹' . number_format($totalFunding, 2) . ').');
+        }
+        if ($totalTransfer <= 0.005 && abs($totalAllocatedCash - $totalFunding) > 0.01) {
+            return redirect()->back()->withInput()->with('error', 'When applying only existing Advance / Credit (₹0 transfer), total allocated to bills must equal the applied Advance / Credit.');
         }
 
-        $advanceAmount   = round(max(0.0, $totalTransfer - $totalAllocatedCash), 2);
+        $advanceAmount   = $totalTransfer > 0.005 ? round(max(0.0, $totalFunding - $totalAllocatedCash), 2) : 0.0;
         $totalDiscount   = round(array_sum(array_column($allocations, 'disc_amt')), 2);
         $totalSettlement = round($totalTransfer + $totalDiscount, 2);
 
@@ -163,33 +237,89 @@ class PaymentController extends BaseController
         $db = \Config\Database::connect();
         $db->transStart();
 
-        $payNo          = $this->paymentModel->generatePaymentNumber();
-        $singleBillId   = (count($allocations) === 1 && $advanceAmount <= 0.005) ? (int) $allocations[0]['bill']['id'] : null;
-        $paymentType    = (empty($allocations) && $advanceAmount > 0.005) ? 'supplier_advance' : 'bill_payment';
+        // Deduct applied advances & credits
+        $advPool = $totalAdvApplied;
+        $advBillQueue = [];
+        foreach ($allocations as $alloc) {
+            if ($advPool <= 0.005) break;
+            $take = round(min($advPool, $alloc['pay_amt']), 2);
+            if ($take > 0) {
+                $advBillQueue[] = ['bill_id' => (int) $alloc['bill']['id'], 'amount' => $take];
+                $advPool = round($advPool - $take, 2);
+            }
+        }
+        $qIdx = 0;
+        foreach ($appliedAdvances as $aa) {
+            $adv = $aa['row'];
+            $amt = $aa['amount'];
+            $newUnapplied = round(max(0.0, (float) $adv['unapplied_amount'] - $amt), 2);
+            $this->paymentModel->update((int) $adv['id'], ['unapplied_amount' => $newUnapplied]);
+            $rem = $amt;
+            while ($rem > 0.005 && $qIdx < count($advBillQueue)) {
+                $need = $advBillQueue[$qIdx]['amount'];
+                $give = round(min($rem, $need), 2);
+                if ($give > 0) {
+                    $db->table('payment_allocations')->insert([
+                        'payment_id'      => (int) $adv['id'],
+                        'bill_id'         => $advBillQueue[$qIdx]['bill_id'],
+                        'amount'          => $give,
+                        'discount_amount' => 0.00,
+                    ]);
+                    $advBillQueue[$qIdx]['amount'] = round($need - $give, 2);
+                    $rem = round($rem - $give, 2);
+                }
+                if ($advBillQueue[$qIdx]['amount'] <= 0.005) $qIdx++;
+            }
+        }
+
+        foreach ($appliedCredits as $ac) {
+            $cred = $ac['row'];
+            $amt  = $ac['amount'];
+            $newUsed = round((float) ($cred['used_amount'] ?? 0) + $amt, 2);
+            $newBal  = round(max(0.0, (float) $cred['balance'] - $amt), 2);
+            $vcModel->update((int) $cred['id'], [
+                'used_amount' => $newUsed,
+                'balance'     => $newBal,
+                'status'      => $newBal <= 0.005 ? 'Closed' : 'Partial',
+            ]);
+        }
+
+        $paymentId      = 0;
+        $payNo          = '';
         $paymentAccount = ($paymentMode === 'Cash') ? 'Cash' : 'Bank Account';
-
-        $this->paymentModel->insert([
-            'bill_id'          => $singleBillId,
-            'vendor_id'        => $vendorId,
-            'payment_type'     => $paymentType,
-            'payment_number'   => $payNo,
-            'payment_date'     => $paymentDate,
-            'payment_mode'     => $paymentMode,
-            'amount'           => $totalTransfer,
-            'unapplied_amount' => $advanceAmount,
-            'discount_amount'  => $totalDiscount,
-            'mahimai_amount'   => 0.00,
-            'postal_charges'   => 0.00,
-            'reference_number' => $refNo ?: null,
-            'bank_account_id'  => $bankAccountId,
-            'notes'            => $notes ?: null,
-            'created_by'       => session('user_id'),
-            'updated_by'       => session('user_id'),
-        ]);
-        $paymentId = (int) $this->paymentModel->getInsertID();
-
         $updatedBillIds = [];
         $billRefs       = [];
+
+        if ($totalTransfer > 0.005 || $totalDiscount > 0.005) {
+            $payNo        = $this->paymentModel->generatePaymentNumber();
+            $singleBillId = (count($allocations) === 1 && $advanceAmount <= 0.005 && $totalAdvApplied <= 0.005 && $totalCredApplied <= 0.005)
+                ? (int) $allocations[0]['bill']['id']
+                : null;
+            $paymentType  = (empty($allocations) && $advanceAmount > 0.005) ? 'supplier_advance' : 'bill_payment';
+
+            $this->paymentModel->insert([
+                'bill_id'          => $singleBillId,
+                'vendor_id'        => $vendorId,
+                'payment_type'     => $paymentType,
+                'payment_number'   => $payNo,
+                'payment_date'     => $paymentDate,
+                'payment_mode'     => $paymentMode,
+                'amount'           => $totalTransfer,
+                'unapplied_amount' => $advanceAmount,
+                'discount_amount'  => $totalDiscount,
+                'mahimai_amount'   => 0.00,
+                'postal_charges'   => 0.00,
+                'reference_number' => $refNo ?: null,
+                'bank_account_id'  => $bankAccountId ?: null,
+                'notes'            => $notes ?: null,
+                'created_by'       => session('user_id'),
+                'updated_by'       => session('user_id'),
+            ]);
+            $paymentId = (int) $this->paymentModel->getInsertID();
+        }
+
+        // Track remaining cash+disc per bill after advance/credit
+        $nonCashPool = round($totalAdvApplied + $totalCredApplied, 2);
         foreach ($allocations as $alloc) {
             $bill    = $alloc['bill'];
             $billId  = (int) $bill['id'];
@@ -197,12 +327,18 @@ class PaymentController extends BaseController
             $discAmt = $alloc['disc_amt'];
             $gross   = $alloc['gross'];
 
-            $db->table('payment_allocations')->insert([
-                'payment_id'      => $paymentId,
-                'bill_id'         => $billId,
-                'amount'          => $payAmt,
-                'discount_amount' => $discAmt,
-            ]);
+            $usedNonCash = round(min($nonCashPool, $payAmt), 2);
+            $nonCashPool = round($nonCashPool - $usedNonCash, 2);
+            $cashPart    = round(max(0.0, $payAmt - $usedNonCash), 2);
+
+            if ($paymentId > 0 && ($cashPart > 0.005 || $discAmt > 0.005)) {
+                $db->table('payment_allocations')->insert([
+                    'payment_id'      => $paymentId,
+                    'bill_id'         => $billId,
+                    'amount'          => $cashPart,
+                    'discount_amount' => $discAmt,
+                ]);
+            }
 
             $newPaid = round((float) $bill['paid_amount'] + $gross, 2);
             $this->billModel->update($billId, ['paid_amount' => $newPaid]);
@@ -211,13 +347,15 @@ class PaymentController extends BaseController
             $billRefs[]       = $bill['bill_number'];
         }
 
-        $refDesc = !empty($billRefs)
-            ? 'Bills: ' . implode(', ', $billRefs)
-            : 'Supplier Advance';
-        $accountingModel->postEntry('Accounts Payable', $paymentDate, $totalSettlement, 0, "Gross settlement for {$payNo} ({$refDesc})", 'vendor_payment', $paymentId);
-        $accountingModel->postEntry($paymentAccount, $paymentDate, 0, $totalTransfer, "Vendor Payment: {$payNo} ({$refDesc})", 'vendor_payment', $paymentId);
-        if ($totalDiscount > 0) {
-            $accountingModel->postEntry('Vendor Payment Discount', $paymentDate, 0, $totalDiscount, "Discount received on {$payNo}", 'vendor_payment', $paymentId);
+        if ($paymentId > 0) {
+            $refDesc = !empty($billRefs) ? 'Bills: ' . implode(', ', $billRefs) : 'Supplier Advance';
+            $accountingModel->postEntry('Accounts Payable', $paymentDate, $totalSettlement, 0, "Gross settlement for {$payNo} ({$refDesc})", 'vendor_payment', $paymentId);
+            if ($totalTransfer > 0.005) {
+                $accountingModel->postEntry($paymentAccount, $paymentDate, 0, $totalTransfer, "Vendor Payment: {$payNo} ({$refDesc})", 'vendor_payment', $paymentId);
+            }
+            if ($totalDiscount > 0.005) {
+                $accountingModel->postEntry('Vendor Payment Discount', $paymentDate, 0, $totalDiscount, "Discount received on {$payNo}", 'vendor_payment', $paymentId);
+            }
         }
 
         $db->transComplete();
@@ -227,7 +365,9 @@ class PaymentController extends BaseController
         }
 
         if (function_exists('zoho_auto_sync')) {
-            zoho_auto_sync('vendor_payments', $paymentId, 'CREATE');
+            if ($paymentId > 0) {
+                zoho_auto_sync('vendor_payments', $paymentId, 'CREATE');
+            }
             foreach (array_unique($updatedBillIds) as $bid) {
                 zoho_auto_sync('bills', $bid, 'UPDATE');
             }
@@ -240,9 +380,14 @@ class PaymentController extends BaseController
         if ($advanceAmount > 0.005) {
             $parts[] = '₹' . number_format($advanceAmount, 2) . ' recorded as Advance';
         }
+        if ($totalAdvApplied > 0.005 || $totalCredApplied > 0.005) {
+            $parts[] = '₹' . number_format($totalAdvApplied + $totalCredApplied, 2) . ' applied from Advance/Credit';
+        }
 
-        return redirect()->to('payments/view/' . $paymentId)
-            ->with('success', 'Payment #' . $payNo . ' recorded: ' . implode(' and ', $parts) . '.');
+        $dest = $paymentId > 0 ? 'payments/view/' . $paymentId : 'vendors/view/' . $vendorId;
+        $prefix = $payNo !== '' ? 'Payment #' . $payNo . ' recorded: ' : 'Advance/Credit applied: ';
+        return redirect()->to($dest)
+            ->with('success', $prefix . implode(' and ', $parts) . '.');
     }
 
     public function view($id)

@@ -25,6 +25,8 @@
 <form action="<?= site_url('payments/store') ?>" method="post" id="multiVendorPaymentForm">
     <?= csrf_field() ?>
 
+    <div id="vpAdvanceAlertContainer"></div>
+
     <div class="card card-outline card-success shadow-sm mb-3">
         <div class="card-header py-2">
             <h5 class="card-title mb-0 fw-bold"><i class="fas fa-exchange-alt me-2 text-success"></i>Transfer Details</h5>
@@ -44,15 +46,15 @@
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold">Total Payment Amount (₹) <span class="text-danger">*</span></label>
+                    <label class="form-label fw-semibold">Total Payment Amount (₹)</label>
                     <div class="input-group">
-                        <input type="number" step="0.01" min="0.01" name="total_transfer_amount" id="vpTotalTransfer"
-                            class="form-control fw-bold text-success" value="<?= esc(old('total_transfer_amount', '')) ?>" placeholder="0.00" required>
+                        <input type="number" step="0.01" min="0" name="total_transfer_amount" id="vpTotalTransfer"
+                            class="form-control fw-bold text-success" value="<?= esc(old('total_transfer_amount', '0.00')) ?>" placeholder="0.00">
                         <button type="button" class="btn btn-outline-primary" id="vpAutoAllocateBtn" title="Auto-allocate oldest bills first">
                             Auto-Fill Bills
                         </button>
                     </div>
-                    <div class="form-text">Any unallocated amount will be saved as Vendor Advance.</div>
+                    <div class="form-text">Enter ₹0 if settling purely from existing Advance/Credit; excess is saved as Advance.</div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold">Payment Date <span class="text-danger">*</span></label>
@@ -68,8 +70,8 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold">Paid Through (Account) <span class="text-danger">*</span></label>
-                    <select name="bank_account_id" class="form-select" required>
+                    <label class="form-label fw-semibold">Paid Through (Account) <span class="text-danger" id="vpBankReqStar">*</span></label>
+                    <select name="bank_account_id" id="vpBankSelect" class="form-select" required>
                         <option value="">-- Select Account --</option>
                         <?php $curBank = old('bank_account_id', ''); ?>
                         <?php foreach ($bank_accounts as $ba): ?>
@@ -89,6 +91,13 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <div id="vpAdvanceApplyCard" class="card card-outline card-info shadow-sm mb-3 d-none">
+        <div class="card-header py-2">
+            <h5 class="card-title mb-0 fw-bold text-info"><i class="fas fa-wallet me-2"></i>Apply Existing Advance / Unused Credit</h5>
+        </div>
+        <div class="card-body py-2" id="vpAdvanceApplyBody"></div>
     </div>
 
     <div class="card card-outline card-primary shadow-sm mb-3">
@@ -182,12 +191,75 @@
     const totalInp = document.getElementById('vpTotalTransfer');
     const submitBtn = document.getElementById('vpSubmitBtn');
     const overAlert = document.getElementById('vpOverAllocAlert');
+    const advAlertContainer = document.getElementById('vpAdvanceAlertContainer');
+    const advApplyCard = document.getElementById('vpAdvanceApplyCard');
+    const advApplyBody = document.getElementById('vpAdvanceApplyBody');
+    const bankSel = document.getElementById('vpBankSelect');
+    const bankStar = document.getElementById('vpBankReqStar');
 
     const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const round2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    function renderAdvancesAndCredits(advances, credits) {
+        const advs = advances || [];
+        const creds = credits || [];
+        let totAdv = 0, totCred = 0;
+        advs.forEach(a => totAdv = round2(totAdv + (parseFloat(a.unapplied_amount || 0) || 0)));
+        creds.forEach(c => totCred = round2(totCred + (parseFloat(c.balance || 0) || 0)));
+
+        if (totAdv <= 0.005 && totCred <= 0.005) {
+            if (advAlertContainer) advAlertContainer.innerHTML = '';
+            if (advApplyCard) advApplyCard.classList.add('d-none');
+            if (advApplyBody) advApplyBody.innerHTML = '';
+            return;
+        }
+
+        const msgParts = [];
+        if (totAdv > 0.005) msgParts.push(`<strong>${fmt(totAdv)}</strong> in unapplied Advance`);
+        if (totCred > 0.005) msgParts.push(`<strong>${fmt(totCred)}</strong> in unused Vendor Credit`);
+        if (advAlertContainer) {
+            advAlertContainer.innerHTML = `<div class="alert alert-info shadow-sm mb-3"><i class="fas fa-info-circle me-2"></i><strong>Advance / Credit Available:</strong> This vendor already has ${msgParts.join(' and ')}. You can apply it below against the bills instead of paying again.</div>`;
+        }
+
+        let html = '';
+        advs.forEach(a => {
+            const avail = round2(parseFloat(a.unapplied_amount || 0) || 0);
+            const dStr = a.payment_date ? a.payment_date.split('-').reverse().join('/') : '-';
+            html += `<div class="row g-2 align-items-center py-1 border-bottom">
+                <div class="col-md-7 small"><strong>Advance #${esc(a.payment_number)}</strong> <span class="text-muted">(${esc(dStr)})</span> <span class="badge bg-info text-dark ms-1">Avail: ${fmt(avail)}</span></div>
+                <div class="col-md-3"><input type="number" step="0.01" min="0" max="${avail.toFixed(2)}" name="apply_advances[${a.id}]" class="form-control form-control-sm text-end vp-apply-credit" data-avail="${avail.toFixed(2)}" value="0.00"></div>
+                <div class="col-md-2 text-end"><button type="button" class="btn btn-xs btn-outline-primary vp-use-credit-btn">Use Full</button></div>
+            </div>`;
+        });
+        creds.forEach(c => {
+            const avail = round2(parseFloat(c.balance || 0) || 0);
+            const dStr = c.credit_note_date ? c.credit_note_date.split('-').reverse().join('/') : '-';
+            const label = c.reference_no || ('CN-' + c.id);
+            html += `<div class="row g-2 align-items-center py-1 border-bottom">
+                <div class="col-md-7 small"><strong>Credit ${esc(label)}</strong> <span class="text-muted">(${esc(dStr)})</span> <span class="badge bg-warning text-dark ms-1">Avail: ${fmt(avail)}</span></div>
+                <div class="col-md-3"><input type="number" step="0.01" min="0" max="${avail.toFixed(2)}" name="apply_credits[${c.id}]" class="form-control form-control-sm text-end vp-apply-credit" data-avail="${avail.toFixed(2)}" value="0.00"></div>
+                <div class="col-md-2 text-end"><button type="button" class="btn btn-xs btn-outline-primary vp-use-credit-btn">Use Full</button></div>
+            </div>`;
+        });
+        if (advApplyBody) advApplyBody.innerHTML = html;
+        if (advApplyCard) advApplyCard.classList.remove('d-none');
+    }
 
     function recalcSummary() {
         const transfer = round2(parseFloat(totalInp?.value || 0) || 0);
+        let appliedCredits = 0;
+        document.querySelectorAll('.vp-apply-credit').forEach(inp => {
+            const maxA = round2(parseFloat(inp.dataset.avail || 0) || 0);
+            let v = round2(Math.max(0, parseFloat(inp.value || 0) || 0));
+            if (v > maxA) { v = maxA; inp.value = v.toFixed(2); }
+            appliedCredits = round2(appliedCredits + v);
+        });
+        const totalFunds = round2(transfer + appliedCredits);
+
+        if (bankSel) bankSel.required = transfer > 0.005;
+        if (bankStar) bankStar.style.display = transfer > 0.005 ? 'inline' : 'none';
+
         let allocated = 0;
         document.querySelectorAll('.vp-bill-row').forEach(tr => {
             const bal = parseFloat(tr.dataset.balance || 0) || 0;
@@ -202,8 +274,8 @@
             allocated = round2(allocated + pay);
         });
 
-        const diff = round2(transfer - allocated);
-        document.getElementById('vpSumTransfer').textContent = fmt(transfer);
+        const diff = round2(totalFunds - allocated);
+        document.getElementById('vpSumTransfer').textContent = fmt(totalFunds);
         document.getElementById('vpSumAllocated').textContent = fmt(allocated);
 
         const advEl = document.getElementById('vpSumAdvance');
@@ -212,7 +284,7 @@
             overAlert?.classList.remove('d-none');
             if (submitBtn) submitBtn.disabled = true;
         } else {
-            advEl.textContent = fmt(Math.max(0, diff));
+            advEl.textContent = fmt(transfer > 0.005 ? Math.max(0, diff) : 0);
             overAlert?.classList.add('d-none');
             if (submitBtn) submitBtn.disabled = false;
         }
@@ -245,25 +317,38 @@
         const vid = $(this).val();
         if (!vid) {
             tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Select a vendor above to load unpaid bills.</td></tr>';
+            renderAdvancesAndCredits([], []);
             recalcSummary();
             return;
         }
         tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Loading unpaid bills...</td></tr>';
         fetch('<?= site_url('payments/vendor-bills/') ?>' + vid)
             .then(r => r.json())
-            .then(data => renderBills(data.bills || []))
+            .then(data => {
+                renderAdvancesAndCredits(data.advances || [], data.credits || []);
+                renderBills(data.bills || []);
+            })
             .catch(() => {
                 tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-danger">Failed to load vendor bills.</td></tr>';
             });
     });
 
     document.addEventListener('input', function(e) {
-        if (e.target.matches('#vpTotalTransfer, .vp-pay-input, .vp-disc-input')) {
+        if (e.target.matches('#vpTotalTransfer, .vp-pay-input, .vp-disc-input, .vp-apply-credit')) {
             recalcSummary();
         }
     });
 
     document.addEventListener('click', function(e) {
+        const useBtn = e.target.closest('.vp-use-credit-btn');
+        if (useBtn) {
+            const inp = useBtn.closest('.row')?.querySelector('.vp-apply-credit');
+            if (inp) {
+                inp.value = (parseFloat(inp.dataset.avail || 0) || 0).toFixed(2);
+                recalcSummary();
+            }
+            return;
+        }
         const fullBtn = e.target.closest('.vp-pay-full-btn');
         if (fullBtn) {
             const tr = fullBtn.closest('.vp-bill-row');
@@ -282,9 +367,11 @@
     });
 
     document.getElementById('vpAutoAllocateBtn')?.addEventListener('click', function() {
-        let rem = round2(parseFloat(totalInp?.value || 0) || 0);
+        let appliedCredits = 0;
+        document.querySelectorAll('.vp-apply-credit').forEach(inp => { appliedCredits = round2(appliedCredits + (parseFloat(inp.value || 0) || 0)); });
+        let rem = round2((parseFloat(totalInp?.value || 0) || 0) + appliedCredits);
         if (rem <= 0) {
-            alert('Please enter Total Payment Amount first.');
+            alert('Please enter Total Payment Amount or apply an Advance / Credit first.');
             totalInp?.focus();
             return;
         }
@@ -305,6 +392,7 @@
         recalcSummary();
     });
 
+    renderAdvancesAndCredits(<?= json_encode($available_advances ?? []) ?>, <?= json_encode($available_credits ?? []) ?>);
     recalcSummary();
 })();
 </script>

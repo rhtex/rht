@@ -59,6 +59,25 @@
 
         <!-- Payment Form -->
         <div class="col-md-7">
+            <?php
+            $totAvailAdv = array_sum(array_map(fn($a) => (float) ($a['unapplied_amount'] ?? 0), $available_advances ?? []));
+            $totAvailCred = array_sum(array_map(fn($c) => (float) ($c['balance'] ?? 0), $available_credits ?? []));
+            ?>
+            <?php if ($totAvailAdv > 0.005 || $totAvailCred > 0.005): ?>
+                <div class="alert alert-info shadow-sm mb-3">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Advance / Credit Available:</strong>
+                    This vendor already has
+                    <?php if ($totAvailAdv > 0.005): ?>
+                        <strong>₹<?= number_format($totAvailAdv, 2) ?></strong> in unapplied Advance
+                    <?php endif; ?>
+                    <?php if ($totAvailAdv > 0.005 && $totAvailCred > 0.005): ?> and <?php endif; ?>
+                    <?php if ($totAvailCred > 0.005): ?>
+                        <strong>₹<?= number_format($totAvailCred, 2) ?></strong> in unused Vendor Credit
+                    <?php endif; ?>.
+                    You can apply it below to settle this bill!
+                </div>
+            <?php endif; ?>
             <div class="card card-outline card-success">
                 <div class="card-header">
                     <h3 class="card-title">Payment Details</h3>
@@ -132,8 +151,8 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label class="form-label">Bank Account <span class="text-danger">*</span></label>
-                                    <select name="bank_account_id" class="form-select" required>
+                                    <label class="form-label">Bank Account <span class="text-danger" id="bankReqStar">*</span></label>
+                                    <select name="bank_account_id" id="bankAccountSelect" class="form-select" required>
                                         <option value="">-- Select Bank Account --</option>
                                         <?php foreach ($bank_accounts as $account): ?>
                                             <option value="<?= $account['id'] ?>" <?= (isset($bill['bank_account_id']) && $bill['bank_account_id'] == $account['id']) ? 'selected' : '' ?>>
@@ -145,9 +164,56 @@
                             </div>
                         </div>
 
+                        <?php if (!empty($available_advances) || !empty($available_credits)): ?>
+                        <div class="border rounded p-2 mb-3 bg-light">
+                            <div class="fw-bold small text-primary text-uppercase mb-2">
+                                <i class="fas fa-wallet me-1"></i> Apply Existing Advance / Unused Credit
+                            </div>
+                            <?php foreach ($available_advances ?? [] as $adv): ?>
+                                <?php $avail = (float) ($adv['unapplied_amount'] ?? 0); ?>
+                                <div class="row g-2 align-items-center mb-1">
+                                    <div class="col-sm-6 small">
+                                        <strong>Advance #<?= esc($adv['payment_number']) ?></strong>
+                                        <span class="text-muted">(<?= date('d/m/Y', strtotime($adv['payment_date'])) ?>)</span>
+                                        <span class="badge bg-info text-dark ms-1">Avail: ₹<?= number_format($avail, 2) ?></span>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <input type="number" step="0.01" min="0" max="<?= number_format($avail, 2, '.', '') ?>"
+                                            name="apply_advances[<?= (int) $adv['id'] ?>]"
+                                            class="form-control form-control-sm text-end apply-credit-input"
+                                            data-avail="<?= number_format($avail, 2, '.', '') ?>"
+                                            value="0.00" oninput="calculateNetByAmount()">
+                                    </div>
+                                    <div class="col-sm-2 text-end">
+                                        <button type="button" class="btn btn-xs btn-outline-primary use-avail-btn">Use</button>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                            <?php foreach ($available_credits ?? [] as $cred): ?>
+                                <?php $avail = (float) ($cred['balance'] ?? 0); ?>
+                                <div class="row g-2 align-items-center mb-1">
+                                    <div class="col-sm-6 small">
+                                        <strong>Credit <?= esc($cred['reference_no'] ?: ('CN-' . $cred['id'])) ?></strong>
+                                        <span class="text-muted">(<?= !empty($cred['credit_note_date']) ? date('d/m/Y', strtotime($cred['credit_note_date'])) : '-' ?>)</span>
+                                        <span class="badge bg-warning text-dark ms-1">Avail: ₹<?= number_format($avail, 2) ?></span>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <input type="number" step="0.01" min="0" max="<?= number_format($avail, 2, '.', '') ?>"
+                                            name="apply_credits[<?= (int) $cred['id'] ?>]"
+                                            class="form-control form-control-sm text-end apply-credit-input"
+                                            data-avail="<?= number_format($avail, 2, '.', '') ?>"
+                                            value="0.00" oninput="calculateNetByAmount()">
+                                    </div>
+                                    <div class="col-sm-2 text-end">
+                                        <button type="button" class="btn btn-xs btn-outline-primary use-avail-btn">Use</button>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php endif; ?>
+
                         <script>
                         function calculateFromGross() {
-                            // When gross changes, re-calculate deduction amounts if percentages exist, then update net
                             calculateFromPct('discount');
                             calculateFromPct('mahimai');
                             calculateNetByAmount();
@@ -157,7 +223,7 @@
                             const gross = parseFloat(document.getElementById('gross_settlement').value) || 0;
                             const pct = parseFloat(document.getElementById('ded_' + type + '_pct').value) || 0;
                             const amountField = document.getElementById('ded_' + type);
-                            
+
                             if (pct > 0) {
                                 const amount = (gross * pct) / 100;
                                 amountField.value = amount.toFixed(2);
@@ -170,12 +236,43 @@
                             const discount = parseFloat(document.getElementById('ded_discount').value) || 0;
                             const mahimai = parseFloat(document.getElementById('ded_mahimai').value) || 0;
                             const postal = parseFloat(document.getElementById('ded_postal').value) || 0;
-                            
-                            const net = gross - discount - mahimai - postal;
+
+                            let appliedAdvCred = 0;
+                            document.querySelectorAll('.apply-credit-input').forEach(inp => {
+                                const maxA = parseFloat(inp.dataset.avail || 0) || 0;
+                                let v = parseFloat(inp.value || 0) || 0;
+                                if (v > maxA) { v = maxA; inp.value = v.toFixed(2); }
+                                if (v < 0) { v = 0; inp.value = '0.00'; }
+                                appliedAdvCred += v;
+                            });
+
+                            const net = Math.max(0, gross - discount - mahimai - postal - appliedAdvCred);
                             document.getElementById('net_amount').value = net.toFixed(2);
+
+                            const bankSel = document.getElementById('bankAccountSelect');
+                            const bankStar = document.getElementById('bankReqStar');
+                            if (bankSel) {
+                                bankSel.required = net > 0.005;
+                            }
+                            if (bankStar) {
+                                bankStar.style.display = net > 0.005 ? 'inline' : 'none';
+                            }
                         }
-                        
-                        // Initial calculation
+
+                        document.addEventListener('click', function(e) {
+                            const btn = e.target.closest('.use-avail-btn');
+                            if (!btn) return;
+                            const row = btn.closest('.row');
+                            const inp = row?.querySelector('.apply-credit-input');
+                            if (!inp) return;
+                            const netNow = parseFloat(document.getElementById('net_amount').value) || 0;
+                            const curVal = parseFloat(inp.value) || 0;
+                            const avail = parseFloat(inp.dataset.avail || 0) || 0;
+                            const useAmt = Math.min(avail, netNow + curVal);
+                            inp.value = Math.max(0, useAmt).toFixed(2);
+                            calculateNetByAmount();
+                        });
+
                         window.onload = calculateNetByAmount;
                         </script>
                         <div class="row">

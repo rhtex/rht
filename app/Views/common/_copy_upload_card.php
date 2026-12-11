@@ -44,7 +44,7 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
         <?php endif; ?>
 
         <?php if ($canEdit): ?>
-            <form action="<?= $uploadUrl ?>" method="post" enctype="multipart/form-data" id="form_<?= $uid ?>" class="d-flex flex-wrap align-items-center gap-2">
+            <form action="<?= $uploadUrl ?>" method="post" enctype="multipart/form-data" id="form_<?= $uid ?>" class="d-flex flex-wrap align-items-center gap-2" onsubmit="return confirm('<?= $hasCopy ? 'Replace' : 'Upload' ?> this <?= esc($title, 'js') ?>?');">
                 <?= csrf_field() ?>
                 <input type="file" name="<?= esc($fieldName) ?>" id="file_<?= $uid ?>" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.webp" required style="max-width: 250px;">
                 <input type="file" id="cam_fallback_<?= $uid ?>" accept="image/*" capture="environment" class="d-none">
@@ -116,7 +116,9 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
                     const dt = new DataTransfer();
                     dt.items.add(fallback.files[0]);
                     document.getElementById('file_' + uid).files = dt.files;
-                    document.getElementById('form_' + uid).submit();
+                    if (confirm('Upload selected photo?')) {
+                        document.getElementById('form_' + uid).submit();
+                    }
                 };
                 fallback.click();
             }
@@ -137,7 +139,9 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
                         const dt = new DataTransfer();
                         dt.items.add(fallback.files[0]);
                         document.getElementById('file_' + uid).files = dt.files;
-                        document.getElementById('form_' + uid).submit();
+                        if (confirm('Upload selected photo?')) {
+                            document.getElementById('form_' + uid).submit();
+                        }
                     };
                     fallback.click();
                 }
@@ -163,7 +167,9 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
             document.getElementById('file_' + activeUid).files = dt.files;
             stopStream();
             bootstrap.Modal.getOrCreateInstance(modalEl).hide();
-            document.getElementById('form_' + activeUid).submit();
+            if (confirm('Upload captured photo?')) {
+                document.getElementById('form_' + activeUid).submit();
+            }
         }, 'image/jpeg', 0.78);
     });
 })();

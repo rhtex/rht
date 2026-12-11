@@ -60,9 +60,6 @@
         <div class="text-muted small">Unified dashboard for Parcel, Invoice Document, Return Shipments &amp; Custom Trackings</div>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn btn-outline-dark btn-sm shadow-sm d-none" id="btnPrintSelectedLabels" onclick="printSelectedAddressLabels()">
-            <i class="fas fa-tags me-1"></i> Print Selected Labels (<span id="selectedLabelsCount">0</span>)
-        </button>
         <a href="<?= site_url('all_tracking/create-custom') ?>" class="btn btn-primary btn-sm shadow-sm">
             <i class="fas fa-plus me-1"></i> New Custom Tracking
         </a>
@@ -205,10 +202,7 @@
                     <div class="card mb-2 border shadow-sm erp-mobile-card">
                         <div class="card-body p-3">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <div class="form-check mb-0">
-                                    <input type="checkbox" class="form-check-input at-label-cb" value="<?= esc($r['source'] . ':' . $r['id']) ?>">
-                                    <span class="badge bg-light text-dark border ms-1"><?= esc($r['source_label']) ?></span>
-                                </div>
+                                <span class="badge bg-light text-dark border"><?= esc($r['source_label']) ?></span>
                                 <span class="badge bg-<?= $stBadge ?>"><?= esc($r['status']) ?></span>
                             </div>
                             <div class="fw-bold mb-1"><?= esc($r['doc_number']) ?></div>
@@ -232,9 +226,6 @@
                                     <?= !empty($r['dispatch_date']) ? esc(date('d M Y', strtotime($r['dispatch_date']))) : '-' ?>
                                 </span>
                                 <div class="d-flex gap-1">
-                                    <a href="<?= site_url('all_tracking/print-label/' . $r['source'] . '/' . $r['id']) ?>" class="btn btn-sm btn-outline-dark erp-print-modal" title="Print Address Label">
-                                        <i class="fas fa-tag me-1"></i> Label
-                                    </a>
                                     <?php if ($r['source'] === 'custom'): ?>
                                         <a href="<?= site_url('all_tracking/edit-custom/' . $r['id']) ?>" class="btn btn-sm btn-outline-primary">
                                             <i class="fas fa-edit me-1"></i> Edit
@@ -256,7 +247,6 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 34px"><input type="checkbox" id="atSelectAll" class="form-check-input" title="Select All for Label Print"></th>
                             <th>Type</th>
                             <th>Document / Title</th>
                             <th>Party</th>
@@ -282,7 +272,6 @@
                                     : ((str_contains($sLower, 'transit') || str_contains($sLower, 'dispatch') || str_contains($sLower, 'book')) ? 'info text-dark' : 'warning text-dark');
                             ?>
                             <tr>
-                                <td><input type="checkbox" class="form-check-input at-label-cb" value="<?= esc($r['source'] . ':' . $r['id']) ?>"></td>
                                 <td><span class="badge bg-<?= $srcBadge ?> px-2 py-1"><?= esc($r['source_label']) ?></span></td>
                                 <td>
                                     <div class="fw-bold text-dark"><?= esc($r['doc_number']) ?></div>
@@ -317,9 +306,6 @@
                                 </td>
                                 <td><span class="badge rounded-pill bg-<?= $stBadge ?> px-2 py-1"><?= esc($r['status']) ?></span></td>
                                 <td class="text-end text-nowrap">
-                                    <a href="<?= site_url('all_tracking/print-label/' . $r['source'] . '/' . $r['id']) ?>" class="btn btn-sm btn-outline-dark erp-print-modal" title="Print Customer Address Label">
-                                        <i class="fas fa-tag"></i>
-                                    </a>
                                     <?php if ($r['source'] === 'custom'): ?>
                                         <a href="<?= site_url('all_tracking/edit-custom/' . $r['id']) ?>" class="btn btn-sm btn-outline-primary" title="Edit">
                                             <i class="fas fa-edit"></i>
@@ -343,54 +329,4 @@
         <?php endif; ?>
     </div>
 </div>
-<script>
-(function() {
-    const selectAll = document.getElementById('atSelectAll');
-    const bulkBtn   = document.getElementById('btnPrintSelectedLabels');
-    const countSpan = document.getElementById('selectedLabelsCount');
-
-    function syncSelectedLabelsCount() {
-        const checked = document.querySelectorAll('.at-label-cb:checked');
-        const unique = new Set(Array.from(checked).map(cb => cb.value));
-        if (countSpan) countSpan.textContent = unique.size;
-        if (bulkBtn) bulkBtn.classList.toggle('d-none', unique.size === 0);
-    }
-
-    if (selectAll) {
-        selectAll.addEventListener('change', function() {
-            document.querySelectorAll('.at-label-cb').forEach(cb => { cb.checked = selectAll.checked; });
-            syncSelectedLabelsCount();
-        });
-    }
-
-    document.addEventListener('change', function(e) {
-        if (e.target && e.target.classList.contains('at-label-cb')) {
-            syncSelectedLabelsCount();
-        }
-    });
-
-    window.printSelectedAddressLabels = function() {
-        const checked = document.querySelectorAll('.at-label-cb:checked');
-        const items = Array.from(new Set(Array.from(checked).map(cb => cb.value)));
-        if (!items.length) return;
-
-        const url = '<?= site_url('all_tracking/print-labels') ?>?items=' + encodeURIComponent(items.join(','));
-        const modalEl = document.getElementById('erpPrintPreviewModal');
-        const iframe  = document.getElementById('erpPrintIframe');
-        const loading = document.getElementById('erpPrintLoading');
-        const titleEl = document.getElementById('erpPrintModalTitle');
-        const dlBtn   = document.getElementById('erpPrintDownloadBtn');
-
-        if (modalEl && iframe) {
-            if (loading) loading.style.display = 'block';
-            if (titleEl) titleEl.textContent = 'Print Address Labels (' + items.length + ')';
-            if (dlBtn) dlBtn.href = url;
-            iframe.src = url;
-            bootstrap.Modal.getOrCreateInstance(modalEl).show();
-        } else {
-            window.open(url, '_blank');
-        }
-    };
-})();
-</script>
 <?= $this->endSection() ?>

@@ -966,6 +966,9 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
         $routes->get('print-labels', 'AllTrackingController::printMultipleLabels');
     });
 
+    // Print Label (Operations -> Print Label)
+    $routes->get('print_labels', 'PrintLabelController::index');
+
     // Reports (Document reports + GST report with bulk invoice PDF)
     $routes->get('reports', 'ReportController::index');
     $routes->get('reports/gst', 'ReportController::gst', ['filter' => 'permission:invoice.view']);

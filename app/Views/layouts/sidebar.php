@@ -22,7 +22,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                 $isPurchases = in_array($segment1, ['vendors', 'bills', 'vendor_credits', 'payments', 'expenses', 'expense_categories']);
                 $isInventory = in_array($segment1, ['products', 'product_categories']);
                 $isProduction = in_array($segment1, ['production', 'weavers']) || ($segment1 === 'production' && $segment2 === 'colors');
-                $isOperations = in_array($segment1, ['transports', 'vehicles', 'indian_banks', 'gst_verification', 'all_tracking']);
+                $isOperations = in_array($segment1, ['transports', 'vehicles', 'indian_banks', 'gst_verification', 'all_tracking', 'print_labels']);
                 $isFinance = in_array($segment1, ['bank_accounts', 'reconciliation', 'cheque_deposits']);
                 $isHR = in_array($segment1, ['employees', 'attendance', 'loans', 'salaries']);
                 $isCalendar = in_array($segment1, ['calendar']);
@@ -522,6 +522,12 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                             <a href="<?= site_url('all_tracking') ?>" class="nav-link <?= ($segment1 === 'all_tracking') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-route text-primary"></i>
                                 <p>All Tracking</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= site_url('print_labels') ?>" class="nav-link <?= ($segment1 === 'print_labels') ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-tags text-warning"></i>
+                                <p>Print Label</p>
                             </a>
                         </li>
                         <?php endif; ?>

@@ -553,6 +553,48 @@ class BillController extends BaseController
         return redirect()->to('bills')->with('success', 'Bill voided successfully.');
     }
 
+    /**
+     * Permanently delete a bill from the ERP and Zoho Books (if synced).
+     */
+    public function destroy(int $id)
+    {
+        $bill = $this->billModel->find($id);
+        if (!$bill) {
+            return redirect()->to('bills')->with('error', 'Bill not found.');
+        }
+
+        $db = \Config\Database::connect();
+        $hasDirectPay = $this->paymentModel->where('bill_id', $id)->countAllResults() > 0;
+        $hasAllocPay  = $db->table('payment_allocations')->where('bill_id', $id)->countAllResults() > 0;
+        if ($hasDirectPay || $hasAllocPay || (float) ($bill['paid_amount'] ?? 0) > 0.005) {
+            return redirect()->back()->with('error', "Cannot delete Bill #{$bill['bill_number']} because payments are applied. Please delete the payment(s) first.");
+        }
+
+        $zohoMsg = '';
+        if (function_exists('zoho_auto_sync')) {
+            $zohoRes = zoho_auto_sync('bills', $id, 'DELETE');
+            if (is_array($zohoRes) && empty($zohoRes['success'])) {
+                return redirect()->back()->with('error', 'Zoho delete failed: ' . ($zohoRes['message'] ?? 'Unknown error'));
+            }
+            if (!empty($zohoRes['message'])) {
+                $zohoMsg = ' (' . $zohoRes['message'] . ')';
+            }
+        }
+
+        $db->transStart();
+        $this->itemModel->where('bill_id', $id)->delete();
+        $db->table('ledger_entries')->where('reference_type', 'bill')->where('reference_id', $id)->delete();
+        $db->table('zoho_sync_mapping')->where('module', 'bills')->where('local_record_id', $id)->delete();
+        $this->billModel->delete($id);
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            return redirect()->back()->with('error', 'Failed to delete bill.');
+        }
+
+        return redirect()->to('bills')->with('success', "Bill #{$bill['bill_number']} deleted successfully{$zohoMsg}.");
+    }
+
     public function markAsOpen($id)
     {
         $bill = $this->billModel->find($id);

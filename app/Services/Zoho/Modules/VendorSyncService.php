@@ -253,12 +253,30 @@ class VendorSyncService extends AbstractModuleSyncService
         }
 
         if (!$localVendor) {
+            $zohoName  = trim((string) ($zohoContact['contact_name'] ?? $zohoContact['company_name'] ?? ''));
             $zohoGstin = strtoupper(trim((string) ($zohoContact['gst_no'] ?? '')));
-            if ($zohoGstin !== '') {
-                $localVendor = $this->vendorModel->where('gstin', $zohoGstin)->first();
+
+            // 1. Prefer exact vendor name match (if not already mapped to a different Zoho vendor)
+            if ($zohoName !== '') {
+                $byName = $this->vendorModel->where('name', $zohoName)->first();
+                if ($byName) {
+                    $existingMap = $this->mappingModel->findByLocal('vendors', (int) $byName['id']);
+                    if (!$existingMap || (string) $existingMap['zoho_record_id'] === $zohoId) {
+                        $localVendor = $byName;
+                    }
+                }
             }
-            if (!$localVendor && !empty($zohoContact['contact_name'])) {
-                $localVendor = $this->vendorModel->where('name', trim($zohoContact['contact_name']))->first();
+
+            // 2. Fall back to GSTIN only when unmapped and unique (allows multiple vendors with the same GSTIN)
+            if (!$localVendor && $zohoGstin !== '') {
+                $gstCandidates = $this->vendorModel->where('gstin', $zohoGstin)->findAll();
+                if (count($gstCandidates) === 1) {
+                    $cand = $gstCandidates[0];
+                    $existingMap = $this->mappingModel->findByLocal('vendors', (int) $cand['id']);
+                    if (!$existingMap || (string) $existingMap['zoho_record_id'] === $zohoId) {
+                        $localVendor = $cand;
+                    }
+                }
             }
         }
 

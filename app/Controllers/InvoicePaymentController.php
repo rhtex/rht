@@ -148,8 +148,15 @@ class InvoicePaymentController extends BaseController
             return redirect()->to('invoice_payments')->with('error', 'Receipt not found.');
         }
 
+        $zohoMsg = '';
         if (function_exists('zoho_auto_sync')) {
-            zoho_auto_sync('customer_payments', (int) $id, 'DELETE');
+            $zohoRes = zoho_auto_sync('customer_payments', (int) $id, 'DELETE');
+            if (is_array($zohoRes) && empty($zohoRes['success'])) {
+                return redirect()->back()->with('error', 'Zoho delete failed: ' . ($zohoRes['message'] ?? 'Unknown error'));
+            }
+            if (!empty($zohoRes['message'])) {
+                $zohoMsg = ' (' . $zohoRes['message'] . ')';
+            }
         }
 
         $invoice = $payment['invoice_id'] ? $this->invoiceModel->find($payment['invoice_id']) : null;
@@ -164,6 +171,8 @@ class InvoicePaymentController extends BaseController
             $this->invoiceModel->updateBalance($invoice['id']);
         }
 
+        $db->table('ledger_entries')->where('reference_type', 'customer_payment')->where('reference_id', (int) $id)->delete();
+        $db->table('zoho_sync_mapping')->where('module', 'customer_payments')->where('local_record_id', (int) $id)->delete();
         $this->paymentModel->delete($id);
 
         $db->transComplete();
@@ -172,6 +181,10 @@ class InvoicePaymentController extends BaseController
             return redirect()->back()->with('error', 'Failed to delete receipt.');
         }
 
-        return redirect()->to('invoice_payments')->with('success', 'Receipt deleted successfully.');
+        if ($invoice && function_exists('zoho_auto_sync')) {
+            zoho_auto_sync('invoices', (int) $invoice['id'], 'UPDATE');
+        }
+
+        return redirect()->to('invoice_payments')->with('success', "Receipt deleted successfully{$zohoMsg}.");
     }
 }

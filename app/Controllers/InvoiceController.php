@@ -581,27 +581,35 @@ class InvoiceController extends BaseController
         }
 
         // Check if there are payments
-        if ($invoice['paid_amount'] > 0) {
-            return redirect()->to('invoices')->with('error', 'Cannot delete invoice with payments.');
+        if ((float) ($invoice['paid_amount'] ?? 0) > 0.005) {
+            return redirect()->back()->with('error', 'Cannot delete invoice with payments. Please delete the receipt(s) first.');
         }
 
+        $zohoMsg = '';
         if (function_exists('zoho_auto_sync')) {
-            zoho_auto_sync('invoices', (int) $id, 'DELETE');
+            $zohoRes = zoho_auto_sync('invoices', (int) $id, 'DELETE');
+            if (is_array($zohoRes) && empty($zohoRes['success'])) {
+                return redirect()->back()->with('error', 'Zoho delete failed: ' . ($zohoRes['message'] ?? 'Unknown error'));
+            }
+            if (!empty($zohoRes['message'])) {
+                $zohoMsg = ' (' . $zohoRes['message'] . ')';
+            }
         }
 
         $db = \Config\Database::connect();
         $db->transStart();
         $this->itemModel->where('invoice_id', $id)->delete();
+        $db->table('zoho_sync_mapping')->where('module', 'invoices')->where('local_record_id', (int) $id)->delete();
         $this->invoiceModel->delete($id);
         // Remove ledger entries
         $this->accountingModel->deleteEntries('invoice', $id);
         $db->transComplete();
 
         if ($db->transStatus() === false) {
-            return redirect()->to('invoices')->with('error', 'Failed to delete invoice.');
+            return redirect()->back()->with('error', 'Failed to delete invoice.');
         }
 
-        return redirect()->to('invoices')->with('success', 'Invoice deleted successfully.');
+        return redirect()->to('invoices')->with('success', "Invoice #{$invoice['invoice_number']} deleted successfully{$zohoMsg}.");
     }
 
     /**

@@ -24,6 +24,15 @@
                         <a href="<?= site_url('invoice_payments/edit/' . $payment['id']) ?>" class="btn btn-sm btn-warning">
                             <i class="fas fa-edit"></i> Edit
                         </a>
+                        <?php if (can('invoice.edit')): ?>
+                            <form action="<?= site_url('invoice_payments/delete/' . (int) $payment['id']) ?>" method="post" class="d-inline m-0"
+                                onsubmit="return confirm('Are you sure you want to delete Receipt #<?= esc($payment['payment_number'], 'js') ?>? This will also delete it from Zoho Books and restore the invoice balance.');">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="btn btn-sm btn-danger" title="Delete Receipt">
+                                    <i class="fas fa-trash me-1"></i> Delete
+                                </button>
+                            </form>
+                        <?php endif; ?>
                         <a href="<?= site_url('invoice_payments') ?>" class="btn btn-sm btn-secondary">
                             <i class="fas fa-arrow-left"></i> Back to List
                         </a>

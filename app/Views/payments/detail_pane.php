@@ -30,6 +30,15 @@
             <a href="<?= site_url('payments/edit/' . $payment['id']) ?>" class="btn btn-sm btn-warning">
                 <i class="fas fa-edit me-1"></i> Edit
             </a>
+            <?php if (can('bill.edit')): ?>
+                <form action="<?= site_url('payments/delete/' . (int) $payment['id']) ?>" method="post" class="d-inline m-0"
+                    onsubmit="return confirm('Are you sure you want to delete Payment #<?= esc($payment['payment_number'], 'js') ?>? This will also delete it from Zoho Books and restore bill balance(s).');">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-sm btn-danger" title="Delete Payment">
+                        <i class="fas fa-trash me-1"></i> Delete
+                    </button>
+                </form>
+            <?php endif; ?>
             <a href="<?= site_url('payments/view/' . $payment['id']) ?>" class="btn btn-sm btn-outline-secondary" title="Open Full Page">
                 <i class="fas fa-external-link-alt"></i>
             </a>

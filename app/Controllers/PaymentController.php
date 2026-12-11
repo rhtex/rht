@@ -494,8 +494,15 @@ class PaymentController extends BaseController
             return redirect()->to('payments')->with('error', 'Payment not found.');
         }
 
+        $zohoMsg = '';
         if (function_exists('zoho_auto_sync')) {
-            zoho_auto_sync('vendor_payments', (int) $id, 'DELETE');
+            $zohoRes = zoho_auto_sync('vendor_payments', (int) $id, 'DELETE');
+            if (is_array($zohoRes) && empty($zohoRes['success'])) {
+                return redirect()->back()->with('error', 'Zoho delete failed: ' . ($zohoRes['message'] ?? 'Unknown error'));
+            }
+            if (!empty($zohoRes['message'])) {
+                $zohoMsg = ' (' . $zohoRes['message'] . ')';
+            }
         }
 
         $allocations = $this->paymentModel->getAllocationsByPayment((int) $id);
@@ -505,6 +512,7 @@ class PaymentController extends BaseController
         $db = \Config\Database::connect();
         $db->transStart();
 
+        $revertedBillIds = [];
         // Revert bill totals (multi-bill allocations or single bill)
         if (!empty($allocations)) {
             foreach ($allocations as $alloc) {
@@ -514,6 +522,7 @@ class PaymentController extends BaseController
                     $newPaid = max(0, (float) $allocBill['paid_amount'] - $allocGross);
                     $this->billModel->update($allocBill['id'], ['paid_amount' => $newPaid]);
                     $this->billModel->updateBalance($allocBill['id']);
+                    $revertedBillIds[] = (int) $allocBill['id'];
                 }
             }
             $db->table('payment_allocations')->where('payment_id', (int) $id)->delete();
@@ -521,8 +530,11 @@ class PaymentController extends BaseController
             $newPaidAmount = max(0, $bill['paid_amount'] - $settlement);
             $this->billModel->update($bill['id'], ['paid_amount' => $newPaidAmount]);
             $this->billModel->updateBalance($bill['id']);
+            $revertedBillIds[] = (int) $bill['id'];
         }
 
+        $db->table('ledger_entries')->where('reference_type', 'vendor_payment')->where('reference_id', (int) $id)->delete();
+        $db->table('zoho_sync_mapping')->where('module', 'vendor_payments')->where('local_record_id', (int) $id)->delete();
         // Delete payment
         $this->paymentModel->delete($id);
 
@@ -532,6 +544,12 @@ class PaymentController extends BaseController
             return redirect()->back()->with('error', 'Failed to delete payment.');
         }
 
-        return redirect()->to('payments')->with('success', 'Payment deleted successfully.');
+        if (function_exists('zoho_auto_sync')) {
+            foreach (array_unique($revertedBillIds) as $bid) {
+                zoho_auto_sync('bills', $bid, 'UPDATE');
+            }
+        }
+
+        return redirect()->to('payments')->with('success', "Payment deleted successfully{$zohoMsg}.");
     }
 }

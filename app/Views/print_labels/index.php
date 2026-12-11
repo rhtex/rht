@@ -193,7 +193,7 @@
         <div class="text-muted small">Select vendors or customers, configure A4 sheet layout, and print from the live preview below</div>
     </div>
     <div class="d-flex gap-2">
-        <button type="button" class="btn btn-primary btn-sm shadow-sm" id="plPrintBtn" disabled onclick="window.print()">
+        <button type="button" class="btn btn-primary btn-sm shadow-sm" id="plPrintBtn" disabled onclick="plPrintLabels()">
             <i class="fas fa-print me-1"></i> Print Labels (<span id="plTotalCountBadge">0</span>)
         </button>
     </div>
@@ -590,6 +590,129 @@
         applyPresetToInputs();
         renderPreview();
     });
+
+    window.plPrintLabels = function() {
+        if (!previewContainer || previewContainer.classList.contains('d-none') || !previewContainer.innerHTML.trim()) {
+            return;
+        }
+
+        let frame = document.getElementById('plPrintFrame');
+        if (!frame) {
+            frame = document.createElement('iframe');
+            frame.id = 'plPrintFrame';
+            frame.style.position = 'fixed';
+            frame.style.right = '0';
+            frame.style.bottom = '0';
+            frame.style.width = '0';
+            frame.style.height = '0';
+            frame.style.border = '0';
+            frame.style.visibility = 'hidden';
+            document.body.appendChild(frame);
+        }
+
+        const printHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Print Labels</title>
+<style>
+    * { box-sizing: border-box; }
+    @page { size: A4 portrait; margin: 8mm; }
+    html, body {
+        margin: 0;
+        padding: 0;
+        background: #ffffff;
+        color: #000000;
+        font-family: Arial, Helvetica, sans-serif;
+    }
+    .no-print { display: none !important; }
+    .pl-a4-sheet-wrap {
+        width: 100%;
+        margin: 0;
+        page-break-after: always;
+        break-after: page;
+    }
+    .pl-a4-sheet-wrap:last-child {
+        page-break-after: auto;
+        break-after: auto;
+    }
+    .pl-a4-sheet {
+        display: grid;
+        width: 100%;
+        height: 279mm;
+        gap: 4mm;
+    }
+    .pl-grid {
+        display: grid;
+        width: 100%;
+        gap: 4mm;
+    }
+    .pl-label-card {
+        background: #ffffff;
+        border: 2px solid #0f172a;
+        padding: 12px 14px;
+        color: #000000;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .pl-label-card.no-border {
+        border: 0 !important;
+    }
+    .pl-label-card.pl-empty-slot {
+        visibility: hidden !important;
+        border: 0 !important;
+    }
+    .pl-to-prefix {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #334155;
+        margin-bottom: 4px;
+    }
+    .pl-to-name {
+        font-size: 18px;
+        font-weight: 800;
+        margin-bottom: 5px;
+        color: #000000;
+    }
+    .pl-to-address {
+        font-size: 14px;
+        line-height: 1.45;
+        color: #0f172a;
+    }
+    .pl-to-address-line { display: block; }
+    .pl-to-phone {
+        margin-top: 7px;
+        font-size: 14px;
+        font-weight: 700;
+        color: #000000;
+    }
+    .size-sm .pl-to-prefix { font-size: 10px; }
+    .size-sm .pl-to-name { font-size: 14px; }
+    .size-sm .pl-to-address, .size-sm .pl-to-phone { font-size: 12px; }
+    .size-lg .pl-to-prefix { font-size: 14px; }
+    .size-lg .pl-to-name { font-size: 21px; }
+    .size-lg .pl-to-address, .size-lg .pl-to-phone { font-size: 16px; }
+    .text-muted { color: #64748b; font-style: italic; }
+</style>
+</head>
+<body>${previewContainer.innerHTML}</body>
+</html>`;
+
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        doc.open();
+        doc.write(printHtml);
+        doc.close();
+
+        setTimeout(function() {
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+        }, 120);
+    };
 })();
 </script>
 <?= $this->endSection() ?>

@@ -55,7 +55,10 @@ class ExpenseCategoryController extends BaseController
 
     public function update($id)
     {
-        if (!$this->categoryModel->update($id, $this->request->getPost())) {
+        $data = $this->request->getPost();
+        $data['id'] = (int) $id;
+
+        if (!$this->categoryModel->update($id, $data)) {
             return redirect()->back()->withInput()->with('errors', $this->categoryModel->errors());
         }
 

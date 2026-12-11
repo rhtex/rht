@@ -597,23 +597,17 @@
             return;
         }
 
-        let frame = document.getElementById('plPrintFrame');
-        if (!frame) {
-            frame = document.createElement('iframe');
-            frame.id = 'plPrintFrame';
-            frame.style.position = 'fixed';
-            frame.style.left = '-10000px';
-            frame.style.top = '0';
-            frame.style.width = '210mm';
-            frame.style.height = '297mm';
-            frame.style.border = '0';
-            document.body.appendChild(frame);
+        const printWin = window.open('', '_blank');
+        if (!printWin) {
+            alert('Please allow pop-ups for this site to print labels.');
+            return;
         }
 
         const printHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Print Labels</title>
 <style>
     * { box-sizing: border-box; }
@@ -621,14 +615,36 @@
     html, body {
         margin: 0;
         padding: 0;
-        background: #ffffff;
+        background: #f1f5f9;
         color: #000000;
         font-family: Arial, Helvetica, sans-serif;
     }
-    .no-print { display: none !important; }
+    .print-toolbar {
+        max-width: 210mm;
+        margin: 10px auto;
+        padding: 8px 12px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .print-toolbar button {
+        background: #1d4ed8;
+        color: #ffffff;
+        border: 0;
+        padding: 7px 16px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 13px;
+    }
     .pl-a4-sheet-wrap {
-        width: 100%;
-        margin: 0;
+        width: 210mm;
+        margin: 0 auto 12px auto;
+        background: #ffffff;
+        padding: 6mm;
         page-break-after: always;
         break-after: page;
     }
@@ -639,12 +655,15 @@
     .pl-a4-sheet {
         display: grid;
         width: 100%;
-        height: 278mm;
+        height: 272mm;
         gap: 3mm;
     }
     .pl-grid {
         display: grid;
-        width: 100%;
+        width: 210mm;
+        margin: 0 auto;
+        background: #ffffff;
+        padding: 6mm;
         gap: 3mm;
     }
     .pl-label-card {
@@ -699,20 +718,35 @@
     .size-lg .pl-to-name { font-size: 18px; }
     .size-lg .pl-to-address, .size-lg .pl-to-phone { font-size: 14px; }
     .text-muted { color: #64748b; font-style: italic; }
+    .no-print { display: none !important; }
+    @media print {
+        html, body { background: #ffffff; }
+        .print-toolbar { display: none !important; }
+        .pl-a4-sheet-wrap, .pl-grid {
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+    }
 </style>
 </head>
-<body>${previewContainer.innerHTML}</body>
+<body>
+    <div class="print-toolbar">
+        <strong>Address Labels Ready to Print</strong>
+        <button type="button" onclick="window.print()">Print Now</button>
+    </div>
+    ${previewContainer.innerHTML}
+    <script>
+        window.addEventListener('load', function() {
+            setTimeout(function() { window.print(); }, 180);
+        });
+    <\/script>
+</body>
 </html>`;
 
-        const doc = frame.contentDocument || frame.contentWindow.document;
-        doc.open();
-        doc.write(printHtml);
-        doc.close();
-
-        setTimeout(function() {
-            frame.contentWindow.focus();
-            frame.contentWindow.print();
-        }, 150);
+        printWin.document.open();
+        printWin.document.write(printHtml);
+        printWin.document.close();
     };
 })();
 </script>

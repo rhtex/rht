@@ -294,7 +294,7 @@
 
     <!-- Main Analytics Row -->
     <div class="row compact-row mb-3">
-        <div class="col-xl-8">
+        <div class="col-xl-6">
             <div class="card chart-card card-primary">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <span id="chartTitle"><?= lang("App.financial_velocity") ?></span>
@@ -323,11 +323,19 @@
                 </div>
             </div>
         </div>
-        <div class="col-xl-4">
+        <div class="col-xl-3 col-md-6">
             <div class="card chart-card card-info">
                 <div class="card-header text-center"><?= lang("App.revenue_by_category") ?></div>
                 <div class="card-body chart-body-wrap" style="display: flex; align-items: center; justify-content: center;">
                     <canvas id="categoryDoughnutChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card chart-card card-warning">
+                <div class="card-header text-center">Purchase by Category</div>
+                <div class="card-body chart-body-wrap" style="display: flex; align-items: center; justify-content: center;">
+                    <canvas id="purchaseCategoryDoughnutChart"></canvas>
                 </div>
             </div>
         </div>
@@ -587,6 +595,29 @@
                 }
             }
         });
+
+        // Purchase by Category Doughnut Chart
+        const purchCatEl = document.getElementById('purchaseCategoryDoughnutChart');
+        if (purchCatEl) {
+            new Chart(purchCatEl.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: <?= json_encode(array_column($categoryPurchases ?? [], 'label')) ?>,
+                    datasets: [{
+                        data: <?= json_encode(array_map('floatval', array_column($categoryPurchases ?? [], 'value'))) ?>,
+                        backgroundColor: ['#c2410c', '#0284c7', '#7c3aed', '#16a34a', '#d97706', '#64748b'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '70%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true, font: { size: 10 } } }
+                    }
+                }
+            });
+        }
 
         // Top Products Filter
         const topProductsFilter = document.getElementById('topProductsFilter');

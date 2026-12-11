@@ -140,6 +140,16 @@ class Home extends BaseController
             ->limit(5)
             ->get()->getResultArray();
 
+        $data['categoryPurchases'] = $db->table('bill_items')
+            ->select("COALESCE(expense_categories.category_name, 'Uncategorized') as label, SUM(bill_items.amount) as value", false)
+            ->join('bills', 'bills.id = bill_items.bill_id', 'inner')
+            ->join('expense_categories', 'expense_categories.id = bill_items.expense_category_id', 'left')
+            ->where('bills.status !=', 'Void')
+            ->groupBy('bill_items.expense_category_id')
+            ->orderBy('value', 'DESC')
+            ->limit(6)
+            ->get()->getResultArray();
+
         // 8. Top Products (Default: Current Financial Year)
         $data['topProducts'] = $this->fetchTopProducts($fyStartDate, $fyEndDate);
 

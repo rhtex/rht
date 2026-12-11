@@ -10,20 +10,17 @@
     </div>
     <div class="col-12 col-lg-8 d-flex flex-wrap gap-2 justify-content-lg-end align-items-center">
         <div class="d-flex flex-wrap gap-1">
+            <?php if (can('invoice.view')): ?>
+            <a href="<?= site_url('invoices') ?>" class="btn btn-outline-secondary btn-sm fw-bold shadow-sm"><i class="fas fa-list me-1"></i> Invoices</a>
+            <?php endif; ?>
+            <?php if (can('bill.view')): ?>
+            <a href="<?= site_url('bills') ?>" class="btn btn-outline-secondary btn-sm fw-bold shadow-sm"><i class="fas fa-list me-1"></i> Bills</a>
+            <?php endif; ?>
             <?php if (can('invoice.create')): ?>
             <a href="<?= site_url('invoices/create') ?>" class="btn btn-outline-primary btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> <?= lang('App.invoice') ?></a>
             <?php endif; ?>
-            <?php if (can('quotation.create')): ?>
-            <a href="<?= site_url('quotations/create') ?>" class="btn btn-outline-info btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> <?= lang('App.quote') ?></a>
-            <?php endif; ?>
             <?php if (can('bill.create')): ?>
             <a href="<?= site_url('bills/create') ?>" class="btn btn-outline-warning btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> <?= lang('App.bill') ?></a>
-            <?php endif; ?>
-            <?php if (can('invoice.create')): ?>
-            <a href="<?= site_url('sales_returns/create') ?>" class="btn btn-outline-success btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> Sales Return</a>
-            <?php endif; ?>
-            <?php if (can('vendor_credit.create')): ?>
-            <a href="<?= site_url('vendor_credits/create') ?>" class="btn btn-outline-secondary btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> Purchase Return</a>
             <?php endif; ?>
             <?php if (can('expense.create')): ?>
             <a href="<?= site_url('expenses/create') ?>" class="btn btn-outline-danger btn-sm fw-bold shadow-sm"><i class="fas fa-plus me-1"></i> Expense</a>

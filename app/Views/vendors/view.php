@@ -266,7 +266,7 @@
                                             <td><span class="badge bg-light text-dark border"><?= esc($payment['payment_mode']) ?></span></td>
                                             <td class="text-end fw-bold text-success">₹<?= number_format($payment['amount'], 2) ?></td>
                                             <td class="text-center">
-                                                <a href="<?= site_url('purchases/payments/view/'.$payment['id']) ?>" class="btn btn-sm btn-outline-info rounded-circle" title="View Receipt"><i class="fas fa-file-invoice-dollar"></i></a>
+                                                <a href="<?= site_url('payments/view/'.$payment['id']) ?>" class="btn btn-sm btn-outline-info rounded-circle" title="View Receipt"><i class="fas fa-file-invoice-dollar"></i></a>
                                             </td>
                                         </tr>
                                         <?php endforeach; ?>

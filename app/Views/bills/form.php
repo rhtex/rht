@@ -509,10 +509,19 @@
                                     <input type="text" name="items[0][description]" class="form-control form-control-sm item-desc" placeholder="Item description" required>
                                 </td>
                                 <td data-label="Expense Category">
+                                    <?php
+                                    $defaultExpCatId = 0;
+                                    foreach ($expense_categories ?? [] as $ecItem) {
+                                        if (strcasecmp(trim((string) ($ecItem['category_name'] ?? '')), 'Saree Purchase') === 0) {
+                                            $defaultExpCatId = (int) $ecItem['id'];
+                                            break;
+                                        }
+                                    }
+                                    ?>
                                     <select name="items[0][expense_category_id]" class="form-select form-select-sm item-expense-category">
                                         <option value="">-- Category --</option>
                                         <?php foreach ($expense_categories ?? [] as $ec): ?>
-                                            <option value="<?= (int) $ec['id'] ?>"><?= esc($ec['category_name']) ?></option>
+                                            <option value="<?= (int) $ec['id'] ?>" <?= ((int) $ec['id'] === $defaultExpCatId) ? 'selected' : '' ?>><?= esc($ec['category_name']) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </td>
@@ -697,10 +706,19 @@
             <input type="text" class="form-control form-control-sm item-desc" placeholder="Item description" required>
         </td>
         <td data-label="Expense Category">
+            <?php
+            $defaultExpCatId = 0;
+            foreach ($expense_categories ?? [] as $ecItem) {
+                if (strcasecmp(trim((string) ($ecItem['category_name'] ?? '')), 'Saree Purchase') === 0) {
+                    $defaultExpCatId = (int) $ecItem['id'];
+                    break;
+                }
+            }
+            ?>
             <select class="form-select form-select-sm item-expense-category">
                 <option value="">-- Category --</option>
                 <?php foreach ($expense_categories ?? [] as $ec): ?>
-                    <option value="<?= (int) $ec['id'] ?>"><?= esc($ec['category_name']) ?></option>
+                    <option value="<?= (int) $ec['id'] ?>" <?= ((int) $ec['id'] === $defaultExpCatId) ? 'selected' : '' ?>><?= esc($ec['category_name']) ?></option>
                 <?php endforeach; ?>
             </select>
         </td>

@@ -411,6 +411,13 @@
 
         <!-- ITEMS TABLE CONTAINER WITH GLASS OVERLAY -->
         <div class="position-relative">
+            <div id="lineItemsOverlay" class="glass-overlay <?= (!empty($bill['vendor_id']) || !empty(old('vendor_id'))) ? '' : 'active' ?>">
+                <div class="bg-white p-3 border border-secondary-subtle text-center shadow rounded-3">
+                    <i class="fas fa-lock fs-3 text-muted mb-2"></i>
+                    <h6 class="fw-bold text-uppercase">Vendor Required</h6>
+                    <p class="small text-muted mb-0">Please select a vendor above to enable item entry.</p>
+                </div>
+            </div>
             <div id="tableGlassOverlay" class="glass-overlay">
                 <div class="spinner-border text-primary mb-2" role="status"></div>
                 <h6 class="fw-bold text-dark">Adding Product via Barcode...</h6>
@@ -776,8 +783,10 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!vendorId) {
             $('#vendorAddressSection').slideUp();
             $('#taxModeIndicator').hide();
+            $('#lineItemsOverlay').addClass('active');
             return;
         }
+        $('#lineItemsOverlay').removeClass('active');
 
         fetch(`<?= site_url('vendors/details/') ?>${vendorId}`)
             .then(res => res.json())
@@ -850,6 +859,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Add Empty Row
     $('#addEmptyRowBtn').on('click', function() {
+        if (!$('#vendorSelect').val()) {
+            alert('Please select a vendor first.');
+            if ($('#vendorSelect').hasClass('select2-hidden-accessible')) {
+                $('#vendorSelect').select2('open');
+            } else {
+                $('#vendorSelect').focus();
+            }
+            return;
+        }
         addNewRow();
     });
 
@@ -858,6 +876,9 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     function addNewRow(productData = null, afterRow = null) {
+        if (!$('#vendorSelect').val()) {
+            return null;
+        }
         const tbody = document.getElementById('itemsBody');
         const template = document.getElementById('rowTemplate');
         const clone = template.content.cloneNode(true);

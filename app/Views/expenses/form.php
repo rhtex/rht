@@ -7,7 +7,7 @@
 $isEdit      = !empty($expense);
 $actionUrl   = $isEdit ? site_url('expenses/update/' . $expense['id']) : site_url('expenses/store');
 $curCatId    = old('category_id', $expense['category_id'] ?? '');
-$curVendorId = old('vendor_id', $expense['vendor_id'] ?? '');
+$curVendorId = old('vendor_id', $expense['vendor_id'] ?? (!empty($preselected_vendor_id) ? $preselected_vendor_id : ''));
 $curPaidTo   = old('paid_to', $expense['paid_to'] ?? '');
 $curDate     = old('expense_date', $isEdit ? date('Y-m-d', strtotime($expense['expense_date'])) : date('Y-m-d'));
 $curRefNo    = old('reference_number', $expense['reference_number'] ?? ($next_reference_no ?? ''));

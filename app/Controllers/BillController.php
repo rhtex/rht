@@ -220,7 +220,10 @@ class BillController extends BaseController
             }
         }
 
-        $vendorId = (int) ($data['bill']['vendor_id'] ?? old('vendor_id') ?? 0);
+        $preselectedVendorId = (int) ($this->request->getGet('vendor_id') ?? 0);
+        $data['preselected_vendor_id'] = $preselectedVendorId;
+
+        $vendorId = (int) ($data['bill']['vendor_id'] ?? old('vendor_id') ?? $preselectedVendorId);
         $data['vendor_pos'] = $this->vendorPurchaseOrdersList($vendorId);
 
         return view('bills/form', $data);

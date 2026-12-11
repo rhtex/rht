@@ -74,8 +74,9 @@ class ExpenseController extends BaseController
         $data['bank_accounts']     = $this->bankAccountModel->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll();
         $data['vendors']           = $vendorModel->orderBy('name', 'ASC')->findAll();
         $data['taxes']             = $taxModel->orderBy('percentage', 'ASC')->findAll();
-        $data['next_reference_no'] = $nextRef;
-        $data['title']             = 'Add New Expense';
+        $data['next_reference_no']     = $nextRef;
+        $data['preselected_vendor_id'] = (int) ($this->request->getGet('vendor_id') ?? 0);
+        $data['title']                 = 'Add New Expense';
         return view('expenses/form', $data);
     }
 

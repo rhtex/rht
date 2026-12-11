@@ -298,8 +298,9 @@
                     <label class="form-label">Select Vendor <span class="text-danger">*</span></label>
                     <select name="vendor_id" id="vendorSelect" class="form-select select2" required>
                         <option value="">-- Search Vendor --</option>
+                        <?php $selectedVendId = old('vendor_id', $bill['vendor_id'] ?? ($preselected_vendor_id ?? '')); ?>
                         <?php foreach ($vendors as $vendor): ?>
-                            <option value="<?= $vendor['id'] ?>" <?= ($bill && $bill['vendor_id'] == $vendor['id']) ? 'selected' : '' ?>>
+                            <option value="<?= $vendor['id'] ?>" <?= ((string) $selectedVendId === (string) $vendor['id']) ? 'selected' : '' ?>>
                                 <?= esc($vendor['name']) ?>
                             </option>
                         <?php endforeach; ?>
@@ -411,7 +412,7 @@
 
         <!-- ITEMS TABLE CONTAINER WITH GLASS OVERLAY -->
         <div class="position-relative">
-            <div id="lineItemsOverlay" class="glass-overlay <?= (!empty($bill['vendor_id']) || !empty(old('vendor_id'))) ? '' : 'active' ?>">
+            <div id="lineItemsOverlay" class="glass-overlay <?= (!empty($bill['vendor_id']) || !empty(old('vendor_id')) || !empty($preselected_vendor_id)) ? '' : 'active' ?>">
                 <div class="bg-white p-3 border border-secondary-subtle text-center shadow rounded-3">
                     <i class="fas fa-lock fs-3 text-muted mb-2"></i>
                     <h6 class="fw-bold text-uppercase">Vendor Required</h6>

@@ -343,7 +343,7 @@
                     <label class="form-check-label small" for="plShowPhone">Show Phone Number</label>
                 </div>
                 <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" id="plShowBorder" checked>
+                    <input class="form-check-input" type="checkbox" id="plShowBorder">
                     <label class="form-check-label small" for="plShowBorder">Show Label Border</label>
                 </div>
             </div>

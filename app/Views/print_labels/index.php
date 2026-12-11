@@ -284,7 +284,31 @@
                 <input type="number" id="plCopiesInput" class="form-control form-control-sm" value="1" min="1" max="50">
             </div>
 
-            <div class="col-12 d-flex flex-wrap gap-4 pt-1">
+            <div class="col-6 col-md-4 col-lg-2">
+                <label for="plLabelSizePreset" class="form-label fw-semibold small mb-1">Label Size</label>
+                <select id="plLabelSizePreset" class="form-select form-select-sm no-select2">
+                    <option value="auto" selected>Auto (Fit Grid)</option>
+                    <option value="100x45">100 &times; 45 mm</option>
+                    <option value="100x50">100 &times; 50 mm</option>
+                    <option value="99x38">99 &times; 38 mm</option>
+                    <option value="99x67">99 &times; 67 mm</option>
+                    <option value="63.5x38.1">63.5 &times; 38.1 mm</option>
+                    <option value="100x70">100 &times; 70 mm</option>
+                    <option value="custom">Custom (mm)</option>
+                </select>
+            </div>
+
+            <div class="col-3 col-md-2 col-lg-1">
+                <label for="plLabelWidthInput" class="form-label fw-semibold small mb-1">W (mm)</label>
+                <input type="number" id="plLabelWidthInput" class="form-control form-control-sm" placeholder="Auto" min="20" max="210" step="0.5">
+            </div>
+
+            <div class="col-3 col-md-2 col-lg-1">
+                <label for="plLabelHeightInput" class="form-label fw-semibold small mb-1">H (mm)</label>
+                <input type="number" id="plLabelHeightInput" class="form-control form-control-sm" placeholder="Auto" min="15" max="297" step="0.5">
+            </div>
+
+            <div class="col-12 col-lg-8 d-flex flex-wrap align-items-end gap-4 pb-1">
                 <div class="form-check form-switch">
                     <input class="form-check-input" type="checkbox" id="plShowToPrefix" checked>
                     <label class="form-check-label small" for="plShowToPrefix">Show "To:" Prefix</label>
@@ -329,6 +353,9 @@
     const colsInput        = document.getElementById('plColsInput');
     const rowsInput        = document.getElementById('plRowsInput');
     const emptyBeforeInput = document.getElementById('plEmptyBeforeInput');
+    const labelSizePreset  = document.getElementById('plLabelSizePreset');
+    const labelWidthInput  = document.getElementById('plLabelWidthInput');
+    const labelHeightInput = document.getElementById('plLabelHeightInput');
     const fontSelect       = document.getElementById('plFontSizeSelect');
     const copiesInput      = document.getElementById('plCopiesInput');
     const showToPrefix     = document.getElementById('plShowToPrefix');
@@ -359,7 +386,7 @@
         return Array.from(partySelect.selectedOptions).map(opt => opt.value).filter(Boolean);
     }
 
-    function buildLabelCardHtml(p, useTo, usePhone, useBorder) {
+    function buildLabelCardHtml(p, useTo, usePhone, useBorder, cardStyle) {
         const lines = [];
         if (p.street) {
             lines.push('<span class="pl-to-address-line">' + escapeHtml(p.street) + '</span>');
@@ -380,7 +407,7 @@
             : '';
         const toHtml = useTo ? '<div class="pl-to-prefix">To:</div>' : '';
 
-        return '<div class="pl-label-card' + (useBorder ? '' : ' no-border') + '">'
+        return '<div class="pl-label-card' + (useBorder ? '' : ' no-border') + '"' + (cardStyle ? ' style="' + cardStyle + '"' : '') + '>'
             + toHtml
             + '<div class="pl-to-name">' + escapeHtml(p.name) + '</div>'
             + '<div class="pl-to-address">' + addrHtml + '</div>'
@@ -413,12 +440,43 @@
         }
     }
 
+    function applyLabelSizePreset() {
+        if (!labelSizePreset) return;
+        const val = labelSizePreset.value;
+        if (val === 'auto') {
+            if (labelWidthInput) labelWidthInput.value = '';
+            if (labelHeightInput) labelHeightInput.value = '';
+            return;
+        }
+        if (val !== 'custom' && val.includes('x')) {
+            const [w, h] = val.split('x');
+            if (labelWidthInput) labelWidthInput.value = w;
+            if (labelHeightInput) labelHeightInput.value = h;
+        }
+    }
+
+    function onLabelSizeEdited() {
+        if (!labelSizePreset) return;
+        const w = labelWidthInput ? labelWidthInput.value.trim() : '';
+        const h = labelHeightInput ? labelHeightInput.value.trim() : '';
+        if (!w && !h) {
+            labelSizePreset.value = 'auto';
+            return;
+        }
+        const candidate = w + 'x' + h;
+        const hasPreset = Array.from(labelSizePreset.options).some(opt => opt.value === candidate);
+        labelSizePreset.value = hasPreset ? candidate : 'custom';
+    }
+
     function renderPreview() {
         const selectedKeys = getSelectedKeys();
         const preset       = sheetPreset ? sheetPreset.value : 'auto';
         const cols         = Math.max(1, Math.min(6, parseInt(colsInput ? colsInput.value : '2', 10) || 2));
-        const rows         = Math.max(1, Math.min(12, parseInt(rowsInput ? rowsInput.value : '4', 10) || 4));
+        const rows         = Math.max(1, Math.min(12, parseInt(rowsInput ? rowsInput.value : '6', 10) || 6));
         const emptyBefore  = Math.max(0, Math.min(50, parseInt(emptyBeforeInput ? emptyBeforeInput.value : '0', 10) || 0));
+        const labelW       = parseFloat(labelWidthInput ? labelWidthInput.value : '') || 0;
+        const labelH       = parseFloat(labelHeightInput ? labelHeightInput.value : '') || 0;
+        const hasFixedSize = labelW > 0 && labelH > 0;
         const fontSize     = fontSelect ? fontSelect.value : 'md';
         const copies       = Math.max(1, Math.min(50, parseInt(copiesInput ? copiesInput.value : '1', 10) || 1));
         const useTo        = showToPrefix ? showToPrefix.checked : true;
@@ -435,9 +493,12 @@
             return;
         }
 
+        const cardStyle = hasFixedSize ? ('width: ' + labelW + 'mm; height: ' + labelH + 'mm;') : '';
+        const sizeLabel = hasFixedSize ? (' · ' + labelW + '×' + labelH + ' mm') : '';
+
         const cards = [];
         for (let e = 0; e < emptyBefore; e++) {
-            cards.push('<div class="pl-label-card pl-empty-slot"><span>Empty Slot #' + (e + 1) + '</span></div>');
+            cards.push('<div class="pl-label-card pl-empty-slot"' + (cardStyle ? ' style="' + cardStyle + '"' : '') + '><span>Empty Slot #' + (e + 1) + '</span></div>');
         }
 
         let addressCount = 0;
@@ -446,33 +507,39 @@
             if (!p) return;
             for (let c = 0; c < copies; c++) {
                 addressCount++;
-                cards.push(buildLabelCardHtml(p, useTo, usePhone, useBorder));
+                cards.push(buildLabelCardHtml(p, useTo, usePhone, useBorder, cardStyle));
             }
         });
 
         let html = '';
 
         if (preset === 'auto') {
-            html = '<div class="pl-grid size-' + fontSize + '" style="grid-template-columns: repeat(' + cols + ', minmax(0, 1fr));">'
+            const gridColsCss = hasFixedSize
+                ? 'grid-template-columns: repeat(' + cols + ', ' + labelW + 'mm); grid-auto-rows: ' + labelH + 'mm; justify-content: start;'
+                : 'grid-template-columns: repeat(' + cols + ', minmax(0, 1fr));';
+            html = '<div class="pl-grid size-' + fontSize + '" style="' + gridColsCss + '">'
                 + cards.join('')
                 + '</div>';
             if (previewMeta) {
                 previewMeta.textContent = addressCount + ' label(s)'
                     + (emptyBefore > 0 ? ' + ' + emptyBefore + ' empty' : '')
-                    + ' (' + selectedKeys.length + ' selected)';
+                    + ' (' + selectedKeys.length + ' selected)' + sizeLabel;
             }
         } else {
             const perSheet = cols * rows;
             const totalSheets = Math.ceil(cards.length / perSheet);
+            const sheetGridCss = hasFixedSize
+                ? 'grid-template-columns: repeat(' + cols + ', ' + labelW + 'mm); grid-template-rows: repeat(' + rows + ', ' + labelH + 'mm); justify-content: start; align-content: start; height: auto;'
+                : 'grid-template-columns: repeat(' + cols + ', minmax(0, 1fr)); grid-template-rows: repeat(' + rows + ', minmax(0, 1fr));';
 
             for (let s = 0; s < totalSheets; s++) {
                 const slice = cards.slice(s * perSheet, (s + 1) * perSheet);
                 html += '<div class="pl-a4-sheet-wrap">'
                     + '<div class="pl-sheet-label no-print">'
-                    + '<span>A4 Sheet ' + (s + 1) + ' of ' + totalSheets + ' (' + cols + ' &times; ' + rows + ' = ' + perSheet + '/sheet)</span>'
+                    + '<span>A4 Sheet ' + (s + 1) + ' of ' + totalSheets + ' (' + cols + ' &times; ' + rows + ' = ' + perSheet + '/sheet' + sizeLabel + ')</span>'
                     + '<span>' + slice.length + ' / ' + perSheet + ' slots</span>'
                     + '</div>'
-                    + '<div class="pl-a4-sheet size-' + fontSize + '" style="grid-template-columns: repeat(' + cols + ', minmax(0, 1fr)); grid-template-rows: repeat(' + rows + ', minmax(0, 1fr));">'
+                    + '<div class="pl-a4-sheet size-' + fontSize + '" style="' + sheetGridCss + '">'
                     + slice.join('')
                     + '</div>'
                     + '</div>';
@@ -481,7 +548,7 @@
             if (previewMeta) {
                 previewMeta.textContent = addressCount + ' label(s)'
                     + (emptyBefore > 0 ? ' + ' + emptyBefore + ' empty' : '')
-                    + ' across ' + totalSheets + ' A4 sheet(s)';
+                    + ' across ' + totalSheets + ' A4 sheet(s)' + sizeLabel;
             }
         }
 
@@ -541,6 +608,25 @@
             });
             el.addEventListener('input', function() {
                 onGridInputEdited();
+                renderPreview();
+            });
+        });
+
+        if (labelSizePreset) {
+            labelSizePreset.addEventListener('change', function() {
+                applyLabelSizePreset();
+                renderPreview();
+            });
+        }
+
+        [labelWidthInput, labelHeightInput].forEach(function(el) {
+            if (!el) return;
+            el.addEventListener('change', function() {
+                onLabelSizeEdited();
+                renderPreview();
+            });
+            el.addEventListener('input', function() {
+                onLabelSizeEdited();
                 renderPreview();
             });
         });

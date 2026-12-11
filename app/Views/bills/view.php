@@ -50,6 +50,7 @@ $color = $statusColors[$bill['status']] ?? 'secondary';
                 </div>
                 <div class="text-end" style="flex: 0 0 auto;">
                     <span class="badge text-bg-<?= $color ?>"><?= esc($bill['status']) ?></span>
+                    <div class="mt-1"><?= function_exists('zoho_sync_badge') ? zoho_sync_badge('bills', (int) $bill['id']) : '' ?></div>
                 </div>
             </div>
             <div class="d-flex justify-content-between align-items-center gap-2 mt-2 pt-2 border-top">
@@ -70,7 +71,10 @@ $color = $statusColors[$bill['status']] ?? 'secondary';
     <!-- Bill Header Card -->
     <div class="card card-outline card-primary shadow-sm mb-3">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <h3 class="card-title fw-bold mb-0"><i class="fas fa-file-invoice-dollar me-1"></i> Bill Information</h3>
+            <h3 class="card-title fw-bold mb-0">
+                <i class="fas fa-file-invoice-dollar me-1"></i> Bill Information
+                <?= function_exists('zoho_sync_badge') ? zoho_sync_badge('bills', (int) $bill['id']) : '' ?>
+            </h3>
             <div class="card-tools d-flex flex-wrap gap-2 align-items-center ms-auto">
                 <a href="<?= site_url('bills') ?>" class="btn btn-sm btn-light border fw-semibold shadow-sm text-dark d-none d-lg-inline-flex align-items-center" title="Back to Split Bills View">
                     <i class="fas fa-columns me-1 text-primary"></i> Split View

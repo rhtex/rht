@@ -27,6 +27,48 @@ class ExpenseCategoryController extends BaseController
         return view('expense_categories/index', $data);
     }
 
+    public function view($id)
+    {
+        $category = $this->categoryModel->find((int) $id);
+        if (!$category) {
+            return redirect()->to('expense_categories')->with('error', 'Expense category not found.');
+        }
+
+        $filters = [
+            'category_id'     => (int) $id,
+            'search'          => trim((string) $this->request->getGet('search')),
+            'vendor_id'       => $this->request->getGet('vendor_id') ?: '',
+            'bank_account_id' => $this->request->getGet('bank_account_id') ?: '',
+            'date_from'       => $this->request->getGet('date_from') ?: '',
+            'date_to'         => $this->request->getGet('date_to') ?: '',
+        ];
+
+        $expenseModel = new \App\Models\ExpenseModel();
+        $expenses = $expenseModel->getExpensesWithFilters($filters);
+
+        $totalAmount = 0.0;
+        $totalTax    = 0.0;
+        foreach ($expenses as $ex) {
+            $totalAmount += (float) ($ex['amount'] ?? 0);
+            $totalTax    += (float) ($ex['tax_amount'] ?? 0);
+        }
+
+        $vendorModel = new \App\Models\VendorModel();
+        $bankModel   = new \App\Models\BankAccountModel();
+
+        return view('expense_categories/view', [
+            'title'        => 'Category Expenses - ' . $category['category_name'],
+            'category'     => $category,
+            'expenses'     => $expenses,
+            'filters'      => $filters,
+            'vendors'      => $vendorModel->orderBy('name', 'ASC')->findAll(),
+            'bankAccounts' => $bankModel->orderBy('bank_name', 'ASC')->findAll(),
+            'totalCount'   => count($expenses),
+            'totalAmount'  => $totalAmount,
+            'totalTax'     => $totalTax,
+        ]);
+    }
+
     public function create()
     {
         $data['title'] = 'Add New Expense Category';

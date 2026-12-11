@@ -113,7 +113,7 @@ if (!empty($categories)) {
         <div class="erp-mobile-list p-2 bg-light">
             <?php if(!empty($categories)): ?>
                 <?php foreach($categories as $category): ?>
-                    <a href="<?= can('expense.edit') ? site_url('expense_categories/edit/'.$category['id']) : '#' ?>" class="erp-mobile-card">
+                    <a href="<?= site_url('expense_categories/view/'.$category['id']) ?>" class="erp-mobile-card">
                         <div class="d-flex justify-content-between align-items-start gap-2">
                             <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
                                 <?= esc($category['category_name']) ?>
@@ -160,6 +160,9 @@ if (!empty($categories)) {
                             </td>
                             <td class="text-end">
                                 <div class="btn-group btn-group-sm">
+                                    <a href="<?= site_url('expense_categories/view/'.$category['id']) ?>" class="btn btn-outline-info" title="View Expenses">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
                                     <?php if (can('expense.edit')): ?>
                                     <a href="<?= site_url('expense_categories/edit/'.$category['id']) ?>" class="btn btn-outline-warning" title="Edit">
                                         <i class="fas fa-edit"></i>

@@ -50,6 +50,10 @@ class ExpenseModel extends Model
             $builder->where('expenses.category_id', $filters['category_id']);
         }
 
+        if (!empty($filters['vendor_id'])) {
+            $builder->where('expenses.vendor_id', $filters['vendor_id']);
+        }
+
         if (!empty($filters['bank_account_id'])) {
             $builder->where('expenses.bank_account_id', $filters['bank_account_id']);
         }
@@ -62,6 +66,16 @@ class ExpenseModel extends Model
             $builder->where('expenses.expense_date <=', $filters['date_to']);
         }
 
-        return $builder->orderBy('expenses.expense_date', 'DESC')->findAll();
+        if (!empty($filters['search'])) {
+            $term = trim((string) $filters['search']);
+            $builder->groupStart()
+                ->like('expenses.reference_number', $term)
+                ->orLike('expenses.paid_to', $term)
+                ->orLike('expenses.notes', $term)
+                ->orLike('vendors.name', $term)
+                ->groupEnd();
+        }
+
+        return $builder->orderBy('expenses.expense_date', 'DESC')->orderBy('expenses.id', 'DESC')->findAll();
     }
 }

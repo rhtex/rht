@@ -223,6 +223,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
 
     // Expense Category Management
     $routes->get('expense_categories', 'ExpenseCategoryController::index', ['filter' => 'permission:expense.view']);
+    $routes->get('expense_categories/view/(:num)', 'ExpenseCategoryController::view/$1', ['filter' => 'permission:expense.view']);
     $routes->get('expense_categories/create', 'ExpenseCategoryController::create', ['filter' => 'permission:expense.create']);
     $routes->post('expense_categories/store', 'ExpenseCategoryController::store', ['filter' => 'permission:expense.create']);
     $routes->get('expense_categories/edit/(:num)', 'ExpenseCategoryController::edit/$1', ['filter' => 'permission:expense.edit']);
@@ -468,6 +469,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
 
     // Expense Category Management
     $routes->get('expense_categories', 'ExpenseCategoryController::index', ['filter' => 'permission:expense.view']);
+    $routes->get('expense_categories/view/(:num)', 'ExpenseCategoryController::view/$1', ['filter' => 'permission:expense.view']);
     $routes->get('expense_categories/create', 'ExpenseCategoryController::create', ['filter' => 'permission:expense.create']);
     $routes->post('expense_categories/store', 'ExpenseCategoryController::store', ['filter' => 'permission:expense.create']);
     $routes->get('expense_categories/edit/(:num)', 'ExpenseCategoryController::edit/$1', ['filter' => 'permission:expense.edit']);

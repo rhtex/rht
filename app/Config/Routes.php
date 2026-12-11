@@ -230,6 +230,15 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('expense_categories/update/(:num)', 'ExpenseCategoryController::update/$1', ['filter' => 'permission:expense.edit']);
     $routes->get('expense_categories/delete/(:num)', 'ExpenseCategoryController::delete/$1', ['filter' => 'permission:expense.delete']);
 
+    // Purchase Categories
+    $routes->get('purchase_categories', 'PurchaseCategoryController::index', ['filter' => 'permission:bill.view']);
+    $routes->get('purchase_categories/view/(:num)', 'PurchaseCategoryController::view/$1', ['filter' => 'permission:bill.view']);
+    $routes->get('purchase_categories/create', 'PurchaseCategoryController::create', ['filter' => 'permission:bill.create']);
+    $routes->post('purchase_categories/store', 'PurchaseCategoryController::store', ['filter' => 'permission:bill.create']);
+    $routes->get('purchase_categories/edit/(:num)', 'PurchaseCategoryController::edit/$1', ['filter' => 'permission:bill.edit']);
+    $routes->post('purchase_categories/update/(:num)', 'PurchaseCategoryController::update/$1', ['filter' => 'permission:bill.edit']);
+    $routes->get('purchase_categories/delete/(:num)', 'PurchaseCategoryController::delete/$1', ['filter' => 'permission:bill.delete']);
+
     // Sales (Customers) Management
     $routes->get('customers', 'CustomerController::index', ['filter' => 'permission:customer.view']);
     $routes->get('customers/datatable', 'CustomerController::datatable', ['filter' => 'permission:customer.view']);
@@ -475,6 +484,15 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('expense_categories/edit/(:num)', 'ExpenseCategoryController::edit/$1', ['filter' => 'permission:expense.edit']);
     $routes->post('expense_categories/update/(:num)', 'ExpenseCategoryController::update/$1', ['filter' => 'permission:expense.edit']);
     $routes->get('expense_categories/delete/(:num)', 'ExpenseCategoryController::delete/$1', ['filter' => 'permission:expense.delete']);
+
+    // Purchase Categories
+    $routes->get('purchase_categories', 'PurchaseCategoryController::index', ['filter' => 'permission:bill.view']);
+    $routes->get('purchase_categories/view/(:num)', 'PurchaseCategoryController::view/$1', ['filter' => 'permission:bill.view']);
+    $routes->get('purchase_categories/create', 'PurchaseCategoryController::create', ['filter' => 'permission:bill.create']);
+    $routes->post('purchase_categories/store', 'PurchaseCategoryController::store', ['filter' => 'permission:bill.create']);
+    $routes->get('purchase_categories/edit/(:num)', 'PurchaseCategoryController::edit/$1', ['filter' => 'permission:bill.edit']);
+    $routes->post('purchase_categories/update/(:num)', 'PurchaseCategoryController::update/$1', ['filter' => 'permission:bill.edit']);
+    $routes->get('purchase_categories/delete/(:num)', 'PurchaseCategoryController::delete/$1', ['filter' => 'permission:bill.delete']);
 
     // Sales (Customers) Management
     $routes->get('customers', 'CustomerController::index', ['filter' => 'permission:customer.view']);

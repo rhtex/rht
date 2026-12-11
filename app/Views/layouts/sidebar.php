@@ -19,7 +19,7 @@
                 
                 $isSales = in_array($segment1, ['customers', 'quotations', 'sales_orders', 'customer_orders', 'invoices', 'eway_bills', 'sales_returns', 'invoice_payments', 'agents', 'agent-payments']);
 $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_credit_notes', 'amazon_reports']);
-                $isPurchases = in_array($segment1, ['vendors', 'bills', 'vendor_credits', 'payments', 'expenses', 'expense_categories']);
+                $isPurchases = in_array($segment1, ['vendors', 'bills', 'purchase_categories', 'vendor_credits', 'payments', 'expenses', 'expense_categories']);
                 $isInventory = in_array($segment1, ['products', 'product_categories']);
                 $isProduction = in_array($segment1, ['production', 'weavers']) || ($segment1 === 'production' && $segment2 === 'colors');
                 $isOperations = in_array($segment1, ['transports', 'vehicles', 'indian_banks', 'gst_verification', 'all_tracking']);
@@ -272,6 +272,13 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                                 <p><?= lang("App.bills") ?></p>
                             </a>
                             <?= $quickAdd('bills/create', 'bill.create', 'New Bill') ?>
+                        </li>
+                        <li class="nav-item has-quick-add">
+                            <a href="<?= site_url('purchase_categories') ?>" class="nav-link <?= ($segment1 === 'purchase_categories') ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-tags text-info"></i>
+                                <p>Purchase Categories</p>
+                            </a>
+                            <?= $quickAdd('purchase_categories/create', 'bill.create', 'New Purchase Category') ?>
                         </li>
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('vendor_credits') ?>" class="nav-link <?= ($segment1 === 'vendor_credits') ? 'active' : '' ?>">

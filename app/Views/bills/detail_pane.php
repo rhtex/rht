@@ -141,6 +141,9 @@
                                         <?php if (!empty($item['description']) && !empty($item['product_name']) && $item['description'] !== $item['product_name']): ?>
                                             <small class="text-muted"><?= esc($item['description']) ?></small>
                                         <?php endif; ?>
+                                        <?php if (!empty($item['purchase_category_name'])): ?>
+                                            <div><span class="badge bg-info-subtle text-info border mt-1"><i class="fas fa-tag me-1"></i><?= esc($item['purchase_category_name']) ?></span></div>
+                                        <?php endif; ?>
                                     </td>
                                     <td><?= esc(!empty($item['hsn_code']) ? $item['hsn_code'] : ($item['product_hsn'] ?? '-')) ?></td>
                                     <td class="text-end fw-semibold"><?= $item['quantity'] + 0 ?></td>

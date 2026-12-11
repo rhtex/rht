@@ -191,6 +191,7 @@ class BillController extends BaseController
         $data['vendors'] = $this->vendorModel->findAll();
         $data['products'] = $this->productModel->getProductsWithCategory();
         $data['taxes'] = $this->taxModel->where('status', 'Active')->findAll();
+        $data['purchase_categories'] = (new \App\Models\PurchaseCategoryModel())->where('status', 'active')->orderBy('category_name', 'ASC')->findAll();
         $data['title'] = 'Create Purchase Bill';
         $data['bill'] = null;
         $data['is_clone'] = false;
@@ -240,7 +241,8 @@ class BillController extends BaseController
         return view('bills/form', [
             'vendors'    => $this->vendorModel->findAll(),
             'products'   => $this->productModel->getProductsWithCategory(),
-            'taxes'      => $this->taxModel->where('status', 'Active')->findAll(),
+            'taxes'               => $this->taxModel->where('status', 'Active')->findAll(),
+            'purchase_categories' => (new \App\Models\PurchaseCategoryModel())->where('status', 'active')->orderBy('category_name', 'ASC')->findAll(),
             'title'      => 'Clone Purchase Bill',
             'bill'       => $src,
             'is_clone'   => true,
@@ -318,8 +320,9 @@ class BillController extends BaseController
 
         foreach ($validItems as $item) {
             $itemData = [
-                'bill_id'        => $billId,
-                'product_id'     => !empty($item['product_id']) ? $item['product_id'] : null,
+                'bill_id'              => $billId,
+                'product_id'           => !empty($item['product_id']) ? $item['product_id'] : null,
+                'purchase_category_id' => !empty($item['purchase_category_id']) ? (int) $item['purchase_category_id'] : null,
                 'description'    => $item['description'] ?? '',
                 'hsn_code'       => trim((string) ($item['hsn_code'] ?? '')) ?: '5208',
                 'quantity'       => floatval($item['quantity']),
@@ -426,6 +429,7 @@ class BillController extends BaseController
         $data['vendors'] = $this->vendorModel->findAll();
         $data['products'] = $this->productModel->getProductsWithCategory();
         $data['taxes'] = $this->taxModel->where('status', 'Active')->findAll();
+        $data['purchase_categories'] = (new \App\Models\PurchaseCategoryModel())->where('status', 'active')->orderBy('category_name', 'ASC')->findAll();
         $data['title'] = 'Edit Bill #' . $data['bill']['bill_number'];
         $data['vendor_pos'] = $this->vendorPurchaseOrdersList((int) ($data['bill']['vendor_id'] ?? 0));
 
@@ -496,8 +500,9 @@ class BillController extends BaseController
 
         foreach ($validItems as $item) {
             $itemData = [
-                'bill_id'        => $id,
-                'product_id'     => !empty($item['product_id']) ? $item['product_id'] : null,
+                'bill_id'              => $id,
+                'product_id'           => !empty($item['product_id']) ? $item['product_id'] : null,
+                'purchase_category_id' => !empty($item['purchase_category_id']) ? (int) $item['purchase_category_id'] : null,
                 'description'    => $item['description'] ?? '',
                 'hsn_code'       => trim((string) ($item['hsn_code'] ?? '')) ?: '5208',
                 'quantity'       => floatval($item['quantity']),

@@ -421,12 +421,13 @@
                     <thead>
                         <tr>
                             <th width="3%" class="text-center">#</th>
-                            <th width="28%">Product / Item Description</th>
-                            <th width="12%">HSN / SAC</th>
-                            <th width="10%" class="text-center">Quantity</th>
-                            <th width="12%" class="text-end">Rate (₹)</th>
-                            <th width="12%">GST Rate</th>
-                            <th width="15%" class="text-end">Amount (₹)</th>
+                            <th width="22%">Product / Item Description</th>
+                            <th width="14%">Purchase Category</th>
+                            <th width="10%">HSN / SAC</th>
+                            <th width="8%" class="text-center">Quantity</th>
+                            <th width="10%" class="text-end">Rate (₹)</th>
+                            <th width="11%">GST Rate</th>
+                            <th width="12%" class="text-end">Amount (₹)</th>
                             <th width="4%" class="text-center"><i class="fas fa-trash"></i></th>
                         </tr>
                     </thead>
@@ -449,6 +450,16 @@
                                             <?php endforeach; ?>
                                         </select>
                                         <input type="text" name="items[<?= $index ?>][description]" class="form-control form-control-sm item-desc" placeholder="Item description" value="<?= esc($item['description']) ?>" required>
+                                    </td>
+                                    <td data-label="Purchase Category">
+                                        <select name="items[<?= $index ?>][purchase_category_id]" class="form-select form-select-sm item-purchase-category">
+                                            <option value="">-- Category --</option>
+                                            <?php foreach ($purchase_categories ?? [] as $pc): ?>
+                                                <option value="<?= (int) $pc['id'] ?>" <?= ((string) ($item['purchase_category_id'] ?? '') === (string) $pc['id']) ? 'selected' : '' ?>>
+                                                    <?= esc($pc['category_name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
                                     </td>
                                     <td data-label="HSN / SAC">
                                         <input type="text" name="items[<?= $index ?>][hsn_code]" class="form-control form-control-sm item-hsn text-center" value="<?= esc($item['hsn_code'] ?: '5208') ?>">
@@ -496,6 +507,14 @@
                                         <?php endforeach; ?>
                                     </select>
                                     <input type="text" name="items[0][description]" class="form-control form-control-sm item-desc" placeholder="Item description" required>
+                                </td>
+                                <td data-label="Purchase Category">
+                                    <select name="items[0][purchase_category_id]" class="form-select form-select-sm item-purchase-category">
+                                        <option value="">-- Category --</option>
+                                        <?php foreach ($purchase_categories ?? [] as $pc): ?>
+                                            <option value="<?= (int) $pc['id'] ?>"><?= esc($pc['category_name']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
                                 </td>
                                 <td data-label="HSN / SAC">
                                     <input type="text" name="items[0][hsn_code]" class="form-control form-control-sm item-hsn text-center" value="5208">
@@ -676,6 +695,14 @@
                 <?php endforeach; ?>
             </select>
             <input type="text" class="form-control form-control-sm item-desc" placeholder="Item description" required>
+        </td>
+        <td data-label="Purchase Category">
+            <select class="form-select form-select-sm item-purchase-category">
+                <option value="">-- Category --</option>
+                <?php foreach ($purchase_categories ?? [] as $pc): ?>
+                    <option value="<?= (int) $pc['id'] ?>"><?= esc($pc['category_name']) ?></option>
+                <?php endforeach; ?>
+            </select>
         </td>
         <td data-label="HSN / SAC">
             <input type="text" class="form-control form-control-sm item-hsn text-center" value="5208">
@@ -885,6 +912,7 @@ document.addEventListener('DOMContentLoaded', function() {
             $(this).attr('data-index', index);
             $(this).find('.row-number').text(index + 1);
             $(this).find('.product-select').attr('name', `items[${index}][product_id]`);
+            $(this).find('.item-purchase-category').attr('name', `items[${index}][purchase_category_id]`);
             $(this).find('.item-desc').attr('name', `items[${index}][description]`);
             $(this).find('.item-hsn').attr('name', `items[${index}][hsn_code]`);
             $(this).find('.item-qty').attr('name', `items[${index}][quantity]`);

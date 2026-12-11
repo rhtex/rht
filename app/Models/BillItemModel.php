@@ -13,7 +13,7 @@ class BillItemModel extends Model
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = [
-        'bill_id', 'product_id', 'description', 'hsn_code', 'quantity', 'rate',
+        'bill_id', 'product_id', 'purchase_category_id', 'description', 'hsn_code', 'quantity', 'rate',
         'tax_percentage', 'cgst_rate', 'sgst_rate', 'igst_rate', 'amount'
     ];
 
@@ -27,8 +27,9 @@ class BillItemModel extends Model
      */
     public function getItemsByBill($billId)
     {
-        return $this->select('bill_items.*, products.product_name, products.barcode, products.hsn_code as product_hsn')
+        return $this->select('bill_items.*, products.product_name, products.barcode, products.hsn_code as product_hsn, purchase_categories.category_name as purchase_category_name')
             ->join('products', 'products.id = bill_items.product_id', 'left')
+            ->join('purchase_categories', 'purchase_categories.id = bill_items.purchase_category_id', 'left')
             ->where('bill_items.bill_id', $billId)
             ->findAll();
     }

@@ -417,6 +417,7 @@
         return Array.from(partySelect.selectedOptions).map(opt => opt.value).filter(Boolean);
     }
 
+    let lastLayout = { mT: 8, mB: 8, mL: 6, mR: 6, areaW: 198, areaH: 280 };
     const PAGE_CSS = `
     .pl-page, .pl-page * { box-sizing: border-box; }
     .pl-page-wrap { width: 210mm; margin: 0 auto 14px auto; page-break-after: always; break-after: page; }
@@ -606,6 +607,7 @@
             sizeWarn = 'Warning: margins/gaps leave no room for labels. Reduce margins, gaps, rows or columns.';
         }
 
+        lastLayout = { mT: mT, mB: mB, mL: mL, mR: mR, areaW: areaW, areaH: areaH };
         const sizeLabel = ' · ' + effW.toFixed(1) + '×' + effH.toFixed(1) + ' mm each';
         const colTrack = hasFixedSize ? (labelW + 'mm') : 'minmax(0, 1fr)';
         const rowTrack = hasFixedSize ? (labelH + 'mm') : 'minmax(0, 1fr)';
@@ -780,7 +782,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Print Labels</title>
 <style>
-    @page { size: A4 portrait; margin: 0; }
+    @page { size: A4 portrait; margin: ${lastLayout.mT}mm ${lastLayout.mR}mm ${lastLayout.mB}mm ${lastLayout.mL}mm; }
     html, body { margin: 0; padding: 0; background: #e2e8f0; }
     .print-toolbar {
         width: 210mm; margin: 10px auto; padding: 8px 12px; background: #ffffff;
@@ -799,7 +801,8 @@
     @media print {
         html, body { background: #ffffff; }
         .print-toolbar { display: none !important; }
-        .pl-page-wrap { margin: 0 !important; }
+        .pl-page-wrap { margin: 0 !important; width: ${lastLayout.areaW}mm !important; }
+        .pl-page { width: ${lastLayout.areaW}mm !important; height: ${lastLayout.areaH}mm !important; padding: 0 !important; }
         .pl-page { box-shadow: none !important; }
     }
 </style>

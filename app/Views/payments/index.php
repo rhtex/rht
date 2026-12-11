@@ -16,6 +16,11 @@
             <a href="<?= site_url('payments') ?>" class="btn btn-sm btn-outline-secondary" title="Refresh List">
                 <i class="fas fa-sync-alt me-1"></i> Refresh
             </a>
+            <?php if (can('bill.edit')): ?>
+            <a href="<?= site_url('payments/create') ?>" class="btn btn-sm btn-success">
+                <i class="fas fa-plus me-1"></i> Record Payment / Advance
+            </a>
+            <?php endif; ?>
             <a href="<?= site_url('bills') ?>" class="btn btn-sm btn-primary">
                 <i class="fas fa-file-invoice me-1"></i> View Purchase Bills
             </a>

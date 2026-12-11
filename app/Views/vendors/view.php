@@ -28,9 +28,9 @@
                     <?php endif; ?>
                     <?php if (can('bill.edit')): ?>
                     <li>
-                        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#vendorSelectBillPayModal">
-                            <i class="fas fa-money-bill-wave text-success me-2"></i> Record Payment
-                        </button>
+                        <a class="dropdown-item" href="<?= site_url('payments/create/' . (int) $vendor['id']) ?>">
+                            <i class="fas fa-money-bill-wave text-success me-2"></i> Record Payment / Advance
+                        </a>
                     </li>
                     <?php endif; ?>
                     <?php if (can('vendor_credit.create')): ?>
@@ -371,66 +371,4 @@
         border-radius: 12px;
     }
 </style>
-
-<!-- Select Unpaid Bill to Record Payment Modal -->
-<?php
-$unpaidVendorBills = array_values(array_filter($bills ?? [], static function ($b) {
-    return (float) ($b['balance'] ?? 0) > 0.005 && ($b['status'] ?? '') !== 'Void';
-}));
-?>
-<div class="modal fade" id="vendorSelectBillPayModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header bg-success text-white py-2">
-                <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-money-bill-wave me-2"></i>Record Payment for <?= esc($vendor['name']) ?></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <?php if (empty($unpaidVendorBills)): ?>
-                    <div class="text-center py-4 text-muted">
-                        <i class="fas fa-check-circle fa-2x text-success mb-2 d-block"></i>
-                        No unpaid bills found for this vendor.
-                        <?php if (can('bill.create')): ?>
-                            <div class="mt-3">
-                                <a href="<?= site_url('bills/create?vendor_id=' . (int) $vendor['id']) ?>" class="btn btn-sm btn-primary">
-                                    <i class="fas fa-plus me-1"></i> Create New Bill
-                                </a>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                <?php else: ?>
-                    <p class="small text-muted mb-2">Select an unpaid bill to record a payment:</p>
-                    <div class="table-responsive">
-                        <table class="table table-sm table-hover align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Bill #</th>
-                                    <th>Date</th>
-                                    <th class="text-end">Total</th>
-                                    <th class="text-end">Balance Due</th>
-                                    <th class="text-end">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($unpaidVendorBills as $ub): ?>
-                                    <tr>
-                                        <td class="fw-semibold"><?= esc($ub['bill_number']) ?></td>
-                                        <td><?= !empty($ub['bill_date']) ? date('d/m/Y', strtotime($ub['bill_date'])) : '-' ?></td>
-                                        <td class="text-end">₹<?= number_format((float) ($ub['total_amount'] ?? 0), 2) ?></td>
-                                        <td class="text-end fw-bold text-danger">₹<?= number_format((float) ($ub['balance'] ?? 0), 2) ?></td>
-                                        <td class="text-end">
-                                            <a href="<?= site_url('bills/payment/' . (int) $ub['id']) ?>" class="btn btn-sm btn-success">
-                                                <i class="fas fa-money-bill-wave me-1"></i> Pay
-                                            </a>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </div>
-    </div>
-</div>
 <?= $this->endSection() ?>

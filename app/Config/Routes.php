@@ -420,6 +420,10 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
 
     // Vendor Payments
     $routes->get('payments', 'PaymentController::index', ['filter' => 'permission:bill.view']);
+    $routes->get('payments/create', 'PaymentController::create', ['filter' => 'permission:bill.edit']);
+    $routes->get('payments/create/(:num)', 'PaymentController::create/$1', ['filter' => 'permission:bill.edit']);
+    $routes->post('payments/store', 'PaymentController::store', ['filter' => 'permission:bill.edit']);
+    $routes->get('payments/vendor-bills/(:num)', 'PaymentController::vendorBills/$1', ['filter' => 'permission:bill.view']);
     $routes->get('payments/view/(:num)', 'PaymentController::view/$1', ['filter' => 'permission:bill.view']);
     $routes->get('payments/edit/(:num)', 'PaymentController::edit/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('payments/update/(:num)', 'PaymentController::update/$1', ['filter' => 'permission:bill.edit']);
@@ -779,6 +783,10 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
 
     // Vendor Payments
     $routes->get('payments', 'PaymentController::index', ['filter' => 'permission:bill.view']);
+    $routes->get('payments/create', 'PaymentController::create', ['filter' => 'permission:bill.edit']);
+    $routes->get('payments/create/(:num)', 'PaymentController::create/$1', ['filter' => 'permission:bill.edit']);
+    $routes->post('payments/store', 'PaymentController::store', ['filter' => 'permission:bill.edit']);
+    $routes->get('payments/vendor-bills/(:num)', 'PaymentController::vendorBills/$1', ['filter' => 'permission:bill.view']);
     $routes->get('payments/view/(:num)', 'PaymentController::view/$1', ['filter' => 'permission:bill.view']);
     $routes->get('payments/edit/(:num)', 'PaymentController::edit/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('payments/update/(:num)', 'PaymentController::update/$1', ['filter' => 'permission:bill.edit']);

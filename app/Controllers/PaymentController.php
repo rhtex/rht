@@ -552,4 +552,69 @@ class PaymentController extends BaseController
 
         return redirect()->to('payments')->with('success', "Payment deleted successfully{$zohoMsg}.");
     }
+
+    /**
+     * Check associated records before deleting a vendor payment.
+     */
+    public function deleteCheck(int $id)
+    {
+        $payment = $this->paymentModel->find($id);
+        if (!$payment) {
+            return $this->response->setStatusCode(404)->setJSON(['can_delete' => false, 'message' => 'Payment not found.', 'associations' => []]);
+        }
+
+        $db = \Config\Database::connect();
+        $associations = [];
+        $allocations  = $this->paymentModel->getAllocationsByPayment($id);
+
+        if (!empty($allocations)) {
+            $billParts = array_map(fn($a) => '#' . $a['bill_number'] . ' (₹' . number_format((float) $a['amount'], 2) . ')', $allocations);
+            $associations[] = [
+                'label'    => 'Settled Bills (' . count($allocations) . ')',
+                'detail'   => implode(', ', $billParts) . ' — bill balances will be restored.',
+                'blocking' => false,
+            ];
+        } elseif (!empty($payment['bill_id'])) {
+            $bill = $this->billModel->find((int) $payment['bill_id']);
+            if ($bill) {
+                $associations[] = [
+                    'label'    => 'Linked Bill',
+                    'detail'   => '#' . $bill['bill_number'] . ' — balance will be restored by ₹' . number_format((float) $payment['amount'] + (float) ($payment['discount_amount'] ?? 0), 2),
+                    'blocking' => false,
+                ];
+            }
+        }
+
+        if ((float) ($payment['unapplied_amount'] ?? 0) > 0.005) {
+            $associations[] = [
+                'label'    => 'Unapplied Vendor Advance',
+                'detail'   => '₹' . number_format((float) $payment['unapplied_amount'], 2) . ' advance will be removed from vendor balance.',
+                'blocking' => false,
+            ];
+        }
+
+        if (!empty($payment['bank_transaction_id'])) {
+            $associations[] = [
+                'label'    => 'Bank Reconciliation',
+                'detail'   => 'Linked to Bank Transaction #' . $payment['bank_transaction_id'],
+                'blocking' => false,
+            ];
+        }
+
+        $zohoMap = $db->table('zoho_sync_mapping')->where('module', 'vendor_payments')->where('local_record_id', $id)->get()->getRowArray();
+        if ($zohoMap && !empty($zohoMap['zoho_record_id'])) {
+            $associations[] = [
+                'label'    => 'Zoho Books',
+                'detail'   => 'Synced (ID: ' . $zohoMap['zoho_record_id'] . ') — will also be deleted from Zoho Books.',
+                'blocking' => false,
+            ];
+        }
+
+        return $this->response->setJSON([
+            'can_delete'   => true,
+            'title'        => 'Delete Payment #' . ($payment['payment_number'] ?: $id),
+            'message'      => 'Deleting this payment will restore linked bill balance(s) and remove its accounting entries.',
+            'associations' => $associations,
+        ]);
+    }
 }

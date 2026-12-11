@@ -84,13 +84,11 @@
                 </button>
             <?php endif; ?>
             <?php if (can('invoice.delete')): ?>
-                <form method="post" action="<?= site_url('invoices/delete/' . $invoice['id']) ?>" class="d-inline m-0"
-                    onsubmit="return confirm('Are you sure you want to permanently delete Invoice #<?= esc($invoice['invoice_number'], 'js') ?>? This will also delete/void it in Zoho Books if synced.');">
-                    <?= csrf_field() ?>
-                    <button type="submit" class="btn btn-sm btn-danger" title="Delete Invoice">
-                        <i class="fas fa-trash me-1"></i> Delete
-                    </button>
-                </form>
+                <button type="button" class="btn btn-sm btn-danger" title="Delete Invoice"
+                    data-erp-delete-check="<?= site_url('invoices/delete-check/' . $invoice['id']) ?>"
+                    data-erp-delete-url="<?= site_url('invoices/delete/' . $invoice['id']) ?>">
+                    <i class="fas fa-trash me-1"></i> Delete
+                </button>
             <?php endif; ?>
         </div>
     </div>

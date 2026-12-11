@@ -57,13 +57,11 @@
                             <i class="fas fa-edit"></i> Edit
                         </a>
                         <?php if (can('bill.edit')): ?>
-                            <form action="<?= site_url('payments/delete/' . (int) $payment['id']) ?>" method="post" class="d-inline m-0"
-                                onsubmit="return confirm('Are you sure you want to delete Payment #<?= esc($payment['payment_number'], 'js') ?>? This will also delete it from Zoho Books and restore bill balance(s).');">
-                                <?= csrf_field() ?>
-                                <button type="submit" class="btn btn-sm btn-danger" title="Delete Payment">
-                                    <i class="fas fa-trash me-1"></i> Delete
-                                </button>
-                            </form>
+                            <button type="button" class="btn btn-sm btn-danger" title="Delete Payment"
+                                data-erp-delete-check="<?= site_url('payments/delete-check/' . (int) $payment['id']) ?>"
+                                data-erp-delete-url="<?= site_url('payments/delete/' . (int) $payment['id']) ?>">
+                                <i class="fas fa-trash me-1"></i> Delete
+                            </button>
                         <?php endif; ?>
                         <a href="<?= site_url('payments') ?>" class="btn btn-sm btn-secondary">
                             <i class="fas fa-arrow-left"></i> Back to List

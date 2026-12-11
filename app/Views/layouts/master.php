@@ -782,5 +782,92 @@
             });
         })();
     </script>
+
+    <!-- Global Association-Check Delete Confirmation Modal -->
+    <div class="modal fade" id="erpDeleteConfirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="erpDeleteConfirmForm" action="" method="post" class="modal-content">
+                <?= csrf_field() ?>
+                <div class="modal-header bg-danger text-white py-2">
+                    <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-exclamation-triangle me-2"></i><span id="erpDeleteModalTitle">Confirm Delete</span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div id="erpDeleteLoading" class="text-center py-3">
+                        <div class="spinner-border spinner-border-sm text-danger me-2"></div>
+                        <span class="small text-muted">Checking associated records...</span>
+                    </div>
+                    <div id="erpDeleteContent" class="d-none">
+                        <p id="erpDeleteMessage" class="mb-2 fw-semibold"></p>
+                        <div id="erpDeleteAssociations" class="list-group list-group-flush small mb-0"></div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="erpDeleteConfirmSubmitBtn" class="btn btn-danger btn-sm" disabled>
+                        <i class="fas fa-trash me-1"></i> Confirm &amp; Delete
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        (function() {
+            const delModal = document.getElementById('erpDeleteConfirmModal');
+            const delForm  = document.getElementById('erpDeleteConfirmForm');
+            const titleEl  = document.getElementById('erpDeleteModalTitle');
+            const loadEl   = document.getElementById('erpDeleteLoading');
+            const contEl   = document.getElementById('erpDeleteContent');
+            const msgEl    = document.getElementById('erpDeleteMessage');
+            const assocEl  = document.getElementById('erpDeleteAssociations');
+            const submitEl = document.getElementById('erpDeleteConfirmSubmitBtn');
+            const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+            document.addEventListener('click', function(e) {
+                const btn = e.target.closest('button[data-erp-delete-check]');
+                if (!btn || !delModal || !delForm) return;
+                e.preventDefault();
+
+                const checkUrl = btn.getAttribute('data-erp-delete-check');
+                const delUrl   = btn.getAttribute('data-erp-delete-url');
+                delForm.action = delUrl || '';
+                if (titleEl) titleEl.textContent = 'Checking Associations...';
+                if (loadEl) loadEl.classList.remove('d-none');
+                if (contEl) contEl.classList.add('d-none');
+                if (assocEl) assocEl.innerHTML = '';
+                if (submitEl) submitEl.disabled = true;
+
+                bootstrap.Modal.getOrCreateInstance(delModal).show();
+
+                fetch(checkUrl)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (loadEl) loadEl.classList.add('d-none');
+                        if (contEl) contEl.classList.remove('d-none');
+                        if (titleEl && data.title) titleEl.textContent = data.title;
+                        if (msgEl) {
+                            msgEl.textContent = data.message || 'Confirm deletion?';
+                            msgEl.className = 'mb-2 fw-semibold ' + (data.can_delete ? 'text-dark' : 'text-danger');
+                        }
+                        const assocs = data.associations || [];
+                        if (assocEl) {
+                            assocEl.innerHTML = assocs.length
+                                ? assocs.map(a => `<div class="list-group-item px-2 py-2 ${a.blocking ? 'list-group-item-danger' : 'list-group-item-warning'}">
+                                    <div class="fw-bold">${a.blocking ? '<i class="fas fa-ban me-1"></i>' : '<i class="fas fa-link me-1"></i>'}${esc(a.label)}</div>
+                                    <div class="small">${esc(a.detail)}</div>
+                                </div>`).join('')
+                                : '<div class="list-group-item px-2 py-2 text-success"><i class="fas fa-check-circle me-1"></i>No blocking associations found.</div>';
+                        }
+                        if (submitEl) submitEl.disabled = !data.can_delete;
+                    })
+                    .catch(() => {
+                        if (loadEl) loadEl.classList.add('d-none');
+                        if (contEl) contEl.classList.remove('d-none');
+                        if (msgEl) msgEl.textContent = 'Unable to verify associations. Please try again.';
+                        if (submitEl) submitEl.disabled = true;
+                    });
+            });
+        })();
+    </script>
 </body>
 </html>

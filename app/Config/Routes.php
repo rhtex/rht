@@ -332,6 +332,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('bills/mark-open/(:num)', 'BillController::markAsOpen/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('bills/void/(:num)', 'BillController::delete/$1', ['filter' => 'permission:bill.delete']);
     $routes->post('bills/delete/(:num)', 'BillController::destroy/$1', ['filter' => 'permission:bill.delete']);
+    $routes->get('bills/delete-check/(:num)', 'BillController::deleteCheck/$1', ['filter' => 'permission:bill.delete']);
     $routes->get('bills/payment/(:num)', 'BillController::recordPayment/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('bills/payment/(:num)', 'BillController::storePayment/$1', ['filter' => 'permission:bill.edit']);
     $routes->get('bills/preview-payment-advice/(:num)', 'BillController::previewPaymentAdvice/$1', ['filter' => 'permission:bill.view']);
@@ -399,6 +400,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('invoices/edit/(:num)', 'InvoiceController::edit/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('invoices/update/(:num)', 'InvoiceController::update/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('invoices/delete/(:num)', 'InvoiceController::delete/$1', ['filter' => 'permission:invoice.delete']);
+    $routes->get('invoices/delete-check/(:num)', 'InvoiceController::deleteCheck/$1', ['filter' => 'permission:invoice.delete']);
     $routes->get('invoices/payment/(:num)', 'InvoiceController::recordPayment/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('invoices/payment/(:num)', 'InvoiceController::storePayment/$1', ['filter' => 'permission:invoice.edit']);
     $routes->get('invoices/print/(:num)', 'InvoiceController::print/$1', ['filter' => 'permission:invoice.view']);
@@ -419,6 +421,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('invoice_payments/edit/(:num)', 'InvoicePaymentController::edit/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('invoice_payments/update/(:num)', 'InvoicePaymentController::update/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('invoice_payments/delete/(:num)', 'InvoicePaymentController::delete/$1', ['filter' => 'permission:invoice.edit']);
+    $routes->get('invoice_payments/delete-check/(:num)', 'InvoicePaymentController::deleteCheck/$1', ['filter' => 'permission:invoice.edit']);
 
     // Vendor Payments
     $routes->get('payments', 'PaymentController::index', ['filter' => 'permission:bill.view']);
@@ -430,6 +433,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('payments/edit/(:num)', 'PaymentController::edit/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('payments/update/(:num)', 'PaymentController::update/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('payments/delete/(:num)', 'PaymentController::delete/$1', ['filter' => 'permission:bill.edit']);
+    $routes->get('payments/delete-check/(:num)', 'PaymentController::deleteCheck/$1', ['filter' => 'permission:bill.edit']);
 
     // Agent Payments
     $routes->get('agent-payments', 'AgentPaymentController::index', ['filter' => 'permission:agent_payments.view']);
@@ -709,6 +713,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('bills/mark-open/(:num)', 'BillController::markAsOpen/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('bills/void/(:num)', 'BillController::delete/$1', ['filter' => 'permission:bill.delete']);
     $routes->post('bills/delete/(:num)', 'BillController::destroy/$1', ['filter' => 'permission:bill.delete']);
+    $routes->get('bills/delete-check/(:num)', 'BillController::deleteCheck/$1', ['filter' => 'permission:bill.delete']);
     $routes->get('bills/payment/(:num)', 'BillController::recordPayment/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('bills/payment/(:num)', 'BillController::storePayment/$1', ['filter' => 'permission:bill.edit']);
     $routes->get('bills/preview-payment-advice/(:num)', 'BillController::previewPaymentAdvice/$1', ['filter' => 'permission:bill.view']);
@@ -763,6 +768,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('invoices/edit/(:num)', 'InvoiceController::edit/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('invoices/update/(:num)', 'InvoiceController::update/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('invoices/delete/(:num)', 'InvoiceController::delete/$1', ['filter' => 'permission:invoice.delete']);
+    $routes->get('invoices/delete-check/(:num)', 'InvoiceController::deleteCheck/$1', ['filter' => 'permission:invoice.delete']);
     $routes->get('invoices/payment/(:num)', 'InvoiceController::recordPayment/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('invoices/payment/(:num)', 'InvoiceController::storePayment/$1', ['filter' => 'permission:invoice.edit']);
     $routes->get('invoices/print/(:num)', 'InvoiceController::print/$1', ['filter' => 'permission:invoice.view']);
@@ -783,6 +789,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('invoice_payments/edit/(:num)', 'InvoicePaymentController::edit/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('invoice_payments/update/(:num)', 'InvoicePaymentController::update/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('invoice_payments/delete/(:num)', 'InvoicePaymentController::delete/$1', ['filter' => 'permission:invoice.edit']);
+    $routes->get('invoice_payments/delete-check/(:num)', 'InvoicePaymentController::deleteCheck/$1', ['filter' => 'permission:invoice.edit']);
 
     // Vendor Payments
     $routes->get('payments', 'PaymentController::index', ['filter' => 'permission:bill.view']);
@@ -794,6 +801,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('payments/edit/(:num)', 'PaymentController::edit/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('payments/update/(:num)', 'PaymentController::update/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('payments/delete/(:num)', 'PaymentController::delete/$1', ['filter' => 'permission:bill.edit']);
+    $routes->get('payments/delete-check/(:num)', 'PaymentController::deleteCheck/$1', ['filter' => 'permission:bill.edit']);
 
     // Tax Routes
     $routes->group('settings/taxes', function ($routes) {

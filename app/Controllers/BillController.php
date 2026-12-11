@@ -595,6 +595,69 @@ class BillController extends BaseController
         return redirect()->to('bills')->with('success', "Bill #{$bill['bill_number']} deleted successfully{$zohoMsg}.");
     }
 
+    /**
+     * Check associated records before deleting a bill.
+     */
+    public function deleteCheck(int $id)
+    {
+        $bill = $this->billModel->find($id);
+        if (!$bill) {
+            return $this->response->setStatusCode(404)->setJSON(['can_delete' => false, 'message' => 'Bill not found.', 'associations' => []]);
+        }
+
+        $db = \Config\Database::connect();
+        $associations = [];
+        $canDelete = true;
+
+        $directPays = $db->table('payments')->where('bill_id', $id)->get()->getResultArray();
+        $allocPays  = $db->table('payment_allocations pa')
+            ->select('p.payment_number')
+            ->join('payments p', 'p.id = pa.payment_id', 'inner')
+            ->where('pa.bill_id', $id)
+            ->get()->getResultArray();
+        $allPayNums = array_unique(array_filter(array_merge(
+            array_column($directPays, 'payment_number'),
+            array_column($allocPays, 'payment_number')
+        )));
+
+        if (!empty($directPays) || !empty($allocPays) || (float) ($bill['paid_amount'] ?? 0) > 0.005) {
+            $canDelete = false;
+            $associations[] = [
+                'label'    => 'Vendor Payments (' . max(count($allPayNums), 1) . ')',
+                'detail'   => !empty($allPayNums) ? 'Payments: ' . implode(', ', $allPayNums) . ' — delete payment(s) first.' : 'Paid amount ₹' . number_format((float) $bill['paid_amount'], 2) . ' — delete payment(s) first.',
+                'blocking' => true,
+            ];
+        }
+
+        $credits = $db->table('vendor_credits')->where('bill_id', $id)->get()->getResultArray();
+        if (!empty($credits)) {
+            $canDelete = false;
+            $associations[] = [
+                'label'    => 'Vendor Credits / Purchase Returns (' . count($credits) . ')',
+                'detail'   => 'Linked purchase returns exist — delete or unlink them first.',
+                'blocking' => true,
+            ];
+        }
+
+        $zohoMap = $db->table('zoho_sync_mapping')->where('module', 'bills')->where('local_record_id', $id)->get()->getRowArray();
+        if ($zohoMap && !empty($zohoMap['zoho_record_id'])) {
+            $associations[] = [
+                'label'    => 'Zoho Books',
+                'detail'   => 'Synced (ID: ' . $zohoMap['zoho_record_id'] . ') — will also be deleted from Zoho Books.',
+                'blocking' => false,
+            ];
+        }
+
+        return $this->response->setJSON([
+            'can_delete'   => $canDelete,
+            'title'        => 'Delete Bill #' . $bill['bill_number'],
+            'message'      => $canDelete
+                ? 'Are you sure you want to permanently delete this purchase bill and its accounting entries?'
+                : 'This bill cannot be deleted until the blocking associations below are removed:',
+            'associations' => $associations,
+        ]);
+    }
+
     public function markAsOpen($id)
     {
         $bill = $this->billModel->find($id);

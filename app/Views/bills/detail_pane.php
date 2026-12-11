@@ -51,13 +51,11 @@
                 </a>
             <?php endif; ?>
             <?php if (can('bill.delete')): ?>
-                <form action="<?= site_url('bills/delete/' . $bill['id']) ?>" method="post" class="d-inline m-0"
-                    onsubmit="return confirm('Are you sure you want to permanently delete Bill #<?= esc($bill['bill_number'], 'js') ?>? This will also delete it from Zoho Books if synced.');">
-                    <?= csrf_field() ?>
-                    <button type="submit" class="btn btn-sm btn-danger" title="Delete Bill">
-                        <i class="fas fa-trash me-1"></i> Delete
-                    </button>
-                </form>
+                <button type="button" class="btn btn-sm btn-danger" title="Delete Bill"
+                    data-erp-delete-check="<?= site_url('bills/delete-check/' . $bill['id']) ?>"
+                    data-erp-delete-url="<?= site_url('bills/delete/' . $bill['id']) ?>">
+                    <i class="fas fa-trash me-1"></i> Delete
+                </button>
             <?php endif; ?>
         </div>
     </div>

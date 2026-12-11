@@ -187,4 +187,53 @@ class InvoicePaymentController extends BaseController
 
         return redirect()->to('invoice_payments')->with('success', "Receipt deleted successfully{$zohoMsg}.");
     }
+
+    /**
+     * Check associated records before deleting a customer receipt.
+     */
+    public function deleteCheck(int $id)
+    {
+        $payment = $this->paymentModel->find($id);
+        if (!$payment) {
+            return $this->response->setStatusCode(404)->setJSON(['can_delete' => false, 'message' => 'Receipt not found.', 'associations' => []]);
+        }
+
+        $db = \Config\Database::connect();
+        $associations = [];
+
+        if (!empty($payment['invoice_id'])) {
+            $inv = $this->invoiceModel->find((int) $payment['invoice_id']);
+            if ($inv) {
+                $associations[] = [
+                    'label'    => 'Linked Invoice',
+                    'detail'   => '#' . $inv['invoice_number'] . ' — balance will be restored by ₹' . number_format((float) $payment['amount'] + (float) ($payment['discount_amount'] ?? 0), 2),
+                    'blocking' => false,
+                ];
+            }
+        }
+
+        if (!empty($payment['bank_transaction_id'])) {
+            $associations[] = [
+                'label'    => 'Bank Reconciliation',
+                'detail'   => 'Linked to Bank Transaction #' . $payment['bank_transaction_id'],
+                'blocking' => false,
+            ];
+        }
+
+        $zohoMap = $db->table('zoho_sync_mapping')->where('module', 'customer_payments')->where('local_record_id', $id)->get()->getRowArray();
+        if ($zohoMap && !empty($zohoMap['zoho_record_id'])) {
+            $associations[] = [
+                'label'    => 'Zoho Books',
+                'detail'   => 'Synced (ID: ' . $zohoMap['zoho_record_id'] . ') — will also be deleted from Zoho Books.',
+                'blocking' => false,
+            ];
+        }
+
+        return $this->response->setJSON([
+            'can_delete'   => true,
+            'title'        => 'Delete Receipt #' . ($payment['payment_number'] ?: $id),
+            'message'      => 'Deleting this receipt will revert the invoice balance and remove its accounting entries.',
+            'associations' => $associations,
+        ]);
+    }
 }

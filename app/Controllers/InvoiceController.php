@@ -613,6 +613,71 @@ class InvoiceController extends BaseController
     }
 
     /**
+     * Check associated records before deleting an invoice.
+     */
+    public function deleteCheck(int $id)
+    {
+        $invoice = $this->invoiceModel->find($id);
+        if (!$invoice) {
+            return $this->response->setStatusCode(404)->setJSON(['can_delete' => false, 'message' => 'Invoice not found.', 'associations' => []]);
+        }
+
+        $db = \Config\Database::connect();
+        $associations = [];
+        $canDelete = true;
+
+        $receipts = $db->table('invoice_payments')->where('invoice_id', $id)->get()->getResultArray();
+        if (!empty($receipts) || (float) ($invoice['paid_amount'] ?? 0) > 0.005) {
+            $canDelete = false;
+            $nums = array_filter(array_column($receipts, 'payment_number'));
+            $associations[] = [
+                'label'    => 'Customer Receipts (' . count($receipts) . ')',
+                'detail'   => !empty($nums) ? 'Receipts: ' . implode(', ', $nums) . ' — delete receipts first.' : 'Paid amount ₹' . number_format((float) $invoice['paid_amount'], 2) . ' — delete receipts first.',
+                'blocking' => true,
+            ];
+        }
+
+        $returns = $db->table('sales_returns')->where('invoice_id', $id)->get()->getResultArray();
+        if (!empty($returns)) {
+            $canDelete = false;
+            $nums = array_filter(array_column($returns, 'return_number'));
+            $associations[] = [
+                'label'    => 'Sales Returns / Credit Notes (' . count($returns) . ')',
+                'detail'   => !empty($nums) ? implode(', ', $nums) . ' — delete or unlink sales returns first.' : 'Linked sales returns exist.',
+                'blocking' => true,
+            ];
+        }
+
+        $ewbs = $db->table('eway_bills')->where('document_type', 'invoice')->where('document_id', $id)->get()->getResultArray();
+        if (!empty($ewbs)) {
+            $nums = array_filter(array_column($ewbs, 'ewaybill_number'));
+            $associations[] = [
+                'label'    => 'e-Way Bills (' . count($ewbs) . ')',
+                'detail'   => !empty($nums) ? implode(', ', $nums) : 'Linked e-Way Bill record(s)',
+                'blocking' => false,
+            ];
+        }
+
+        $zohoMap = $db->table('zoho_sync_mapping')->where('module', 'invoices')->where('local_record_id', $id)->get()->getRowArray();
+        if ($zohoMap && !empty($zohoMap['zoho_record_id'])) {
+            $associations[] = [
+                'label'    => 'Zoho Books',
+                'detail'   => 'Synced (ID: ' . $zohoMap['zoho_record_id'] . ') — will also be deleted/voided in Zoho Books.',
+                'blocking' => false,
+            ];
+        }
+
+        return $this->response->setJSON([
+            'can_delete'   => $canDelete,
+            'title'        => 'Delete Invoice #' . $invoice['invoice_number'],
+            'message'      => $canDelete
+                ? 'Are you sure you want to permanently delete this invoice and its accounting entries?'
+                : 'This invoice cannot be deleted until the blocking associations below are removed:',
+            'associations' => $associations,
+        ]);
+    }
+
+    /**
      * Synchronize double-entry accounting ledger entries for an invoice
      */
     private function syncAccountingLedger($invoiceId)

@@ -63,6 +63,14 @@
     .pl-label-card.no-border {
         border: 1px dashed #cbd5e1;
     }
+    .pl-label-card.pl-empty-slot {
+        border: 1px dashed #cbd5e1;
+        background: #f8fafc;
+        color: #94a3b8;
+        align-items: center;
+        text-align: center;
+        font-size: 12px;
+    }
     .pl-to-prefix {
         font-size: 12px;
         font-weight: 700;
@@ -171,6 +179,11 @@
         .pl-label-card.no-border {
             border: 0 !important;
         }
+        .pl-label-card.pl-empty-slot {
+            visibility: hidden !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
     }
 </style>
 
@@ -202,7 +215,7 @@
     </div>
     <div class="card-body">
         <div class="row g-3">
-            <div class="col-12 col-lg-5">
+            <div class="col-12 col-lg-4">
                 <label for="plPartySelect" class="form-label fw-semibold small mb-1">Select Vendors / Customers</label>
                 <select id="plPartySelect" class="form-select select2" multiple="multiple" data-placeholder="Search and select vendors or customers...">
                     <optgroup label="Vendors">
@@ -227,29 +240,36 @@
                 <div class="form-text small">Select one or more vendors/customers. Live preview updates below.</div>
             </div>
 
-            <div class="col-6 col-md-4 col-lg-2">
-                <label for="plSheetPreset" class="form-label fw-semibold small mb-1">Labels / A4 Sheet</label>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label for="plSheetPreset" class="form-label fw-semibold small mb-1">A4 Sheet Preset</label>
                 <select id="plSheetPreset" class="form-select form-select-sm no-select2">
                     <option value="auto">Auto (Flow)</option>
-                    <option value="1x2">2 per A4 (1 &times; 2)</option>
-                    <option value="2x2">4 per A4 (2 &times; 2)</option>
-                    <option value="2x3">6 per A4 (2 &times; 3)</option>
-                    <option value="2x4" selected>8 per A4 (2 &times; 4)</option>
-                    <option value="2x5">10 per A4 (2 &times; 5)</option>
-                    <option value="3x4">12 per A4 (3 &times; 4)</option>
+                    <option value="1x2">2 / A4 (1 &times; 2)</option>
+                    <option value="2x2">4 / A4 (2 &times; 2)</option>
+                    <option value="2x3">6 / A4 (2 &times; 3)</option>
+                    <option value="2x4" selected>8 / A4 (2 &times; 4)</option>
+                    <option value="2x5">10 / A4 (2 &times; 5)</option>
+                    <option value="3x4">12 / A4 (3 &times; 4)</option>
+                    <option value="custom">Custom Grid</option>
                 </select>
             </div>
 
-            <div class="col-6 col-md-4 col-lg-2">
-                <label for="plColumnsSelect" class="form-label fw-semibold small mb-1">Columns / Row</label>
-                <select id="plColumnsSelect" class="form-select form-select-sm no-select2" disabled>
-                    <option value="1">1 per row</option>
-                    <option value="2" selected>2 per row</option>
-                    <option value="3">3 per row</option>
-                </select>
+            <div class="col-3 col-md-2 col-lg-1">
+                <label for="plColsInput" class="form-label fw-semibold small mb-1">Columns</label>
+                <input type="number" id="plColsInput" class="form-control form-control-sm" value="2" min="1" max="6">
             </div>
 
-            <div class="col-6 col-md-2 col-lg-1">
+            <div class="col-3 col-md-2 col-lg-1">
+                <label for="plRowsInput" class="form-label fw-semibold small mb-1">Rows</label>
+                <input type="number" id="plRowsInput" class="form-control form-control-sm" value="4" min="1" max="12">
+            </div>
+
+            <div class="col-4 col-md-2 col-lg-2">
+                <label for="plEmptyBeforeInput" class="form-label fw-semibold small mb-1">Empty Before 1st</label>
+                <input type="number" id="plEmptyBeforeInput" class="form-control form-control-sm" value="0" min="0" max="50" title="Number of empty label slots before the first address">
+            </div>
+
+            <div class="col-4 col-md-2 col-lg-1">
                 <label for="plFontSizeSelect" class="form-label fw-semibold small mb-1">Font</label>
                 <select id="plFontSizeSelect" class="form-select form-select-sm no-select2">
                     <option value="sm">Small</option>
@@ -258,8 +278,8 @@
                 </select>
             </div>
 
-            <div class="col-6 col-md-2 col-lg-2">
-                <label for="plCopiesInput" class="form-label fw-semibold small mb-1">Copies / Party</label>
+            <div class="col-4 col-md-1 col-lg-1">
+                <label for="plCopiesInput" class="form-label fw-semibold small mb-1">Copies</label>
                 <input type="number" id="plCopiesInput" class="form-control form-control-sm" value="1" min="1" max="50">
             </div>
 
@@ -305,7 +325,9 @@
 
     const partySelect      = document.getElementById('plPartySelect');
     const sheetPreset      = document.getElementById('plSheetPreset');
-    const colsSelect       = document.getElementById('plColumnsSelect');
+    const colsInput        = document.getElementById('plColsInput');
+    const rowsInput        = document.getElementById('plRowsInput');
+    const emptyBeforeInput = document.getElementById('plEmptyBeforeInput');
     const fontSelect       = document.getElementById('plFontSizeSelect');
     const copiesInput      = document.getElementById('plCopiesInput');
     const showToPrefix     = document.getElementById('plShowToPrefix');
@@ -365,25 +387,37 @@
             + '</div>';
     }
 
-    function syncPresetState() {
+    function applyPresetToInputs() {
         const preset = sheetPreset ? sheetPreset.value : 'auto';
         if (preset === 'auto') {
-            if (colsSelect) colsSelect.disabled = false;
-        } else {
-            const [c] = preset.split('x');
-            if (colsSelect) {
-                colsSelect.value = c;
-                colsSelect.disabled = true;
-            }
+            if (rowsInput) rowsInput.disabled = true;
+            return;
+        }
+        if (rowsInput) rowsInput.disabled = false;
+        if (preset !== 'custom' && preset.includes('x')) {
+            const [c, r] = preset.split('x');
+            if (colsInput) colsInput.value = c;
+            if (rowsInput) rowsInput.value = r;
+        }
+    }
+
+    function onGridInputEdited() {
+        if (!sheetPreset) return;
+        const c = parseInt(colsInput ? colsInput.value : '2', 10) || 2;
+        const r = parseInt(rowsInput ? rowsInput.value : '4', 10) || 4;
+        const candidate = c + 'x' + r;
+        const hasPreset = Array.from(sheetPreset.options).some(opt => opt.value === candidate);
+        if (sheetPreset.value !== 'auto') {
+            sheetPreset.value = hasPreset ? candidate : 'custom';
         }
     }
 
     function renderPreview() {
-        syncPresetState();
-
         const selectedKeys = getSelectedKeys();
         const preset       = sheetPreset ? sheetPreset.value : 'auto';
-        const cols         = colsSelect ? colsSelect.value : '2';
+        const cols         = Math.max(1, Math.min(6, parseInt(colsInput ? colsInput.value : '2', 10) || 2));
+        const rows         = Math.max(1, Math.min(12, parseInt(rowsInput ? rowsInput.value : '4', 10) || 4));
+        const emptyBefore  = Math.max(0, Math.min(50, parseInt(emptyBeforeInput ? emptyBeforeInput.value : '0', 10) || 0));
         const fontSize     = fontSelect ? fontSelect.value : 'md';
         const copies       = Math.max(1, Math.min(50, parseInt(copiesInput ? copiesInput.value : '1', 10) || 1));
         const useTo        = showToPrefix ? showToPrefix.checked : true;
@@ -401,52 +435,60 @@
         }
 
         const cards = [];
+        for (let e = 0; e < emptyBefore; e++) {
+            cards.push('<div class="pl-label-card pl-empty-slot"><span>Empty Slot #' + (e + 1) + '</span></div>');
+        }
+
+        let addressCount = 0;
         selectedKeys.forEach(function(key) {
             const p = partiesData[key];
             if (!p) return;
             for (let c = 0; c < copies; c++) {
+                addressCount++;
                 cards.push(buildLabelCardHtml(p, useTo, usePhone, useBorder));
             }
         });
 
-        const totalLabels = cards.length;
         let html = '';
 
         if (preset === 'auto') {
-            html = '<div class="pl-grid cols-' + cols + ' size-' + fontSize + '">' + cards.join('') + '</div>';
+            html = '<div class="pl-grid size-' + fontSize + '" style="grid-template-columns: repeat(' + cols + ', minmax(0, 1fr));">'
+                + cards.join('')
+                + '</div>';
             if (previewMeta) {
-                previewMeta.textContent = totalLabels + ' label(s) ready (' + selectedKeys.length + ' selected)';
+                previewMeta.textContent = addressCount + ' label(s)'
+                    + (emptyBefore > 0 ? ' + ' + emptyBefore + ' empty' : '')
+                    + ' (' + selectedKeys.length + ' selected)';
             }
         } else {
-            const [cStr, rStr] = preset.split('x');
-            const pCols = parseInt(cStr, 10) || 2;
-            const pRows = parseInt(rStr, 10) || 4;
-            const perSheet = pCols * pRows;
+            const perSheet = cols * rows;
             const totalSheets = Math.ceil(cards.length / perSheet);
 
             for (let s = 0; s < totalSheets; s++) {
                 const slice = cards.slice(s * perSheet, (s + 1) * perSheet);
                 html += '<div class="pl-a4-sheet-wrap">'
                     + '<div class="pl-sheet-label no-print">'
-                    + '<span>A4 Sheet ' + (s + 1) + ' of ' + totalSheets + '</span>'
-                    + '<span>' + slice.length + ' / ' + perSheet + ' labels</span>'
+                    + '<span>A4 Sheet ' + (s + 1) + ' of ' + totalSheets + ' (' + cols + ' &times; ' + rows + ' = ' + perSheet + '/sheet)</span>'
+                    + '<span>' + slice.length + ' / ' + perSheet + ' slots</span>'
                     + '</div>'
-                    + '<div class="pl-a4-sheet cols-' + pCols + ' rows-' + pRows + ' size-' + fontSize + '">'
+                    + '<div class="pl-a4-sheet size-' + fontSize + '" style="grid-template-columns: repeat(' + cols + ', minmax(0, 1fr)); grid-template-rows: repeat(' + rows + ', minmax(0, 1fr));">'
                     + slice.join('')
                     + '</div>'
                     + '</div>';
             }
 
             if (previewMeta) {
-                previewMeta.textContent = totalLabels + ' label(s) across ' + totalSheets + ' A4 sheet(s)';
+                previewMeta.textContent = addressCount + ' label(s)'
+                    + (emptyBefore > 0 ? ' + ' + emptyBefore + ' empty' : '')
+                    + ' across ' + totalSheets + ' A4 sheet(s)';
             }
         }
 
         previewContainer.innerHTML = html;
         previewContainer.classList.remove('d-none');
         emptyState.classList.add('d-none');
-        if (printBtn) printBtn.disabled = totalLabels === 0;
-        if (totalBadge) totalBadge.textContent = String(totalLabels);
+        if (printBtn) printBtn.disabled = addressCount === 0;
+        if (totalBadge) totalBadge.textContent = String(addressCount);
     }
 
     function applyPartyFilter(filterType) {
@@ -483,7 +525,26 @@
             partySelect.addEventListener('change', renderPreview);
         }
 
-        [sheetPreset, colsSelect, fontSelect, copiesInput, showToPrefix, showPhone, showBorder].forEach(function(el) {
+        if (sheetPreset) {
+            sheetPreset.addEventListener('change', function() {
+                applyPresetToInputs();
+                renderPreview();
+            });
+        }
+
+        [colsInput, rowsInput].forEach(function(el) {
+            if (!el) return;
+            el.addEventListener('change', function() {
+                onGridInputEdited();
+                renderPreview();
+            });
+            el.addEventListener('input', function() {
+                onGridInputEdited();
+                renderPreview();
+            });
+        });
+
+        [emptyBeforeInput, fontSelect, copiesInput, showToPrefix, showPhone, showBorder].forEach(function(el) {
             if (!el) return;
             el.addEventListener('change', renderPreview);
             el.addEventListener('input', renderPreview);
@@ -508,7 +569,8 @@
                 if (window.jQuery) {
                     jQuery(partySelect).trigger('change');
                 } else {
-                    renderPreview();
+                    applyPresetToInputs();
+        renderPreview();
                 }
             });
         }
@@ -519,11 +581,13 @@
                 if (window.jQuery) {
                     jQuery(partySelect).trigger('change');
                 } else {
-                    renderPreview();
+                    applyPresetToInputs();
+        renderPreview();
                 }
             });
         }
 
+        applyPresetToInputs();
         renderPreview();
     });
 })();

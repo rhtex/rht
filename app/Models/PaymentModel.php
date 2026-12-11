@@ -36,7 +36,7 @@ class PaymentModel extends Model
      */
     public function getPaymentsWithFilters($filters = [])
     {
-        $builder = $this->select('payments.*, bills.bill_number, vendors.name as vendor_name')
+        $builder = $this->select("payments.*, bills.bill_number, vendors.name as vendor_name, (SELECT GROUP_CONCAT(b2.bill_number ORDER BY pa2.id SEPARATOR ', ') FROM payment_allocations pa2 JOIN bills b2 ON b2.id = pa2.bill_id WHERE pa2.payment_id = payments.id) as allocated_bill_numbers")
                         ->join('bills', 'bills.id = payments.bill_id', 'left')
                         ->join('vendors', 'vendors.id = payments.vendor_id', 'left');
 
@@ -60,13 +60,35 @@ class PaymentModel extends Model
     }
 
     /**
-     * Get payments by bill ID
+     * Get payments by bill ID (including multi-bill payment allocations)
      */
     public function getPaymentsByBill($billId)
     {
-        return $this->where('bill_id', $billId)
-                    ->orderBy('payment_date', 'DESC')
-                    ->findAll();
+        return $this->db->table('payments p')
+            ->select('p.*, COALESCE(pa.amount, p.amount) AS amount, COALESCE(pa.discount_amount, p.discount_amount) AS discount_amount')
+            ->join('payment_allocations pa', 'pa.payment_id = p.id AND pa.bill_id = ' . (int) $billId, 'left')
+            ->groupStart()
+                ->where('p.bill_id', (int) $billId)
+                ->orWhere('pa.bill_id IS NOT NULL', null, false)
+            ->groupEnd()
+            ->orderBy('p.payment_date', 'DESC')
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Get multi-bill allocations for a payment voucher.
+     */
+    public function getAllocationsByPayment(int $paymentId): array
+    {
+        return $this->db->table('payment_allocations pa')
+            ->select('pa.*, b.bill_number, b.bill_date, b.total_amount, b.balance')
+            ->join('bills b', 'b.id = pa.bill_id', 'inner')
+            ->where('pa.payment_id', $paymentId)
+            ->orderBy('b.bill_date', 'ASC')
+            ->orderBy('pa.id', 'ASC')
+            ->get()
+            ->getResultArray();
     }
 
     /**

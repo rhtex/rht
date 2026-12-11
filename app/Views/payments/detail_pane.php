@@ -57,12 +57,23 @@
                     <tr>
                         <th>Bill #</th>
                         <td>
-                            <?php if (!empty($payment['bill_id'])): ?>
+                            <?php if (!empty($allocations)): ?>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <?php foreach ($allocations as $al): ?>
+                                        <a href="<?= site_url('bills/view/' . (int) $al['bill_id']) ?>" class="badge bg-primary-subtle text-primary border text-decoration-none">
+                                            #<?= esc($al['bill_number']) ?>
+                                        </a>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php elseif (!empty($payment['bill_id'])): ?>
                                 <a href="<?= site_url('bills/view/' . $payment['bill_id']) ?>" class="text-decoration-none fw-semibold">
                                     <?= esc($payment['bill_number']) ?>
                                 </a>
                             <?php else: ?>
-                                -
+                                <span class="badge bg-info text-dark">Advance</span>
+                            <?php endif; ?>
+                            <?php if ((float) ($payment['unapplied_amount'] ?? 0) > 0.005): ?>
+                                <div class="mt-1"><span class="badge bg-warning text-dark">Advance: ₹<?= number_format((float) $payment['unapplied_amount'], 2) ?></span></div>
                             <?php endif; ?>
                         </td>
                     </tr>
@@ -109,5 +120,43 @@
                 <?php endif; ?>
             </div>
         </div>
+
+        <?php if (!empty($allocations)): ?>
+            <div class="mt-3">
+                <h6 class="fw-bold text-primary text-uppercase small mb-2">Bills Settled in This Payment</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Bill #</th>
+                                <th>Date</th>
+                                <th class="text-end">Discount</th>
+                                <th class="text-end">Applied</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($allocations as $al): ?>
+                                <tr>
+                                    <td>
+                                        <a href="<?= site_url('bills/view/' . (int) $al['bill_id']) ?>" class="fw-semibold text-decoration-none">
+                                            <?= esc($al['bill_number']) ?>
+                                        </a>
+                                    </td>
+                                    <td><?= !empty($al['bill_date']) ? date('d/m/Y', strtotime($al['bill_date'])) : '-' ?></td>
+                                    <td class="text-end text-danger">&#8377;<?= number_format((float) ($al['discount_amount'] ?? 0), 2) ?></td>
+                                    <td class="text-end fw-bold text-success">&#8377;<?= number_format((float) ($al['amount'] ?? 0), 2) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if ((float) ($payment['unapplied_amount'] ?? 0) > 0.005): ?>
+                                <tr class="table-warning">
+                                    <td colspan="3" class="text-end fw-semibold">Unapplied Advance:</td>
+                                    <td class="text-end fw-bold">&#8377;<?= number_format((float) $payment['unapplied_amount'], 2) ?></td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <?php endif; ?>
     </div>
 </div>

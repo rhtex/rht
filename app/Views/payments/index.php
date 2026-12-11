@@ -142,8 +142,11 @@
                                 <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
                                     <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
                                         <?= esc($payment['payment_number']) ?> &middot; <?= date('d M Y', strtotime($payment['payment_date'])) ?>
-                                        <?php if (!empty($payment['bill_number'])): ?>
-                                            &middot; <?= esc($payment['bill_number']) ?>
+                                        <?php $billRefText = !empty($payment['allocated_bill_numbers']) ? $payment['allocated_bill_numbers'] : ($payment['bill_number'] ?? ''); ?>
+                                        <?php if ($billRefText !== ''): ?>
+                                            &middot; <?= esc($billRefText) ?>
+                                        <?php elseif (($payment['payment_type'] ?? '') === 'supplier_advance'): ?>
+                                            &middot; Advance
                                         <?php endif; ?>
                                     </span>
                                     <span class="fw-bold small text-danger" style="flex: 0 0 auto; white-space: nowrap;">
@@ -200,19 +203,31 @@
                                             <div class="fw-semibold text-dark text-truncate" title="<?= esc($payment['vendor_name']) ?>">
                                                 <?= esc($payment['vendor_name']) ?>
                                             </div>
-                                            <?php if (!empty($payment['bill_number'])): ?>
+                                            <?php $billRefText = !empty($payment['allocated_bill_numbers']) ? $payment['allocated_bill_numbers'] : ($payment['bill_number'] ?? ''); ?>
+                                            <?php if ($billRefText !== ''): ?>
                                                 <div class="pay-split-only small text-muted text-truncate">
-                                                    <i class="fas fa-file-invoice me-1"></i><?= esc($payment['bill_number']) ?>
+                                                    <i class="fas fa-file-invoice me-1"></i><?= esc($billRefText) ?>
+                                                </div>
+                                            <?php elseif (($payment['payment_type'] ?? '') === 'supplier_advance'): ?>
+                                                <div class="pay-split-only small text-info text-truncate">
+                                                    <i class="fas fa-wallet me-1"></i>Advance
                                                 </div>
                                             <?php endif; ?>
                                         </td>
                                         <td class="pay-col-full-only d-none">
-                                            <?php if (!empty($payment['bill_id'])): ?>
+                                            <?php if (!empty($payment['allocated_bill_numbers'])): ?>
+                                                <span class="badge bg-light text-primary border"><?= esc($payment['allocated_bill_numbers']) ?></span>
+                                            <?php elseif (!empty($payment['bill_id'])): ?>
                                                 <a href="<?= site_url('bills/view/' . $payment['bill_id']) ?>" class="badge bg-light text-primary border text-decoration-none" onclick="event.stopPropagation();">
                                                     <i class="fas fa-file-invoice me-1"></i><?= esc($payment['bill_number']) ?>
                                                 </a>
+                                            <?php elseif (($payment['payment_type'] ?? '') === 'supplier_advance'): ?>
+                                                <span class="badge bg-info text-dark">Advance</span>
                                             <?php else: ?>
                                                 <span class="text-muted">-</span>
+                                            <?php endif; ?>
+                                            <?php if ((float) ($payment['unapplied_amount'] ?? 0) > 0.005 && !empty($payment['allocated_bill_numbers'])): ?>
+                                                <span class="badge bg-warning text-dark ms-1">+Advance</span>
                                             <?php endif; ?>
                                         </td>
                                         <td class="pay-col-full-only d-none text-center">

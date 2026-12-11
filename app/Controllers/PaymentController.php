@@ -155,15 +155,41 @@ class PaymentController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Total allocated to bills (₹' . number_format($totalAllocatedCash, 2) . ') cannot exceed Total Payment Amount (₹' . number_format($totalTransfer, 2) . ').');
         }
 
-        $advanceAmount = round(max(0.0, $totalTransfer - $totalAllocatedCash), 2);
+        $advanceAmount   = round(max(0.0, $totalTransfer - $totalAllocatedCash), 2);
+        $totalDiscount   = round(array_sum(array_column($allocations, 'disc_amt')), 2);
+        $totalSettlement = round($totalTransfer + $totalDiscount, 2);
+
         $accountingModel = new \App\Models\AccountingModel();
         $db = \Config\Database::connect();
         $db->transStart();
 
-        $createdPaymentIds = [];
-        $updatedBillIds    = [];
-        $paymentAccount    = ($paymentMode === 'Cash') ? 'Cash' : 'Bank Account';
+        $payNo          = $this->paymentModel->generatePaymentNumber();
+        $singleBillId   = (count($allocations) === 1 && $advanceAmount <= 0.005) ? (int) $allocations[0]['bill']['id'] : null;
+        $paymentType    = (empty($allocations) && $advanceAmount > 0.005) ? 'supplier_advance' : 'bill_payment';
+        $paymentAccount = ($paymentMode === 'Cash') ? 'Cash' : 'Bank Account';
 
+        $this->paymentModel->insert([
+            'bill_id'          => $singleBillId,
+            'vendor_id'        => $vendorId,
+            'payment_type'     => $paymentType,
+            'payment_number'   => $payNo,
+            'payment_date'     => $paymentDate,
+            'payment_mode'     => $paymentMode,
+            'amount'           => $totalTransfer,
+            'unapplied_amount' => $advanceAmount,
+            'discount_amount'  => $totalDiscount,
+            'mahimai_amount'   => 0.00,
+            'postal_charges'   => 0.00,
+            'reference_number' => $refNo ?: null,
+            'bank_account_id'  => $bankAccountId,
+            'notes'            => $notes ?: null,
+            'created_by'       => session('user_id'),
+            'updated_by'       => session('user_id'),
+        ]);
+        $paymentId = (int) $this->paymentModel->getInsertID();
+
+        $updatedBillIds = [];
+        $billRefs       = [];
         foreach ($allocations as $alloc) {
             $bill    = $alloc['bill'];
             $billId  = (int) $bill['id'];
@@ -171,68 +197,27 @@ class PaymentController extends BaseController
             $discAmt = $alloc['disc_amt'];
             $gross   = $alloc['gross'];
 
-            $payNo = $this->paymentModel->generatePaymentNumber();
-            $this->paymentModel->insert([
-                'bill_id'          => $billId,
-                'vendor_id'        => $vendorId,
-                'payment_type'     => 'bill_payment',
-                'payment_number'   => $payNo,
-                'payment_date'     => $paymentDate,
-                'payment_mode'     => $paymentMode,
-                'amount'           => $payAmt,
-                'unapplied_amount' => 0.00,
-                'discount_amount'  => $discAmt,
-                'mahimai_amount'   => 0.00,
-                'postal_charges'   => 0.00,
-                'reference_number' => $refNo ?: null,
-                'bank_account_id'  => $bankAccountId,
-                'notes'            => $notes ?: null,
-                'created_by'       => session('user_id'),
-                'updated_by'       => session('user_id'),
+            $db->table('payment_allocations')->insert([
+                'payment_id'      => $paymentId,
+                'bill_id'         => $billId,
+                'amount'          => $payAmt,
+                'discount_amount' => $discAmt,
             ]);
-            $payId = (int) $this->paymentModel->getInsertID();
-            $createdPaymentIds[] = $payId;
-            $updatedBillIds[]    = $billId;
-
-            $payRef = "Vendor Payment: {$payNo} (Ref: {$bill['bill_number']})";
-            $accountingModel->postEntry('Accounts Payable', $paymentDate, $gross, 0, "Gross settlement for {$payNo}", 'vendor_payment', $payId);
-            if ($payAmt > 0) {
-                $accountingModel->postEntry($paymentAccount, $paymentDate, 0, $payAmt, $payRef, 'vendor_payment', $payId);
-            }
-            if ($discAmt > 0) {
-                $accountingModel->postEntry('Vendor Payment Discount', $paymentDate, 0, $discAmt, "Discount received on {$payNo}", 'vendor_payment', $payId);
-            }
 
             $newPaid = round((float) $bill['paid_amount'] + $gross, 2);
             $this->billModel->update($billId, ['paid_amount' => $newPaid]);
             $this->billModel->updateBalance($billId);
+            $updatedBillIds[] = $billId;
+            $billRefs[]       = $bill['bill_number'];
         }
 
-        if ($advanceAmount > 0.005) {
-            $advNo = $this->paymentModel->generatePaymentNumber();
-            $this->paymentModel->insert([
-                'bill_id'          => null,
-                'vendor_id'        => $vendorId,
-                'payment_type'     => 'supplier_advance',
-                'payment_number'   => $advNo,
-                'payment_date'     => $paymentDate,
-                'payment_mode'     => $paymentMode,
-                'amount'           => $advanceAmount,
-                'unapplied_amount' => $advanceAmount,
-                'discount_amount'  => 0.00,
-                'mahimai_amount'   => 0.00,
-                'postal_charges'   => 0.00,
-                'reference_number' => $refNo ?: null,
-                'bank_account_id'  => $bankAccountId,
-                'notes'            => ($notes !== '' ? $notes . ' (Advance)' : 'Supplier Advance'),
-                'created_by'       => session('user_id'),
-                'updated_by'       => session('user_id'),
-            ]);
-            $advId = (int) $this->paymentModel->getInsertID();
-            $createdPaymentIds[] = $advId;
-
-            $accountingModel->postEntry('Accounts Payable', $paymentDate, $advanceAmount, 0, "Vendor Advance {$advNo}", 'vendor_payment', $advId);
-            $accountingModel->postEntry($paymentAccount, $paymentDate, 0, $advanceAmount, "Vendor Advance: {$advNo}", 'vendor_payment', $advId);
+        $refDesc = !empty($billRefs)
+            ? 'Bills: ' . implode(', ', $billRefs)
+            : 'Supplier Advance';
+        $accountingModel->postEntry('Accounts Payable', $paymentDate, $totalSettlement, 0, "Gross settlement for {$payNo} ({$refDesc})", 'vendor_payment', $paymentId);
+        $accountingModel->postEntry($paymentAccount, $paymentDate, 0, $totalTransfer, "Vendor Payment: {$payNo} ({$refDesc})", 'vendor_payment', $paymentId);
+        if ($totalDiscount > 0) {
+            $accountingModel->postEntry('Vendor Payment Discount', $paymentDate, 0, $totalDiscount, "Discount received on {$payNo}", 'vendor_payment', $paymentId);
         }
 
         $db->transComplete();
@@ -242,9 +227,7 @@ class PaymentController extends BaseController
         }
 
         if (function_exists('zoho_auto_sync')) {
-            foreach ($createdPaymentIds as $pid) {
-                zoho_auto_sync('vendor_payments', $pid, 'CREATE');
-            }
+            zoho_auto_sync('vendor_payments', $paymentId, 'CREATE');
             foreach (array_unique($updatedBillIds) as $bid) {
                 zoho_auto_sync('bills', $bid, 'UPDATE');
             }
@@ -258,8 +241,8 @@ class PaymentController extends BaseController
             $parts[] = '₹' . number_format($advanceAmount, 2) . ' recorded as Advance';
         }
 
-        return redirect()->to('vendors/view/' . $vendorId)
-            ->with('success', 'Payment recorded: ' . implode(' and ', $parts) . '.');
+        return redirect()->to('payments/view/' . $paymentId)
+            ->with('success', 'Payment #' . $payNo . ' recorded: ' . implode(' and ', $parts) . '.');
     }
 
     public function view($id)
@@ -277,6 +260,7 @@ class PaymentController extends BaseController
             return redirect()->to('payments')->with('error', 'Payment not found.');
         }
 
+        $data['allocations'] = $this->paymentModel->getAllocationsByPayment((int) $id);
         $data['title'] = 'Payment Details - ' . $data['payment']['payment_number'];
         if ($this->request->getGet('ajax') === '1') {
             return view('payments/detail_pane', $data);
@@ -369,14 +353,26 @@ class PaymentController extends BaseController
             zoho_auto_sync('vendor_payments', (int) $id, 'DELETE');
         }
 
+        $allocations = $this->paymentModel->getAllocationsByPayment((int) $id);
         $bill = $payment['bill_id'] ? $this->billModel->find($payment['bill_id']) : null;
         $settlement = $payment['amount'] + $payment['discount_amount'] + $payment['mahimai_amount'] + $payment['postal_charges'];
 
         $db = \Config\Database::connect();
         $db->transStart();
 
-        // Revert bill totals
-        if ($bill) {
+        // Revert bill totals (multi-bill allocations or single bill)
+        if (!empty($allocations)) {
+            foreach ($allocations as $alloc) {
+                $allocBill = $this->billModel->find((int) $alloc['bill_id']);
+                if ($allocBill) {
+                    $allocGross = (float) $alloc['amount'] + (float) $alloc['discount_amount'];
+                    $newPaid = max(0, (float) $allocBill['paid_amount'] - $allocGross);
+                    $this->billModel->update($allocBill['id'], ['paid_amount' => $newPaid]);
+                    $this->billModel->updateBalance($allocBill['id']);
+                }
+            }
+            $db->table('payment_allocations')->where('payment_id', (int) $id)->delete();
+        } elseif ($bill) {
             $newPaidAmount = max(0, $bill['paid_amount'] - $settlement);
             $this->billModel->update($bill['id'], ['paid_amount' => $newPaidAmount]);
             $this->billModel->updateBalance($bill['id']);

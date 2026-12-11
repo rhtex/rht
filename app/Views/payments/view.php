@@ -80,7 +80,27 @@
                                         <?php endif; ?>
                                     </td>
                                 </tr>
-                                <tr><th>Bill Reference</th><td><a href="<?= site_url('bills/view/' . $payment['bill_id']) ?>"><?= esc($payment['bill_number']) ?></a></td></tr>
+                                <tr>
+                                    <th>Bill Reference</th>
+                                    <td>
+                                        <?php if (!empty($allocations)): ?>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                <?php foreach ($allocations as $al): ?>
+                                                    <a href="<?= site_url('bills/view/' . (int) $al['bill_id']) ?>" class="badge bg-primary-subtle text-primary border text-decoration-none">
+                                                        #<?= esc($al['bill_number']) ?> (₹<?= number_format((float) $al['amount'], 2) ?>)
+                                                    </a>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        <?php elseif (!empty($payment['bill_id'])): ?>
+                                            <a href="<?= site_url('bills/view/' . $payment['bill_id']) ?>"><?= esc($payment['bill_number']) ?></a>
+                                        <?php else: ?>
+                                            <span class="badge bg-info text-dark">Vendor Advance</span>
+                                        <?php endif; ?>
+                                        <?php if ((float) ($payment['unapplied_amount'] ?? 0) > 0.005): ?>
+                                            <div class="mt-1"><span class="badge bg-warning text-dark">Unapplied Advance: ₹<?= number_format((float) $payment['unapplied_amount'], 2) ?></span></div>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
                                 <tr><th>Mode</th><td><?= esc($payment['payment_mode']) ?></td></tr>
                                 <tr><th>Reference #</th><td><?= esc($payment['reference_number']) ?: '-' ?></td></tr>
                             </table>
@@ -125,6 +145,46 @@
                             <?php endif; ?>
                         </div>
                     </div>
+
+                    <?php if (!empty($allocations)): ?>
+                        <div class="mt-4">
+                            <h5 class="mb-2"><i class="fas fa-file-invoice-dollar text-primary me-1"></i> Bills Settled in This Payment</h5>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Bill #</th>
+                                            <th>Bill Date</th>
+                                            <th class="text-end">Bill Total</th>
+                                            <th class="text-end">Discount</th>
+                                            <th class="text-end">Amount Applied</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($allocations as $al): ?>
+                                            <tr>
+                                                <td>
+                                                    <a href="<?= site_url('bills/view/' . (int) $al['bill_id']) ?>" class="fw-semibold text-decoration-none">
+                                                        <?= esc($al['bill_number']) ?>
+                                                    </a>
+                                                </td>
+                                                <td><?= !empty($al['bill_date']) ? date('d/m/Y', strtotime($al['bill_date'])) : '-' ?></td>
+                                                <td class="text-end">₹<?= number_format((float) ($al['total_amount'] ?? 0), 2) ?></td>
+                                                <td class="text-end text-danger">₹<?= number_format((float) ($al['discount_amount'] ?? 0), 2) ?></td>
+                                                <td class="text-end fw-bold text-success">₹<?= number_format((float) ($al['amount'] ?? 0), 2) ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                        <?php if ((float) ($payment['unapplied_amount'] ?? 0) > 0.005): ?>
+                                            <tr class="table-warning">
+                                                <td colspan="4" class="text-end fw-semibold">Unapplied Advance Balance:</td>
+                                                <td class="text-end fw-bold">₹<?= number_format((float) $payment['unapplied_amount'], 2) ?></td>
+                                            </tr>
+                                        <?php endif; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 <div class="card-footer text-muted small">
                     Created on: <?= date('d/m/Y H:i', strtotime($payment['created_at'])) ?>

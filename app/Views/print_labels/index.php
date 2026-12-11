@@ -318,11 +318,11 @@
             </div>
             <div class="col-6 col-md-2 col-lg-1">
                 <label for="plMarginLeft" class="form-label small mb-1">Left</label>
-                <input type="number" id="plMarginLeft" class="form-control form-control-sm" value="6" min="0" max="60" step="0.5">
+                <input type="number" id="plMarginLeft" class="form-control form-control-sm" value="4" min="0" max="60" step="0.5">
             </div>
             <div class="col-6 col-md-2 col-lg-1">
                 <label for="plMarginRight" class="form-label small mb-1">Right</label>
-                <input type="number" id="plMarginRight" class="form-control form-control-sm" value="6" min="0" max="60" step="0.5">
+                <input type="number" id="plMarginRight" class="form-control form-control-sm" value="4" min="0" max="60" step="0.5">
             </div>
             <div class="col-6 col-md-2 col-lg-2">
                 <label for="plRowGap" class="form-label small mb-1">Gap between labels (row)</label>
@@ -417,7 +417,7 @@
         return Array.from(partySelect.selectedOptions).map(opt => opt.value).filter(Boolean);
     }
 
-    let lastLayout = { mT: 8, mB: 8, mL: 6, mR: 6, areaW: 198, areaH: 280 };
+    let lastLayout = { mT: 8, mB: 8, mL: 4, mR: 4, areaW: 202, areaH: 280 };
     const PAGE_CSS = `
     .pl-page, .pl-page * { box-sizing: border-box; }
     .pl-page-wrap { width: 210mm; margin: 0 auto 14px auto; page-break-after: always; break-after: page; }
@@ -560,8 +560,8 @@
         };
         const mT = num(marginTopInput, 8, 0, 60);
         const mB = num(marginBottomInput, 8, 0, 60);
-        const mL = num(marginLeftInput, 6, 0, 60);
-        const mR = num(marginRightInput, 6, 0, 60);
+        const mL = num(marginLeftInput, 4, 0, 60);
+        const mR = num(marginRightInput, 4, 0, 60);
         const rowGap = num(rowGapInput, 2, 0, 30);
         const colGap = num(colGapInput, 2, 0, 30);
         const PAGE_W = 210, PAGE_H = 296;

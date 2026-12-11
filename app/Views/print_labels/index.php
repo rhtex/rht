@@ -243,7 +243,6 @@
             <div class="col-6 col-md-3 col-lg-2">
                 <label for="plSheetPreset" class="form-label fw-semibold small mb-1">A4 Sheet Preset</label>
                 <select id="plSheetPreset" class="form-select form-select-sm no-select2">
-                    <option value="auto">Auto (Flow)</option>
                     <option value="1x2">2 / A4 (1 &times; 2)</option>
                     <option value="2x2">4 / A4 (2 &times; 2)</option>
                     <option value="2x3">6 / A4 (2 &times; 3)</option>
@@ -308,6 +307,32 @@
                 <input type="number" id="plLabelHeightInput" class="form-control form-control-sm" placeholder="Auto" min="15" max="297" step="0.5">
             </div>
 
+            <div class="col-12"><hr class="my-1"><div class="small fw-semibold text-muted">Page Margins &amp; Gaps (mm) &mdash; A4 210 &times; 297</div></div>
+            <div class="col-6 col-md-2 col-lg-1">
+                <label for="plMarginTop" class="form-label small mb-1">Top</label>
+                <input type="number" id="plMarginTop" class="form-control form-control-sm" value="8" min="0" max="60" step="0.5">
+            </div>
+            <div class="col-6 col-md-2 col-lg-1">
+                <label for="plMarginBottom" class="form-label small mb-1">Bottom</label>
+                <input type="number" id="plMarginBottom" class="form-control form-control-sm" value="8" min="0" max="60" step="0.5">
+            </div>
+            <div class="col-6 col-md-2 col-lg-1">
+                <label for="plMarginLeft" class="form-label small mb-1">Left</label>
+                <input type="number" id="plMarginLeft" class="form-control form-control-sm" value="6" min="0" max="60" step="0.5">
+            </div>
+            <div class="col-6 col-md-2 col-lg-1">
+                <label for="plMarginRight" class="form-label small mb-1">Right</label>
+                <input type="number" id="plMarginRight" class="form-control form-control-sm" value="6" min="0" max="60" step="0.5">
+            </div>
+            <div class="col-6 col-md-2 col-lg-2">
+                <label for="plRowGap" class="form-label small mb-1">Gap between labels (row)</label>
+                <input type="number" id="plRowGap" class="form-control form-control-sm" value="2" min="0" max="30" step="0.5">
+            </div>
+            <div class="col-6 col-md-2 col-lg-2">
+                <label for="plColGap" class="form-label small mb-1">Gap between columns</label>
+                <input type="number" id="plColGap" class="form-control form-control-sm" value="2" min="0" max="30" step="0.5">
+            </div>
+
             <div class="col-12 col-lg-8 d-flex flex-wrap align-items-end gap-4 pb-1">
                 <div class="form-check form-switch">
                     <input class="form-check-input" type="checkbox" id="plShowToPrefix" checked>
@@ -357,6 +382,12 @@
     const labelWidthInput  = document.getElementById('plLabelWidthInput');
     const labelHeightInput = document.getElementById('plLabelHeightInput');
     const fontSelect       = document.getElementById('plFontSizeSelect');
+    const marginTopInput    = document.getElementById('plMarginTop');
+    const marginBottomInput = document.getElementById('plMarginBottom');
+    const marginLeftInput   = document.getElementById('plMarginLeft');
+    const marginRightInput  = document.getElementById('plMarginRight');
+    const rowGapInput       = document.getElementById('plRowGap');
+    const colGapInput       = document.getElementById('plColGap');
     const copiesInput      = document.getElementById('plCopiesInput');
     const showToPrefix     = document.getElementById('plShowToPrefix');
     const showPhone        = document.getElementById('plShowPhone');
@@ -386,6 +417,38 @@
         return Array.from(partySelect.selectedOptions).map(opt => opt.value).filter(Boolean);
     }
 
+    const PAGE_CSS = `
+    .pl-page, .pl-page * { box-sizing: border-box; }
+    .pl-page-wrap { width: 210mm; margin: 0 auto 14px auto; page-break-after: always; break-after: page; }
+    .pl-page-wrap:last-child { page-break-after: auto; break-after: auto; margin-bottom: 0; }
+    .pl-page { width: 210mm; height: 296mm; background: #ffffff; overflow: hidden; position: relative; font-family: Arial, Helvetica, sans-serif; color: #000000; }
+    .pl-page-grid { display: grid; }
+    .pl-page .pl-label-card {
+        background: #ffffff; border: 1.5px solid #0f172a; border-radius: 0; padding: 7px 10px; color: #000000;
+        display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+        break-inside: avoid; page-break-inside: avoid; min-width: 0; min-height: 0;
+    }
+    .pl-page .pl-label-card.no-border { border: 0; }
+    .pl-page .pl-label-card.pl-empty-slot { border: 1px dashed #cbd5e1; background: #f8fafc; color: #94a3b8; align-items: center; font-size: 11px; }
+    .pl-page .pl-to-prefix { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #334155; margin-bottom: 2px; }
+    .pl-page .pl-to-name { font-size: 15px; font-weight: 800; margin-bottom: 3px; color: #000000; }
+    .pl-page .pl-to-address { font-size: 12.5px; line-height: 1.35; color: #0f172a; }
+    .pl-page .pl-to-address-line { display: block; }
+    .pl-page .pl-to-phone { margin-top: 4px; font-size: 12.5px; font-weight: 700; color: #000000; }
+    .pl-page.size-sm .pl-to-prefix { font-size: 10px; }
+    .pl-page.size-sm .pl-to-name { font-size: 13px; }
+    .pl-page.size-sm .pl-to-address, .pl-page.size-sm .pl-to-phone { font-size: 11px; }
+    .pl-page.size-lg .pl-to-prefix { font-size: 12px; }
+    .pl-page.size-lg .pl-to-name { font-size: 18px; }
+    .pl-page.size-lg .pl-to-address, .pl-page.size-lg .pl-to-phone { font-size: 14px; }
+    .pl-page .text-muted { color: #64748b !important; font-style: italic; }
+    `;
+    (function() {
+        const st = document.createElement('style');
+        st.id = 'plPageCss';
+        st.textContent = PAGE_CSS + ' #plPreviewContainer { overflow-x: auto; padding-bottom: 6px; } #plPreviewContainer .pl-page { box-shadow: 0 2px 10px rgba(15,23,42,.25); }';
+        document.head.appendChild(st);
+    })();
     function buildLabelCardHtml(p, useTo, usePhone, useBorder, cardStyle) {
         const lines = [];
         if (p.street) {
@@ -417,10 +480,6 @@
 
     function applyPresetToInputs() {
         const preset = sheetPreset ? sheetPreset.value : 'auto';
-        if (preset === 'auto') {
-            if (rowsInput) rowsInput.disabled = true;
-            return;
-        }
         if (rowsInput) rowsInput.disabled = false;
         if (preset !== 'custom' && preset.includes('x')) {
             const [c, r] = preset.split('x');
@@ -493,12 +552,25 @@
             return;
         }
 
-        const cardStyle = hasFixedSize ? ('width: ' + labelW + 'mm; height: ' + labelH + 'mm;') : '';
-        const sizeLabel = hasFixedSize ? (' · ' + labelW + '×' + labelH + ' mm') : '';
+        const num = function(el, def, min, max) {
+            const v = parseFloat(el ? el.value : '');
+            const n = isNaN(v) ? def : v;
+            return Math.max(min, Math.min(max, n));
+        };
+        const mT = num(marginTopInput, 8, 0, 60);
+        const mB = num(marginBottomInput, 8, 0, 60);
+        const mL = num(marginLeftInput, 6, 0, 60);
+        const mR = num(marginRightInput, 6, 0, 60);
+        const rowGap = num(rowGapInput, 2, 0, 30);
+        const colGap = num(colGapInput, 2, 0, 30);
+        const PAGE_W = 210, PAGE_H = 296;
+        const areaW = PAGE_W - mL - mR;
+        const areaH = PAGE_H - mT - mB;
 
+        const cardStyle = '';
         const cards = [];
         for (let e = 0; e < emptyBefore; e++) {
-            cards.push('<div class="pl-label-card pl-empty-slot"' + (cardStyle ? ' style="' + cardStyle + '"' : '') + '><span>Empty Slot #' + (e + 1) + '</span></div>');
+            cards.push('<div class="pl-label-card pl-empty-slot"><span>Empty Slot #' + (e + 1) + '</span></div>');
         }
 
         let addressCount = 0;
@@ -513,53 +585,52 @@
 
         let html = '';
         let sizeWarn = '';
+        const perSheet = cols * rows;
+        const totalSheets = Math.max(1, Math.ceil(cards.length / perSheet));
 
-        if (preset === 'auto') {
-            const gridColsCss = hasFixedSize
-                ? 'grid-template-columns: repeat(' + cols + ', ' + labelW + 'mm); grid-auto-rows: ' + labelH + 'mm; justify-content: start;'
-                : 'grid-template-columns: repeat(' + cols + ', minmax(0, 1fr));';
-            html = '<div class="pl-grid size-' + fontSize + '" style="' + gridColsCss + '">'
-                + cards.join('')
+        let effW = (areaW - (cols - 1) * colGap) / cols;
+        let effH = (areaH - (rows - 1) * rowGap) / rows;
+        if (hasFixedSize) {
+            effW = labelW;
+            effH = labelH;
+            const needW = cols * labelW + (cols - 1) * colGap;
+            const needH = rows * labelH + (rows - 1) * rowGap;
+            if (needW > areaW + 0.01 || needH > areaH + 0.01) {
+                const maxCols = Math.max(1, Math.floor((areaW + colGap) / (labelW + colGap)));
+                const maxRows = Math.max(1, Math.floor((areaH + rowGap) / (labelH + rowGap)));
+                sizeWarn = 'Warning: ' + cols + ' × ' + rows + ' labels of ' + labelW + '×' + labelH + ' mm need '
+                    + needW.toFixed(1) + '×' + needH.toFixed(1) + ' mm but the printable area is '
+                    + areaW.toFixed(1) + '×' + areaH.toFixed(1) + ' mm. Max that fits: ' + maxCols + ' cols × ' + maxRows + ' rows.';
+            }
+        } else if (effW <= 0 || effH <= 0) {
+            sizeWarn = 'Warning: margins/gaps leave no room for labels. Reduce margins, gaps, rows or columns.';
+        }
+
+        const sizeLabel = ' · ' + effW.toFixed(1) + '×' + effH.toFixed(1) + ' mm each';
+        const colTrack = hasFixedSize ? (labelW + 'mm') : 'minmax(0, 1fr)';
+        const rowTrack = hasFixedSize ? (labelH + 'mm') : 'minmax(0, 1fr)';
+        const pageStyle = 'padding: ' + mT + 'mm ' + mR + 'mm ' + mB + 'mm ' + mL + 'mm;';
+        const gridStyle = 'width: ' + areaW + 'mm; height: ' + areaH + 'mm; column-gap: ' + colGap + 'mm; row-gap: ' + rowGap + 'mm;'
+            + ' grid-template-columns: repeat(' + cols + ', ' + colTrack + '); grid-template-rows: repeat(' + rows + ', ' + rowTrack + ');'
+            + ' justify-content: start; align-content: start;';
+
+        for (let s = 0; s < totalSheets; s++) {
+            const slice = cards.slice(s * perSheet, (s + 1) * perSheet);
+            html += '<div class="pl-page-wrap">'
+                + '<div class="pl-sheet-label no-print">'
+                + '<span>A4 Sheet ' + (s + 1) + ' of ' + totalSheets + ' (' + cols + ' &times; ' + rows + ' = ' + perSheet + '/sheet' + sizeLabel + ')</span>'
+                + '<span>' + slice.length + ' / ' + perSheet + ' slots</span>'
+                + '</div>'
+                + '<div class="pl-page size-' + fontSize + '" style="' + pageStyle + '">'
+                + '<div class="pl-page-grid" style="' + gridStyle + '">' + slice.join('') + '</div>'
+                + '</div>'
                 + '</div>';
-            if (previewMeta) {
-                previewMeta.textContent = addressCount + ' label(s)'
-                    + (emptyBefore > 0 ? ' + ' + emptyBefore + ' empty' : '')
-                    + ' (' + selectedKeys.length + ' selected)' + sizeLabel;
-            }
-        } else {
-            const perSheet = cols * rows;
-            const totalSheets = Math.ceil(cards.length / perSheet);
-            if (hasFixedSize) {
-                const needW = cols * labelW + (cols - 1) * 2;
-                const needH = rows * labelH + (rows - 1) * 2;
-                const maxCols = Math.max(1, Math.floor((198 + 2) / (labelW + 2)));
-                const maxRows = Math.max(1, Math.floor((281 + 2) / (labelH + 2)));
-                if (needW > 198 || needH > 281) {
-                    sizeWarn = 'Warning: ' + cols + ' × ' + rows + ' labels of ' + labelW + '×' + labelH + ' mm need ' + needW.toFixed(1) + '×' + needH.toFixed(1) + ' mm but A4 printable area is 198×281 mm. Max that fits: ' + maxCols + ' cols × ' + maxRows + ' rows.';
-                }
-            }
-            const sheetGridCss = hasFixedSize
-                ? 'grid-template-columns: repeat(' + cols + ', ' + labelW + 'mm); grid-template-rows: repeat(' + rows + ', ' + labelH + 'mm); justify-content: start; align-content: start; height: auto;'
-                : 'grid-template-columns: repeat(' + cols + ', minmax(0, 1fr)); grid-template-rows: repeat(' + rows + ', minmax(0, 1fr));';
+        }
 
-            for (let s = 0; s < totalSheets; s++) {
-                const slice = cards.slice(s * perSheet, (s + 1) * perSheet);
-                html += '<div class="pl-a4-sheet-wrap">'
-                    + '<div class="pl-sheet-label no-print">'
-                    + '<span>A4 Sheet ' + (s + 1) + ' of ' + totalSheets + ' (' + cols + ' &times; ' + rows + ' = ' + perSheet + '/sheet' + sizeLabel + ')</span>'
-                    + '<span>' + slice.length + ' / ' + perSheet + ' slots</span>'
-                    + '</div>'
-                    + '<div class="pl-a4-sheet size-' + fontSize + '" style="' + sheetGridCss + '">'
-                    + slice.join('')
-                    + '</div>'
-                    + '</div>';
-            }
-
-            if (previewMeta) {
-                previewMeta.textContent = addressCount + ' label(s)'
-                    + (emptyBefore > 0 ? ' + ' + emptyBefore + ' empty' : '')
-                    + ' across ' + totalSheets + ' A4 sheet(s)' + sizeLabel;
-            }
+        if (previewMeta) {
+            previewMeta.textContent = addressCount + ' label(s)'
+                + (emptyBefore > 0 ? ' + ' + emptyBefore + ' empty' : '')
+                + ' across ' + totalSheets + ' A4 sheet(s)' + sizeLabel;
         }
 
         if (sizeWarn) {
@@ -644,7 +715,7 @@
             });
         });
 
-        [emptyBeforeInput, fontSelect, copiesInput, showToPrefix, showPhone, showBorder].forEach(function(el) {
+        [emptyBeforeInput, fontSelect, copiesInput, showToPrefix, showPhone, showBorder, marginTopInput, marginBottomInput, marginLeftInput, marginRightInput, rowGapInput, colGapInput].forEach(function(el) {
             if (!el) return;
             el.addEventListener('change', renderPreview);
             el.addEventListener('input', renderPreview);
@@ -709,137 +780,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Print Labels</title>
 <style>
-    * { box-sizing: border-box; }
-    @page { size: A4 portrait; margin: 8mm 6mm; }
-    html, body {
-        margin: 0;
-        padding: 0;
-        background: #f1f5f9;
-        color: #000000;
-        font-family: Arial, Helvetica, sans-serif;
-    }
+    @page { size: A4 portrait; margin: 0; }
+    html, body { margin: 0; padding: 0; background: #e2e8f0; }
     .print-toolbar {
-        max-width: 210mm;
-        margin: 10px auto;
-        padding: 8px 12px;
-        background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
+        width: 210mm; margin: 10px auto; padding: 8px 12px; background: #ffffff;
+        border: 1px solid #cbd5e1; border-radius: 6px;
+        display: flex; justify-content: space-between; align-items: center;
+        font-family: Arial, Helvetica, sans-serif; font-size: 13px;
     }
     .print-toolbar button {
-        background: #1d4ed8;
-        color: #ffffff;
-        border: 0;
-        padding: 7px 16px;
-        border-radius: 6px;
-        font-weight: 600;
-        cursor: pointer;
-        font-size: 13px;
+        background: #1d4ed8; color: #ffffff; border: 0; padding: 7px 16px;
+        border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 13px;
     }
-    .pl-a4-sheet-wrap {
-        width: 198mm;
-        height: 281mm;
-        margin: 0 auto 12px auto;
-        background: #ffffff;
-        padding: 0;
-        overflow: hidden;
-        page-break-after: always;
-        break-after: page;
-    }
-    .pl-a4-sheet-wrap:last-child {
-        page-break-after: auto;
-        break-after: auto;
-    }
-    .pl-a4-sheet {
-        display: grid;
-        width: 100%;
-        height: 281mm;
-        gap: 2mm;
-    }
-    .pl-grid {
-        display: grid;
-        width: 198mm;
-        margin: 0 auto;
-        background: #ffffff;
-        padding: 0;
-        gap: 2mm;
-    }
-    .pl-label-card {
-        background: #ffffff;
-        border: 1.5px solid #0f172a;
-        padding: 7px 10px;
-        color: #000000;
-        break-inside: avoid;
-        page-break-inside: avoid;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        overflow: hidden;
-    }
-    .pl-label-card.no-border {
-        border: 0 !important;
-    }
-    .pl-label-card.pl-empty-slot {
-        visibility: hidden !important;
-        border: 0 !important;
-    }
-    .pl-to-prefix {
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        color: #334155;
-        margin-bottom: 2px;
-    }
-    .pl-to-name {
-        font-size: 15px;
-        font-weight: 800;
-        margin-bottom: 3px;
-        color: #000000;
-    }
-    .pl-to-address {
-        font-size: 12.5px;
-        line-height: 1.35;
-        color: #0f172a;
-    }
-    .pl-to-address-line { display: block; }
-    .pl-to-phone {
-        margin-top: 4px;
-        font-size: 12.5px;
-        font-weight: 700;
-        color: #000000;
-    }
-    .size-sm .pl-to-prefix { font-size: 10px; }
-    .size-sm .pl-to-name { font-size: 13px; }
-    .size-sm .pl-to-address, .size-sm .pl-to-phone { font-size: 11px; }
-    .size-lg .pl-to-prefix { font-size: 12px; }
-    .size-lg .pl-to-name { font-size: 18px; }
-    .size-lg .pl-to-address, .size-lg .pl-to-phone { font-size: 14px; }
-    .text-muted { color: #64748b; font-style: italic; }
     .no-print { display: none !important; }
+    ${PAGE_CSS}
+    .pl-page { box-shadow: 0 2px 8px rgba(15,23,42,.2); }
+    .pl-page .pl-label-card.pl-empty-slot { visibility: hidden !important; border: 0 !important; background: transparent !important; }
     @media print {
         html, body { background: #ffffff; }
         .print-toolbar { display: none !important; }
-        .pl-a4-sheet-wrap, .pl-grid {
-            width: 100%;
-            margin: 0;
-            padding: 0;
-        }
+        .pl-page-wrap { margin: 0 !important; }
+        .pl-page { box-shadow: none !important; }
     }
 </style>
 </head>
 <body>
     <div class="print-toolbar">
-        <strong>Address Labels Ready to Print</strong>
+        <strong>Address Labels &mdash; A4 (210 &times; 297 mm)</strong>
         <button type="button" onclick="window.print()">Print Now</button>
     </div>
     ${previewContainer.innerHTML}
     <script>
         window.addEventListener('load', function() {
-            setTimeout(function() { window.print(); }, 180);
+            setTimeout(function() { window.print(); }, 250);
         });
     <\/script>
 </body>

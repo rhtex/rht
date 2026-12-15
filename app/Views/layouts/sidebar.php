@@ -19,7 +19,7 @@
                 
                 $isSales = in_array($segment1, ['customers', 'quotations', 'sales_orders', 'customer_orders', 'invoices', 'eway_bills', 'sales_returns', 'invoice_payments', 'agents', 'agent-payments']);
 $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_credit_notes', 'amazon_reports']);
-                $isPurchases = in_array($segment1, ['vendors', 'bills', 'vendor_credits', 'payments', 'expenses', 'expense_categories']);
+                $isPurchases = in_array($segment1, ['vendors', 'bills', 'vendor_credits', 'payments', 'expenses', 'expense_categories', 'bought_notes']);
                 $isInventory = in_array($segment1, ['products', 'product_categories']);
                 $isProduction = in_array($segment1, ['production', 'weavers']) || ($segment1 === 'production' && $segment2 === 'colors');
                 $isOperations = in_array($segment1, ['transports', 'vehicles', 'indian_banks', 'gst_verification', 'all_tracking', 'print_labels']);
@@ -286,6 +286,13 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                                 <i class="nav-icon fas fa-money-check-alt text-success"></i>
                                 <p><?= lang("App.payments") ?></p>
                             </a>
+                        </li>
+                        <li class="nav-item has-quick-add">
+                            <a href="<?= site_url('bought_notes') ?>" class="nav-link <?= ($segment1 === 'bought_notes') ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-clipboard-list text-info"></i>
+                                <p>Bought Note</p>
+                            </a>
+                            <?= $quickAdd('bought_notes/manage', 'bill.view', 'Add Bought Note') ?>
                         </li>
                         <?php endif; ?>
                         <?php if(can('expense.view')): ?>

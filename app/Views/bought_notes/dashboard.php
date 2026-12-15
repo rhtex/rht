@@ -1,0 +1,172 @@
+<?= $this->extend('layouts/master') ?>
+
+<?= $this->section('title') ?><?= esc($title) ?><?= $this->endSection() ?>
+
+<?= $this->section('header') ?>
+<div class="row mb-3 align-items-center">
+    <div class="col-sm-8">
+        <h1 class="m-0"><i class="fas fa-clipboard-list text-info me-2"></i>Bought Note</h1>
+        <div class="text-muted small">Procurement overview &amp; monthly register</div>
+    </div>
+    <div class="col-sm-4 text-end">
+        <a href="<?= site_url('bought_notes/manage') ?>" class="btn btn-primary btn-sm">
+            <i class="fas fa-plus me-1"></i> Add Entry
+        </a>
+    </div>
+</div>
+<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<?= view('bought_notes/_tabs', ['activeTab' => $activeTab]) ?>
+
+<?php
+$fmt = static fn($n) => '&#8377;' . number_format((float) $n, 2);
+$qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '0'), '.');
+?>
+
+<!-- KPIs -->
+<div class="row g-3 mb-3">
+    <div class="col-xl-3 col-sm-6">
+        <div class="bt-stat bt-g-blue">
+            <i class="fas fa-rupee-sign bt-stat-icon"></i>
+            <div class="bt-stat-num"><?= $fmt($totals['total_amount'] ?? 0) ?></div>
+            <div class="bt-stat-label" style="font-size:.72rem;">Total Amount (All Periods)</div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="bt-stat bt-g-green">
+            <i class="fas fa-cubes bt-stat-icon"></i>
+            <div class="bt-stat-num"><?= esc($qtyFmt($totals['total_qty'] ?? 0) ?: '0') ?></div>
+            <div class="bt-stat-label" style="font-size:.72rem;">Total Qty (All Periods)</div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="bt-stat bt-g-amber">
+            <i class="fas fa-receipt bt-stat-icon"></i>
+            <div class="bt-stat-num"><?= number_format((int) ($totals['total_bills'] ?? 0)) ?></div>
+            <div class="bt-stat-label" style="font-size:.72rem;">Bills Recorded</div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="bt-stat bt-g-purple">
+            <i class="fas fa-users bt-stat-icon"></i>
+            <div class="bt-stat-num"><?= number_format((int) ($totals['total_suppliers'] ?? 0)) ?></div>
+            <div class="bt-stat-label" style="font-size:.72rem;">Unique Suppliers</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-2"><strong>Monthly Procurement Amount</strong></div>
+            <div class="card-body"><canvas id="bnChartMonthly" style="height:260px;"></canvas></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-2"><strong>Top Suppliers by Amount</strong></div>
+            <div class="card-body"><canvas id="bnChartSuppliers" style="height:260px;"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-2"><strong>Monthly Bill Count</strong></div>
+            <div class="card-body"><canvas id="bnChartCounts" style="height:240px;"></canvas></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                <strong>Recent Entries</strong>
+                <a href="<?= site_url('bought_notes/history') ?>" class="btn btn-sm btn-outline-secondary py-0 px-2">View all</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Inv</th>
+                            <th>Name</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($recent)): ?>
+                            <tr><td colspan="5" class="text-center text-muted py-4">No bought note entries yet. Click <strong>Add Entry</strong> or import a CSV.</td></tr>
+                        <?php else: ?>
+                            <?php foreach ($recent as $r): ?>
+                                <tr>
+                                    <td><?= esc(date('d-m-Y', strtotime($r['entry_date']))) ?></td>
+                                    <td><?= esc($r['invoice_no']) ?></td>
+                                    <td class="fw-semibold"><?= esc($r['supplier_name']) ?></td>
+                                    <td class="text-end"><?= esc($qtyFmt($r['qty']) ?: '0') ?></td>
+                                    <td class="text-end fw-semibold"><?= $fmt($r['amount']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+    const monthly = <?= json_encode($monthly, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+    const suppliers = <?= json_encode($topSuppliers, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
+    const monthLabel = (ym) => {
+        const [y, m] = String(ym).split('-');
+        const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return (names[Number(m) - 1] || m) + ' ' + y;
+    };
+
+    const mLabels = monthly.map(r => monthLabel(r.period));
+    const mAmts   = monthly.map(r => Number(r.amount || 0));
+    const mCnts   = monthly.map(r => Number(r.count || 0));
+
+    if (document.getElementById('bnChartMonthly')) {
+        new Chart(document.getElementById('bnChartMonthly'), {
+            type: 'bar',
+            data: {
+                labels: mLabels,
+                datasets: [{ label: 'Amount (₹)', data: mAmts, backgroundColor: 'rgba(29, 78, 216, 0.75)', borderRadius: 4 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+    }
+
+    if (document.getElementById('bnChartSuppliers')) {
+        new Chart(document.getElementById('bnChartSuppliers'), {
+            type: 'doughnut',
+            data: {
+                labels: suppliers.map(s => s.name),
+                datasets: [{
+                    data: suppliers.map(s => Number(s.amount || 0)),
+                    backgroundColor: ['#1d4ed8','#059669','#d97706','#7c3aed','#e11d48','#0891b2','#ca8a04','#4f46e5','#db2777','#0d9488']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } } } }
+        });
+    }
+
+    if (document.getElementById('bnChartCounts')) {
+        new Chart(document.getElementById('bnChartCounts'), {
+            type: 'line',
+            data: {
+                labels: mLabels,
+                datasets: [{ label: 'Bills', data: mCnts, borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.15)', fill: true, tension: 0.3 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+    }
+})();
+</script>
+<?= $this->endSection() ?>

@@ -197,6 +197,19 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('upi_qr/save', 'UpiQrController::save', ['filter' => 'permission:bank_account.view']);
     $routes->get('upi_qr/print/(:num)', 'UpiQrController::printView/$1', ['filter' => 'permission:bank_account.view']);
     $routes->post('upi_qr/delete/(:num)', 'UpiQrController::delete/$1', ['filter' => 'permission:bank_account.view']);
+
+    // Bought Note (Purchases -> Bought Note)
+    $routes->get('bought_notes', 'BoughtNoteController::index', ['filter' => 'permission:bill.view']);
+    $routes->get('bought_notes/manage', 'BoughtNoteController::manage', ['filter' => 'permission:bill.view']);
+    $routes->get('bought_notes/history', 'BoughtNoteController::history', ['filter' => 'permission:bill.view']);
+    $routes->post('bought_notes/store', 'BoughtNoteController::store', ['filter' => 'permission:bill.view']);
+    $routes->post('bought_notes/update/(:num)', 'BoughtNoteController::update/$1', ['filter' => 'permission:bill.view']);
+    $routes->post('bought_notes/delete/(:num)', 'BoughtNoteController::delete/$1', ['filter' => 'permission:bill.view']);
+    $routes->post('bought_notes/clear-period', 'BoughtNoteController::clearPeriod', ['filter' => 'permission:bill.view']);
+    $routes->post('bought_notes/import-csv', 'BoughtNoteController::importCsv', ['filter' => 'permission:bill.view']);
+    $routes->get('bought_notes/export-csv', 'BoughtNoteController::exportCsv', ['filter' => 'permission:bill.view']);
+    $routes->get('bought_notes/export-txt', 'BoughtNoteController::exportTxt', ['filter' => 'permission:bill.view']);
+    $routes->get('bought_notes/print', 'BoughtNoteController::printRegister', ['filter' => 'permission:bill.view']);
     $routes->get('bank_accounts/transactions/edit/(:num)', 'BankTransactionController::edit/$1', ['filter' => 'permission:bank_account.edit']);
     $routes->post('bank_accounts/transactions/update/(:num)', 'BankTransactionController::update/$1', ['filter' => 'permission:bank_account.edit']);
     $routes->get('bank_accounts/transactions/delete/(:num)', 'BankTransactionController::delete/$1', ['filter' => 'permission:bank_account.edit']);

@@ -67,9 +67,16 @@
     }
     .card > .card-header.bn-card-header,
     .card:not([class*="card-outline"]) > .card-header.bn-card-header {
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+        background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%) !important;
         color: #f8fafc !important;
-        border-bottom: 1px solid #334155 !important;
+        border-bottom: 1px solid #1e40af !important;
+    }
+    .table thead th,
+    .table thead.table-light th {
+        background: #f1f5f9 !important;
+        background-image: none !important;
+        color: #1e293b !important;
+        border-bottom: 2px solid #cbd5e1 !important;
     }
     .card > .card-header.bn-card-header strong,
     .card > .card-header.bn-card-header label {

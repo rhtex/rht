@@ -23,7 +23,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                 $isInventory = in_array($segment1, ['products', 'product_categories']);
                 $isProduction = in_array($segment1, ['production', 'weavers']) || ($segment1 === 'production' && $segment2 === 'colors');
                 $isOperations = in_array($segment1, ['transports', 'vehicles', 'indian_banks', 'gst_verification', 'all_tracking', 'print_labels']);
-                $isFinance = in_array($segment1, ['bank_accounts', 'reconciliation', 'cheque_deposits']);
+                $isFinance = in_array($segment1, ['bank_accounts', 'reconciliation', 'cheque_deposits', 'upi_qr']);
                 $isHR = in_array($segment1, ['employees', 'attendance', 'loans', 'salaries']);
                 $isCalendar = in_array($segment1, ['calendar']);
                 $isReports = ($segment1 === 'reports');
@@ -559,6 +559,12 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                             <a href="<?= site_url('reconciliation') ?>" class="nav-link <?= ($segment1 === 'reconciliation') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-check-double text-success"></i>
                                 <p><?= lang("App.reconciliation") ?></p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= site_url('upi_qr') ?>" class="nav-link <?= ($segment1 === 'upi_qr') ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-qrcode text-warning"></i>
+                                <p>UPI QR</p>
                             </a>
                         </li>
                         <?php endif; ?>

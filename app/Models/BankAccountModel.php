@@ -12,7 +12,7 @@ class BankAccountModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['account_name', 'bank_name', 'account_number', 'ifsc_code', 'branch_name', 'account_type', 'account_sub_type', 'current_balance', 'status'];
+    protected $allowedFields    = ['account_name', 'bank_name', 'account_number', 'ifsc_code', 'upi_id', 'branch_name', 'account_type', 'account_sub_type', 'current_balance', 'status'];
 
     // Dates
     protected $useTimestamps = true;

@@ -94,6 +94,12 @@
                 </div>
 
                 <div class="col-md-6 mb-3">
+                    <label for="upi_id" class="form-label">UPI ID (VPA)</label>
+                    <input type="text" class="form-control" name="upi_id" id="upi_id" maxlength="100" placeholder="e.g. rhtex@cub" value="<?= esc(old('upi_id', $account['upi_id'] ?? '')) ?>">
+                    <div class="form-text">Optional default UPI ID for generating payment QR codes.</div>
+                </div>
+
+                <div class="col-md-6 mb-3">
                     <label for="current_balance" class="form-label">Current/Opening Balance</label>
                     <input type="number" step="any" class="form-control" name="current_balance" id="current_balance" value="<?= old('current_balance', $account['current_balance'] ?? '0.00') ?>">
                 </div>

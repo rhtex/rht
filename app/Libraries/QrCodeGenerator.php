@@ -47,19 +47,34 @@ class QrCodeGenerator
         10 => [216, 26, 4, 43, 1, 44, [6, 28, 50]],
     ];
 
-    public static function buildUpiUri(string $upiId, string $payeeName, string $description): string
+    public static function buildUpiUri(string $upiId, string $payeeName, string $description = '', ?float $amount = null, string $trRef = ''): string
     {
         $cleanPn = trim(preg_replace('/[^A-Za-z0-9 ]+/', ' ', $payeeName));
         $cleanPn = preg_replace('/\s+/', ' ', $cleanPn);
-        $cleanTn = trim(preg_replace('/[^A-Za-z0-9 ]+/', ' ', $description));
+        $cleanTn = trim(preg_replace('/[^A-Za-z0-9 .,#\/-]+/', ' ', $description));
         $cleanTn = preg_replace('/\s+/', ' ', $cleanTn);
 
         $params = [
             'pa' => trim($upiId),
             'pn' => mb_substr($cleanPn, 0, 50),
-            'tn' => mb_substr($cleanTn, 0, 50),
-            'cu' => 'INR',
         ];
+
+        if ($trRef !== '') {
+            $cleanTr = trim(preg_replace('/[^A-Za-z0-9_-]+/', '', $trRef));
+            if ($cleanTr !== '') {
+                $params['tr'] = mb_substr($cleanTr, 0, 35);
+            }
+        }
+
+        if ($cleanTn !== '') {
+            $params['tn'] = mb_substr($cleanTn, 0, 50);
+        }
+
+        if ($amount !== null && $amount > 0) {
+            $params['am'] = number_format($amount, 2, '.', '');
+        }
+
+        $params['cu'] = 'INR';
 
         return 'upi://pay?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     }

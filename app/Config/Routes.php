@@ -190,6 +190,13 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     // Bank Transaction Management (Statements)
     $routes->get('bank_accounts/statement/(:num)', 'BankTransactionController::index/$1', ['filter' => 'permission:bank_account.view']);
     $routes->post('bank_accounts/transactions/store', 'BankTransactionController::store', ['filter' => 'permission:bank_account.edit']);
+
+    // UPI QR (Finance -> UPI QR)
+    $routes->get('upi_qr', 'UpiQrController::index', ['filter' => 'permission:bank_account.view']);
+    $routes->match(['GET', 'POST'], 'upi_qr/generate', 'UpiQrController::generate', ['filter' => 'permission:bank_account.view']);
+    $routes->post('upi_qr/save', 'UpiQrController::save', ['filter' => 'permission:bank_account.view']);
+    $routes->get('upi_qr/print/(:num)', 'UpiQrController::printView/$1', ['filter' => 'permission:bank_account.view']);
+    $routes->post('upi_qr/delete/(:num)', 'UpiQrController::delete/$1', ['filter' => 'permission:bank_account.view']);
     $routes->get('bank_accounts/transactions/edit/(:num)', 'BankTransactionController::edit/$1', ['filter' => 'permission:bank_account.edit']);
     $routes->post('bank_accounts/transactions/update/(:num)', 'BankTransactionController::update/$1', ['filter' => 'permission:bank_account.edit']);
     $routes->get('bank_accounts/transactions/delete/(:num)', 'BankTransactionController::delete/$1', ['filter' => 'permission:bank_account.edit']);

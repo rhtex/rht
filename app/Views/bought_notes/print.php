@@ -42,7 +42,7 @@ $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ',
         thead { display: table-header-group; }
         .toolbar { margin-bottom: 12px; }
         .toolbar button { padding: 6px 14px; font-size: 12px; cursor: pointer; }
-        @media print { .toolbar { display: none; } body { padding: 0; } }
+        @media print { .toolbar { display: none; } body { padding: 0 2px; } }
     </style>
 </head>
 <body onload="window.print()">

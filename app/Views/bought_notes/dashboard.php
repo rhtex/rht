@@ -204,12 +204,22 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
     const mAmts   = monthly.map(r => Number(r.amount || 0));
     const mCnts   = monthly.map(r => Number(r.count || 0));
 
+    const barPalette = [
+        '#2563eb', '#059669', '#d97706', '#7c3aed', '#e11d48', '#0891b2',
+        '#16a34a', '#ea580c', '#4f46e5', '#db2777', '#0d9488', '#ca8a04'
+    ];
+
     if (document.getElementById('bnChartMonthly')) {
         new Chart(document.getElementById('bnChartMonthly'), {
             type: 'bar',
             data: {
                 labels: mLabels,
-                datasets: [{ label: 'Amount (₹)', data: mAmts, backgroundColor: 'rgba(29, 78, 216, 0.75)', borderRadius: 4 }]
+                datasets: [{
+                    label: 'Amount (₹)',
+                    data: mAmts,
+                    backgroundColor: mLabels.map((_, i) => barPalette[i % barPalette.length]),
+                    borderRadius: 4
+                }]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });

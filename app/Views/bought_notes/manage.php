@@ -135,7 +135,7 @@ $defaultDate = ($period === date('Y-m')) ? date('Y-m-d') : ($period . '-01');
     </div>
 
     <!-- Mobile Cards -->
-    <div class="d-md-none p-2">
+    <div class="erp-mobile-list p-2">
         <?php if (empty($entries)): ?>
             <div class="text-center text-muted py-4 small">No entries for <?= esc($periodLabel) ?>. Add one above or import a CSV.</div>
         <?php else: ?>
@@ -179,7 +179,7 @@ $defaultDate = ($period === date('Y-m')) ? date('Y-m-d') : ($period . '-01');
     </div>
 
     <!-- Desktop Table -->
-    <div class="table-responsive d-none d-md-block">
+    <div class="erp-desktop-wrap table-responsive">
         <table class="table table-hover align-middle mb-0 small" data-no-enhance>
             <thead class="table-light">
                 <tr>

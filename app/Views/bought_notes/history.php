@@ -57,7 +57,7 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
     </div>
 
     <!-- Mobile Monthly Cards -->
-    <div class="d-md-none p-2">
+    <div class="erp-mobile-list p-2">
         <?php if (empty($savedMonths)): ?>
             <div class="text-center text-muted py-4 small">No Bought Note entries found for <?= esc($fyLabel) ?>.</div>
         <?php else: ?>
@@ -104,7 +104,7 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
     </div>
 
     <!-- Desktop Table -->
-    <div class="table-responsive d-none d-md-block">
+    <div class="erp-desktop-wrap table-responsive">
         <table class="table table-hover align-middle mb-0 small" data-no-enhance>
             <thead class="table-light">
                 <tr>
@@ -187,7 +187,7 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
     </div>
 
     <!-- Mobile Selected Month Cards -->
-    <div class="d-md-none p-2">
+    <div class="erp-mobile-list p-2">
         <?php if (empty($entries)): ?>
             <div class="text-center text-muted py-4 small">No saved entries for <?= esc($viewLabel) ?>.</div>
         <?php else: ?>
@@ -214,7 +214,7 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
     </div>
 
     <!-- Desktop Table -->
-    <div class="table-responsive d-none d-md-block">
+    <div class="erp-desktop-wrap table-responsive">
         <table class="table table-hover align-middle mb-0 small" data-no-enhance>
             <thead class="table-light">
                 <tr>

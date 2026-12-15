@@ -17,16 +17,36 @@
             max-width: 420px;
             margin: 0 auto 12px auto;
             display: flex;
+            flex-wrap: wrap;
             justify-content: flex-end;
+            gap: 8px;
         }
         .btn-print {
             background: #1d4ed8;
             color: #fff;
             border: 0;
-            padding: 8px 16px;
+            padding: 8px 18px;
             border-radius: 6px;
+            font-size: 13px;
             font-weight: 600;
             cursor: pointer;
+        }
+        .btn-print:hover { background: #1e40af; }
+        .btn-close {
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-close:hover { background: #f8fafc; }
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .toolbar button { flex: 1 1 auto; }
+            .qr-img { width: 200px; height: 200px; }
         }
         .qr-card {
             max-width: 420px;
@@ -53,7 +73,8 @@
 </head>
 <body>
     <div class="toolbar">
-        <button type="button" class="btn-print" onclick="window.print()">Print QR</button>
+        <button type="button" class="btn-print" onclick="window.print()">&#128424; Print QR</button>
+        <button type="button" class="btn-close" onclick="window.close()">Close</button>
     </div>
     <div class="qr-card">
         <div class="payee"><?= esc($row['payee_name']) ?></div>

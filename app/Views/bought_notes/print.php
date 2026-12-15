@@ -9,6 +9,7 @@ $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ',
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bought Note <?= esc($forPeriod) ?></title>
     <?= view('layouts/_favicon') ?>
     <style>
@@ -40,15 +41,58 @@ $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ',
         .total-row td { font-weight: 700; font-size: 13px; background: #f0f0f0; border-top: 2px solid #222; }
         tr { page-break-inside: avoid; }
         thead { display: table-header-group; }
-        .toolbar { margin-bottom: 12px; }
-        .toolbar button { padding: 6px 14px; font-size: 12px; cursor: pointer; }
-        @media print { .toolbar { display: none; } body { padding: 0 2px; } }
+        .toolbar {
+            margin-bottom: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        .btn-print-primary {
+            background: #1d4ed8;
+            color: #ffffff;
+            border: 0;
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-print-primary:hover { background: #1e40af; }
+        .btn-print-close {
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-print-close:hover { background: #f8fafc; }
+        .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        @media (max-width: 640px) {
+            body { padding: 10px; }
+            .head { flex-direction: column; align-items: flex-start; gap: 6px; }
+            .meta { text-align: left; }
+            .kpis { flex-wrap: wrap; }
+            .kpi { min-width: 120px; }
+            .toolbar button { flex: 1 1 auto; }
+        }
+        @media print { .toolbar { display: none; } body { padding: 0 2px; } .table-wrap { overflow: visible; } }
     </style>
 </head>
 <body onload="window.print()">
     <div class="toolbar">
-        <button onclick="window.print()">&#128424; Print</button>
-        <button onclick="window.close()">Close</button>
+        <button type="button" class="btn-print-primary" onclick="window.print()">&#128424; Print</button>
+        <button type="button" class="btn-print-close" onclick="window.close()">Close</button>
     </div>
 
     <div class="head">
@@ -69,6 +113,7 @@ $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ',
         <div class="kpi"><div class="l">Total Amount</div><div class="v">&#8377;<?= number_format($totalAmt, 2) ?></div></div>
     </div>
 
+    <div class="table-wrap">
     <table>
         <thead>
             <tr>
@@ -104,5 +149,6 @@ $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ',
             </tr>
         </tfoot>
     </table>
+    </div>
 </body>
 </html>

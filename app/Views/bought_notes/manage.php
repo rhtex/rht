@@ -36,7 +36,7 @@ $defaultDate = ($period === date('Y-m')) ? date('Y-m-d') : ($period . '-01');
 
 <!-- 1. Select Month and Year -->
 <div class="card border-0 shadow-sm mb-3">
-    <div class="card-header bg-white py-2"><strong>1. Select Month and Year</strong></div>
+    <div class="card-header bn-card-header py-2"><strong>1. Select Month and Year</strong></div>
     <div class="card-body">
         <form method="get" action="<?= site_url('bought_notes/manage') ?>" class="row g-2 align-items-end">
             <div class="col-6 col-md-4">
@@ -64,7 +64,7 @@ $defaultDate = ($period === date('Y-m')) ? date('Y-m-d') : ($period . '-01');
 
 <!-- 2. Add Procurement Bill -->
 <div class="card border-0 shadow-sm mb-3">
-    <div class="card-header bg-white py-2"><strong>2. Add Procurement Bill</strong></div>
+    <div class="card-header bn-card-header py-2"><strong>2. Add Procurement Bill</strong></div>
     <div class="card-body">
         <form action="<?= site_url('bought_notes/store') ?>" method="post">
             <?= csrf_field() ?>
@@ -104,7 +104,7 @@ $defaultDate = ($period === date('Y-m')) ? date('Y-m-d') : ($period . '-01');
 
 <!-- 3. Register Table -->
 <div class="card border-0 shadow-sm">
-    <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="card-header bn-card-header py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <strong>Procurement Bills &mdash; <?= esc($periodLabel) ?> (<?= count($entries) ?>)</strong>
         <div class="d-flex flex-wrap gap-2">
             <a href="<?= site_url('bought_notes/print?period=' . $period) ?>" target="_blank" class="btn btn-sm btn-outline-dark">

@@ -65,6 +65,14 @@
         .bn-nav-tabs { width: 100%; }
         .bn-nav-btn { flex: 1 1 auto; justify-content: center; padding: 8px 10px; font-size: 0.82rem; }
     }
+    .bn-card-header {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+    }
+    .bn-card-header .btn {
+        font-weight: 600;
+    }
 </style>
 <div class="mb-3">
     <div class="bn-nav-tabs" role="tablist">

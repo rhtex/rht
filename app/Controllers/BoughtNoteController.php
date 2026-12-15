@@ -26,13 +26,9 @@ class BoughtNoteController extends BaseController
             $db->table('bought_notes')->select('DISTINCT supplier_name AS name', false)->orderBy('supplier_name', 'ASC')->get()->getResultArray(),
             'name'
         );
-        $vendorNames = array_column(
-            $db->table('vendors')->select('name')->where('status', 'Active')->orderBy('name', 'ASC')->get()->getResultArray(),
-            'name'
-        );
-        $merged = array_unique(array_filter(array_map('trim', array_merge($bnNames, $vendorNames))));
-        sort($merged, SORT_NATURAL | SORT_FLAG_CASE);
-        return array_values($merged);
+        $names = array_unique(array_filter(array_map('trim', $bnNames)));
+        sort($names, SORT_NATURAL | SORT_FLAG_CASE);
+        return array_values($names);
     }
 
     /**

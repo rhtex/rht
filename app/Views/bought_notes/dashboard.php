@@ -214,7 +214,7 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
                 labels: mLabels,
                 datasets: [{ label: 'Bills', data: mCnts, borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.15)', fill: true, tension: 0.3 }]
             },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
         });
     }
 })();

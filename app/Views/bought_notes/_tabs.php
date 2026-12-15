@@ -65,12 +65,18 @@
         .bn-nav-tabs { width: 100%; }
         .bn-nav-btn { flex: 1 1 auto; justify-content: center; padding: 8px 10px; font-size: 0.82rem; }
     }
-    .bn-card-header {
+    .card > .card-header.bn-card-header,
+    .card:not([class*="card-outline"]) > .card-header.bn-card-header {
         background: #f8fafc !important;
+        background-image: none !important;
         color: #0f172a !important;
         border-bottom: 1px solid #e2e8f0 !important;
     }
-    .bn-card-header .btn {
+    .card > .card-header.bn-card-header strong,
+    .card > .card-header.bn-card-header label {
+        color: #0f172a !important;
+    }
+    .card > .card-header.bn-card-header .btn {
         font-weight: 600;
     }
 </style>

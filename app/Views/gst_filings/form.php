@@ -63,7 +63,8 @@ $moneyInput = static function (string $name, string $label, string $cls = 'col-6
             </div>
             <div class="col-md-3">
                 <label class="form-label small mb-1">GSTIN</label>
-                <input type="text" name="gstin" class="form-control form-control-sm text-uppercase" maxlength="15" value="<?= esc((string) old('gstin', $row['gstin'] ?? $lastGstin)) ?>">
+                <?php $gstinVal = (string) old('gstin', ($row['gstin'] ?? '') ?: $lastGstin); ?>
+                <input type="text" name="gstin" class="form-control form-control-sm text-uppercase <?= $gstinVal !== '' ? 'bg-light' : '' ?>" maxlength="15" value="<?= esc($gstinVal) ?>" <?= $gstinVal !== '' ? 'readonly' : '' ?>>
             </div>
             <div class="col-md-2">
                 <label class="form-label small mb-1">Status</label>

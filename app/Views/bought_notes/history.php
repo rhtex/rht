@@ -52,7 +52,7 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
 
 <!-- Monthly-wise Summary List -->
 <div class="card border-0 shadow-sm mb-3">
-    <div class="card-header bn-card-header py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="card-header bn-card-header bn-hdr-1 py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <strong><i class="fas fa-calendar-alt text-primary me-1"></i> Monthly-wise List &mdash; <?= esc($fyLabel) ?> (<?= count($savedMonths) ?>)</strong>
     </div>
 
@@ -123,7 +123,7 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
 <?php if ($viewPeriod !== ''): ?>
 <?php $viewLabel = date('F Y', strtotime($viewPeriod . '-01')); ?>
 <div class="card border-0 shadow-sm">
-    <div class="card-header bn-card-header py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="card-header bn-card-header bn-hdr-2 py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <strong><?= esc($viewLabel) ?> &mdash; Entries (<?= count($entries) ?>)</strong>
         <div class="d-flex flex-wrap gap-2">
             <a href="<?= site_url('bought_notes/print?period=' . $viewPeriod) ?>" target="_blank" class="btn btn-sm btn-outline-dark">

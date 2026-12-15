@@ -67,29 +67,24 @@
     }
     .card > .card-header.bn-card-header,
     .card:not([class*="card-outline"]) > .card-header.bn-card-header {
-        background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%) !important;
         color: #f8fafc !important;
         border-bottom: 1px solid rgba(255, 255, 255, 0.16) !important;
     }
-    .row > [class*="col-"]:nth-child(6n+2) > .card > .card-header.bn-card-header,
-    .card:not([class*="card-outline"]):nth-of-type(6n+2) > .card-header.bn-card-header {
+    .card > .card-header.bn-card-header.bn-hdr-1,
+    .card:not([class*="card-outline"]) > .card-header.bn-card-header.bn-hdr-1 {
+        background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%) !important;
+    }
+    .card > .card-header.bn-card-header.bn-hdr-2,
+    .card:not([class*="card-outline"]) > .card-header.bn-card-header.bn-hdr-2 {
         background: linear-gradient(135deg, #064e3b 0%, #059669 100%) !important;
     }
-    .row > [class*="col-"]:nth-child(6n+3) > .card > .card-header.bn-card-header,
-    .card:not([class*="card-outline"]):nth-of-type(6n+3) > .card-header.bn-card-header {
+    .card > .card-header.bn-card-header.bn-hdr-3,
+    .card:not([class*="card-outline"]) > .card-header.bn-card-header.bn-hdr-3 {
         background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 100%) !important;
     }
-    .row > [class*="col-"]:nth-child(6n+4) > .card > .card-header.bn-card-header,
-    .card:not([class*="card-outline"]):nth-of-type(6n+4) > .card-header.bn-card-header {
+    .card > .card-header.bn-card-header.bn-hdr-4,
+    .card:not([class*="card-outline"]) > .card-header.bn-card-header.bn-hdr-4 {
         background: linear-gradient(135deg, #134e4a 0%, #0d9488 100%) !important;
-    }
-    .row > [class*="col-"]:nth-child(6n+5) > .card > .card-header.bn-card-header,
-    .card:not([class*="card-outline"]):nth-of-type(6n+5) > .card-header.bn-card-header {
-        background: linear-gradient(135deg, #78350f 0%, #b45309 100%) !important;
-    }
-    .row > [class*="col-"]:nth-child(6n+6) > .card > .card-header.bn-card-header,
-    .card:not([class*="card-outline"]):nth-of-type(6n+6) > .card-header.bn-card-header {
-        background: linear-gradient(135deg, #881337 0%, #be123c 100%) !important;
     }
     .table thead th,
     .table thead.table-light th {

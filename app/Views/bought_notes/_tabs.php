@@ -46,19 +46,22 @@
         background: linear-gradient(135deg, #2563eb, #1e40af);
         color: #ffffff;
         border-color: #60a5fa;
-        box-shadow: 0 3px 10px rgba(37, 99, 235, 0.45);
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.55), 0 2px 6px rgba(15, 23, 42, 0.35);
     }
     .bn-nav-btn.active-manage {
         background: linear-gradient(135deg, #059669, #047857);
         color: #ffffff;
         border-color: #34d399;
-        box-shadow: 0 3px 10px rgba(5, 150, 105, 0.45);
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(5, 150, 105, 0.55), 0 2px 6px rgba(15, 23, 42, 0.35);
     }
     .bn-nav-btn.active-history {
         background: linear-gradient(135deg, #7c3aed, #5b21b6);
         color: #ffffff;
         border-color: #a78bfa;
-        box-shadow: 0 3px 10px rgba(124, 58, 237, 0.45);
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(124, 58, 237, 0.55), 0 2px 6px rgba(15, 23, 42, 0.35);
     }
     @media (max-width: 576px) {
         .bn-nav-tabs { width: 100%; }

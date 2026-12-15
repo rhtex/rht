@@ -75,7 +75,7 @@ $defaultDate = ($period === date('Y-m')) ? date('Y-m-d') : ($period . '-01');
                 </div>
                 <div class="col-6 col-md-2">
                     <label class="form-label small fw-semibold mb-1" for="bnInv">Inv No</label>
-                    <input type="text" name="invoice_no" id="bnInv" class="form-control form-control-sm" placeholder="No." maxlength="60" value="<?= esc(old('invoice_no')) ?>" required>
+                    <input type="text" name="invoice_no" id="bnInv" class="form-control form-control-sm" placeholder="No." maxlength="60" value="<?= esc(old('invoice_no', $nextInvNo ?? '1')) ?>" required>
                 </div>
                 <div class="col-12 col-md-3">
                     <label class="form-label small fw-semibold mb-1" for="bnName">Name</label>

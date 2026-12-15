@@ -141,6 +141,15 @@ class BoughtNoteController extends BaseController
             $totalAmt += (float) $e['amount'];
         }
 
+        $db = \Config\Database::connect();
+        $maxInvRow = $db->table('bought_notes')
+            ->select('MAX(CAST(invoice_no AS UNSIGNED)) AS max_inv', false)
+            ->where('period <=', $period)
+            ->where("invoice_no REGEXP '^[0-9]+$'", null, false)
+            ->get()
+            ->getRowArray();
+        $nextInvNo = (string) (((int) ($maxInvRow['max_inv'] ?? 0)) + 1);
+
         return view('bought_notes/manage', [
             'title'       => 'Bought Note - Add / Manage',
             'activeTab'   => 'manage',
@@ -148,6 +157,7 @@ class BoughtNoteController extends BaseController
             'entries'     => $entries,
             'totalQty'    => $totalQty,
             'totalAmt'    => $totalAmt,
+            'nextInvNo'   => $nextInvNo,
             'suggestions' => $this->supplierSuggestions(),
         ]);
     }

@@ -134,7 +134,52 @@ $defaultDate = ($period === date('Y-m')) ? date('Y-m-d') : ($period . '-01');
         </div>
     </div>
 
-    <div class="table-responsive">
+    <!-- Mobile Cards -->
+    <div class="d-md-none p-2">
+        <?php if (empty($entries)): ?>
+            <div class="text-center text-muted py-4 small">No entries for <?= esc($periodLabel) ?>. Add one above or import a CSV.</div>
+        <?php else: ?>
+            <?php foreach ($entries as $idx => $e): ?>
+                <div class="card mb-2 border shadow-sm">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="badge bg-light text-dark border">#<?= $idx + 1 ?> &middot; Inv <?= esc($e['invoice_no']) ?></span>
+                            <span class="small text-muted"><?= esc(date('d-m-Y', strtotime($e['entry_date']))) ?></span>
+                        </div>
+                        <div class="fw-bold mb-2"><?= esc($e['supplier_name']) ?></div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <div>
+                                <span class="small text-muted me-2">Qty: <strong><?= esc($qtyFmt($e['qty'])) ?></strong></span>
+                                <span class="fw-bold text-success">&#8377;<?= number_format((float) $e['amount'], 2) ?></span>
+                            </div>
+                            <div class="d-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-primary bn-edit-btn"
+                                    data-id="<?= (int) $e['id'] ?>"
+                                    data-date="<?= esc($e['entry_date']) ?>"
+                                    data-inv="<?= esc($e['invoice_no']) ?>"
+                                    data-name="<?= esc($e['supplier_name']) ?>"
+                                    data-qty="<?= esc((string) $e['qty']) ?>"
+                                    data-amount="<?= esc(number_format((float) $e['amount'], 2, '.', '')) ?>">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <form action="<?= site_url('bought_notes/delete/' . $e['id']) ?>" method="post" class="d-inline" onsubmit="return confirm('Delete this entry?');">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+            <div class="alert alert-light border d-flex justify-content-between align-items-center mb-0 fw-bold small">
+                <span>TOTAL (<?= count($entries) ?>)</span>
+                <span>Qty: <?= esc($qtyFmt($totalQty)) ?> &middot; <span class="text-success">&#8377;<?= number_format($totalAmt, 2) ?></span></span>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="table-responsive d-none d-md-block">
         <table class="table table-hover align-middle mb-0 small">
             <thead class="table-light">
                 <tr>

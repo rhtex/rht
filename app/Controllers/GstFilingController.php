@@ -243,12 +243,14 @@ class GstFilingController extends BaseController
             'tax_period'  => (string) ($this->request->getGet('period') ?: date('Y-m', strtotime('first day of last month'))),
         ];
         $last = $this->model->where('gstin IS NOT NULL')->orderBy('id', 'DESC')->first();
+        $defaultGstin = trim((string) get_setting('company_gstin', get_setting('company_print_gstin', '')))
+            ?: ($last['gstin'] ?? '');
 
         return view('gst_filings/form', [
             'title'    => 'New GST Filing',
             'row'      => null,
             'prefill'  => $prefill,
-            'lastGstin' => $last['gstin'] ?? '',
+            'lastGstin' => $defaultGstin,
             'types'    => GstFilingModel::RETURN_TYPES,
             'statuses' => GstFilingModel::STATUSES,
             'fyList'   => self::fyList(),
@@ -262,11 +264,13 @@ class GstFilingController extends BaseController
             return redirect()->to(site_url('gst_filings'))->with('error', 'GST filing not found.');
         }
 
+        $defaultGstin = trim((string) get_setting('company_gstin', get_setting('company_print_gstin', '')));
+
         return view('gst_filings/form', [
             'title'    => 'Edit GST Filing',
             'row'      => $row,
             'prefill'  => [],
-            'lastGstin' => $row['gstin'] ?? '',
+            'lastGstin' => $row['gstin'] ?: $defaultGstin,
             'types'    => GstFilingModel::RETURN_TYPES,
             'statuses' => GstFilingModel::STATUSES,
             'fyList'   => self::fyList(),

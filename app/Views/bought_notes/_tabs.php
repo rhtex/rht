@@ -10,7 +10,7 @@
         </a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?= ($activeTab ?? '') === 'history' ? 'active' : 'bg-body-secondary' ?>" href="<?= site_url('bought_notes/history' . (!empty($period) ? '?period=' . $period : '')) ?>">
+        <a class="nav-link <?= ($activeTab ?? '') === 'history' ? 'active' : 'bg-body-secondary' ?>" href="<?= site_url('bought_notes/history') ?>">
             <i class="fas fa-history me-1"></i> View / History
         </a>
     </li>

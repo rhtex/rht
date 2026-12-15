@@ -6,44 +6,54 @@
 <div class="row mb-3 align-items-center">
     <div class="col-sm-8">
         <h1 class="m-0"><i class="fas fa-clipboard-list text-info me-2"></i>Bought Note &mdash; View / History</h1>
-        <div class="text-muted small">Monthly-wise summary and register viewer</div>
+        <div class="text-muted small">Monthly-wise summary by Financial Year</div>
     </div>
     <div class="col-sm-4 text-end">
-        <a href="<?= site_url('bought_notes/manage' . ($period !== 'all' ? '?period=' . $period : '')) ?>" class="btn btn-sm btn-primary">
-            <i class="fas fa-edit me-1"></i> Add / Manage
+        <a href="<?= site_url('bought_notes/manage' . ($viewPeriod !== '' ? '?period=' . $viewPeriod : '')) ?>" class="btn btn-sm btn-primary">
+            <i class="fas fa-plus me-1"></i> Add / Manage
         </a>
     </div>
 </div>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<?= view('bought_notes/_tabs', ['activeTab' => $activeTab, 'period' => $period !== 'all' ? $period : '']) ?>
+<?= view('bought_notes/_tabs', ['activeTab' => $activeTab]) ?>
 
 <?php
-$isAll       = ($period === 'all');
-$curY        = $isAll ? (int) date('Y') : (int) substr($period, 0, 4);
-$curM        = $isAll ? 'all' : substr($period, 5, 2);
-$periodLabel = $isAll ? 'All Months' : date('F Y', strtotime($period . '-01'));
-$qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '0'), '.') ?: '0';
+$qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '0'), '.') ?: '0';
 ?>
+
+<!-- Financial Year Filter -->
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="d-flex flex-wrap gap-1 align-items-center">
+            <span class="small fw-semibold text-muted me-1"><i class="fas fa-filter me-1"></i>Period:</span>
+            <a href="<?= site_url('bought_notes/history?fy=' . $currentFy) ?>" class="btn btn-sm <?= $fy === $currentFy ? 'btn-primary' : 'btn-outline-primary' ?>">
+                This FY (<?= esc($currentFy) ?>)
+            </a>
+            <a href="<?= site_url('bought_notes/history?fy=' . $lastFy) ?>" class="btn btn-sm <?= $fy === $lastFy ? 'btn-primary' : 'btn-outline-primary' ?>">
+                Last FY (<?= esc($lastFy) ?>)
+            </a>
+            <a href="<?= site_url('bought_notes/history?fy=all') ?>" class="btn btn-sm <?= $fy === 'all' ? 'btn-primary' : 'btn-outline-secondary' ?>">
+                All Time
+            </a>
+        </div>
+        <form method="get" action="<?= site_url('bought_notes/history') ?>" class="d-flex align-items-center gap-2">
+            <label for="bnhFy" class="small text-muted mb-0 text-nowrap">Financial Year:</label>
+            <select name="fy" id="bnhFy" class="form-select form-select-sm no-select2" style="width:auto;" onchange="this.form.submit()">
+                <?php foreach ($fyList as $f): ?>
+                    <option value="<?= esc($f) ?>" <?= $f === $fy ? 'selected' : '' ?>>FY <?= esc($f) ?></option>
+                <?php endforeach; ?>
+                <option value="all" <?= $fy === 'all' ? 'selected' : '' ?>>All Time</option>
+            </select>
+        </form>
+    </div>
+</div>
 
 <!-- Monthly-wise Summary List -->
 <div class="card border-0 shadow-sm mb-3">
     <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <strong><i class="fas fa-calendar-alt text-primary me-1"></i> Monthly-wise List (<?= count($savedMonths) ?>)</strong>
-        <form method="get" action="<?= site_url('bought_notes/history') ?>" class="d-flex flex-wrap gap-2 align-items-center">
-            <select name="month" class="form-select form-select-sm no-select2" style="width:auto;" onchange="this.form.submit()">
-                <option value="all" <?= $curM === 'all' ? 'selected' : '' ?>>All Months (Summary)</option>
-                <?php for ($m = 1; $m <= 12; $m++): $mv = sprintf('%02d', $m); ?>
-                    <option value="<?= $mv ?>" <?= $mv === $curM ? 'selected' : '' ?>><?= date('F', mktime(0, 0, 0, $m, 1)) ?></option>
-                <?php endfor; ?>
-            </select>
-            <select name="year" class="form-select form-select-sm no-select2" style="width:auto;" onchange="this.form.submit()">
-                <?php $nowY = (int) date('Y'); for ($y = $nowY - 5; $y <= $nowY + 2; $y++): ?>
-                    <option value="<?= $y ?>" <?= $y === $curY ? 'selected' : '' ?>><?= $y ?></option>
-                <?php endfor; ?>
-            </select>
-        </form>
+        <strong><i class="fas fa-calendar-alt text-primary me-1"></i> Monthly-wise List &mdash; <?= esc($fyLabel) ?> (<?= count($savedMonths) ?>)</strong>
     </div>
 
     <div class="table-responsive">
@@ -60,7 +70,7 @@ $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ',
             </thead>
             <tbody>
                 <?php if (empty($savedMonths)): ?>
-                    <tr><td colspan="6" class="text-center text-muted py-4">No saved Bought Note months yet.</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-4">No Bought Note entries found for <?= esc($fyLabel) ?>.</td></tr>
                 <?php else: ?>
                     <?php
                         $sumBills = 0; $sumQty = 0.0; $sumAmt = 0.0;
@@ -68,7 +78,7 @@ $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ',
                             $sumBills += (int) $sm['cnt'];
                             $sumQty   += (float) $sm['total_qty'];
                             $sumAmt   += (float) $sm['total_amt'];
-                            $isCur = ($period === $sm['period']);
+                            $isCur = ($viewPeriod === $sm['period']);
                     ?>
                         <tr class="<?= $isCur ? 'table-primary' : '' ?>">
                             <td><?= $idx + 1 ?></td>
@@ -77,7 +87,7 @@ $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ',
                             <td class="text-end"><?= esc($qtyFmt($sm['total_qty'])) ?></td>
                             <td class="text-end fw-semibold">&#8377;<?= number_format((float) $sm['total_amt'], 2) ?></td>
                             <td class="text-end text-nowrap">
-                                <a href="<?= site_url('bought_notes/history?period=' . $sm['period']) ?>" class="btn btn-sm <?= $isCur ? 'btn-primary' : 'btn-outline-primary' ?>">
+                                <a href="<?= site_url('bought_notes/history?fy=' . $fy . '&view=' . $sm['period']) ?>" class="btn btn-sm <?= $isCur ? 'btn-primary' : 'btn-outline-primary' ?>">
                                     <i class="fas fa-eye me-1"></i> View
                                 </a>
                                 <a href="<?= site_url('bought_notes/print?period=' . $sm['period']) ?>" target="_blank" class="btn btn-sm btn-outline-dark" title="Print / PDF">
@@ -97,7 +107,7 @@ $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ',
             <?php if (!empty($savedMonths)): ?>
             <tfoot class="table-light fw-bold">
                 <tr>
-                    <td colspan="2" class="text-end">ALL MONTHS TOTAL</td>
+                    <td colspan="2" class="text-end">TOTAL (<?= esc($fyLabel) ?>)</td>
                     <td class="text-end"><?= $sumBills ?></td>
                     <td class="text-end"><?= esc($qtyFmt($sumQty)) ?></td>
                     <td class="text-end text-success">&#8377;<?= number_format($sumAmt, 2) ?></td>
@@ -109,19 +119,20 @@ $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ',
     </div>
 </div>
 
-<!-- Selected Month Entries (only shown when a specific month is selected) -->
-<?php if (!$isAll): ?>
+<!-- Selected Month Entries (only shown when clicking View on a month) -->
+<?php if ($viewPeriod !== ''): ?>
+<?php $viewLabel = date('F Y', strtotime($viewPeriod . '-01')); ?>
 <div class="card border-0 shadow-sm">
     <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <strong><?= esc($periodLabel) ?> &mdash; Entries (<?= count($entries) ?>)</strong>
+        <strong><?= esc($viewLabel) ?> &mdash; Entries (<?= count($entries) ?>)</strong>
         <div class="d-flex flex-wrap gap-2">
-            <a href="<?= site_url('bought_notes/print?period=' . $period) ?>" target="_blank" class="btn btn-sm btn-outline-dark">
+            <a href="<?= site_url('bought_notes/print?period=' . $viewPeriod) ?>" target="_blank" class="btn btn-sm btn-outline-dark">
                 <i class="fas fa-print me-1"></i> Print / PDF
             </a>
-            <a href="<?= site_url('bought_notes/export-csv?period=' . $period) ?>" class="btn btn-sm btn-outline-success">
+            <a href="<?= site_url('bought_notes/export-csv?period=' . $viewPeriod) ?>" class="btn btn-sm btn-outline-success">
                 <i class="fas fa-file-csv me-1"></i> Download CSV
             </a>
-            <a href="<?= site_url('bought_notes/history?period=all') ?>" class="btn btn-sm btn-outline-secondary">
+            <a href="<?= site_url('bought_notes/history?fy=' . $fy) ?>" class="btn btn-sm btn-outline-secondary">
                 Close View
             </a>
         </div>
@@ -140,7 +151,7 @@ $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ',
             </thead>
             <tbody>
                 <?php if (empty($entries)): ?>
-                    <tr><td colspan="6" class="text-center text-muted py-4">No saved entries for <?= esc($periodLabel) ?>. Click <strong>View</strong> on any month above.</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-4">No saved entries for <?= esc($viewLabel) ?>.</td></tr>
                 <?php else: ?>
                     <?php foreach ($entries as $idx => $e): ?>
                         <tr>

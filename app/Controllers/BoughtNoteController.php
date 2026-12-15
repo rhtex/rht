@@ -153,56 +153,78 @@ class BoughtNoteController extends BaseController
     }
 
     /**
-     * Read-only History view
+     * Read-only History view (monthly-wise list filtered by Financial Year)
      */
     public function history()
     {
         $db = \Config\Database::connect();
-        $savedMonths = $db->table('bought_notes')
-            ->select('period, COUNT(*) AS cnt, COALESCE(SUM(qty),0) AS total_qty, COALESCE(SUM(amount),0) AS total_amt', false)
+
+        $m = (int) date('n');
+        $y = (int) date('Y');
+        $curFyStart = $m >= 4 ? $y : $y - 1;
+        $currentFy  = sprintf('%04d-%02d', $curFyStart, ($curFyStart + 1) % 100);
+        $lastFy     = sprintf('%04d-%02d', $curFyStart - 1, $curFyStart % 100);
+
+        $fyList = [];
+        for ($yr = $curFyStart; $yr >= $curFyStart - 5; $yr--) {
+            $fyList[] = sprintf('%04d-%02d', $yr, ($yr + 1) % 100);
+        }
+
+        $fy = trim((string) ($this->request->getGet('fy') ?: $currentFy));
+        $from = null;
+        $to   = null;
+        $fyLabel = 'All Time';
+        if ($fy !== 'all') {
+            if (!preg_match('/^\d{4}-\d{2}$/', $fy)) {
+                $fy = $currentFy;
+            }
+            $startY  = (int) substr($fy, 0, 4);
+            $from    = sprintf('%04d-04-01', $startY);
+            $to      = sprintf('%04d-03-31', $startY + 1);
+            $fyLabel = 'FY ' . $fy;
+        }
+
+        $monthBuilder = $db->table('bought_notes')
+            ->select('period, COUNT(*) AS cnt, COALESCE(SUM(qty),0) AS total_qty, COALESCE(SUM(amount),0) AS total_amt', false);
+        if ($from !== null && $to !== null) {
+            $monthBuilder->where('entry_date >=', $from)->where('entry_date <=', $to);
+        }
+        $savedMonths = $monthBuilder
             ->groupBy('period')
             ->orderBy('period', 'DESC')
             ->get()
             ->getResultArray();
 
-        $period = $this->request->getGet('period');
-        $month  = $this->request->getGet('month');
-        $year   = $this->request->getGet('year');
-
-        if ($month === 'all' || $period === 'all') {
-            $period = 'all';
-        } else {
-            if (!$period && $month && $year) {
-                $period = sprintf('%04d-%02d', (int) $year, (int) $month);
-            }
-            $period = $period ? $this->validPeriod($period) : 'all';
+        $viewPeriod = trim((string) ($this->request->getGet('view') ?? ''));
+        if ($viewPeriod !== '' && !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $viewPeriod)) {
+            $viewPeriod = '';
         }
 
-        if ($period === 'all') {
+        $entries  = [];
+        $totalQty = 0.0;
+        $totalAmt = 0.0;
+        if ($viewPeriod !== '') {
             $entries = $this->model
-                ->orderBy('entry_date', 'DESC')
-                ->orderBy('id', 'DESC')
-                ->findAll();
-        } else {
-            $entries = $this->model
-                ->where('period', $period)
+                ->where('period', $viewPeriod)
                 ->orderBy('entry_date', 'ASC')
                 ->orderBy('id', 'ASC')
                 ->findAll();
-        }
-
-        $totalQty = 0.0;
-        $totalAmt = 0.0;
-        foreach ($entries as $e) {
-            $totalQty += (float) $e['qty'];
-            $totalAmt += (float) $e['amount'];
+            foreach ($entries as $e) {
+                $totalQty += (float) $e['qty'];
+                $totalAmt += (float) $e['amount'];
+            }
         }
 
         return view('bought_notes/history', [
             'title'       => 'Bought Note - History',
             'activeTab'   => 'history',
-            'period'      => $period,
+            'fy'          => $fy,
+            'currentFy'   => $currentFy,
+            'lastFy'      => $lastFy,
+            'fyList'      => $fyList,
+            'fyLabel'     => $fyLabel,
             'savedMonths' => $savedMonths,
+            'viewPeriod'  => $viewPeriod,
             'entries'     => $entries,
             'totalQty'    => $totalQty,
             'totalAmt'    => $totalAmt,

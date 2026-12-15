@@ -104,15 +104,23 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
             <div class="card-header bn-card-header bn-hdr-3 py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <strong>Monthly Bill Count</strong>
                 <div class="d-flex flex-wrap gap-1 align-items-center">
-                    <select id="bnCountSupplierFilter" class="form-select form-select-sm no-select2" style="width:auto; max-width:160px;">
-                        <option value="">All Suppliers</option>
+                    <select id="bnCountFyFilter" class="form-select form-select-sm no-select2" style="width:auto;">
+                        <?php foreach ($fyList as $idx => $f): ?>
+                            <?php
+                                $sYr = (int) substr($f, 0, 4);
+                                $eYr = $sYr + 1;
+                                if ($f === $currentFy) {
+                                    $optLabel = 'Current Financial Year (' . $sYr . ' - ' . $eYr . ')';
+                                } elseif ($f === $lastFy) {
+                                    $optLabel = 'Last Financial Year (' . $sYr . ' - ' . $eYr . ')';
+                                } else {
+                                    $optLabel = $sYr . ' - ' . $eYr;
+                                }
+                                $selFy = ($fy !== 'all') ? $fy : $currentFy;
+                            ?>
+                            <option value="<?= esc($f) ?>" <?= $f === $selFy ? 'selected' : '' ?>><?= esc($optLabel) ?></option>
+                        <?php endforeach; ?>
                     </select>
-                    <?php if (!empty($fyMonths)): ?>
-                    <select id="bnCountSpanFilter" class="form-select form-select-sm no-select2" style="width:auto;">
-                        <option value="full_fy" selected>Full FY (12M)</option>
-                        <option value="recorded">Recorded Only</option>
-                    </select>
-                    <?php endif; ?>
                 </div>
             </div>
             <div class="card-body"><div style="position:relative; height:240px;"><canvas id="bnChartCounts"></canvas></div></div>
@@ -183,8 +191,7 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
 <script>
 (function() {
     const monthly           = <?= json_encode($monthly, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
-    const fyMonths          = <?= json_encode($fyMonths ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
-    const monthlyBySupplier = <?= json_encode($monthlyBySupplier ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+    const allMonthlyCounts  = <?= json_encode($allMonthlyCounts ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     const suppliers         = <?= json_encode($topSuppliers, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
     const monthLabel = (ym) => {
@@ -223,16 +230,7 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
     }
 
     if (document.getElementById('bnChartCounts')) {
-        const supSel  = document.getElementById('bnCountSupplierFilter');
-        const spanSel = document.getElementById('bnCountSpanFilter');
-
-        const uniqueSuppliers = Array.from(new Set(monthlyBySupplier.map(r => r.supplier_name))).sort();
-        uniqueSuppliers.forEach(function(name) {
-            const opt = document.createElement('option');
-            opt.value = name;
-            opt.textContent = name;
-            supSel.appendChild(opt);
-        });
+        const countFySel = document.getElementById('bnCountFyFilter');
 
         const countChart = new Chart(document.getElementById('bnChartCounts'), {
             type: 'line',
@@ -243,32 +241,27 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
         });
 
-        function updateCountChart() {
-            const supFilter  = supSel ? supSel.value : '';
-            const spanMode   = spanSel ? spanSel.value : (fyMonths.length ? 'full_fy' : 'recorded');
-            const countByYm  = {};
-
-            if (supFilter === '') {
-                monthly.forEach(r => { countByYm[r.period] = Number(r.count || 0); });
-            } else {
-                monthlyBySupplier.forEach(r => {
-                    if (r.supplier_name === supFilter) {
-                        countByYm[r.period] = (countByYm[r.period] || 0) + Number(r.count || 0);
-                    }
-                });
+        function buildFyMonths(fyStr) {
+            const startY = parseInt(String(fyStr).substring(0, 4), 10);
+            const list = [];
+            for (let i = 0; i < 12; i++) {
+                let mo = 4 + i;
+                let yr = startY;
+                if (mo > 12) { mo -= 12; yr++; }
+                list.push(yr + '-' + String(mo).padStart(2, '0'));
             }
+            return list;
+        }
 
-            const periods = (spanMode === 'full_fy' && fyMonths.length)
-                ? fyMonths
-                : monthly.map(r => r.period);
-
+        function updateCountChart() {
+            const fyVal = countFySel ? countFySel.value : '<?= esc($currentFy) ?>';
+            const periods = buildFyMonths(fyVal);
             countChart.data.labels = periods.map(monthLabel);
-            countChart.data.datasets[0].data = periods.map(ym => countByYm[ym] || 0);
+            countChart.data.datasets[0].data = periods.map(ym => Number(allMonthlyCounts[ym] || 0));
             countChart.update();
         }
 
-        if (supSel) supSel.addEventListener('change', updateCountChart);
-        if (spanSel) spanSel.addEventListener('change', updateCountChart);
+        if (countFySel) countFySel.addEventListener('change', updateCountChart);
         updateCountChart();
     }
 })();

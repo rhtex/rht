@@ -121,6 +121,17 @@ class BoughtNoteController extends BaseController
             }
         }
 
+        $allMonthlyCounts = [];
+        $allCountRows = $db->table('bought_notes')
+            ->select('period, COUNT(*) AS count', false)
+            ->groupBy('period')
+            ->orderBy('period', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($allCountRows as $acr) {
+            $allMonthlyCounts[$acr['period']] = (int) $acr['count'];
+        }
+
         return view('bought_notes/dashboard', [
             'title'             => 'Bought Note - Dashboard',
             'activeTab'         => 'dashboard',
@@ -132,6 +143,7 @@ class BoughtNoteController extends BaseController
             'totals'            => $totals,
             'monthly'           => $monthly,
             'fyMonths'          => $fyMonths,
+            'allMonthlyCounts'  => $allMonthlyCounts,
             'monthlyBySupplier' => $monthlyBySupplier,
             'topSuppliers'      => $topSuppliers,
             'recent'            => $recent,

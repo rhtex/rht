@@ -75,8 +75,8 @@
 
                         <div class="col-12 col-md-6">
                             <label for="uqPayeeName" class="form-label small fw-semibold mb-1">Payee Name <span class="text-danger">*</span></label>
-                            <input type="text" name="payee_name" id="uqPayeeName" class="form-control form-control-sm" maxlength="150"
-                                value="<?= esc(old('payee_name', $previewRow['payee_name'] ?? $companyName)) ?>" required>
+                            <input type="text" name="payee_name" id="uqPayeeName" class="form-control form-control-sm" maxlength="150" placeholder="Enter payee name"
+                                value="<?= esc(old('payee_name', $previewRow['payee_name'] ?? '')) ?>" required>
                         </div>
 
                         <div class="col-12 col-md-4">
@@ -250,15 +250,9 @@
         bankSel.addEventListener('change', function() {
             const opt = bankSel.options[bankSel.selectedIndex];
             if (!opt) return;
-            const bankUpi  = opt.getAttribute('data-upi') || '';
-            const bankName = opt.getAttribute('data-name') || '';
+            const bankUpi = opt.getAttribute('data-upi') || '';
             if (bankUpi && upiInput) upiInput.value = bankUpi;
-            if (bankName && payeeInput && !payeeInput.dataset.touched) payeeInput.value = bankName;
         });
-    }
-
-    if (payeeInput) {
-        payeeInput.addEventListener('input', function() { payeeInput.dataset.touched = '1'; });
     }
 
     async function generateQr() {

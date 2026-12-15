@@ -16,7 +16,7 @@ class BoughtNoteController extends BaseController
     private function validPeriod(?string $p): string
     {
         $p = trim((string) $p);
-        return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $p) ? $p : date('Y-m');
+        return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $p) ? $p : date('Y-m', strtotime('first day of last month'));
     }
 
     private function supplierSuggestions(): array

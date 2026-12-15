@@ -53,7 +53,7 @@ class GstFilingController extends BaseController
     /**
      * Figures computed from ERP documents for a date range.
      */
-    private function erpFigures(string $from, string $to): array
+    private function erpFigures(string $from, string $to, float $recordedReversal = 0.0): array
     {
         $db = \Config\Database::connect();
 
@@ -76,17 +76,42 @@ class GstFilingController extends BaseController
             ->where('b.bill_date >=', $from)->where('b.bill_date <=', $to)
             ->get()->getRowArray();
 
+        // Purchase returns (debit notes) on registered vendors reduce ITC
+        $dn = $db->table('vendor_credits vc')
+            ->select('COALESCE(SUM(vc.igst_amount),0) igst, COALESCE(SUM(vc.cgst_amount),0) cgst, COALESCE(SUM(vc.sgst_amount),0) sgst', false)
+            ->join('vendors v', 'v.id = vc.vendor_id', 'left')
+            ->where('vc.status !=', 'Void')
+            ->where("v.gstin IS NOT NULL AND v.gstin != ''", null, false)
+            ->where('vc.credit_note_date >=', $from)->where('vc.credit_note_date <=', $to)
+            ->get()->getRowArray();
+
+        // Rule 37: ITC on bills unpaid for more than 180 days (as on period end) must be reversed.
+        $limit = date('Y-m-d', strtotime($to . ' -180 days'));
+        $r37 = $db->table('bills b')
+            ->select('COALESCE(SUM(b.tax_amount * b.balance / NULLIF(b.total_amount,0)),0) exposure', false)
+            ->join('vendors v', 'v.id = b.vendor_id', 'left')
+            ->where('b.status !=', 'Void')
+            ->where('b.balance >', 0)
+            ->where("v.gstin IS NOT NULL AND v.gstin != ''", null, false)
+            ->where('b.bill_date <=', $limit)
+            ->get()->getRowArray();
+
         $retIntra = (float) ($ret['intra'] ?? 0);
         $igst = (float) $inv['igst'] - (float) $ret['igst'];
         $cgst = (float) $inv['cgst'] - $retIntra / 2;
         $sgst = (float) $inv['sgst'] - $retIntra / 2;
 
-        $itcIgst = (float) $bill['igst'];
-        $itcCgst = (float) $bill['cgst'];
-        $itcSgst = (float) $bill['sgst'];
+        $itcGross = (float) $bill['igst'] + (float) $bill['cgst'] + (float) $bill['sgst'];
+        $dnTotal  = (float) $dn['igst'] + (float) $dn['cgst'] + (float) $dn['sgst'];
+
+        // ITC per head, net of debit notes
+        $itcIgst = (float) $bill['igst'] - (float) $dn['igst'];
+        $itcCgst = (float) $bill['cgst'] - (float) $dn['cgst'];
+        $itcSgst = (float) $bill['sgst'] - (float) $dn['sgst'];
 
         $outputTax = $igst + $cgst + $sgst;
-        $itcTotal  = $itcIgst + $itcCgst + $itcSgst;
+        // Net ITC = bills ITC - debit-note ITC - ITC reversals recorded on the filing
+        $itcTotal  = $itcIgst + $itcCgst + $itcSgst - $recordedReversal;
 
         $r2 = static fn($n) => round((float) $n, 2);
         return [
@@ -94,6 +119,10 @@ class GstFilingController extends BaseController
             'igst'         => $r2($igst), 'cgst' => $r2($cgst), 'sgst' => $r2($sgst),
             'output_tax'   => $r2($outputTax),
             'itc_igst'     => $r2($itcIgst), 'itc_cgst' => $r2($itcCgst), 'itc_sgst' => $r2($itcSgst),
+            'itc_gross'    => $r2($itcGross),
+            'debit_note_itc' => $r2($dnTotal),
+            'itc_reversed' => $r2($recordedReversal),
+            'rule37_exposure' => $r2((float) ($r37['exposure'] ?? 0)),
             'itc_total'    => $r2($itcTotal),
             'net_payable'  => $r2($outputTax - $itcTotal),
         ];
@@ -145,7 +174,7 @@ class GstFilingController extends BaseController
             $r['_erp'] = null;
             if (in_array($r['return_type'], ['GSTR-3B', 'GSTR-1', 'GSTR-9'], true)) {
                 [$f, $t] = $this->periodRange($r);
-                $r['_erp'] = $this->erpFigures($f, $t);
+                $r['_erp'] = $this->erpFigures($f, $t, (float) $r['itc_reversed']);
             }
 
             $k['count']++;
@@ -344,6 +373,6 @@ class GstFilingController extends BaseController
             return $this->response->setStatusCode(400)->setJSON(['error' => 'Provide period or fy.']);
         }
 
-        return $this->response->setJSON($this->erpFigures($from, $to));
+        return $this->response->setJSON($this->erpFigures($from, $to, (float) $this->request->getGet('reversed')));
     }
 }

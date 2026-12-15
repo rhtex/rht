@@ -40,7 +40,7 @@ $moneyInput = static function (string $name, string $label, string $cls = 'col-6
     <!-- 1. Return details -->
     <div class="card shadow-sm mb-3">
         <div class="card-header py-2"><strong><i class="fas fa-info-circle text-primary me-1"></i> Return Details</strong></div>
-        <div class="card-body row g-3">
+        <div class="card-body"><div class="row g-3">
             <div class="col-md-3">
                 <label class="form-label small mb-1">Return Type *</label>
                 <select name="return_type" id="f_return_type" class="form-select form-select-sm no-select2" required>
@@ -85,7 +85,7 @@ $moneyInput = static function (string $name, string $label, string $cls = 'col-6
                 <label class="form-label small mb-1">ARN (Acknowledgement Ref. No.)</label>
                 <input type="text" name="arn" class="form-control form-control-sm" maxlength="40" value="<?= $v('arn') ?>">
             </div>
-        </div>
+        </div></div>
     </div>
 
     <!-- 2. Approximate figures -->
@@ -94,12 +94,12 @@ $moneyInput = static function (string $name, string $label, string $cls = 'col-6
             <strong><i class="fas fa-calculator text-warning me-1"></i> Approximate / Estimated Figures (before filing)</strong>
             <button type="button" class="btn btn-sm btn-outline-primary" id="btnEstFromErp"><i class="fas fa-magic me-1"></i> Fill from ERP data</button>
         </div>
-        <div class="card-body row g-3">
+        <div class="card-body"><div class="row g-3">
             <?= $moneyInput('est_output_tax', 'Est. Output Tax') ?>
             <?= $moneyInput('est_itc', 'Est. ITC Available') ?>
             <?= $moneyInput('est_net_payable', 'Est. Net Payable') ?>
             <div class="col-12 small text-muted" id="erpHint"></div>
-        </div>
+        </div></div>
     </div>
 
     <!-- 3. Actual filed -->
@@ -137,7 +137,7 @@ $moneyInput = static function (string $name, string $label, string $cls = 'col-6
     <!-- 4. Payment -->
     <div class="card shadow-sm mb-3">
         <div class="card-header py-2"><strong><i class="fas fa-rupee-sign text-success me-1"></i> Payment Details</strong></div>
-        <div class="card-body row g-3">
+        <div class="card-body"><div class="row g-3">
             <?= $moneyInput('paid_igst', 'Cash Paid IGST', 'col-6 col-md-2') ?>
             <?= $moneyInput('paid_cgst', 'Cash Paid CGST', 'col-6 col-md-2') ?>
             <?= $moneyInput('paid_sgst', 'Cash Paid SGST', 'col-6 col-md-2') ?>
@@ -155,20 +155,20 @@ $moneyInput = static function (string $name, string $label, string $cls = 'col-6
                 <label class="form-label small mb-1">Challan No. (CIN)</label>
                 <input type="text" name="challan_no" class="form-control form-control-sm" maxlength="40" value="<?= $v('challan_no') ?>">
             </div>
-        </div>
+        </div></div>
     </div>
 
     <!-- 5. Balances & notes -->
     <div class="card shadow-sm mb-3">
         <div class="card-header py-2"><strong><i class="fas fa-wallet text-info me-1"></i> Balances &amp; Notes</strong></div>
-        <div class="card-body row g-3">
+        <div class="card-body"><div class="row g-3">
             <?= $moneyInput('itc_carry_forward', 'ITC Carried Forward (closing balance)', 'col-6 col-md-3') ?>
             <?= $moneyInput('refund_claimed', 'Refund Claimed', 'col-6 col-md-3') ?>
             <div class="col-12">
                 <label class="form-label small mb-1">Notes (reconciliation differences, mismatches in GSTR-2B, etc.)</label>
                 <textarea name="notes" rows="3" class="form-control form-control-sm"><?= $v('notes') ?></textarea>
             </div>
-        </div>
+        </div></div>
     </div>
 
     <div class="d-flex gap-2 mb-4">
@@ -242,12 +242,15 @@ $moneyInput = static function (string $name, string $label, string $cls = 'col-6
         const q = (!isAnnual() && periodEl.value)
             ? 'period=' + encodeURIComponent(periodEl.value)
             : 'fy=' + encodeURIComponent(fyEl.value);
-        const res = await fetch('<?= site_url('gst_filings/erp-figures') ?>?' + q, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+        const res = await fetch('<?= site_url('gst_filings/erp-figures') ?>?' + q + '&reversed=' + encodeURIComponent(num('f_itc_reversed')), {headers: {'X-Requested-With': 'XMLHttpRequest'}});
         if (!res.ok) throw new Error('Could not load ERP figures');
         erpCache = await res.json();
         return erpCache;
     }
     const setVal = (id, v) => { const el = $(id); if (el) el.value = (Math.round(v * 100) / 100).toFixed(2); };
+    const erpBreakdown = (e) => 'ERP ITC: bills ' + fmt(e.itc_gross) + ' \u2212 debit notes ' + fmt(e.debit_note_itc)
+        + ' \u2212 recorded reversal ' + fmt(e.itc_reversed) + ' = ' + fmt(e.itc_total)
+        + '. Rule 37 exposure (bills unpaid > 180 days, not included): ' + fmt(e.rule37_exposure) + '.';
 
     $('btnEstFromErp').addEventListener('click', async function() {
         try {
@@ -255,7 +258,7 @@ $moneyInput = static function (string $name, string $label, string $cls = 'col-6
             setVal('f_est_output_tax', e.output_tax);
             setVal('f_est_itc', e.itc_total);
             setVal('f_est_net_payable', e.net_payable);
-            $('erpHint').textContent = 'ERP computed from invoices (less sales returns) and bills of vendors with a GSTIN for the selected period.';
+            $('erpHint').textContent = 'ERP computed from invoices (less sales returns) and bills (less debit notes) of vendors with a GSTIN for the selected period. ' + erpBreakdown(e);
             recalc();
         } catch (err) { alert(err.message); }
     });
@@ -266,7 +269,7 @@ $moneyInput = static function (string $name, string $label, string $cls = 'col-6
             setVal('f_out_taxable', e.taxable);
             setVal('f_out_igst', e.igst); setVal('f_out_cgst', e.cgst); setVal('f_out_sgst', e.sgst);
             setVal('f_itc_igst', e.itc_igst); setVal('f_itc_cgst', e.itc_cgst); setVal('f_itc_sgst', e.itc_sgst);
-            $('erpHint').textContent = 'Filed fields were pre-filled from ERP figures. Edit them to match the actual return you filed.';
+            $('erpHint').textContent = 'Filed fields were pre-filled from ERP figures (ITC is net of debit notes). Edit them to match the actual return you filed. ' + erpBreakdown(e);
             recalc();
         } catch (err) { alert(err.message); }
     });
@@ -276,11 +279,15 @@ $moneyInput = static function (string $name, string $label, string $cls = 'col-6
     periodEl.addEventListener('change', onPeriodChange);
     fyEl.addEventListener('change', function() { erpCache = null; suggestDue(); });
     document.querySelectorAll('.gst-money').forEach(function(el) { el.addEventListener('input', recalc); });
+    $('f_itc_reversed').addEventListener('input', function() { erpCache = null; });
 
     if (dueEl.value) dueEl.dataset.touched = '1';
     syncPeriodUi();
-    if (periodEl.value && !fyEl.value) fyEl.value = fyOf(periodEl.value);
-    if (!fyEl.value) { fyEl.selectedIndex = Math.max(0, Array.from(fyEl.options).findIndex(o => o.value === fyOf(new Date().toISOString().substr(0, 7)))); }
+    if (!isAnnual() && periodEl.value) {
+        fyEl.value = fyOf(periodEl.value);
+    } else if (!fyEl.value) {
+        fyEl.selectedIndex = Math.max(0, Array.from(fyEl.options).findIndex(o => o.value === fyOf(new Date().toISOString().substr(0, 7))));
+    }
     suggestDue();
     recalc();
 })();

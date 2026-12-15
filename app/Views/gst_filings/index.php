@@ -38,35 +38,37 @@ $varDiff = $kpi['erp_compared_filed_net'] - $kpi['erp_net'];
 
 <!-- Filters -->
 <form method="get" class="card shadow-sm mb-3">
-    <div class="card-body py-2 row g-2 align-items-end">
-        <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">Financial Year</label>
-            <select name="fy" class="form-select form-select-sm no-select2" onchange="this.form.submit()">
-                <?php foreach ($fyList as $f): ?>
-                    <option value="<?= esc($f) ?>" <?= $f === $fy ? 'selected' : '' ?>><?= esc($f) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-        <div class="col-6 col-md-3">
-            <label class="form-label small mb-1">Return</label>
-            <select name="type" class="form-select form-select-sm no-select2" onchange="this.form.submit()">
-                <option value="">All returns</option>
-                <?php foreach ($types as $k => $label): ?>
-                    <option value="<?= esc($k) ?>" <?= $k === $type ? 'selected' : '' ?>><?= esc($label) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-        <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">Status</label>
-            <select name="status" class="form-select form-select-sm no-select2" onchange="this.form.submit()">
-                <option value="">All statuses</option>
-                <?php foreach ($statuses as $s): ?>
-                    <option value="<?= esc($s) ?>" <?= $s === $status ? 'selected' : '' ?>><?= esc($s) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-        <div class="col-6 col-md-2">
-            <a href="<?= site_url('gst_filings') ?>" class="btn btn-sm btn-outline-secondary w-100">Reset</a>
+    <div class="card-body py-2">
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1">Financial Year</label>
+                <select name="fy" class="form-select form-select-sm no-select2" onchange="this.form.submit()">
+                    <?php foreach ($fyList as $f): ?>
+                        <option value="<?= esc($f) ?>" <?= $f === $fy ? 'selected' : '' ?>><?= esc($f) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small mb-1">Return</label>
+                <select name="type" class="form-select form-select-sm no-select2" onchange="this.form.submit()">
+                    <option value="">All returns</option>
+                    <?php foreach ($types as $k => $label): ?>
+                        <option value="<?= esc($k) ?>" <?= $k === $type ? 'selected' : '' ?>><?= esc($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1">Status</label>
+                <select name="status" class="form-select form-select-sm no-select2" onchange="this.form.submit()">
+                    <option value="">All statuses</option>
+                    <?php foreach ($statuses as $s): ?>
+                        <option value="<?= esc($s) ?>" <?= $s === $status ? 'selected' : '' ?>><?= esc($s) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <a href="<?= site_url('gst_filings') ?>" class="btn btn-sm btn-outline-secondary w-100">Reset</a>
+            </div>
         </div>
     </div>
 </form>
@@ -107,6 +109,7 @@ $varDiff = $kpi['erp_compared_filed_net'] - $kpi['erp_net'];
                         <td class="text-start fw-semibold"><?= esc($m['label']) ?></td>
                         <?php foreach (['GSTR-1', 'GSTR-3B'] as $rt): $e = $m[$rt]; ?>
                             <td>
+                                <span class="d-md-none text-muted small me-1"><?= esc($rt) ?>:</span>
                                 <?php if ($e):
                                     $filed = in_array($e['status'], ['Filed', 'Late Filed', 'Nil Return'], true);
                                     $over  = !$filed && !empty($e['due_date']) && $e['due_date'] < $today; ?>

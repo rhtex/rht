@@ -198,22 +198,6 @@ class BoughtNoteController extends BaseController
             $totalAmt += (float) $e['amount'];
         }
 
-        // Previous months' entries (when viewing a specific month)
-        $prevEntries = [];
-        $prevQty     = 0.0;
-        $prevAmt     = 0.0;
-        if ($period !== 'all') {
-            $prevEntries = $this->model
-                ->where('period <', $period)
-                ->orderBy('entry_date', 'DESC')
-                ->orderBy('id', 'DESC')
-                ->findAll();
-            foreach ($prevEntries as $pe) {
-                $prevQty += (float) $pe['qty'];
-                $prevAmt += (float) $pe['amount'];
-            }
-        }
-
         return view('bought_notes/history', [
             'title'       => 'Bought Note - History',
             'activeTab'   => 'history',
@@ -222,9 +206,6 @@ class BoughtNoteController extends BaseController
             'entries'     => $entries,
             'totalQty'    => $totalQty,
             'totalAmt'    => $totalAmt,
-            'prevEntries' => $prevEntries,
-            'prevQty'     => $prevQty,
-            'prevAmt'     => $prevAmt,
         ]);
     }
 

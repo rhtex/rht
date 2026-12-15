@@ -101,7 +101,20 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
 <div class="row g-3">
     <div class="col-12 col-lg-5">
         <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bn-card-header bn-hdr-3 py-2"><strong>Monthly Bill Count</strong></div>
+            <div class="card-header bn-card-header bn-hdr-3 py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <strong>Monthly Bill Count</strong>
+                <div class="d-flex flex-wrap gap-1 align-items-center">
+                    <select id="bnCountSupplierFilter" class="form-select form-select-sm no-select2" style="width:auto; max-width:160px;">
+                        <option value="">All Suppliers</option>
+                    </select>
+                    <?php if (!empty($fyMonths)): ?>
+                    <select id="bnCountSpanFilter" class="form-select form-select-sm no-select2" style="width:auto;">
+                        <option value="full_fy" selected>Full FY (12M)</option>
+                        <option value="recorded">Recorded Only</option>
+                    </select>
+                    <?php endif; ?>
+                </div>
+            </div>
             <div class="card-body"><div style="position:relative; height:240px;"><canvas id="bnChartCounts"></canvas></div></div>
         </div>
     </div>
@@ -169,8 +182,10 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
 <script>
 (function() {
-    const monthly = <?= json_encode($monthly, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
-    const suppliers = <?= json_encode($topSuppliers, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+    const monthly           = <?= json_encode($monthly, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+    const fyMonths          = <?= json_encode($fyMonths ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+    const monthlyBySupplier = <?= json_encode($monthlyBySupplier ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+    const suppliers         = <?= json_encode($topSuppliers, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
     const monthLabel = (ym) => {
         const [y, m] = String(ym).split('-');
@@ -208,14 +223,53 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
     }
 
     if (document.getElementById('bnChartCounts')) {
-        new Chart(document.getElementById('bnChartCounts'), {
+        const supSel  = document.getElementById('bnCountSupplierFilter');
+        const spanSel = document.getElementById('bnCountSpanFilter');
+
+        const uniqueSuppliers = Array.from(new Set(monthlyBySupplier.map(r => r.supplier_name))).sort();
+        uniqueSuppliers.forEach(function(name) {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            supSel.appendChild(opt);
+        });
+
+        const countChart = new Chart(document.getElementById('bnChartCounts'), {
             type: 'line',
             data: {
-                labels: mLabels,
-                datasets: [{ label: 'Bills', data: mCnts, borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.15)', fill: true, tension: 0.3 }]
+                labels: [],
+                datasets: [{ label: 'Bills', data: [], borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.15)', fill: true, tension: 0.3 }]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
         });
+
+        function updateCountChart() {
+            const supFilter  = supSel ? supSel.value : '';
+            const spanMode   = spanSel ? spanSel.value : (fyMonths.length ? 'full_fy' : 'recorded');
+            const countByYm  = {};
+
+            if (supFilter === '') {
+                monthly.forEach(r => { countByYm[r.period] = Number(r.count || 0); });
+            } else {
+                monthlyBySupplier.forEach(r => {
+                    if (r.supplier_name === supFilter) {
+                        countByYm[r.period] = (countByYm[r.period] || 0) + Number(r.count || 0);
+                    }
+                });
+            }
+
+            const periods = (spanMode === 'full_fy' && fyMonths.length)
+                ? fyMonths
+                : monthly.map(r => r.period);
+
+            countChart.data.labels = periods.map(monthLabel);
+            countChart.data.datasets[0].data = periods.map(ym => countByYm[ym] || 0);
+            countChart.update();
+        }
+
+        if (supSel) supSel.addEventListener('change', updateCountChart);
+        if (spanSel) spanSel.addEventListener('change', updateCountChart);
+        updateCountChart();
     }
 })();
 </script>

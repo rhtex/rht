@@ -100,18 +100,41 @@ class BoughtNoteController extends BaseController
             ->get()
             ->getResultArray();
 
+        $monthlyBySupplier = $applyRange($db->table('bought_notes'))
+            ->select('period, supplier_name, COUNT(*) AS count', false)
+            ->groupBy('period, supplier_name')
+            ->orderBy('period', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        $fyMonths = [];
+        if ($fy !== 'all') {
+            $startY = (int) substr($fy, 0, 4);
+            for ($i = 0; $i < 12; $i++) {
+                $mo = 4 + $i;
+                $yr = $startY;
+                if ($mo > 12) {
+                    $mo -= 12;
+                    $yr++;
+                }
+                $fyMonths[] = sprintf('%04d-%02d', $yr, $mo);
+            }
+        }
+
         return view('bought_notes/dashboard', [
-            'title'        => 'Bought Note - Dashboard',
-            'activeTab'    => 'dashboard',
-            'fy'           => $fy,
-            'currentFy'    => $currentFy,
-            'lastFy'       => $lastFy,
-            'fyList'       => $fyList,
-            'fyLabel'      => $fyLabel,
-            'totals'       => $totals,
-            'monthly'      => $monthly,
-            'topSuppliers' => $topSuppliers,
-            'recent'       => $recent,
+            'title'             => 'Bought Note - Dashboard',
+            'activeTab'         => 'dashboard',
+            'fy'                => $fy,
+            'currentFy'         => $currentFy,
+            'lastFy'            => $lastFy,
+            'fyList'            => $fyList,
+            'fyLabel'           => $fyLabel,
+            'totals'            => $totals,
+            'monthly'           => $monthly,
+            'fyMonths'          => $fyMonths,
+            'monthlyBySupplier' => $monthlyBySupplier,
+            'topSuppliers'      => $topSuppliers,
+            'recent'            => $recent,
         ]);
     }
 

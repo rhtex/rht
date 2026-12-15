@@ -171,6 +171,9 @@ class ReportController extends BaseController
      */
     public function index()
     {
+        if (can('invoice.view')) {
+            return redirect()->to(site_url('reports/gst'));
+        }
         foreach ($this->definitions() as $type => $def) {
             if (can($def['permission'])) {
                 return redirect()->to(site_url('reports/' . $type));
@@ -509,7 +512,8 @@ class ReportController extends BaseController
         $viewName = $this->request->getGet('print') === '1' ? 'reports/gst_print' : 'reports/gst';
 
         return view($viewName, [
-            'title'                => 'GST Report',
+            'title'                => 'GST Reports',
+            'definitions'          => $this->definitions(),
             'rows'                 => $rows,
             'totals'               => $totals,
             'billRows'             => $billRows,

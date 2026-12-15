@@ -1,11 +1,11 @@
 <?= $this->extend('layouts/master') ?>
 
-<?= $this->section('title') ?>GST Report<?= $this->endSection() ?>
+<?= $this->section('title') ?>GST Reports<?= $this->endSection() ?>
 
 <?= $this->section('header') ?>
 <div class="row mb-3 align-items-center">
     <div class="col-sm-6">
-        <h1 class="m-0"><i class="fas fa-percent text-success me-2"></i>GST Report</h1>
+        <h1 class="m-0"><i class="fas fa-percent text-success me-2"></i>GST Reports</h1>
     </div>
     <div class="col-sm-6 text-end d-flex gap-2 justify-content-end">
         <?php
@@ -14,12 +14,33 @@
         $printReportUrl = site_url('reports/gst') . '?' . http_build_query($printQuery);
         ?>
         <a href="<?= esc($printReportUrl) ?>" target="_blank" class="btn btn-sm btn-outline-dark"><i class="fas fa-print me-1"></i> Print Report</a>
-        <a href="<?= site_url('reports') ?>" class="btn btn-sm btn-outline-secondary"><i class="fas fa-chart-bar me-1"></i> Document Reports</a>
     </div>
 </div>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?php
+$tabQs = http_build_query(array_filter([
+    'period'    => $filters['period'] ?? null,
+    'date_from' => ($filters['period'] ?? '') === 'custom' ? ($filters['date_from'] ?? null) : null,
+    'date_to'   => ($filters['period'] ?? '') === 'custom' ? ($filters['date_to'] ?? null) : null,
+]));
+?>
+<!-- Report tabs: All (GST) + document reports -->
+<ul class="nav nav-pills mb-3 gap-1">
+    <li class="nav-item">
+        <a class="nav-link active" href="<?= site_url('reports/gst') . ($tabQs ? '?' . $tabQs : '') ?>">
+            <i class="fas fa-layer-group me-1"></i>All
+        </a>
+    </li>
+    <?php foreach (($definitions ?? []) as $k => $d): if (!can($d['permission'])) continue; ?>
+        <li class="nav-item">
+            <a class="nav-link bg-body-secondary" href="<?= site_url('reports/' . $k) . ($tabQs ? '?' . $tabQs : '') ?>">
+                <i class="fas <?= $d['icon'] ?> me-1"></i><?= esc(str_replace(' Report', '', $d['title'])) ?>
+            </a>
+        </li>
+    <?php endforeach; ?>
+</ul>
 <?php
 $fmt = static fn($n) => '₹' . number_format((float) $n, 2);
 $currentQuery = $_SERVER['QUERY_STRING'] ?? '';

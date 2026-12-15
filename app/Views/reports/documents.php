@@ -14,9 +14,6 @@
         $printReportUrl = site_url('reports/' . $type) . '?' . http_build_query($printQuery);
         ?>
         <a href="<?= esc($printReportUrl) ?>" target="_blank" class="btn btn-sm btn-outline-dark"><i class="fas fa-print me-1"></i> Print Report</a>
-        <?php if (can('invoice.view')): ?>
-        <a href="<?= site_url('reports/gst') ?>" class="btn btn-sm btn-outline-success"><i class="fas fa-percent me-1"></i> GST Report</a>
-        <?php endif; ?>
     </div>
 </div>
 <?= $this->endSection() ?>
@@ -35,6 +32,13 @@ $qs = http_build_query(array_filter([
 
 <!-- Report type tabs -->
 <ul class="nav nav-pills mb-3 gap-1">
+    <?php if (can('invoice.view')): ?>
+        <li class="nav-item">
+            <a class="nav-link bg-body-secondary" href="<?= site_url('reports/gst') . ($qs ? '?' . $qs : '') ?>">
+                <i class="fas fa-layer-group me-1"></i>All
+            </a>
+        </li>
+    <?php endif; ?>
     <?php foreach ($definitions as $k => $d): if (!can($d['permission'])) continue; ?>
         <li class="nav-item">
             <a class="nav-link <?= $k === $type ? 'active' : 'bg-body-secondary' ?>" href="<?= site_url('reports/' . $k) . ($qs ? '?' . $qs : '') ?>">

@@ -27,6 +27,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                 $isHR = in_array($segment1, ['employees', 'attendance', 'loans', 'salaries']);
                 $isCalendar = in_array($segment1, ['calendar']);
                 $isReports = ($segment1 === 'reports');
+                $isGstFilings = ($segment1 === 'gst_filings');
                 $isAdmin = in_array($segment1, ['users', 'roles', 'modules', 'permissions', 'settings', 'countries', 'states']);
 
                 $isUserMgmt = in_array($segment1, ['users', 'roles', 'modules', 'permissions']);
@@ -647,8 +648,8 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
 
                 <!-- REPORTS -->
                 <?php if(can('invoice.view') || can('bill.view') || can('vendor_credit.view')): ?>
-                <li class="nav-item <?= $isReports ? 'menu-open' : '' ?>">
-                    <a href="#" class="nav-link <?= $isReports ? 'active' : '' ?>">
+                <li class="nav-item <?= ($isReports || $isGstFilings) ? 'menu-open' : '' ?>">
+                    <a href="#" class="nav-link <?= ($isReports || $isGstFilings) ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-chart-bar text-info"></i>
                         <p>
                             Reports
@@ -662,6 +663,14 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                                 <p>GST Reports</p>
                             </a>
                         </li>
+                        <?php if(can('invoice.view')): ?>
+                        <li class="nav-item">
+                            <a href="<?= site_url('gst_filings') ?>" class="nav-link <?= $isGstFilings ? 'active' : '' ?>">
+                                <i class="fas fa-file-invoice nav-icon text-warning"></i>
+                                <p>GST Filings</p>
+                            </a>
+                        </li>
+                        <?php endif; ?>
                     </ul>
                 </li>
                 <?php endif; ?>

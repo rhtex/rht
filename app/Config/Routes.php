@@ -969,6 +969,14 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     // Print Label (Operations -> Print Label)
     $routes->get('print_labels', 'PrintLabelController::index');
 
+    // GST Filings tracker (Reports -> GST Filings)
+    $routes->get('gst_filings', 'GstFilingController::index', ['filter' => 'permission:invoice.view']);
+    $routes->get('gst_filings/create', 'GstFilingController::create', ['filter' => 'permission:invoice.view']);
+    $routes->get('gst_filings/edit/(:num)', 'GstFilingController::edit/$1', ['filter' => 'permission:invoice.view']);
+    $routes->get('gst_filings/erp-figures', 'GstFilingController::erpFiguresJson', ['filter' => 'permission:invoice.view']);
+    $routes->post('gst_filings/save', 'GstFilingController::save', ['filter' => 'permission:invoice.view']);
+    $routes->post('gst_filings/delete/(:num)', 'GstFilingController::delete/$1', ['filter' => 'permission:invoice.view']);
+
     // Reports (Document reports + GST report with bulk invoice PDF)
     $routes->get('reports', 'ReportController::index');
     $routes->get('reports/gst', 'ReportController::gst', ['filter' => 'permission:invoice.view']);

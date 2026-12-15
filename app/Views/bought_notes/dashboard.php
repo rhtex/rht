@@ -87,13 +87,13 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
     <div class="col-12 col-lg-7">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-header bn-card-header bn-hdr-1 py-2"><strong>Monthly Procurement Amount</strong></div>
-            <div class="card-body"><canvas id="bnChartMonthly" style="height:260px;"></canvas></div>
+            <div class="card-body"><div style="position:relative; height:260px;"><canvas id="bnChartMonthly"></canvas></div></div>
         </div>
     </div>
     <div class="col-12 col-lg-5">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-header bn-card-header bn-hdr-2 py-2"><strong>Top Suppliers by Amount</strong></div>
-            <div class="card-body"><canvas id="bnChartSuppliers" style="height:260px;"></canvas></div>
+            <div class="card-body"><div style="position:relative; height:260px;"><canvas id="bnChartSuppliers"></canvas></div></div>
         </div>
     </div>
 </div>
@@ -102,7 +102,7 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
     <div class="col-12 col-lg-5">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-header bn-card-header bn-hdr-3 py-2"><strong>Monthly Bill Count</strong></div>
-            <div class="card-body"><canvas id="bnChartCounts" style="height:240px;"></canvas></div>
+            <div class="card-body"><div style="position:relative; height:240px;"><canvas id="bnChartCounts"></canvas></div></div>
         </div>
     </div>
     <div class="col-12 col-lg-7">

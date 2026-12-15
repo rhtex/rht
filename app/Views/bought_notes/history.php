@@ -105,7 +105,7 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
 
     <!-- Desktop Table -->
     <div class="table-responsive d-none d-md-block">
-        <table class="table table-hover align-middle mb-0 small">
+        <table class="table table-hover align-middle mb-0 small" data-no-enhance>
             <thead class="table-light">
                 <tr>
                     <th>#</th>
@@ -215,7 +215,7 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
 
     <!-- Desktop Table -->
     <div class="table-responsive d-none d-md-block">
-        <table class="table table-hover align-middle mb-0 small">
+        <table class="table table-hover align-middle mb-0 small" data-no-enhance>
             <thead class="table-light">
                 <tr>
                     <th>S.no</th>

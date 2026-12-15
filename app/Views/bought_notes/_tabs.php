@@ -40,6 +40,14 @@
         background: #f5f3ff;
         color: #5b21b6;
     }
+    .bn-nav-btn.btn-suppliers {
+        color: #b45309;
+        border: 1.5px solid #b45309;
+    }
+    .bn-nav-btn.btn-suppliers:hover {
+        background: #fffbeb;
+        color: #92400e;
+    }
     .bn-nav-btn.active-dashboard {
         background: linear-gradient(135deg, #2563eb, #1d4ed8);
         color: #ffffff;
@@ -60,6 +68,13 @@
         border-color: #6d28d9;
         transform: translateY(-1px);
         box-shadow: 0 8px 20px rgba(124, 58, 237, 0.45), 0 2px 6px rgba(15, 23, 42, 0.2);
+    }
+    .bn-nav-btn.active-suppliers {
+        background: linear-gradient(135deg, #d97706, #b45309);
+        color: #ffffff;
+        border-color: #b45309;
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(217, 119, 6, 0.45), 0 2px 6px rgba(15, 23, 42, 0.2);
     }
     @media (max-width: 576px) {
         .bn-nav-tabs { width: 100%; }
@@ -156,6 +171,9 @@
         </a>
         <a class="bn-nav-btn btn-history <?= ($activeTab ?? '') === 'history' ? 'active-history' : '' ?>" href="<?= site_url('bought_notes/history') ?>">
             <i class="fas fa-history"></i> View / History
+        </a>
+        <a class="bn-nav-btn btn-suppliers <?= ($activeTab ?? '') === 'suppliers' ? 'active-suppliers' : '' ?>" href="<?= site_url('bought_notes/suppliers') ?>">
+            <i class="fas fa-users"></i> Suppliers
         </a>
     </div>
 </div>

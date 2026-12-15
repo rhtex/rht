@@ -202,6 +202,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('bought_notes', 'BoughtNoteController::index', ['filter' => 'permission:bill.view']);
     $routes->get('bought_notes/manage', 'BoughtNoteController::manage', ['filter' => 'permission:bill.view']);
     $routes->get('bought_notes/history', 'BoughtNoteController::history', ['filter' => 'permission:bill.view']);
+    $routes->get('bought_notes/suppliers', 'BoughtNoteController::suppliers', ['filter' => 'permission:bill.view']);
     $routes->post('bought_notes/store', 'BoughtNoteController::store', ['filter' => 'permission:bill.view']);
     $routes->post('bought_notes/update/(:num)', 'BoughtNoteController::update/$1', ['filter' => 'permission:bill.view']);
     $routes->post('bought_notes/delete/(:num)', 'BoughtNoteController::delete/$1', ['filter' => 'permission:bill.view']);

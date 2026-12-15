@@ -276,6 +276,49 @@ class BoughtNoteController extends BaseController
         ]);
     }
 
+    /**
+     * Suppliers summary and entire bills for a selected supplier in one page
+     */
+    public function suppliers()
+    {
+        $db = \Config\Database::connect();
+
+        $supplierSummary = $db->table('bought_notes')
+            ->select('supplier_name, COUNT(*) AS bills, COALESCE(SUM(qty),0) AS total_qty, COALESCE(SUM(amount),0) AS total_amt, MIN(entry_date) AS first_date, MAX(entry_date) AS last_date', false)
+            ->groupBy('supplier_name')
+            ->orderBy('total_amt', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        $selectedSupplier = trim((string) ($this->request->getGet('supplier') ?? ''));
+        $entries          = [];
+        $totalQty         = 0.0;
+        $totalAmt         = 0.0;
+
+        if ($selectedSupplier !== '') {
+            $entries = $this->model
+                ->where('supplier_name', $selectedSupplier)
+                ->orderBy('entry_date', 'DESC')
+                ->orderBy('id', 'DESC')
+                ->findAll();
+
+            foreach ($entries as $e) {
+                $totalQty += (float) $e['qty'];
+                $totalAmt += (float) $e['amount'];
+            }
+        }
+
+        return view('bought_notes/suppliers', [
+            'title'            => 'Bought Note - Suppliers',
+            'activeTab'        => 'suppliers',
+            'supplierSummary'  => $supplierSummary,
+            'selectedSupplier' => $selectedSupplier,
+            'entries'          => $entries,
+            'totalQty'         => $totalQty,
+            'totalAmt'         => $totalAmt,
+        ]);
+    }
+
     public function store()
     {
         $req          = $this->request;

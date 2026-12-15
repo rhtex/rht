@@ -38,19 +38,52 @@ class BoughtNoteController extends BaseController
     {
         $db = \Config\Database::connect();
 
-        $totals = $db->table('bought_notes')
+        $m = (int) date('n');
+        $y = (int) date('Y');
+        $curFyStart = $m >= 4 ? $y : $y - 1;
+        $currentFy  = sprintf('%04d-%02d', $curFyStart, ($curFyStart + 1) % 100);
+        $lastFy     = sprintf('%04d-%02d', $curFyStart - 1, $curFyStart % 100);
+
+        $fyList = [];
+        for ($yr = $curFyStart; $yr >= $curFyStart - 5; $yr--) {
+            $fyList[] = sprintf('%04d-%02d', $yr, ($yr + 1) % 100);
+        }
+
+        $fy = trim((string) ($this->request->getGet('fy') ?: $currentFy));
+        $from = null;
+        $to   = null;
+        $fyLabel = 'All Periods';
+
+        if ($fy !== 'all') {
+            if (!preg_match('/^\d{4}-\d{2}$/', $fy)) {
+                $fy = $currentFy;
+            }
+            $startY  = (int) substr($fy, 0, 4);
+            $from    = sprintf('%04d-04-01', $startY);
+            $to      = sprintf('%04d-03-31', $startY + 1);
+            $fyLabel = 'FY ' . $fy;
+        }
+
+        $applyRange = static function ($builder) use ($from, $to) {
+            if ($from !== null && $to !== null) {
+                $builder->where('entry_date >=', $from)->where('entry_date <=', $to);
+            }
+            return $builder;
+        };
+
+        $totals = $applyRange($db->table('bought_notes'))
             ->select('COALESCE(SUM(amount),0) AS total_amount, COALESCE(SUM(qty),0) AS total_qty, COUNT(*) AS total_bills, COUNT(DISTINCT supplier_name) AS total_suppliers', false)
             ->get()
             ->getRowArray();
 
-        $monthly = $db->table('bought_notes')
+        $monthly = $applyRange($db->table('bought_notes'))
             ->select('period, COALESCE(SUM(amount),0) AS amount, COALESCE(SUM(qty),0) AS qty, COUNT(*) AS count', false)
             ->groupBy('period')
             ->orderBy('period', 'ASC')
             ->get()
             ->getResultArray();
 
-        $topSuppliers = $db->table('bought_notes')
+        $topSuppliers = $applyRange($db->table('bought_notes'))
             ->select('supplier_name AS name, COALESCE(SUM(amount),0) AS amount, COALESCE(SUM(qty),0) AS qty, COUNT(*) AS count', false)
             ->groupBy('supplier_name')
             ->orderBy('amount', 'DESC')
@@ -58,14 +91,23 @@ class BoughtNoteController extends BaseController
             ->get()
             ->getResultArray();
 
-        $recent = $this->model
+        $recentBuilder = $db->table('bought_notes');
+        $applyRange($recentBuilder);
+        $recent = $recentBuilder
             ->orderBy('entry_date', 'DESC')
             ->orderBy('id', 'DESC')
-            ->findAll(10);
+            ->limit(10)
+            ->get()
+            ->getResultArray();
 
         return view('bought_notes/dashboard', [
             'title'        => 'Bought Note - Dashboard',
             'activeTab'    => 'dashboard',
+            'fy'           => $fy,
+            'currentFy'    => $currentFy,
+            'lastFy'       => $lastFy,
+            'fyList'       => $fyList,
+            'fyLabel'      => $fyLabel,
             'totals'       => $totals,
             'monthly'      => $monthly,
             'topSuppliers' => $topSuppliers,

@@ -24,34 +24,61 @@ $fmt = static fn($n) => '&#8377;' . number_format((float) $n, 2);
 $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '0'), '.');
 ?>
 
+<!-- Financial Year Filter -->
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="d-flex flex-wrap gap-1 align-items-center">
+            <span class="small fw-semibold text-muted me-1"><i class="fas fa-filter me-1"></i>Period:</span>
+            <a href="<?= site_url('bought_notes?fy=' . $currentFy) ?>" class="btn btn-sm <?= $fy === $currentFy ? 'btn-primary' : 'btn-outline-primary' ?>">
+                This FY (<?= esc($currentFy) ?>)
+            </a>
+            <a href="<?= site_url('bought_notes?fy=' . $lastFy) ?>" class="btn btn-sm <?= $fy === $lastFy ? 'btn-primary' : 'btn-outline-primary' ?>">
+                Last FY (<?= esc($lastFy) ?>)
+            </a>
+            <a href="<?= site_url('bought_notes?fy=all') ?>" class="btn btn-sm <?= $fy === 'all' ? 'btn-primary' : 'btn-outline-secondary' ?>">
+                All Time
+            </a>
+        </div>
+        <form method="get" action="<?= site_url('bought_notes') ?>" class="d-flex align-items-center gap-2">
+            <label for="bnDashFy" class="small text-muted mb-0 text-nowrap">Financial Year:</label>
+            <select name="fy" id="bnDashFy" class="form-select form-select-sm no-select2" style="width: auto;" onchange="this.form.submit()">
+                <?php foreach ($fyList as $f): ?>
+                    <option value="<?= esc($f) ?>" <?= $f === $fy ? 'selected' : '' ?>>FY <?= esc($f) ?></option>
+                <?php endforeach; ?>
+                <option value="all" <?= $fy === 'all' ? 'selected' : '' ?>>All Time</option>
+            </select>
+        </form>
+    </div>
+</div>
+
 <!-- KPIs -->
 <div class="row g-3 mb-3">
     <div class="col-xl-3 col-sm-6">
         <div class="bt-stat bt-g-blue">
             <i class="fas fa-rupee-sign bt-stat-icon"></i>
             <div class="bt-stat-num"><?= $fmt($totals['total_amount'] ?? 0) ?></div>
-            <div class="bt-stat-label" style="font-size:.72rem;">Total Amount (All Periods)</div>
+            <div class="bt-stat-label" style="font-size:.72rem;">Total Amount (<?= esc($fyLabel) ?>)</div>
         </div>
     </div>
     <div class="col-xl-3 col-sm-6">
         <div class="bt-stat bt-g-green">
             <i class="fas fa-cubes bt-stat-icon"></i>
             <div class="bt-stat-num"><?= esc($qtyFmt($totals['total_qty'] ?? 0) ?: '0') ?></div>
-            <div class="bt-stat-label" style="font-size:.72rem;">Total Qty (All Periods)</div>
+            <div class="bt-stat-label" style="font-size:.72rem;">Total Qty (<?= esc($fyLabel) ?>)</div>
         </div>
     </div>
     <div class="col-xl-3 col-sm-6">
         <div class="bt-stat bt-g-amber">
             <i class="fas fa-receipt bt-stat-icon"></i>
             <div class="bt-stat-num"><?= number_format((int) ($totals['total_bills'] ?? 0)) ?></div>
-            <div class="bt-stat-label" style="font-size:.72rem;">Bills Recorded</div>
+            <div class="bt-stat-label" style="font-size:.72rem;">Bills Recorded (<?= esc($fyLabel) ?>)</div>
         </div>
     </div>
     <div class="col-xl-3 col-sm-6">
         <div class="bt-stat bt-g-purple">
             <i class="fas fa-users bt-stat-icon"></i>
             <div class="bt-stat-num"><?= number_format((int) ($totals['total_suppliers'] ?? 0)) ?></div>
-            <div class="bt-stat-label" style="font-size:.72rem;">Unique Suppliers</div>
+            <div class="bt-stat-label" style="font-size:.72rem;">Unique Suppliers (<?= esc($fyLabel) ?>)</div>
         </div>
     </div>
 </div>

@@ -67,17 +67,61 @@
     }
     .card > .card-header.bn-card-header,
     .card:not([class*="card-outline"]) > .card-header.bn-card-header {
-        background: #f8fafc !important;
-        background-image: none !important;
-        color: #0f172a !important;
-        border-bottom: 1px solid #e2e8f0 !important;
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+        color: #f8fafc !important;
+        border-bottom: 1px solid #334155 !important;
     }
     .card > .card-header.bn-card-header strong,
     .card > .card-header.bn-card-header label {
-        color: #0f172a !important;
+        color: #f8fafc !important;
+    }
+    .card > .card-header.bn-card-header > strong > i,
+    .card > .card-header.bn-card-header strong > i.fas,
+    .card > .card-header.bn-card-header strong > i.far {
+        color: #fbbf24 !important;
     }
     .card > .card-header.bn-card-header .btn {
         font-weight: 600;
+    }
+    .card > .card-header.bn-card-header .btn-outline-dark {
+        color: #f8fafc;
+        border-color: #64748b;
+    }
+    .card > .card-header.bn-card-header .btn-outline-dark:hover {
+        background: #334155;
+        color: #ffffff;
+    }
+    .card > .card-header.bn-card-header .btn-outline-primary {
+        color: #93c5fd;
+        border-color: #3b82f6;
+    }
+    .card > .card-header.bn-card-header .btn-outline-primary:hover {
+        background: #2563eb;
+        color: #ffffff;
+    }
+    .card > .card-header.bn-card-header .btn-outline-success {
+        color: #6ee7b7;
+        border-color: #10b981;
+    }
+    .card > .card-header.bn-card-header .btn-outline-success:hover {
+        background: #059669;
+        color: #ffffff;
+    }
+    .card > .card-header.bn-card-header .btn-outline-secondary {
+        color: #e2e8f0;
+        border-color: #64748b;
+    }
+    .card > .card-header.bn-card-header .btn-outline-secondary:hover {
+        background: #475569;
+        color: #ffffff;
+    }
+    .card > .card-header.bn-card-header .btn-outline-danger {
+        color: #fca5a5;
+        border-color: #ef4444;
+    }
+    .card > .card-header.bn-card-header .btn-outline-danger:hover {
+        background: #dc2626;
+        color: #ffffff;
     }
 </style>
 <div class="mb-3">

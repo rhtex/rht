@@ -13,55 +13,53 @@
         font-size: 0.875rem;
         font-weight: 600;
         text-decoration: none;
+        background: #ffffff;
         transition: all 0.16s ease;
     }
     .bn-nav-btn.btn-dashboard {
-        color: #bae6fd;
-        background: #172554;
-        border: 1px solid #1d4ed8;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
     }
     .bn-nav-btn.btn-dashboard:hover {
-        background: #1e3a8a;
-        color: #ffffff;
+        background: #eff6ff;
+        color: #1e40af;
     }
     .bn-nav-btn.btn-manage {
-        color: #a7f3d0;
-        background: #064e3b;
-        border: 1px solid #059669;
+        color: #047857;
+        border: 1px solid #a7f3d0;
     }
     .bn-nav-btn.btn-manage:hover {
-        background: #065f46;
-        color: #ffffff;
+        background: #ecfdf5;
+        color: #065f46;
     }
     .bn-nav-btn.btn-history {
-        color: #ddd6fe;
-        background: #2e1065;
-        border: 1px solid #7c3aed;
+        color: #6d28d9;
+        border: 1px solid #ddd6fe;
     }
     .bn-nav-btn.btn-history:hover {
-        background: #4c1d95;
-        color: #ffffff;
+        background: #f5f3ff;
+        color: #5b21b6;
     }
     .bn-nav-btn.active-dashboard {
-        background: linear-gradient(135deg, #2563eb, #1e40af);
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
         color: #ffffff;
-        border-color: #60a5fa;
+        border-color: #1d4ed8;
         transform: translateY(-1px);
-        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.55), 0 2px 6px rgba(15, 23, 42, 0.35);
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.45), 0 2px 6px rgba(15, 23, 42, 0.2);
     }
     .bn-nav-btn.active-manage {
         background: linear-gradient(135deg, #059669, #047857);
         color: #ffffff;
-        border-color: #34d399;
+        border-color: #047857;
         transform: translateY(-1px);
-        box-shadow: 0 8px 20px rgba(5, 150, 105, 0.55), 0 2px 6px rgba(15, 23, 42, 0.35);
+        box-shadow: 0 8px 20px rgba(5, 150, 105, 0.45), 0 2px 6px rgba(15, 23, 42, 0.2);
     }
     .bn-nav-btn.active-history {
-        background: linear-gradient(135deg, #7c3aed, #5b21b6);
+        background: linear-gradient(135deg, #7c3aed, #6d28d9);
         color: #ffffff;
-        border-color: #a78bfa;
+        border-color: #6d28d9;
         transform: translateY(-1px);
-        box-shadow: 0 8px 20px rgba(124, 58, 237, 0.55), 0 2px 6px rgba(15, 23, 42, 0.35);
+        box-shadow: 0 8px 20px rgba(124, 58, 237, 0.45), 0 2px 6px rgba(15, 23, 42, 0.2);
     }
     @media (max-width: 576px) {
         .bn-nav-tabs { width: 100%; }

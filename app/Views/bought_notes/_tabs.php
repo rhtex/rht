@@ -3,11 +3,6 @@
         display: inline-flex;
         flex-wrap: wrap;
         gap: 8px;
-        background: #0f172a;
-        padding: 7px;
-        border-radius: 12px;
-        border: 1px solid #1e293b;
-        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
     }
     .bn-nav-btn {
         display: inline-flex;

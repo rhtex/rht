@@ -1,8 +1,14 @@
 <?php
-$monthStart  = $period . '-01';
-$monthEnd    = date('Y-m-t', strtotime($monthStart));
-$periodLabel = date('d M Y', strtotime($monthStart)) . ' to ' . date('d M Y', strtotime($monthEnd));
-$forPeriod   = 'for the Month of ' . date('F Y', strtotime($monthStart));
+$isAll = ($period === 'all');
+if ($isAll) {
+    $periodLabel = 'All Months';
+    $forPeriod   = '(All Months)';
+} else {
+    $monthStart  = $period . '-01';
+    $monthEnd    = date('Y-m-t', strtotime($monthStart));
+    $periodLabel = date('d M Y', strtotime($monthStart)) . ' to ' . date('d M Y', strtotime($monthEnd));
+    $forPeriod   = 'for the Month of ' . date('F Y', strtotime($monthStart));
+}
 $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '0'), '.') ?: '0';
 ?>
 <!DOCTYPE html>

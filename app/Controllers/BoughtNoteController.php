@@ -157,19 +157,39 @@ class BoughtNoteController extends BaseController
      */
     public function history()
     {
+        $db = \Config\Database::connect();
+        $savedMonths = $db->table('bought_notes')
+            ->select('period, COUNT(*) AS cnt, COALESCE(SUM(qty),0) AS total_qty, COALESCE(SUM(amount),0) AS total_amt', false)
+            ->groupBy('period')
+            ->orderBy('period', 'DESC')
+            ->get()
+            ->getResultArray();
+
         $period = $this->request->getGet('period');
         $month  = $this->request->getGet('month');
         $year   = $this->request->getGet('year');
-        if (!$period && $month && $year) {
-            $period = sprintf('%04d-%02d', (int) $year, (int) $month);
-        }
-        $period = $this->validPeriod($period);
 
-        $entries = $this->model
-            ->where('period', $period)
-            ->orderBy('entry_date', 'ASC')
-            ->orderBy('id', 'ASC')
-            ->findAll();
+        if ($month === 'all' || $period === 'all') {
+            $period = 'all';
+        } else {
+            if (!$period && $month && $year) {
+                $period = sprintf('%04d-%02d', (int) $year, (int) $month);
+            }
+            $period = $period ? $this->validPeriod($period) : 'all';
+        }
+
+        if ($period === 'all') {
+            $entries = $this->model
+                ->orderBy('entry_date', 'DESC')
+                ->orderBy('id', 'DESC')
+                ->findAll();
+        } else {
+            $entries = $this->model
+                ->where('period', $period)
+                ->orderBy('entry_date', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->findAll();
+        }
 
         $totalQty = 0.0;
         $totalAmt = 0.0;
@@ -178,13 +198,33 @@ class BoughtNoteController extends BaseController
             $totalAmt += (float) $e['amount'];
         }
 
+        // Previous months' entries (when viewing a specific month)
+        $prevEntries = [];
+        $prevQty     = 0.0;
+        $prevAmt     = 0.0;
+        if ($period !== 'all') {
+            $prevEntries = $this->model
+                ->where('period <', $period)
+                ->orderBy('entry_date', 'DESC')
+                ->orderBy('id', 'DESC')
+                ->findAll();
+            foreach ($prevEntries as $pe) {
+                $prevQty += (float) $pe['qty'];
+                $prevAmt += (float) $pe['amount'];
+            }
+        }
+
         return view('bought_notes/history', [
-            'title'     => 'Bought Note - History',
-            'activeTab' => 'history',
-            'period'    => $period,
-            'entries'   => $entries,
-            'totalQty'  => $totalQty,
-            'totalAmt'  => $totalAmt,
+            'title'       => 'Bought Note - History',
+            'activeTab'   => 'history',
+            'period'      => $period,
+            'savedMonths' => $savedMonths,
+            'entries'     => $entries,
+            'totalQty'    => $totalQty,
+            'totalAmt'    => $totalAmt,
+            'prevEntries' => $prevEntries,
+            'prevQty'     => $prevQty,
+            'prevAmt'     => $prevAmt,
         ]);
     }
 
@@ -347,9 +387,13 @@ class BoughtNoteController extends BaseController
 
     public function exportCsv()
     {
-        $period  = $this->validPeriod($this->request->getGet('period'));
-        $entries = $this->model->where('period', $period)->orderBy('entry_date', 'ASC')->orderBy('id', 'ASC')->findAll();
-        $label   = date('F Y', strtotime($period . '-01'));
+        $rawPeriod = (string) $this->request->getGet('period');
+        $isAll     = ($rawPeriod === 'all');
+        $period    = $isAll ? 'all' : $this->validPeriod($rawPeriod);
+        $entries   = $isAll
+            ? $this->model->orderBy('entry_date', 'DESC')->orderBy('id', 'DESC')->findAll()
+            : $this->model->where('period', $period)->orderBy('entry_date', 'ASC')->orderBy('id', 'ASC')->findAll();
+        $label     = $isAll ? 'All Months' : date('F Y', strtotime($period . '-01'));
 
         $fp = fopen('php://temp', 'r+');
         fputcsv($fp, ['Procurement Bills', $label]);
@@ -427,8 +471,12 @@ class BoughtNoteController extends BaseController
 
     public function printRegister()
     {
-        $period  = $this->validPeriod($this->request->getGet('period'));
-        $entries = $this->model->where('period', $period)->orderBy('entry_date', 'ASC')->orderBy('id', 'ASC')->findAll();
+        $rawPeriod = (string) $this->request->getGet('period');
+        $isAll     = ($rawPeriod === 'all');
+        $period    = $isAll ? 'all' : $this->validPeriod($rawPeriod);
+        $entries   = $isAll
+            ? $this->model->orderBy('entry_date', 'DESC')->orderBy('id', 'DESC')->findAll()
+            : $this->model->where('period', $period)->orderBy('entry_date', 'ASC')->orderBy('id', 'ASC')->findAll();
 
         $tQty = 0.0;
         $tAmt = 0.0;
@@ -438,10 +486,10 @@ class BoughtNoteController extends BaseController
         }
 
         return view('bought_notes/print', [
-            'title'    => 'Bought Note - ' . date('F Y', strtotime($period . '-01')),
+            'title'    => 'Bought Note - ' . ($isAll ? 'All Months' : date('F Y', strtotime($period . '-01'))),
             'period'   => $period,
             'entries'  => $entries,
-            'totalQty' => $totalQty = $tQty,
+            'totalQty' => $tQty,
             'totalAmt' => $tAmt,
         ]);
     }

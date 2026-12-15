@@ -111,8 +111,31 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
                 <strong>Recent Entries</strong>
                 <a href="<?= site_url('bought_notes/history') ?>" class="btn btn-sm btn-outline-secondary py-0 px-2">View all</a>
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 small">
+            <!-- Mobile Compact List -->
+            <div class="erp-mobile-list p-2">
+                <?php if (empty($recent)): ?>
+                    <div class="text-center text-muted py-4 small">No bought note entries yet.</div>
+                <?php else: ?>
+                    <div class="list-group list-group-flush">
+                        <?php foreach ($recent as $r): ?>
+                            <div class="list-group-item px-2 py-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold text-dark text-truncate me-2"><?= esc($r['supplier_name']) ?></span>
+                                    <span class="fw-bold text-success text-nowrap"><?= $fmt($r['amount']) ?></span>
+                                </div>
+                                <div class="d-flex justify-content-between small text-muted">
+                                    <span>Inv <?= esc($r['invoice_no']) ?> &middot; <?= esc(date('d-m-Y', strtotime($r['entry_date']))) ?></span>
+                                    <span>Qty: <?= esc($qtyFmt($r['qty']) ?: '0') ?></span>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="erp-desktop-wrap table-responsive">
+                <table class="table table-hover align-middle mb-0 small" data-no-enhance>
                     <thead class="table-light">
                         <tr>
                             <th>Date</th>

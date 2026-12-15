@@ -18,7 +18,7 @@
     }
     .bn-nav-btn.btn-dashboard {
         color: #1d4ed8;
-        border: 1.5px solid #1e293b;
+        border: 1.5px solid #1d4ed8;
     }
     .bn-nav-btn.btn-dashboard:hover {
         background: #eff6ff;
@@ -26,7 +26,7 @@
     }
     .bn-nav-btn.btn-manage {
         color: #047857;
-        border: 1.5px solid #1e293b;
+        border: 1.5px solid #047857;
     }
     .bn-nav-btn.btn-manage:hover {
         background: #ecfdf5;
@@ -34,7 +34,7 @@
     }
     .bn-nav-btn.btn-history {
         color: #6d28d9;
-        border: 1.5px solid #1e293b;
+        border: 1.5px solid #6d28d9;
     }
     .bn-nav-btn.btn-history:hover {
         background: #f5f3ff;

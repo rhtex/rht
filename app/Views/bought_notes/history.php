@@ -76,6 +76,7 @@ $qtyFmt      = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ',
             </div>
         </form>
     </div>
+</div>
 
 <?php
 $groupedMonthly = [];

@@ -56,7 +56,55 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
         <strong><i class="fas fa-calendar-alt text-primary me-1"></i> Monthly-wise List &mdash; <?= esc($fyLabel) ?> (<?= count($savedMonths) ?>)</strong>
     </div>
 
-    <div class="table-responsive">
+    <!-- Mobile Monthly Cards -->
+    <div class="d-md-none p-2">
+        <?php if (empty($savedMonths)): ?>
+            <div class="text-center text-muted py-4 small">No Bought Note entries found for <?= esc($fyLabel) ?>.</div>
+        <?php else: ?>
+            <?php
+                $mSumBills = 0; $mSumQty = 0.0; $mSumAmt = 0.0;
+                foreach ($savedMonths as $sm):
+                    $mSumBills += (int) $sm['cnt'];
+                    $mSumQty   += (float) $sm['total_qty'];
+                    $mSumAmt   += (float) $sm['total_amt'];
+                    $isCur = ($viewPeriod === $sm['period']);
+            ?>
+                <div class="card mb-2 border shadow-sm <?= $isCur ? 'border-primary' : '' ?>">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold"><?= esc(date('F Y', strtotime($sm['period'] . '-01'))) ?></span>
+                            <span class="badge bg-primary-subtle text-primary-emphasis border"><?= (int) $sm['cnt'] ?> Bills</span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span class="text-muted">Qty: <strong><?= esc($qtyFmt($sm['total_qty'])) ?></strong></span>
+                            <span class="fw-bold text-success">&#8377;<?= number_format((float) $sm['total_amt'], 2) ?></span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1 pt-2 border-top">
+                            <a href="<?= site_url('bought_notes/history?fy=' . $fy . '&view=' . $sm['period']) ?>" class="btn btn-sm <?= $isCur ? 'btn-primary' : 'btn-outline-primary' ?> flex-fill">
+                                <i class="fas fa-eye me-1"></i> View
+                            </a>
+                            <a href="<?= site_url('bought_notes/print?period=' . $sm['period']) ?>" target="_blank" class="btn btn-sm btn-outline-dark flex-fill">
+                                <i class="fas fa-print me-1"></i> Print
+                            </a>
+                            <a href="<?= site_url('bought_notes/export-csv?period=' . $sm['period']) ?>" class="btn btn-sm btn-outline-success flex-fill">
+                                <i class="fas fa-file-csv me-1"></i> CSV
+                            </a>
+                            <a href="<?= site_url('bought_notes/manage?period=' . $sm['period']) ?>" class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+            <div class="alert alert-light border d-flex justify-content-between align-items-center mb-0 fw-bold small">
+                <span>TOTAL (<?= $mSumBills ?>)</span>
+                <span>Qty: <?= esc($qtyFmt($mSumQty)) ?> &middot; <span class="text-success">&#8377;<?= number_format($mSumAmt, 2) ?></span></span>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="table-responsive d-none d-md-block">
         <table class="table table-hover align-middle mb-0 small">
             <thead class="table-light">
                 <tr>
@@ -137,7 +185,36 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
             </a>
         </div>
     </div>
-    <div class="table-responsive">
+
+    <!-- Mobile Selected Month Cards -->
+    <div class="d-md-none p-2">
+        <?php if (empty($entries)): ?>
+            <div class="text-center text-muted py-4 small">No saved entries for <?= esc($viewLabel) ?>.</div>
+        <?php else: ?>
+            <?php foreach ($entries as $idx => $e): ?>
+                <div class="card mb-2 border shadow-sm">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="badge bg-light text-dark border">#<?= $idx + 1 ?> &middot; Inv <?= esc($e['invoice_no']) ?></span>
+                            <span class="small text-muted"><?= esc(date('d-m-Y', strtotime($e['entry_date']))) ?></span>
+                        </div>
+                        <div class="fw-bold mb-1"><?= esc($e['supplier_name']) ?></div>
+                        <div class="d-flex justify-content-between small">
+                            <span class="text-muted">Qty: <strong><?= esc($qtyFmt($e['qty'])) ?></strong></span>
+                            <span class="fw-bold text-success">&#8377;<?= number_format((float) $e['amount'], 2) ?></span>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+            <div class="alert alert-light border d-flex justify-content-between align-items-center mb-0 fw-bold small">
+                <span>TOTAL</span>
+                <span>Qty: <?= esc($qtyFmt($totalQty)) ?> &middot; <span class="text-success">&#8377;<?= number_format($totalAmt, 2) ?></span></span>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="table-responsive d-none d-md-block">
         <table class="table table-hover align-middle mb-0 small">
             <thead class="table-light">
                 <tr>

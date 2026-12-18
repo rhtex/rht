@@ -42,6 +42,64 @@
                             <div class="form-text small text-muted">ID from Zoho Books / Inventory Transporters list.</div>
                         </div>
 
+                        <?php
+                            $existingParams = [];
+                            if ($isEdit && !empty($transport['tracking_query_params'])) {
+                                $decoded = json_decode((string) $transport['tracking_query_params'], true);
+                                if (is_array($decoded)) {
+                                    $existingParams = $decoded;
+                                }
+                            }
+                            $oldKeys = old('tracking_param_key');
+                            $oldVals = old('tracking_param_val');
+                            if (is_array($oldKeys)) {
+                                $existingParams = [];
+                                foreach ($oldKeys as $idx => $ok) {
+                                    $existingParams[] = ['key' => $ok, 'value' => $oldVals[$idx] ?? ''];
+                                }
+                            }
+                        ?>
+                        <div class="col-12 mb-3">
+                            <div class="border rounded p-3 bg-light">
+                                <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                                    <label class="form-label fw-semibold mb-0"><i class="fas fa-link text-primary me-1"></i> Tracking URL &amp; Query Parameters</label>
+                                    <span class="small text-muted">Use <code>{tracking_no}</code> as placeholder for the LR / Waybill / Tracking number</span>
+                                </div>
+                                <div class="mb-2">
+                                    <input type="url" name="tracking_url" id="tracking_url_input" class="form-control"
+                                           value="<?= esc(old('tracking_url', $isEdit ? ($transport['tracking_url'] ?? '') : '')) ?>"
+                                           placeholder="https://courier.com/track or https://courier.com/track/{tracking_no}">
+                                </div>
+                                <div class="mb-2">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="small fw-semibold text-secondary">Query Parameters (Optional)</span>
+                                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" id="addTrackingParamBtn">
+                                            <i class="fas fa-plus me-1"></i> Add Parameter
+                                        </button>
+                                    </div>
+                                    <div id="trackingParamsContainer" class="d-flex flex-column gap-2">
+                                        <?php foreach ($existingParams as $ep): ?>
+                                            <div class="row g-2 align-items-center tracking-param-row">
+                                                <div class="col-5">
+                                                    <input type="text" name="tracking_param_key[]" class="form-control form-control-sm param-key" placeholder="Param name (e.g. awb, lrno)" value="<?= esc($ep['key'] ?? '') ?>">
+                                                </div>
+                                                <div class="col-6">
+                                                    <input type="text" name="tracking_param_val[]" class="form-control form-control-sm param-val" placeholder="Value (e.g. {tracking_no})" value="<?= esc($ep['value'] ?? '') ?>">
+                                                </div>
+                                                <div class="col-1 text-end">
+                                                    <button type="button" class="btn btn-sm btn-outline-danger remove-param-btn py-0 px-2" title="Remove"><i class="fas fa-times"></i></button>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                                <div class="small text-muted mt-2" id="trackingUrlPreviewWrap" style="display:none;">
+                                    <span class="fw-semibold text-dark">Preview (sample <code>LR123456</code>):</span>
+                                    <code id="trackingUrlPreview" class="text-primary text-break"></code>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Branch Name</label>
                             <input type="text" name="branch" class="form-control" value="<?= old('branch', $isEdit ? $transport['branch'] : '') ?>" required>
@@ -117,6 +175,55 @@ $(document).ready(function() {
             $('#state_id').append('<option value="">Select State</option>');
         }
     });
+
+    function buildPreview() {
+        var base = ($('#tracking_url_input').val() || '').trim();
+        if (!base) {
+            $('#trackingUrlPreviewWrap').hide();
+            return;
+        }
+        if (!/^https?:\/\//i.test(base)) {
+            base = 'https://' + base.replace(/^\/+/, '');
+        }
+        var sample = 'LR123456';
+        var hadPlaceholder = /\{(tracking_no|tracking_number|lr|waybill)\}/i.test(base);
+        var url = base.replace(/\{(tracking_no|tracking_number|lr|waybill)\}/gi, sample);
+        var params = [];
+        $('#trackingParamsContainer .tracking-param-row').each(function() {
+            var k = ($(this).find('.param-key').val() || '').trim();
+            var v = ($(this).find('.param-val').val() || '');
+            if (k) {
+                v = v.trim() === '' ? sample : v.replace(/\{(tracking_no|tracking_number|lr|waybill)\}/gi, sample);
+                params.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+            }
+        });
+        if (params.length > 0) {
+            var sep = url.indexOf('?') !== -1 ? ((url.endsWith('?') || url.endsWith('&')) ? '' : '&') : '?';
+            url += sep + params.join('&');
+        } else if (!hadPlaceholder && (url.endsWith('=') || url.endsWith('/'))) {
+            url += sample;
+        }
+        $('#trackingUrlPreview').text(url);
+        $('#trackingUrlPreviewWrap').show();
+    }
+
+    $('#addTrackingParamBtn').on('click', function() {
+        var row = '<div class="row g-2 align-items-center tracking-param-row">'
+            + '<div class="col-5"><input type="text" name="tracking_param_key[]" class="form-control form-control-sm param-key" placeholder="Param name (e.g. awb, lrno)"></div>'
+            + '<div class="col-6"><input type="text" name="tracking_param_val[]" class="form-control form-control-sm param-val" placeholder="Value (e.g. {tracking_no})" value="{tracking_no}"></div>'
+            + '<div class="col-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger remove-param-btn py-0 px-2" title="Remove"><i class="fas fa-times"></i></button></div>'
+            + '</div>';
+        $('#trackingParamsContainer').append(row);
+        buildPreview();
+    });
+
+    $(document).on('click', '.remove-param-btn', function() {
+        $(this).closest('.tracking-param-row').remove();
+        buildPreview();
+    });
+
+    $(document).on('input', '#tracking_url_input, .param-key, .param-val', buildPreview);
+    buildPreview();
 });
 </script>
 <?= $this->endSection() ?>

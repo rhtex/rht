@@ -212,9 +212,16 @@
                                 <i class="fas fa-truck me-1"></i><?= esc($r['courier_transport']) ?>
                             </div>
                             <?php if (!empty($r['tracking_number'])): ?>
+                                <?php $trackHref = \App\Models\TransportModel::resolveTrackingUrl($r['courier_transport'] ?? '', $r['tracking_number']); ?>
                                 <div class="mb-2">
                                     <span class="at-track-pill">
-                                        <?= esc($r['tracking_number']) ?>
+                                        <?php if ($trackHref): ?>
+                                            <a href="<?= esc($trackHref) ?>" target="_blank" rel="noopener noreferrer" class="text-primary text-decoration-none" title="Track Shipment">
+                                                <?= esc($r['tracking_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i>
+                                            </a>
+                                        <?php else: ?>
+                                            <?= esc($r['tracking_number']) ?>
+                                        <?php endif; ?>
                                         <button type="button" class="btn btn-sm btn-link text-secondary p-0 copy-tracking-btn" data-copy="<?= esc($r['tracking_number']) ?>" title="Copy Tracking #">
                                             <i class="far fa-copy"></i>
                                         </button>
@@ -288,8 +295,15 @@
                                 <td class="small fw-medium"><?= esc($r['courier_transport']) ?></td>
                                 <td>
                                     <?php if (!empty($r['tracking_number'])): ?>
+                                        <?php $trackHref = \App\Models\TransportModel::resolveTrackingUrl($r['courier_transport'] ?? '', $r['tracking_number']); ?>
                                         <span class="at-track-pill">
-                                            <?= esc($r['tracking_number']) ?>
+                                            <?php if ($trackHref): ?>
+                                                <a href="<?= esc($trackHref) ?>" target="_blank" rel="noopener noreferrer" class="text-primary text-decoration-none" title="Track Shipment">
+                                                    <?= esc($r['tracking_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i>
+                                                </a>
+                                            <?php else: ?>
+                                                <?= esc($r['tracking_number']) ?>
+                                            <?php endif; ?>
                                             <button type="button" class="btn btn-sm btn-link text-secondary p-0 copy-tracking-btn" data-copy="<?= esc($r['tracking_number']) ?>" title="Copy Tracking #">
                                                 <i class="far fa-copy"></i>
                                             </button>

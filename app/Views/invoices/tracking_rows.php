@@ -43,7 +43,17 @@
         </td>
         <td><?= date('d/m/Y', strtotime($inv['invoice_date'])) ?></td>
         <td><?= esc($inv['customer_name'] ?? 'N/A') ?></td>
-        <td><?= esc($inv['transport_name']) ?: '<span class="text-muted">Not Selected</span>' ?></td>
+        <td>
+            <?= esc($inv['transport_name']) ?: '<span class="text-muted">Not Selected</span>' ?>
+            <?php $wbTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($inv['transport_name'] ?? '', $inv['waybill_number'] ?? ''); ?>
+            <?php if ($wbTrackUrl): ?>
+                <div class="small mt-1">
+                    <a href="<?= esc($wbTrackUrl) ?>" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" class="text-primary text-decoration-none fw-semibold">
+                        <i class="fas fa-external-link-alt me-1"></i><?= esc($inv['waybill_number']) ?>
+                    </a>
+                </div>
+            <?php endif; ?>
+        </td>
         <td>
             <?php
             $isLegacyWaybillComplete = preg_match('/(\d+)$/', (string) ($inv['invoice_number'] ?? ''), $invNumMatch) && ((int) $invNumMatch[1] <= 1942);

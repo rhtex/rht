@@ -43,6 +43,22 @@
                         <b>Zoho Transporter ID</b> <code class="float-end text-secondary"><?= esc($transport['zoho_transporter_id']) ?></code>
                     </li>
                     <?php endif; ?>
+                    <?php if (!empty($transport['tracking_url'])): ?>
+                    <li class="list-group-item">
+                        <b>Tracking URL</b>
+                        <div class="small text-break mt-1"><code class="text-primary"><?= esc($transport['tracking_url']) ?></code></div>
+                        <?php
+                            $tParams = json_decode((string) ($transport['tracking_query_params'] ?? ''), true);
+                            if (is_array($tParams) && !empty($tParams)):
+                        ?>
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                <?php foreach ($tParams as $tp): ?>
+                                    <span class="badge bg-light text-dark border"><?= esc($tp['key'] ?? '') ?>=<?= esc(($tp['value'] ?? '') !== '' ? $tp['value'] : '{tracking_no}') ?></span>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </li>
+                    <?php endif; ?>
                 </ul>
 
                 <?php if (can('transport.edit')): ?>
@@ -108,7 +124,16 @@
                                                 <td><a href="<?= site_url('invoices/view/' . $inv['id']) ?>"><?= $inv['invoice_number'] ?></a></td>
                                                 <td><?= date('d M Y', strtotime($inv['invoice_date'])) ?></td>
                                                 <td><?= esc($inv['customer_name'] ?? 'N/A') ?></td>
-                                                <td><?= esc($inv['waybill_number'] ?: '-') ?></td>
+                                                <?php $invTrackUrl = \App\Models\TransportModel::buildTrackingUrl($transport, $inv['waybill_number'] ?? ''); ?>
+                                                <td>
+                                                    <?php if ($invTrackUrl): ?>
+                                                        <a href="<?= esc($invTrackUrl) ?>" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">
+                                                            <?= esc($inv['waybill_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i>
+                                                        </a>
+                                                    <?php else: ?>
+                                                        <?= esc($inv['waybill_number'] ?: '-') ?>
+                                                    <?php endif; ?>
+                                                </td>
                                                 <td><?= esc($inv['bales_count'] ?? ($inv['packages_count'] ?: '-')) ?></td>
                                                 <td class="fw-bold">₹<?= number_format($inv['total_amount'], 2) ?></td>
                                                 <td><span class="badge bg-secondary"><?= $inv['status'] ?></span></td>
@@ -143,7 +168,16 @@
                                                 <td><?= $ret['reference_no'] ?></td>
                                                 <td><?= date('d M Y', strtotime($ret['return_date'])) ?></td>
                                                 <td><?= esc($ret['vendor_name'] ?? 'N/A') ?></td>
-                                                <td><?= esc($ret['waybill_number'] ?: '-') ?></td>
+                                                <?php $retTrackUrl = \App\Models\TransportModel::buildTrackingUrl($transport, $ret['waybill_number'] ?? ''); ?>
+                                                <td>
+                                                    <?php if ($retTrackUrl): ?>
+                                                        <a href="<?= esc($retTrackUrl) ?>" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">
+                                                            <?= esc($ret['waybill_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i>
+                                                        </a>
+                                                    <?php else: ?>
+                                                        <?= esc($ret['waybill_number'] ?: '-') ?>
+                                                    <?php endif; ?>
+                                                </td>
                                                 <td><?= $ret['item_count'] ?></td>
                                                 <td><span class="badge bg-info"><?= $ret['status'] ?></span></td>
                                             </tr>

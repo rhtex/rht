@@ -163,7 +163,8 @@
                 <div class="card-body p-2">
                     <table class="table table-sm table-borderless mb-0">
                         <tr><th class="text-muted" width="42%">Transport:</th><td><?= esc($invoice['transport_name']) ?: '-' ?></td></tr>
-                        <tr><th class="text-muted">Waybill / LR:</th><td><?= esc($invoice['waybill_number']) ?: '-' ?><?php if (!empty($invoice['waybill_number'])): ?><button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="<?= esc($invoice['waybill_number']) ?>" title="Copy Waybill / LR #"><i class="far fa-copy"></i></button><?php endif; ?></td></tr>
+                        <?php $wbUrl = \App\Models\TransportModel::resolveTrackingUrl($invoice['transport_name'] ?? '', $invoice['waybill_number'] ?? ''); ?>
+                        <tr><th class="text-muted">Waybill / LR:</th><td><?php if ($wbUrl): ?><a href="<?= esc($wbUrl) ?>" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none"><?= esc($invoice['waybill_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i></a><?php else: ?><?= esc($invoice['waybill_number']) ?: '-' ?><?php endif; ?><?php if (!empty($invoice['waybill_number'])): ?><button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="<?= esc($invoice['waybill_number']) ?>" title="Copy Waybill / LR #"><i class="far fa-copy"></i></button><?php endif; ?></td></tr>
                         <tr><th class="text-muted">Waybill Date:</th><td><?= $invoice['waybill_date'] ? date('d/m/Y', strtotime($invoice['waybill_date'])) : '-' ?></td></tr>
                         <tr>
                             <th class="text-muted">e-Way Bill No:</th>
@@ -249,7 +250,8 @@
                     ?>
                     <table class="table table-sm table-borderless mb-0">
                         <tr><th class="text-muted" width="42%">Doc Courier:</th><td><?= !empty($invoice['doc_courier_name']) ? esc($invoice['doc_courier_name']) : '-' ?></td></tr>
-                        <tr><th class="text-muted">Doc Track #:</th><td class="fw-semibold"><?= !empty($invoice['doc_tracking_number']) ? esc($invoice['doc_tracking_number']) : '-' ?><?php if (!empty($invoice['doc_tracking_number'])): ?><button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="<?= esc($invoice['doc_tracking_number']) ?>" title="Copy Doc Tracking #"><i class="far fa-copy"></i></button><?php endif; ?></td></tr>
+                        <?php $docUrl = \App\Models\TransportModel::resolveTrackingUrl($invoice['doc_courier_name'] ?? '', $invoice['doc_tracking_number'] ?? ''); ?>
+                        <tr><th class="text-muted">Doc Track #:</th><td class="fw-semibold"><?php if ($docUrl): ?><a href="<?= esc($docUrl) ?>" target="_blank" rel="noopener noreferrer" class="text-decoration-none"><?= esc($invoice['doc_tracking_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i></a><?php else: ?><?= !empty($invoice['doc_tracking_number']) ? esc($invoice['doc_tracking_number']) : '-' ?><?php endif; ?><?php if (!empty($invoice['doc_tracking_number'])): ?><button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="<?= esc($invoice['doc_tracking_number']) ?>" title="Copy Doc Tracking #"><i class="far fa-copy"></i></button><?php endif; ?></td></tr>
                         <tr><th class="text-muted">Dispatched:</th><td><?= !empty($invoice['doc_dispatched_date']) ? date('d/m/Y', strtotime($invoice['doc_dispatched_date'])) : '-' ?></td></tr>
                         <tr>
                             <th class="text-muted">Doc Status:</th>

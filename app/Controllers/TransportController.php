@@ -14,6 +14,7 @@ class TransportController extends BaseController
 
     public function __construct()
     {
+        TransportModel::ensureTrackingColumns();
         $this->transportModel = new TransportModel();
         $this->countryModel = new CountryModel();
         $this->stateModel = new StateModel();
@@ -105,13 +106,35 @@ class TransportController extends BaseController
         return view('transports/form', $data);
     }
 
+    protected function extractTrackingData(): array
+    {
+        $trackingUrl = trim((string) $this->request->getPost('tracking_url'));
+        $keys        = (array) ($this->request->getPost('tracking_param_key') ?? []);
+        $values      = (array) ($this->request->getPost('tracking_param_val') ?? []);
+
+        $params = [];
+        foreach ($keys as $i => $k) {
+            $k = trim((string) $k);
+            $v = trim((string) ($values[$i] ?? ''));
+            if ($k !== '') {
+                $params[] = ['key' => $k, 'value' => $v];
+            }
+        }
+
+        return [
+            'tracking_url'          => $trackingUrl !== '' ? $trackingUrl : null,
+            'tracking_query_params' => !empty($params) ? json_encode($params) : null,
+        ];
+    }
+
     public function store()
     {
         if (!$this->validate($this->transportModel->getValidationRules())) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $this->transportModel->save($this->request->getPost());
+        $data = array_merge($this->request->getPost(), $this->extractTrackingData());
+        $this->transportModel->save($data);
         return redirect()->to('transports')->with('success', 'Transport created successfully.');
     }
 
@@ -143,7 +166,8 @@ class TransportController extends BaseController
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $this->transportModel->update($id, $this->request->getPost());
+        $data = array_merge($this->request->getPost(), $this->extractTrackingData());
+        $this->transportModel->update($id, $data);
         return redirect()->to('transports')->with('success', 'Transport updated successfully.');
     }
 

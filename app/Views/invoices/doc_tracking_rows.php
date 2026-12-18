@@ -28,8 +28,17 @@
         <td><?= esc($inv['customer_name'] ?? 'N/A') ?></td>
         <td>
             <?php if ($inv['doc_courier_name']): ?>
+                <?php $docTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($inv['doc_courier_name'] ?? '', $inv['doc_tracking_number'] ?? ''); ?>
                 <strong><?= esc($inv['doc_courier_name']) ?></strong><br>
-                <small class="text-muted">Tracking: <?= esc($inv['doc_tracking_number']) ?></small><br>
+                <small class="text-muted">Tracking:
+                    <?php if ($docTrackUrl): ?>
+                        <a href="<?= esc($docTrackUrl) ?>" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" class="text-primary fw-semibold text-decoration-none">
+                            <?= esc($inv['doc_tracking_number']) ?> <i class="fas fa-external-link-alt fa-xs"></i>
+                        </a>
+                    <?php else: ?>
+                        <?= esc($inv['doc_tracking_number']) ?>
+                    <?php endif; ?>
+                </small><br>
                 <small class="text-muted">Date: <?= date('d/m/Y', strtotime($inv['doc_dispatched_date'])) ?></small>
                 <?php if (!empty($inv['doc_image'])): ?>
                     <br><a href="<?= base_url('uploads/doc_tracking/' . rawurlencode($inv['doc_image'])) ?>" target="_blank" class="badge bg-light text-primary border mt-1 text-decoration-none"><i class="fas fa-image me-1"></i>LR Image</a>

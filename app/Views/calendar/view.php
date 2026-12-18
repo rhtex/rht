@@ -95,6 +95,19 @@ $curEmpId = (int) ($reminder['assigned_to'] ?? 0);
                 </div>
             </div>
         </div>
+
+        <?php if (can('calendar.edit') && in_array($reminder['status'], ['yet_to_assign', 'in_progress'], true)): ?>
+        <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
+            <form action="<?= site_url('calendar/update/' . $reminder['id']) ?>" method="post" class="d-inline">
+                <?= csrf_field() ?>
+                <input type="hidden" name="status" value="completed">
+                <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check me-1"></i> Mark Completed</button>
+            </form>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#calViewCancelModal">
+                <i class="fas fa-ban me-1"></i> Cancel Task
+            </button>
+        </div>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -231,4 +244,33 @@ document.addEventListener('DOMContentLoaded', function() {
         <?php endif; ?>
     </div>
 </div>
+
+<?php if (can('calendar.edit') && in_array($reminder['status'], ['yet_to_assign', 'in_progress'], true)): ?>
+<!-- Styled Cancel Task Modal -->
+<div class="modal fade" id="calViewCancelModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="<?= site_url('calendar/update/' . $reminder['id']) ?>" method="post" class="modal-content border-0 shadow">
+            <?= csrf_field() ?>
+            <input type="hidden" name="status" value="cancelled">
+            <div class="modal-header bg-danger text-white py-2">
+                <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-ban me-2"></i>Cancel Task</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Are you sure you want to cancel <strong><?= esc($reminder['title']) ?></strong>?</p>
+                <div class="mb-0">
+                    <label for="calViewCancelReason" class="form-label small fw-semibold mb-1">Cancellation Reason (Optional)</label>
+                    <textarea name="cancel_reason" id="calViewCancelReason" class="form-control form-control-sm" rows="2" placeholder="Optional reason for task history..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Keep Task</button>
+                <button type="submit" class="btn btn-sm btn-danger">
+                    <i class="fas fa-ban me-1"></i> Yes, Cancel Task
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
 <?= $this->endSection() ?>

@@ -470,10 +470,14 @@ class CalendarController extends BaseController
         if ($this->reminderModel->update($id, $updateData)) {
             $action = 'updated';
             if (isset($newVals['status'])) {
-                if ($newVals['status'] === 'completed') {
+                if ($newVals['status'] === 'Completed') {
                     $action = 'completed';
-                } elseif ($newVals['status'] === 'cancelled') {
+                } elseif ($newVals['status'] === 'Cancelled') {
                     $action = 'cancelled';
+                    $cancelReason = trim((string) ($post['cancel_reason'] ?? ''));
+                    if ($cancelReason !== '') {
+                        $changes[] = 'Reason: ' . $cancelReason;
+                    }
                 } else {
                     $action = 'reopened';
                 }

@@ -170,6 +170,31 @@
         </div>
     </div>
 </div>
+
+<!-- Styled Cancel Task Confirmation Modal -->
+<div class="modal fade" id="calCancelConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white py-2">
+                <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-ban me-2"></i>Cancel Task</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Are you sure you want to cancel <strong id="calCancelTaskName"></strong>?</p>
+                <div class="mb-0">
+                    <label for="calCancelReason" class="form-label small fw-semibold mb-1">Cancellation Reason (Optional)</label>
+                    <textarea id="calCancelReason" class="form-control form-control-sm" rows="2" placeholder="Optional reason for task history..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Keep Task</button>
+                <button type="button" class="btn btn-sm btn-danger" id="confirmCancelTaskBtn">
+                    <i class="fas fa-ban me-1"></i> Yes, Cancel Task
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -264,12 +289,14 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     calendar.render();
 
-    function setEventStatus(newStatus) {
-        $.post('<?= base_url('calendar/update/') ?>' + currentEventId, {
+    function setEventStatus(newStatus, extraData) {
+        var payload = Object.assign({
             status: newStatus,
             '<?= csrf_token() ?>': '<?= csrf_hash() ?>'
-        }, function(response) {
+        }, extraData || {});
+        $.post('<?= base_url('calendar/update/') ?>' + currentEventId, payload, function(response) {
             if (response.success) {
+                $('#calCancelConfirmModal').modal('hide');
                 $('#eventDetailsModal').modal('hide');
                 location.reload();
             }
@@ -278,7 +305,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
     $('#completeEventBtn').on('click', function() { setEventStatus('completed'); });
     $('#cancelEventBtn').on('click', function() {
-        if (confirm('Cancel this task?')) setEventStatus('cancelled');
+        $('#calCancelTaskName').text($('#eventTitle').text() || 'this task');
+        $('#calCancelReason').val('');
+        $('#eventDetailsModal').modal('hide');
+        $('#calCancelConfirmModal').modal('show');
+    });
+    $('#confirmCancelTaskBtn').on('click', function() {
+        setEventStatus('cancelled', { cancel_reason: $('#calCancelReason').val().trim() });
     });
 
     $('#deleteEventBtn').on('click', function() {

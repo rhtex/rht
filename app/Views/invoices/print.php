@@ -83,6 +83,8 @@ $printData = [
     'igst_amount'           => $inv['igst_amount'] ?? 0,
     'shipping_charge'       => $inv['shipping_charge'] ?? 0,
     'roundoff_amount'       => $inv['roundoff_amount'] ?? 0,
+    'adjustment_label'      => $inv['adjustment_label'] ?? 'Adjustment',
+    'adjustment_amount'     => $inv['adjustment_amount'] ?? 0,
     'total_amount'          => $inv['total_amount'] ?? 0,
 
     'notes'                 => $inv['notes'] ?? '',

@@ -520,6 +520,12 @@
                             <span>₹<?= format_inr((float)$invoice['shipping_charge']) ?></span>
                         </div>
                     <?php endif; ?>
+                    <?php if (!empty($invoice['adjustment_amount']) && (float) $invoice['adjustment_amount'] != 0): ?>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-muted"><?= esc(!empty($invoice['adjustment_label']) ? $invoice['adjustment_label'] : 'Adjustment') ?></span>
+                            <span>₹<?= format_inr((float) $invoice['adjustment_amount']) ?></span>
+                        </div>
+                    <?php endif; ?>
                     <?php if ($invoice['roundoff_amount'] != 0): ?>
                         <div class="d-flex justify-content-between small mb-1">
                             <span class="text-muted">Roundoff</span>
@@ -653,6 +659,9 @@
                         <tr><td colspan="6" class="text-end">Shipping Charges:</td><td class="text-end">₹<?= number_format($invoice['shipping_charge'], 2) ?></td></tr>
                     <?php endif; ?>
 
+                    <?php if (!empty($invoice['adjustment_amount']) && (float) $invoice['adjustment_amount'] != 0): ?>
+                        <tr><td colspan="6" class="text-end"><?= esc(!empty($invoice['adjustment_label']) ? $invoice['adjustment_label'] : 'Adjustment') ?>:</td><td class="text-end">₹<?= number_format((float) $invoice['adjustment_amount'], 2) ?></td></tr>
+                    <?php endif; ?>
                     <?php if ($invoice['roundoff_amount'] != 0): ?>
                         <tr><td colspan="6" class="text-end">Roundoff:</td><td class="text-end">₹<?= number_format($invoice['roundoff_amount'], 2) ?></td></tr>
                     <?php endif; ?>

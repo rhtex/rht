@@ -267,6 +267,9 @@ $color = $statusColors[$bill['status']] ?? 'secondary';
                         <?php if (!empty($bill['shipping_charge']) && $bill['shipping_charge'] > 0): ?>
                             <tr><td class="text-muted">Shipping Charges</td><td class="text-end">₹<?= number_format($bill['shipping_charge'], 2) ?></td></tr>
                         <?php endif; ?>
+                        <?php if (!empty($bill['adjustment_amount']) && (float) $bill['adjustment_amount'] != 0): ?>
+                            <tr><td class="text-muted"><?= esc(!empty($bill['adjustment_label']) ? $bill['adjustment_label'] : 'Adjustment') ?></td><td class="text-end"><?= $bill['adjustment_amount'] > 0 ? '+' : '' ?>₹<?= number_format((float) $bill['adjustment_amount'], 2) ?></td></tr>
+                        <?php endif; ?>
                         <?php if (!empty($bill['roundoff_amount']) && $bill['roundoff_amount'] != 0): ?>
                             <tr><td class="text-muted">Roundoff</td><td class="text-end"><?= $bill['roundoff_amount'] > 0 ? '+' : '' ?>₹<?= number_format($bill['roundoff_amount'], 2) ?></td></tr>
                         <?php endif; ?>
@@ -363,6 +366,13 @@ $color = $statusColors[$bill['status']] ?? 'secondary';
                             <tr>
                                 <td colspan="6" class="text-end">Shipping Charges:</td>
                                 <td class="text-end">₹<?= number_format($bill['shipping_charge'], 2) ?></td>
+                            </tr>
+                        <?php endif; ?>
+
+                        <?php if (!empty($bill['adjustment_amount']) && (float) $bill['adjustment_amount'] != 0): ?>
+                            <tr>
+                                <td colspan="6" class="text-end"><?= esc(!empty($bill['adjustment_label']) ? $bill['adjustment_label'] : 'Adjustment') ?>:</td>
+                                <td class="text-end"><?= $bill['adjustment_amount'] > 0 ? '+' : '' ?>₹<?= number_format((float) $bill['adjustment_amount'], 2) ?></td>
                             </tr>
                         <?php endif; ?>
 

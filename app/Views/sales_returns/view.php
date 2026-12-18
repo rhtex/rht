@@ -347,6 +347,12 @@
                                 <td class="ps-3 py-2 fw-semibold">Total GST:</td>
                                 <td class="text-end pe-3 py-2">₹<?= number_format($return['tax_amount'], 2) ?></td>
                             </tr>
+                            <?php if (!empty($return['adjustment_amount']) && (float) $return['adjustment_amount'] != 0): ?>
+                                <tr>
+                                    <td class="ps-3 py-2 fw-semibold"><?= esc(!empty($return['adjustment_label']) ? $return['adjustment_label'] : 'Adjustment') ?>:</td>
+                                    <td class="text-end pe-3 py-2">₹<?= number_format((float) $return['adjustment_amount'], 2) ?></td>
+                                </tr>
+                            <?php endif; ?>
                             <tr class="table-primary border-top border-2">
                                 <td class="ps-3 py-2 fw-bold text-uppercase fs-6">Total Credit Amount:</td>
                                 <td class="text-end pe-3 py-2 fw-bolder fs-5 text-primary">₹<?= number_format($return['total_amount'], 2) ?></td>

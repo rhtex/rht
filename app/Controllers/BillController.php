@@ -278,6 +278,8 @@ class BillController extends BaseController
             'discount_type' => $this->request->getPost('discount_type') ?? 'Amount',
             'shipping_charge' => $this->request->getPost('shipping_charge') ?? 0,
             'roundoff_amount' => $this->request->getPost('roundoff_amount') ?? 0,
+            'adjustment_label' => trim((string) ($this->request->getPost('adjustment_label') ?? '')) ?: 'Adjustment',
+            'adjustment_amount' => (float) ($this->request->getPost('adjustment_amount') ?? 0),
             'is_inter_state' => $this->request->getPost('is_inter_state') ?? 0,
             'status' => 'Draft',
             'created_by' => session('user_id'),
@@ -382,6 +384,15 @@ class BillController extends BaseController
             $this->accountingModel->postEntry('Cost of Purchase', $billDate, $finalBill['shipping_charge'], 0, "Shipping handling for $billRef", 'bill', $billId);
         }
 
+        // 3b. Custom Adjustment (without taxes) balancing entry
+        $adjAmount = (float) ($finalBill['adjustment_amount'] ?? 0);
+        $adjLabel  = trim((string) ($finalBill['adjustment_label'] ?? '')) ?: 'Adjustment';
+        if ($adjAmount > 0) {
+            $this->accountingModel->postEntry('Round Off', $billDate, abs($adjAmount), 0, "$adjLabel on $billRef", 'bill', $billId);
+        } elseif ($adjAmount < 0) {
+            $this->accountingModel->postEntry('Round Off', $billDate, 0, abs($adjAmount), "$adjLabel on $billRef", 'bill', $billId);
+        }
+
         // 4. Cr Vendor Payment Discount (Income from discount)
         if ($totalDiscount > 0) {
             $this->accountingModel->postEntry('Vendor Payment Discount', $billDate, 0, $totalDiscount, "Discount Received on $billRef", 'bill', $billId);
@@ -462,6 +473,8 @@ class BillController extends BaseController
             'discount_type' => $this->request->getPost('discount_type') ?? 'Amount',
             'shipping_charge' => $this->request->getPost('shipping_charge') ?? 0,
             'roundoff_amount' => $this->request->getPost('roundoff_amount') ?? 0,
+            'adjustment_label' => trim((string) ($this->request->getPost('adjustment_label') ?? '')) ?: 'Adjustment',
+            'adjustment_amount' => (float) ($this->request->getPost('adjustment_amount') ?? 0),
             'is_inter_state' => $this->request->getPost('is_inter_state') ?? 0,
             'updated_by' => session('user_id'),
         ];

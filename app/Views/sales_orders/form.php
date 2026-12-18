@@ -433,6 +433,14 @@
                             value="<?= esc($order['shipping_charge'] ?? ($quotation['shipping_charge'] ?? 0)) ?>" min="0" step="any" oninput="calculateTotals()" onchange="calculateTotals()"></td>
                     </tr>
                     <tr>
+                        <td class="gst-summary-label">
+                            <input type="text" name="adjustment_label" class="form-control form-control-sm" placeholder="Custom Adjustment Label"
+                                value="<?= esc(old('adjustment_label', $order['adjustment_label'] ?? ($quotation['adjustment_label'] ?? 'Adjustment'))) ?>">
+                        </td>
+                        <td><input type="number" step="any" name="adjustment_amount" id="adjustment_amount" class="form-control text-end"
+                            value="<?= esc(old('adjustment_amount', $order['adjustment_amount'] ?? ($quotation['adjustment_amount'] ?? 0))) ?>" oninput="calculateTotals()" onchange="calculateTotals()"></td>
+                    </tr>
+                    <tr>
                         <td class="gst-summary-label">Round Off</td>
                         <td><input type="number" step="any" name="roundoff_amount" id="roundoff_amount" class="form-control text-end no-spinner"
                             data-auto="<?= !empty($order) ? 'false' : 'true' ?>"
@@ -719,8 +727,10 @@
         });
 
         const shipping = Math.max(0, parseFloat(document.getElementById('shipping_charge').value) || 0);
+        const adjEl = document.getElementById('adjustment_amount');
+        const customAdj = adjEl ? (parseFloat(adjEl.value) || 0) : 0;
         const roundoffEl = document.getElementById('roundoff_amount');
-        const preRoundoffTotal = round2((grossSubtotal - totalDiscount) + totalTax + shipping);
+        const preRoundoffTotal = round2((grossSubtotal - totalDiscount) + totalTax + shipping + customAdj);
         let roundoff = 0;
         let netTotal = 0;
 

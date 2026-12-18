@@ -165,6 +165,9 @@
                             <tr><td colspan="5" class="text-end text-muted">IGST Amount:</td><td class="text-end">₹<?= number_format($return['tax_amount'], 2) ?></td></tr>
                         <?php endif; ?>
                         <tr><td colspan="5" class="text-end fw-semibold">Total GST:</td><td class="text-end">₹<?= number_format($return['tax_amount'], 2) ?></td></tr>
+                        <?php if (!empty($return['adjustment_amount']) && (float) $return['adjustment_amount'] != 0): ?>
+                            <tr><td colspan="5" class="text-end"><?= esc(!empty($return['adjustment_label']) ? $return['adjustment_label'] : 'Adjustment') ?>:</td><td class="text-end">₹<?= number_format((float) $return['adjustment_amount'], 2) ?></td></tr>
+                        <?php endif; ?>
                         <tr class="table-primary"><td colspan="5" class="text-end fw-bold fs-5">Total Credit Amount:</td><td class="text-end fw-bold fs-5 text-primary">₹<?= number_format($return['total_amount'], 2) ?></td></tr>
                     </tfoot>
                 </table>

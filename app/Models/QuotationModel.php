@@ -34,6 +34,8 @@ class QuotationModel extends Model
         'discount_type',
         'shipping_charge',
         'roundoff_amount',
+        'adjustment_label',
+        'adjustment_amount',
         'tax_amount',
         'total_amount',
         'notes',

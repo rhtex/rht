@@ -26,6 +26,8 @@ class BillModel extends Model
         'discount_type',
         'shipping_charge',
         'roundoff_amount',
+        'adjustment_label',
+        'adjustment_amount',
         'cgst_amount',
         'sgst_amount',
         'igst_amount',
@@ -193,6 +195,7 @@ class BillModel extends Model
         $discountType = $currentBill['discount_type'] ?? 'Amount';
         $shippingCharge = $currentBill['shipping_charge'] ?? 0;
         $roundoffAmount = $currentBill['roundoff_amount'] ?? 0;
+        $adjustmentAmount = (float) ($currentBill['adjustment_amount'] ?? 0);
 
         // 1. Calculate Gross Subtotal
         $subtotal = 0;
@@ -249,7 +252,7 @@ class BillModel extends Model
         $totalTax = round($cgst + $sgst + $igst, 2);
 
         // Total = (Subtotal - TotalDiscount) + Tax + Shipping + Roundoff
-        $total = round(($subtotal - $totalDiscount) + $totalTax + $shippingCharge + $roundoffAmount, 2);
+        $total = round(($subtotal - $totalDiscount) + $totalTax + $shippingCharge + $roundoffAmount + $adjustmentAmount, 2);
 
         $this->update($billId, [
             'subtotal' => $subtotal,

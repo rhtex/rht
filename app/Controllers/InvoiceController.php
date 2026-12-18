@@ -231,6 +231,8 @@ class InvoiceController extends BaseController
             'discount_type' => $this->request->getPost('discount_type') ?? 'Fixed',
             'shipping_charge' => $this->request->getPost('shipping_charge') ?? 0,
             'roundoff_amount' => $this->request->getPost('roundoff_amount') ?? 0,
+            'adjustment_label' => trim((string) ($this->request->getPost('adjustment_label') ?? '')) ?: 'Adjustment',
+            'adjustment_amount' => (float) ($this->request->getPost('adjustment_amount') ?? 0),
             'is_inter_state' => $this->request->getPost('is_inter_state') ?? 0,
             'created_by' => session('user_id'),
             'status' => 'Draft'
@@ -464,6 +466,8 @@ class InvoiceController extends BaseController
             'discount_type' => $this->request->getPost('discount_type') ?? 'Fixed',
             'shipping_charge' => $this->request->getPost('shipping_charge') ?? 0,
             'roundoff_amount' => $this->request->getPost('roundoff_amount') ?? 0,
+            'adjustment_label' => trim((string) ($this->request->getPost('adjustment_label') ?? '')) ?: 'Adjustment',
+            'adjustment_amount' => (float) ($this->request->getPost('adjustment_amount') ?? 0),
             'is_inter_state' => $this->request->getPost('is_inter_state') ?? 0,
             'updated_by' => session('user_id'),
         ];
@@ -730,6 +734,15 @@ class InvoiceController extends BaseController
         } elseif ($roundoff < 0) {
             // Invoice total was rounded DOWN -> Debits need to match Credits
             $this->accountingModel->postEntry('Round Off', $invDate, abs($roundoff), 0, "Round off on $invRef", 'invoice', $invoiceId);
+        }
+
+        // 8. Custom Adjustment (without taxes) balancing entry
+        $adjAmount = (float)($finalInvoice['adjustment_amount'] ?? 0);
+        $adjLabel  = trim((string)($finalInvoice['adjustment_label'] ?? '')) ?: 'Adjustment';
+        if ($adjAmount > 0) {
+            $this->accountingModel->postEntry('Round Off', $invDate, 0, abs($adjAmount), "$adjLabel on $invRef", 'invoice', $invoiceId);
+        } elseif ($adjAmount < 0) {
+            $this->accountingModel->postEntry('Round Off', $invDate, abs($adjAmount), 0, "$adjLabel on $invRef", 'invoice', $invoiceId);
         }
     }
 

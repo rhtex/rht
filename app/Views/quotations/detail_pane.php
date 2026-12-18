@@ -171,6 +171,9 @@
                         <?php if ($quotation['shipping_charge'] > 0): ?>
                             <tr><td colspan="6" class="text-end">Shipping Charges:</td><td class="text-end">₹<?= number_format($quotation['shipping_charge'], 2) ?></td></tr>
                         <?php endif; ?>
+                        <?php if (!empty($quotation['adjustment_amount']) && (float) $quotation['adjustment_amount'] != 0): ?>
+                            <tr><td colspan="6" class="text-end"><?= esc(!empty($quotation['adjustment_label']) ? $quotation['adjustment_label'] : 'Adjustment') ?>:</td><td class="text-end">₹<?= number_format((float) $quotation['adjustment_amount'], 2) ?></td></tr>
+                        <?php endif; ?>
                         <?php if (!empty($quotation['roundoff_amount']) && $quotation['roundoff_amount'] != 0): ?>
                             <tr><td colspan="6" class="text-end">Roundoff:</td><td class="text-end">₹<?= number_format($quotation['roundoff_amount'], 2) ?></td></tr>
                         <?php endif; ?>

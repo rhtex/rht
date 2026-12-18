@@ -265,6 +265,8 @@ class VendorCreditController extends BaseController
             'discount_type'    => $fin['discount_type'],
             'shipping_charge'  => $fin['shipping_charge'],
             'roundoff_amount'  => $fin['roundoff_amount'],
+            'adjustment_label' => $fin['adjustment_label'],
+            'adjustment_amount'=> $fin['adjustment_amount'],
             'cgst_amount'      => $fin['cgst_amount'],
             'sgst_amount'      => $fin['sgst_amount'],
             'igst_amount'      => $fin['igst_amount'],
@@ -362,6 +364,8 @@ class VendorCreditController extends BaseController
             'discount_type'    => $fin['discount_type'],
             'shipping_charge'  => $fin['shipping_charge'],
             'roundoff_amount'  => $fin['roundoff_amount'],
+            'adjustment_label' => $fin['adjustment_label'],
+            'adjustment_amount'=> $fin['adjustment_amount'],
             'cgst_amount'      => $fin['cgst_amount'],
             'sgst_amount'      => $fin['sgst_amount'],
             'igst_amount'      => $fin['igst_amount'],
@@ -409,21 +413,25 @@ class VendorCreditController extends BaseController
         $discType       = ($this->request->getPost('discount_type') ?? 'Percentage') === 'Fixed' ? 'Fixed' : 'Percentage';
         $shipping       = (float) ($this->request->getPost('shipping_charge') ?? 0);
         $roundoff       = (float) ($this->request->getPost('roundoff_amount') ?? 0);
+        $adjLabel       = trim((string) ($this->request->getPost('adjustment_label') ?? '')) ?: 'Adjustment';
+        $adjAmount      = (float) ($this->request->getPost('adjustment_amount') ?? 0);
 
         if (empty($parsedItems)) {
             $amt = (float) ($this->request->getPost('amount') ?? 0);
             return [
-                'is_inter_state'  => $isInterState,
-                'subtotal'        => $amt,
-                'discount_amount' => $discVal,
-                'discount_type'   => $discType,
-                'shipping_charge' => $shipping,
-                'roundoff_amount' => $roundoff,
-                'cgst_amount'     => 0.0,
-                'sgst_amount'     => 0.0,
-                'igst_amount'     => 0.0,
-                'tax_amount'      => 0.0,
-                'amount'          => round($amt, 2),
+                'is_inter_state'    => $isInterState,
+                'subtotal'          => $amt,
+                'discount_amount'   => $discVal,
+                'discount_type'     => $discType,
+                'shipping_charge'   => $shipping,
+                'roundoff_amount'   => $roundoff,
+                'adjustment_label'  => $adjLabel,
+                'adjustment_amount' => round($adjAmount, 2),
+                'cgst_amount'       => 0.0,
+                'sgst_amount'       => 0.0,
+                'igst_amount'       => 0.0,
+                'tax_amount'        => 0.0,
+                'amount'            => round($amt, 2),
             ];
         }
 
@@ -464,15 +472,17 @@ class VendorCreditController extends BaseController
         $igst = round($igst, 2);
         $totalTax = round($cgst + $sgst + $igst, 2);
 
-        $grandTotal = round(max(0.0, $subtotal - $discountAmt) + $totalTax + $shipping + $roundoff, 2);
+        $grandTotal = round(max(0.0, $subtotal - $discountAmt) + $totalTax + $shipping + $roundoff + $adjAmount, 2);
 
         return [
-            'is_inter_state'  => $isInterState,
-            'subtotal'        => round($subtotal, 2),
-            'discount_amount' => $discVal,
-            'discount_type'   => $discType,
-            'shipping_charge' => round($shipping, 2),
-            'roundoff_amount' => round($roundoff, 2),
+            'is_inter_state'    => $isInterState,
+            'subtotal'          => round($subtotal, 2),
+            'discount_amount'   => $discVal,
+            'discount_type'     => $discType,
+            'shipping_charge'   => round($shipping, 2),
+            'roundoff_amount'   => round($roundoff, 2),
+            'adjustment_label'  => $adjLabel,
+            'adjustment_amount' => round($adjAmount, 2),
             'cgst_amount'     => $cgst,
             'sgst_amount'     => $sgst,
             'igst_amount'     => $igst,

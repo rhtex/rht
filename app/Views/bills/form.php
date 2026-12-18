@@ -625,6 +625,12 @@
                         <td><input type="number" step="any" min="0" name="shipping_charge" id="shippingChargeInput" class="form-control text-end" value="<?= esc($bill['shipping_charge'] ?? 0) ?>"></td>
                     </tr>
                     <tr>
+                        <td class="gst-summary-label">
+                            <input type="text" name="adjustment_label" class="form-control form-control-sm" placeholder="Custom Adjustment Label" value="<?= esc(old('adjustment_label', $bill['adjustment_label'] ?? 'Adjustment')) ?>">
+                        </td>
+                        <td><input type="number" step="any" name="adjustment_amount" id="customAdjustmentInput" class="form-control text-end" value="<?= esc(old('adjustment_amount', $bill['adjustment_amount'] ?? 0)) ?>"></td>
+                    </tr>
+                    <tr>
                         <td class="gst-summary-label">Round Off</td>
                         <td><input type="number" step="any" name="roundoff_amount" id="roundoffInput" class="form-control text-end no-spinner" data-auto="<?= !empty($bill) ? 'false' : 'true' ?>" value="<?= esc(number_format((float)($bill['roundoff_amount'] ?? 0), 2, '.', '')) ?>"></td>
                     </tr>
@@ -1062,7 +1068,7 @@ document.addEventListener('DOMContentLoaded', function() {
         recalculateAll();
     });
 
-    $('#discountType, #discountAmountInput, #shippingChargeInput, #roundoffInput').on('input change', function() {
+    $('#discountType, #discountAmountInput, #shippingChargeInput, #roundoffInput, #customAdjustmentInput').on('input change', function() {
         if (this.id === 'roundoffInput') {
             $(this).data('auto', false);
         }
@@ -1150,9 +1156,10 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         const shipping = Math.max(0, parseFloat($('#shippingChargeInput').val()) || 0);
+        const customAdj = parseFloat($('#customAdjustmentInput').val()) || 0;
         let roundoff = parseFloat($('#roundoffInput').val()) || 0;
 
-        const baseGrandTotal = round2((subtotal - totalDiscount) + totalTax + shipping);
+        const baseGrandTotal = round2((subtotal - totalDiscount) + totalTax + shipping + customAdj);
         let grandTotal = 0;
 
         if ($('#roundoffInput').data('auto') !== false && $('#roundoffInput').attr('data-auto') !== 'false') {

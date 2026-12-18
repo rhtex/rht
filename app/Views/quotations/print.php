@@ -60,6 +60,8 @@ $printData = [
     'igst_amount'           => $q['igst_amount'] ?? 0,
     'shipping_charge'       => $q['shipping_charge'] ?? 0,
     'roundoff_amount'       => $q['roundoff_amount'] ?? 0,
+    'adjustment_label'      => $q['adjustment_label'] ?? 'Adjustment',
+    'adjustment_amount'     => $q['adjustment_amount'] ?? 0,
     'total_amount'          => $q['total_amount'] ?? 0,
 
     'notes'                 => $q['notes'] ?? '',

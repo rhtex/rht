@@ -202,6 +202,9 @@
                         <?php if ($order['shipping_charge'] > 0): ?>
                             <tr><td colspan="6" class="text-end">Shipping Charges:</td><td class="text-end">₹<?= number_format($order['shipping_charge'], 2) ?></td></tr>
                         <?php endif; ?>
+                        <?php if (!empty($order['adjustment_amount']) && (float) $order['adjustment_amount'] != 0): ?>
+                            <tr><td colspan="6" class="text-end"><?= esc(!empty($order['adjustment_label']) ? $order['adjustment_label'] : 'Adjustment') ?>:</td><td class="text-end">₹<?= number_format((float) $order['adjustment_amount'], 2) ?></td></tr>
+                        <?php endif; ?>
                         <?php if (!empty($order['roundoff_amount']) && $order['roundoff_amount'] != 0): ?>
                             <tr><td colspan="6" class="text-end">Roundoff:</td><td class="text-end">₹<?= number_format($order['roundoff_amount'], 2) ?></td></tr>
                         <?php endif; ?>

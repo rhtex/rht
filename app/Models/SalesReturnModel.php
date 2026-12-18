@@ -31,6 +31,8 @@ class SalesReturnModel extends Model
         'discount_type',
         'tax_amount',
         'adjustment',
+        'adjustment_label',
+        'adjustment_amount',
         'total_amount',
         'reason',
         'return_copy',

@@ -62,6 +62,8 @@ $printData = [
     'igst_amount'           => $so['igst_amount'] ?? 0,
     'shipping_charge'       => $so['shipping_charge'] ?? 0,
     'roundoff_amount'       => $so['roundoff_amount'] ?? 0,
+    'adjustment_label'      => $so['adjustment_label'] ?? 'Adjustment',
+    'adjustment_amount'     => $so['adjustment_amount'] ?? 0,
     'total_amount'          => $so['total_amount'] ?? 0,
 
     'notes'                 => $so['notes'] ?? '',

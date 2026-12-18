@@ -315,6 +315,15 @@
                         <tr>
                             <td colspan="5" class="text-end align-middle">
                                 <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                                    <input type="text" name="adjustment_label" class="form-control form-control-sm text-end" style="max-width: 220px;" placeholder="Custom Adjustment Label" value="<?= esc(old('adjustment_label', 'Adjustment')) ?>">
+                                </div>
+                            </td>
+                            <td><input type="number" step="any" name="adjustment_amount" id="customAdjustmentAmount" class="form-control text-end" value="<?= esc(old('adjustment_amount', '0.00')) ?>"></td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td colspan="5" class="text-end align-middle">
+                                <div class="d-inline-flex align-items-center justify-content-end gap-2">
                                     <span>Adjustment / Round Off:</span>
                                     <button type="button" class="btn btn-outline-secondary btn-xs py-0 px-2 small" id="btnAutoRound" title="Auto round Grand Total to nearest rupee">Round</button>
                                 </div>
@@ -448,8 +457,9 @@
         }
 
         const adjustment = parseFloat($('#adjustmentInput').val()) || 0;
+        const customAdj  = parseFloat($('#customAdjustmentAmount').val()) || 0;
         const taxableAfterDisc = Math.max(0, grossSubtotal - discountValue);
-        const netTotal = round2(taxableAfterDisc + totalTax + adjustment);
+        const netTotal = round2(taxableAfterDisc + totalTax + adjustment + customAdj);
         $('#subtotal').val(grossSubtotal.toFixed(2));
         $('#taxAmount').val(totalTax.toFixed(2));
         $('#totalAmount').val(netTotal.toFixed(2));
@@ -741,7 +751,7 @@
         });
 
         $('#includeDiscountChk, #discountTypeSelect').on('change', calculateTotals);
-        $('#discountAmountInput, #adjustmentInput').on('input change', calculateTotals);
+        $('#discountAmountInput, #adjustmentInput, #customAdjustmentAmount').on('input change', calculateTotals);
 
         $('#btnAutoRound').on('click', function () {
             const sub = parseFloat($('#subtotal').val()) || 0;

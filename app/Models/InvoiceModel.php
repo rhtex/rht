@@ -53,6 +53,8 @@ class InvoiceModel extends Model
         'igst_amount',
         'tax_amount',
         'roundoff_amount',
+        'adjustment_label',
+        'adjustment_amount',
         'total_amount',
         'paid_amount',
         'balance',
@@ -234,6 +236,7 @@ class InvoiceModel extends Model
         $discountType = $currentInvoice['discount_type'] ?? 'Fixed';
         $shippingCharge = $currentInvoice['shipping_charge'] ?? 0;
         $roundoffAmount = $currentInvoice['roundoff_amount'] ?? 0;
+        $adjustmentAmount = (float) ($currentInvoice['adjustment_amount'] ?? 0);
 
         $subtotal = 0;
         foreach ($items as $item) {
@@ -301,7 +304,7 @@ class InvoiceModel extends Model
         $sgst = round($sgst, 2);
         $igst = round($igst, 2);
         $totalTax = round($cgst + $sgst + $igst, 2);
-        $total = round(($subtotal - $totalDiscount) + $totalTax + $shippingCharge + $roundoffAmount, 2);
+        $total = round(($subtotal - $totalDiscount) + $totalTax + $shippingCharge + $roundoffAmount + $adjustmentAmount, 2);
 
         // Explicitly set non-applicable taxes to 0 to avoid residual values
         $updateData = [

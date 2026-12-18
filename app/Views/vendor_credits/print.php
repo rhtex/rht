@@ -124,9 +124,11 @@ $printData = [
         ? (float) ($credit['igst_amount'] ?? 0)
         : ($vcPrintInter && !empty($credit['items']) ? round(array_reduce($credit['items'], fn($s, $i) => $s + (float) ($i['tax_amount'] ?? 0), 0.0), 2) : 0.0)),
     'shipping_charge'       => ($vcPrintShip = (float) ($credit['shipping_charge'] ?? 0)),
+    'adjustment_label'      => $credit['adjustment_label'] ?? 'Adjustment',
+    'adjustment_amount'     => ($vcPrintAdj = (float) ($credit['adjustment_amount'] ?? 0)),
     'roundoff_amount'       => (abs((float) ($credit['roundoff_amount'] ?? 0)) > 0.001
         ? (float) $credit['roundoff_amount']
-        : round((float) ($credit['amount'] ?? 0) - ($vcPrintTaxable + $vcPrintCgst + $vcPrintSgst + $vcPrintIgst + $vcPrintShip), 2)),
+        : round((float) ($credit['amount'] ?? 0) - ($vcPrintTaxable + $vcPrintCgst + $vcPrintSgst + $vcPrintIgst + $vcPrintShip + $vcPrintAdj), 2)),
     'total_amount'          => (float) ($credit['amount'] ?? 0),
 
     'notes'                 => $credit['notes'] ?? 'Debit note recorded in books.',

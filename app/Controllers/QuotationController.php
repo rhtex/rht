@@ -173,7 +173,9 @@ class QuotationController extends BaseController
 
         $shippingCharge = (float) ($this->request->getPost('shipping_charge') ?? 0);
         $roundoffAmount = (float) ($this->request->getPost('roundoff_amount') ?? 0);
-        $totalAmount = round(max(0, ($subtotal - $totalDiscount) + $taxAmount + $shippingCharge + $roundoffAmount), 2);
+        $adjLabel       = trim((string) ($this->request->getPost('adjustment_label') ?? ''));
+        $adjAmount      = (float) ($this->request->getPost('adjustment_amount') ?? 0);
+        $totalAmount    = round(max(0, ($subtotal - $totalDiscount) + $taxAmount + $shippingCharge + $roundoffAmount + $adjAmount), 2);
 
         $agentId = $this->request->getPost('agent_id') ?: null;
         $agentCommissionPercent = (float) ($this->request->getPost('agent_commission_percent') ?? 0);
@@ -198,6 +200,8 @@ class QuotationController extends BaseController
             'tax_amount'               => $taxAmount,
             'shipping_charge'          => $shippingCharge,
             'roundoff_amount'          => $roundoffAmount,
+            'adjustment_label'         => $adjLabel !== '' ? $adjLabel : 'Adjustment',
+            'adjustment_amount'        => $adjAmount,
             'total_amount'             => $totalAmount,
             'is_inter_state'           => $this->request->getPost('is_inter_state') ? 1 : 0,
             'created_by'               => session('user_id'),
@@ -344,7 +348,9 @@ class QuotationController extends BaseController
 
         $shippingCharge = (float) ($this->request->getPost('shipping_charge') ?? 0);
         $roundoffAmount = (float) ($this->request->getPost('roundoff_amount') ?? 0);
-        $totalAmount = round(max(0, ($subtotal - $totalDiscount) + $taxAmount + $shippingCharge + $roundoffAmount), 2);
+        $adjLabel       = trim((string) ($this->request->getPost('adjustment_label') ?? ''));
+        $adjAmount      = (float) ($this->request->getPost('adjustment_amount') ?? 0);
+        $totalAmount    = round(max(0, ($subtotal - $totalDiscount) + $taxAmount + $shippingCharge + $roundoffAmount + $adjAmount), 2);
 
         $agentId = $this->request->getPost('agent_id') ?: null;
         $agentCommissionPercent = (float) ($this->request->getPost('agent_commission_percent') ?? 0);
@@ -368,6 +374,8 @@ class QuotationController extends BaseController
             'tax_amount'               => $taxAmount,
             'shipping_charge'          => $shippingCharge,
             'roundoff_amount'          => $roundoffAmount,
+            'adjustment_label'         => $adjLabel !== '' ? $adjLabel : 'Adjustment',
+            'adjustment_amount'        => $adjAmount,
             'total_amount'             => $totalAmount,
             'is_inter_state'           => $this->request->getPost('is_inter_state') ? 1 : 0,
             'updated_by'               => session('user_id'),

@@ -595,6 +595,10 @@ $showBottomBox   = $showBottomLeft || $showBottomRight;
                             }
                             break;
                         case 'roundoff_amount':
+                            if (!empty($adjustment_amount) && abs((float) $adjustment_amount) > 0) {
+                                $adjLbl = trim((string) ($adjustment_label ?? '')) ?: 'Adjustment';
+                                $summaryRows[] = ['key' => 'adjustment_amount', 'label' => $adjLbl, 'value' => number_format((float) $adjustment_amount, 2), 'is_total' => false];
+                            }
                             if (!empty($roundoff_amount) && abs((float) $roundoff_amount) > 0) {
                                 $summaryRows[] = ['key' => $sk, 'label' => $sf['label'], 'value' => number_format((float) $roundoff_amount, 2), 'is_total' => false];
                             }

@@ -148,6 +148,8 @@ class SalesOrderController extends BaseController
             'discount_type' => $this->request->getPost('discount_type') ?? 'Fixed',
             'shipping_charge' => $this->request->getPost('shipping_charge') ?? 0,
             'roundoff_amount' => $this->request->getPost('roundoff_amount') ?? 0,
+            'adjustment_label' => trim((string) ($this->request->getPost('adjustment_label') ?? '')) ?: 'Adjustment',
+            'adjustment_amount' => (float) ($this->request->getPost('adjustment_amount') ?? 0),
             'is_inter_state' => $this->request->getPost('is_inter_state') ?? 0,
             'created_by' => session('user_id'),
             'status' => 'Draft'
@@ -290,6 +292,8 @@ class SalesOrderController extends BaseController
             'discount_type' => $this->request->getPost('discount_type') ?? 'Fixed',
             'shipping_charge' => $this->request->getPost('shipping_charge') ?? 0,
             'roundoff_amount' => $this->request->getPost('roundoff_amount') ?? 0,
+            'adjustment_label' => trim((string) ($this->request->getPost('adjustment_label') ?? '')) ?: 'Adjustment',
+            'adjustment_amount' => (float) ($this->request->getPost('adjustment_amount') ?? 0),
             'is_inter_state' => $this->request->getPost('is_inter_state') ?? 0,
             'updated_by' => session('user_id'),
         ];
@@ -402,7 +406,8 @@ class SalesOrderController extends BaseController
         $taxAmount = round($taxAmount, 2);
         $shipping = (float) ($orderData['shipping_charge'] ?? 0);
         $roundoff = (float) ($orderData['roundoff_amount'] ?? 0);
-        $totalAmount = round(($subtotal - $totalDiscount) + $taxAmount + $shipping + $roundoff, 2);
+        $adjAmount = (float) ($orderData['adjustment_amount'] ?? 0);
+        $totalAmount = round(($subtotal - $totalDiscount) + $taxAmount + $shipping + $roundoff + $adjAmount, 2);
 
         return [
             'subtotal'     => round($subtotal, 2),

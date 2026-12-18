@@ -307,6 +307,16 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                             </td>
                         </tr>
                         <tr>
+                            <td class="gst-summary-label">
+                                <input type="text" name="adjustment_label" class="form-control form-control-sm" placeholder="Custom Adjustment Label"
+                                    value="<?= esc(old('adjustment_label', $credit['adjustment_label'] ?? 'Adjustment')) ?>">
+                            </td>
+                            <td>
+                                <input type="number" step="any" name="adjustment_amount" id="vcAdjustmentAmount" class="form-control text-end"
+                                    value="<?= esc(old('adjustment_amount', $credit['adjustment_amount'] ?? 0)) ?>">
+                            </td>
+                        </tr>
+                        <tr>
                             <td class="gst-summary-label">Round Off</td>
                             <td>
                                 <input type="number" step="any" name="roundoff_amount" id="vcRoundoffAmount" class="form-control text-end no-spinner"
@@ -349,6 +359,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const taxBody         = document.getElementById('vcTaxBreakdownBody');
     const taxTotalInp     = document.getElementById('vcTaxTotal');
     const shippingInp     = document.getElementById('vcShippingCharge');
+    const customAdjInp    = document.getElementById('vcAdjustmentAmount');
     const roundoffInp     = document.getElementById('vcRoundoffAmount');
     const totalAmountInp  = document.getElementById('totalCreditAmount');
     const interStateField = document.getElementById('isInterStateField');
@@ -458,7 +469,8 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const shipping = parseFloat(shippingInp?.value || 0) || 0;
-        const preRound = round2(taxable + totalTax + shipping);
+        const customAdj = parseFloat(customAdjInp?.value || 0) || 0;
+        const preRound = round2(taxable + totalTax + shipping + customAdj);
         let roundoff = parseFloat(roundoffInp?.value || 0) || 0;
         if (roundoffInp && roundoffInp.dataset.auto !== 'false') {
             roundoff = round2(Math.round(preRound) - preRound);
@@ -671,6 +683,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (discInp) discInp.addEventListener('input', recalcVcItems);
         if (discTypeSel) discTypeSel.addEventListener('change', recalcVcItems);
         if (shippingInp) shippingInp.addEventListener('input', recalcVcItems);
+        if (customAdjInp) customAdjInp.addEventListener('input', recalcVcItems);
         if (roundoffInp) {
             roundoffInp.addEventListener('input', function() {
                 this.dataset.auto = 'false';

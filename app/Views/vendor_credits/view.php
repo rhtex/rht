@@ -270,6 +270,8 @@ $addrParts = array_filter([
                             $vcIgst      = (float) ($credit['igst_amount'] ?? 0);
                             $vcTaxTotal  = (float) ($credit['tax_amount'] ?? ($vcCgst + $vcSgst + $vcIgst));
                             $vcShipping  = (float) ($credit['shipping_charge'] ?? 0);
+                            $vcAdjAmount = (float) ($credit['adjustment_amount'] ?? 0);
+                            $vcAdjLabel  = trim((string) ($credit['adjustment_label'] ?? '')) ?: 'Adjustment';
                             $vcRoundoff  = (float) ($credit['roundoff_amount'] ?? 0);
 
                             // Fallback for legacy/Zoho-imported rows whose header financial columns were 0
@@ -343,6 +345,12 @@ $addrParts = array_filter([
                             <tr>
                                 <th colspan="7" class="text-end text-muted fw-normal">Add: Shipping:</th>
                                 <th class="text-end fw-normal">₹<?= number_format($vcShipping, 2) ?></th>
+                            </tr>
+                            <?php endif; ?>
+                            <?php if (abs($vcAdjAmount) > 0.001): ?>
+                            <tr>
+                                <th colspan="7" class="text-end text-muted fw-normal"><?= esc($vcAdjLabel) ?>:</th>
+                                <th class="text-end fw-normal"><?= $vcAdjAmount >= 0 ? '' : '- ' ?>₹<?= number_format(abs($vcAdjAmount), 2) ?></th>
                             </tr>
                             <?php endif; ?>
                             <?php if (abs($vcRoundoff) > 0.001): ?>

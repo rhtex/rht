@@ -357,7 +357,9 @@ class SalesReturnController extends BaseController
             }
         }
         $effectiveTax = round($effectiveTax, 2);
-        $totalAmount  = round(max(0.0, $subtotal - $discountValue) + $effectiveTax + $adjustment, 2);
+        $adjLabel     = trim((string) ($this->request->getPost('adjustment_label') ?? ''));
+        $adjAmount    = (float) ($this->request->getPost('adjustment_amount') ?? 0);
+        $totalAmount  = round(max(0.0, $subtotal - $discountValue) + $effectiveTax + $adjustment + $adjAmount, 2);
 
         $agentAmountAdjustment = ($agentId && $agentPct > 0)
             ? round((max(0.0, $subtotal - $discountValue) * $agentPct) / 100, 2)
@@ -369,6 +371,8 @@ class SalesReturnController extends BaseController
             'discount_type'           => $discountType,
             'tax_amount'              => $effectiveTax,
             'adjustment'              => $adjustment,
+            'adjustment_label'        => $adjLabel !== '' ? $adjLabel : 'Adjustment',
+            'adjustment_amount'       => $adjAmount,
             'agent_amount_adjustment' => $agentAmountAdjustment,
             'total_amount'            => $totalAmount,
         ];

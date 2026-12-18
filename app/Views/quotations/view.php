@@ -313,6 +313,12 @@
                                 <td class="text-end pe-3 py-2">₹<?= number_format($quotation['shipping_charge'], 2) ?></td>
                             </tr>
                         <?php endif; ?>
+                        <?php if (!empty($quotation['adjustment_amount']) && (float) $quotation['adjustment_amount'] != 0): ?>
+                            <tr>
+                                <td class="ps-3 py-2 fw-semibold"><?= esc(!empty($quotation['adjustment_label']) ? $quotation['adjustment_label'] : 'Adjustment') ?>:</td>
+                                <td class="text-end pe-3 py-2"><?= $quotation['adjustment_amount'] > 0 ? '+' : '' ?>₹<?= number_format((float) $quotation['adjustment_amount'], 2) ?></td>
+                            </tr>
+                        <?php endif; ?>
                         <?php if (!empty($quotation['roundoff_amount']) && $quotation['roundoff_amount'] != 0): ?>
                             <tr>
                                 <td class="ps-3 py-2 fw-semibold">Round Off:</td>

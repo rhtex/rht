@@ -415,17 +415,20 @@ class VendorCreditSyncService extends AbstractModuleSyncService
         $sgst     = $isInter ? 0.0 : round($taxTotal - $cgst, 2);
         $igst     = $isInter ? $taxTotal : 0.0;
         $total    = (float) ($zohoVc['total'] ?? 0);
+        $vcAdj = $this->extractZohoAdjustment($zohoVc);
         $roundoff = isset($zohoVc['adjustment'])
-            ? (float) $zohoVc['adjustment']
+            ? $vcAdj['roundoff_amount']
             : ($subTotal > 0 ? round($total - ($subTotal - $discAmt + $taxTotal + $shipping), 2) : 0.0);
 
         return [
-            'is_inter_state'  => $isInter,
-            'subtotal'        => $subTotal,
-            'discount_amount' => $discAmt,
-            'discount_type'   => $discType,
-            'shipping_charge' => $shipping,
-            'roundoff_amount' => $roundoff,
+            'is_inter_state'    => $isInter,
+            'subtotal'          => $subTotal,
+            'discount_amount'   => $discAmt,
+            'discount_type'     => $discType,
+            'shipping_charge'   => $shipping,
+            'roundoff_amount'   => $roundoff,
+            'adjustment_label'  => $vcAdj['adjustment_label'],
+            'adjustment_amount' => isset($zohoVc['adjustment']) ? $vcAdj['adjustment_amount'] : 0.0,
             'cgst_amount'     => $cgst,
             'sgst_amount'     => $sgst,
             'igst_amount'     => $igst,

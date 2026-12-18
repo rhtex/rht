@@ -342,7 +342,9 @@ class CreditNoteSyncService extends AbstractModuleSyncService
                 'discount_amount'        => (float) ($zohoCn['discount_total'] ?? $zohoCn['discount'] ?? 0),
                 'discount_type'          => 'Fixed',
                 'tax_amount'             => (float) ($zohoCn['tax_total'] ?? 0),
-                'adjustment'             => (float) ($zohoCn['adjustment'] ?? 0),
+                'adjustment'             => ($cnAdj = $this->extractZohoAdjustment($zohoCn))['roundoff_amount'],
+                'adjustment_label'       => $cnAdj['adjustment_label'],
+                'adjustment_amount'      => $cnAdj['adjustment_amount'],
                 'total_amount'           => (float) ($zohoCn['total'] ?? 0),
                 'reason'                 => !empty($zohoCn['notes']) ? (string) $zohoCn['notes'] : ($localReturn['reason'] ?? 'Zoho Books Credit Note'),
                 'status'                 => $localStatus,
@@ -440,8 +442,8 @@ class CreditNoteSyncService extends AbstractModuleSyncService
             'discount'               => $discountStr,
             'is_discount_before_tax' => true,
             'discount_type'          => 'entity_level',
-            'adjustment'             => round((float) ($return['adjustment'] ?? 0), 2),
-            'adjustment_description' => 'Adjustment',
+            'adjustment'             => ($cnPushAdj = $this->buildZohoAdjustment($return, 'adjustment', 'Adjustment'))['adjustment'],
+            'adjustment_description' => $cnPushAdj['adjustment_description'],
             'notes'                  => (string) ($return['reason'] ?? ''),
         ];
 

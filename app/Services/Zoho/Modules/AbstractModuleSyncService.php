@@ -424,4 +424,51 @@ abstract class AbstractModuleSyncService
 
         return $vendorState ?: $companyStateCode;
     }
+
+    /**
+     * Build Zoho `adjustment` and `adjustment_description` from local roundoff + custom non-taxable adjustment.
+     */
+    protected function buildZohoAdjustment(array $doc, string $roundoffKey = 'roundoff_amount', string $defaultDesc = 'Round Off'): array
+    {
+        $roundoff  = round((float) ($doc[$roundoffKey] ?? 0), 2);
+        $customAmt = round((float) ($doc['adjustment_amount'] ?? 0), 2);
+        $customLbl = trim((string) ($doc['adjustment_label'] ?? '')) ?: 'Adjustment';
+        $totalAdj  = round($roundoff + $customAmt, 2);
+
+        if (abs($customAmt) > 0.001 && abs($roundoff) > 0.001) {
+            $desc = $customLbl . ' + ' . $defaultDesc;
+        } elseif (abs($customAmt) > 0.001) {
+            $desc = $customLbl;
+        } else {
+            $desc = $defaultDesc;
+        }
+
+        return [
+            'adjustment'             => $totalAdj,
+            'adjustment_description' => $desc,
+        ];
+    }
+
+    /**
+     * Split Zoho `adjustment` + `adjustment_description` back into local roundoff vs custom adjustment.
+     */
+    protected function extractZohoAdjustment(array $zohoDoc): array
+    {
+        $adj  = round((float) ($zohoDoc['adjustment'] ?? 0), 2);
+        $desc = trim((string) ($zohoDoc['adjustment_description'] ?? ''));
+
+        if ($desc !== '' && !in_array(strtolower($desc), ['round off', 'roundoff', 'adjustment / shipping', 'adjustment'], true) && abs($adj) > 0.001) {
+            return [
+                'roundoff_amount'   => 0.00,
+                'adjustment_label'  => mb_substr($desc, 0, 100),
+                'adjustment_amount' => $adj,
+            ];
+        }
+
+        return [
+            'roundoff_amount'   => $adj,
+            'adjustment_label'  => 'Adjustment',
+            'adjustment_amount' => 0.00,
+        ];
+    }
 }

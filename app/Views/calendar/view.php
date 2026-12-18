@@ -103,11 +103,9 @@ $curEmpId = (int) ($reminder['assigned_to'] ?? 0);
         <?php if (can('calendar.edit')): ?>
         <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
             <?php if ($reminder['status'] !== 'completed'): ?>
-            <form action="<?= site_url('calendar/update/' . $reminder['id']) ?>" method="post" class="d-inline">
-                <?= csrf_field() ?>
-                <input type="hidden" name="status" value="completed">
-                <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check me-1"></i> Mark Completed</button>
-            </form>
+            <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#calViewCompleteModal">
+                <i class="fas fa-check me-1"></i> Mark Completed
+            </button>
             <?php endif; ?>
             <?php if (in_array($reminder['status'], ['completed', 'cancelled'], true)): ?>
             <form action="<?= site_url('calendar/update/' . $reminder['id']) ?>" method="post" class="d-inline">
@@ -267,6 +265,35 @@ document.addEventListener('DOMContentLoaded', function() {
         <?php endif; ?>
     </div>
 </div>
+
+<?php if (can('calendar.edit') && $reminder['status'] !== 'completed'): ?>
+<!-- Styled Complete Task Modal -->
+<div class="modal fade" id="calViewCompleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="<?= site_url('calendar/update/' . $reminder['id']) ?>" method="post" class="modal-content border-0 shadow">
+            <?= csrf_field() ?>
+            <input type="hidden" name="status" value="completed">
+            <div class="modal-header bg-success text-white py-2">
+                <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-check-circle me-2"></i>Mark Task Completed</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Are you sure you want to mark <strong><?= esc($reminder['title']) ?></strong> as completed?</p>
+                <div class="mb-0">
+                    <label for="calViewCompleteNote" class="form-label small fw-semibold mb-1">Completion Remarks (Optional)</label>
+                    <textarea name="complete_note" id="calViewCompleteNote" class="form-control form-control-sm" rows="2" placeholder="Optional completion notes for task history..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Not Yet</button>
+                <button type="submit" class="btn btn-sm btn-success">
+                    <i class="fas fa-check me-1"></i> Yes, Mark Completed
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
 
 <?php if (can('calendar.edit') && $reminder['status'] !== 'cancelled'): ?>
 <!-- Styled Cancel Task Modal -->

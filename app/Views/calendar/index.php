@@ -180,6 +180,31 @@
     </div>
 </div>
 
+<!-- Styled Complete Task Confirmation Modal -->
+<div class="modal fade" id="calCompleteConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white py-2">
+                <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-check-circle me-2"></i>Mark Task Completed</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Are you sure you want to mark <strong id="calCompleteTaskName"></strong> as completed?</p>
+                <div class="mb-0">
+                    <label for="calCompleteNote" class="form-label small fw-semibold mb-1">Completion Remarks (Optional)</label>
+                    <textarea id="calCompleteNote" class="form-control form-control-sm" rows="2" placeholder="Optional completion notes for task history..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Not Yet</button>
+                <button type="button" class="btn btn-sm btn-success" id="confirmCompleteTaskBtn">
+                    <i class="fas fa-check me-1"></i> Yes, Mark Completed
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Styled Cancel Task Confirmation Modal -->
 <div class="modal fade" id="calCancelConfirmModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -307,6 +332,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }, extraData || {});
         $.post('<?= base_url('calendar/update/') ?>' + currentEventId, payload, function(response) {
             if (response.success) {
+                $('#calCompleteConfirmModal').modal('hide');
                 $('#calCancelConfirmModal').modal('hide');
                 $('#eventDetailsModal').modal('hide');
                 location.reload();
@@ -314,7 +340,15 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    $('#completeEventBtn').on('click', function() { setEventStatus('completed'); });
+    $('#completeEventBtn').on('click', function() {
+        $('#calCompleteTaskName').text($('#eventTitle').text() || 'this task');
+        $('#calCompleteNote').val('');
+        $('#eventDetailsModal').modal('hide');
+        $('#calCompleteConfirmModal').modal('show');
+    });
+    $('#confirmCompleteTaskBtn').on('click', function() {
+        setEventStatus('completed', { complete_note: $('#calCompleteNote').val().trim() });
+    });
     $('#reopenEventBtn').on('click', function() { setEventStatus($(this).data('reopen-status') || 'yet_to_assign'); });
     $('#cancelEventBtn').on('click', function() {
         $('#calCancelTaskName').text($('#eventTitle').text() || 'this task');

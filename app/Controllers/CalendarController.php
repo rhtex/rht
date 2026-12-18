@@ -482,6 +482,10 @@ class CalendarController extends BaseController
             if (isset($newVals['status'])) {
                 if ($newVals['status'] === 'Completed') {
                     $action = 'completed';
+                    $completeNote = trim((string) ($post['complete_note'] ?? ''));
+                    if ($completeNote !== '') {
+                        $changes[] = 'Remarks: ' . $completeNote;
+                    }
                 } elseif ($newVals['status'] === 'Cancelled') {
                     $action = 'cancelled';
                     $cancelReason = trim((string) ($post['cancel_reason'] ?? ''));

@@ -35,11 +35,12 @@
             <?php foreach ($history as $h): ?>
                 <?php
                     $badge = match ($h['action']) {
-                        'created'   => 'primary',
-                        'completed' => 'success',
-                        'reopened'  => 'warning text-dark',
-                        'deleted'   => 'danger',
-                        default     => 'info text-dark',
+                        'created'    => 'primary',
+                        'completed'  => 'success',
+                        'reopened'   => 'warning text-dark',
+                        'reassigned' => 'secondary',
+                        'deleted'    => 'danger',
+                        default      => 'info text-dark',
                     };
                 ?>
                 <div class="card mb-2 border shadow-sm">
@@ -82,11 +83,12 @@
                     <?php foreach ($history as $h): ?>
                         <?php
                             $badge = match ($h['action']) {
-                                'created'   => 'primary',
-                                'completed' => 'success',
-                                'reopened'  => 'warning text-dark',
-                                'deleted'   => 'danger',
-                                default     => 'info text-dark',
+                                'created'    => 'primary',
+                                'completed'  => 'success',
+                                'reopened'   => 'warning text-dark',
+                                'reassigned' => 'secondary',
+                                'deleted'    => 'danger',
+                                default      => 'info text-dark',
                             };
                         ?>
                         <tr>

@@ -13,7 +13,7 @@ class CalendarReminderModel extends Model
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = [
-        'title', 'description', 'reminder_date', 'reminder_time', 'priority', 'status', 'is_notified'
+        'title', 'description', 'reminder_date', 'reminder_time', 'priority', 'assigned_to', 'status', 'is_notified'
     ];
 
     protected $useTimestamps = true;

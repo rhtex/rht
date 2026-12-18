@@ -24,6 +24,7 @@ $isEdit     = !empty($reminder);
 $formAction = $isEdit ? site_url('calendar/update/' . $reminder['id']) : site_url('calendar/store');
 $curPri     = old('priority', $reminder['priority'] ?? 'medium');
 $curStatus  = old('status', $reminder['status'] ?? 'pending');
+$curEmp     = (string) old('assigned_to', $reminder['assigned_to'] ?? '');
 $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((string) $reminder['reminder_time'], 0, 5) : '');
 ?>
 
@@ -48,29 +49,25 @@ $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((s
         <form action="<?= $formAction ?>" method="post">
             <?= csrf_field() ?>
             <div class="row g-3">
-                <div class="col-12">
+                <div class="col-12 col-md-4">
                     <label for="calTitle" class="form-label small fw-semibold mb-1">Title <span class="text-danger">*</span></label>
                     <input type="text" name="title" id="calTitle" class="form-control" maxlength="100" required
                            value="<?= esc(old('title', $reminder['title'] ?? '')) ?>" placeholder="Enter task or reminder title">
                 </div>
 
-                <div class="col-12">
-                    <label for="calDesc" class="form-label small fw-semibold mb-1">Description</label>
-                    <textarea name="description" id="calDesc" class="form-control" rows="3" placeholder="Optional notes or details..."><?= esc(old('description', $reminder['description'] ?? '')) ?></textarea>
+                <div class="col-12 col-md-4">
+                    <label for="calEmp" class="form-label small fw-semibold mb-1">Assign To Employee</label>
+                    <select name="assigned_to" id="calEmp" class="form-select select2">
+                        <option value="">-- Unassigned --</option>
+                        <?php foreach ($employees ?? [] as $emp): ?>
+                            <option value="<?= (int) $emp['id'] ?>" <?= $curEmp === (string) $emp['id'] ? 'selected' : '' ?>>
+                                <?= esc($emp['full_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
 
-                <div class="col-6 col-md-3">
-                    <label for="calDate" class="form-label small fw-semibold mb-1">Date <span class="text-danger">*</span></label>
-                    <input type="date" name="reminder_date" id="calDate" class="form-control" required
-                           value="<?= esc(old('reminder_date', $reminder['reminder_date'] ?? date('Y-m-d'))) ?>">
-                </div>
-
-                <div class="col-6 col-md-3">
-                    <label for="calTime" class="form-label small fw-semibold mb-1">Time (Optional)</label>
-                    <input type="time" name="reminder_time" id="calTime" class="form-control" value="<?= esc($curTime) ?>">
-                </div>
-
-                <div class="col-6 col-md-3">
+                <div class="col-12 col-md-4">
                     <label for="calPriority" class="form-label small fw-semibold mb-1">Priority</label>
                     <select name="priority" id="calPriority" class="form-select no-select2">
                         <option value="low" <?= $curPri === 'low' ? 'selected' : '' ?>>Low</option>
@@ -79,7 +76,23 @@ $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((s
                     </select>
                 </div>
 
-                <div class="col-6 col-md-3">
+                <div class="col-12">
+                    <label for="calDesc" class="form-label small fw-semibold mb-1">Description</label>
+                    <textarea name="description" id="calDesc" class="form-control" rows="3" placeholder="Optional notes or details..."><?= esc(old('description', $reminder['description'] ?? '')) ?></textarea>
+                </div>
+
+                <div class="col-6 col-md-4">
+                    <label for="calDate" class="form-label small fw-semibold mb-1">Date <span class="text-danger">*</span></label>
+                    <input type="date" name="reminder_date" id="calDate" class="form-control" required
+                           value="<?= esc(old('reminder_date', $reminder['reminder_date'] ?? date('Y-m-d'))) ?>">
+                </div>
+
+                <div class="col-6 col-md-4">
+                    <label for="calTime" class="form-label small fw-semibold mb-1">Time (Optional)</label>
+                    <input type="time" name="reminder_time" id="calTime" class="form-control" value="<?= esc($curTime) ?>">
+                </div>
+
+                <div class="col-12 col-md-4">
                     <label for="calStatus" class="form-label small fw-semibold mb-1">Status</label>
                     <select name="status" id="calStatus" class="form-select no-select2">
                         <option value="pending" <?= $curStatus === 'pending' ? 'selected' : '' ?>>Pending</option>
@@ -112,11 +125,12 @@ $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((s
                 <?php foreach ($history as $h): ?>
                     <?php
                         $badge = match ($h['action']) {
-                            'created'   => 'primary',
-                            'completed' => 'success',
-                            'reopened'  => 'warning text-dark',
-                            'deleted'   => 'danger',
-                            default     => 'info text-dark',
+                            'created'    => 'primary',
+                            'completed'  => 'success',
+                            'reopened'   => 'warning text-dark',
+                            'reassigned' => 'secondary',
+                            'deleted'    => 'danger',
+                            default      => 'info text-dark',
                         };
                     ?>
                     <div class="list-group-item">

@@ -32,14 +32,49 @@ class CalendarController extends BaseController
         ]);
     }
 
+    private function activeEmployees(): array
+    {
+        $db = \Config\Database::connect();
+        return $db->table('employees')
+            ->select("id, TRIM(CONCAT(first_name, ' ', last_name)) AS full_name", false)
+            ->where('status', 'active')
+            ->where('deleted_at', null)
+            ->orderBy('first_name', 'ASC')
+            ->orderBy('last_name', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+
+    private function employeeName(?int $empId): string
+    {
+        if (!$empId || $empId <= 0) {
+            return 'Unassigned';
+        }
+        $db  = \Config\Database::connect();
+        $row = $db->table('employees')
+            ->select("TRIM(CONCAT(first_name, ' ', last_name)) AS full_name", false)
+            ->where('id', $empId)
+            ->get()
+            ->getRowArray();
+        return ($row && $row['full_name'] !== '') ? $row['full_name'] : ('Employee #' . $empId);
+    }
+
     /**
      * Show calendar view
      */
     public function index()
     {
+        $db = \Config\Database::connect();
+        $reminders = $db->table('calendar_reminders r')
+            ->select("r.*, TRIM(CONCAT(e.first_name, ' ', e.last_name)) AS assigned_name", false)
+            ->join('employees e', 'e.id = r.assigned_to', 'left')
+            ->orderBy('r.reminder_date', 'ASC')
+            ->get()
+            ->getResultArray();
+
         $data = [
             'title'     => 'Calendar & Tasks',
-            'reminders' => $this->reminderModel->orderBy('reminder_date', 'ASC')->findAll(),
+            'reminders' => $reminders,
         ];
 
         return view('calendar/index', $data);
@@ -51,9 +86,10 @@ class CalendarController extends BaseController
     public function create()
     {
         return view('calendar/form', [
-            'title'    => 'Create Task / Reminder',
-            'reminder' => null,
-            'history'  => [],
+            'title'     => 'Create Task / Reminder',
+            'reminder'  => null,
+            'employees' => $this->activeEmployees(),
+            'history'   => [],
         ]);
     }
 
@@ -73,9 +109,10 @@ class CalendarController extends BaseController
             ->findAll();
 
         return view('calendar/form', [
-            'title'    => 'Edit Task / Reminder',
-            'reminder' => $reminder,
-            'history'  => $history,
+            'title'     => 'Edit Task / Reminder',
+            'reminder'  => $reminder,
+            'employees' => $this->activeEmployees(),
+            'history'   => $history,
         ]);
     }
 
@@ -102,7 +139,17 @@ class CalendarController extends BaseController
         $start = $this->request->getGet('start');
         $end   = $this->request->getGet('end');
 
-        $reminders = $this->reminderModel->getRemindersForCalendar($start, $end);
+        $db = \Config\Database::connect();
+        $builder = $db->table('calendar_reminders r')
+            ->select("r.*, TRIM(CONCAT(e.first_name, ' ', e.last_name)) AS assigned_name", false)
+            ->join('employees e', 'e.id = r.assigned_to', 'left');
+        if ($start) {
+            $builder->where('r.reminder_date >=', $start);
+        }
+        if ($end) {
+            $builder->where('r.reminder_date <=', $end);
+        }
+        $reminders = $builder->get()->getResultArray();
 
         $events = [];
         foreach ($reminders as $reminder) {
@@ -117,13 +164,14 @@ class CalendarController extends BaseController
             }
 
             $events[] = [
-                'id'          => $reminder['id'],
-                'title'       => $reminder['title'],
-                'start'       => $reminder['reminder_date'] . ($reminder['reminder_time'] ? 'T' . $reminder['reminder_time'] : ''),
-                'description' => $reminder['description'],
-                'color'       => $color,
-                'status'      => $reminder['status'],
-                'priority'    => $reminder['priority'],
+                'id'            => $reminder['id'],
+                'title'         => $reminder['title'],
+                'start'         => $reminder['reminder_date'] . ($reminder['reminder_time'] ? 'T' . $reminder['reminder_time'] : ''),
+                'description'   => $reminder['description'],
+                'color'         => $color,
+                'status'        => $reminder['status'],
+                'priority'      => $reminder['priority'],
+                'assigned_name' => $reminder['assigned_name'] ?? '',
             ];
         }
 
@@ -151,23 +199,26 @@ class CalendarController extends BaseController
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $time = trim((string) $this->request->getPost('reminder_time'));
+        $time       = trim((string) $this->request->getPost('reminder_time'));
+        $assignedTo = (int) ($this->request->getPost('assigned_to') ?? 0);
         $data = [
             'title'         => trim((string) $this->request->getPost('title')),
             'description'   => trim((string) $this->request->getPost('description')),
             'reminder_date' => $this->request->getPost('reminder_date'),
             'reminder_time' => $time !== '' ? $time : null,
             'priority'      => $this->request->getPost('priority') ?: 'medium',
+            'assigned_to'   => $assignedTo > 0 ? $assignedTo : null,
             'status'        => $this->request->getPost('status') ?: 'pending',
         ];
 
         if ($this->reminderModel->save($data)) {
             $newId = (int) $this->reminderModel->getInsertID();
+            $empLabel = $assignedTo > 0 ? ' | Assigned to: ' . $this->employeeName($assignedTo) : '';
             $this->logHistory(
                 $newId,
                 $data['title'],
                 'created',
-                'Created task for ' . date('d M Y', strtotime($data['reminder_date'])) . ' (' . ucfirst($data['priority']) . ' priority)',
+                'Created task for ' . date('d M Y', strtotime($data['reminder_date'])) . ' (' . ucfirst($data['priority']) . ' priority)' . $empLabel,
                 null,
                 $data
             );
@@ -213,17 +264,19 @@ class CalendarController extends BaseController
                 }
                 return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
             }
-            $time = trim((string) ($post['reminder_time'] ?? ''));
+            $time       = trim((string) ($post['reminder_time'] ?? ''));
+            $assignedTo = (int) ($post['assigned_to'] ?? 0);
             $updateData = [
                 'title'         => trim((string) $post['title']),
                 'description'   => trim((string) ($post['description'] ?? '')),
                 'reminder_date' => $post['reminder_date'],
                 'reminder_time' => $time !== '' ? $time : null,
                 'priority'      => $post['priority'] ?? $reminder['priority'],
+                'assigned_to'   => $assignedTo > 0 ? $assignedTo : null,
                 'status'        => $post['status'] ?? $reminder['status'],
             ];
         } else {
-            $updateData = array_intersect_key($post, array_flip(['title', 'description', 'reminder_date', 'reminder_time', 'priority', 'status', 'is_notified']));
+            $updateData = array_intersect_key($post, array_flip(['title', 'description', 'reminder_date', 'reminder_time', 'priority', 'assigned_to', 'status', 'is_notified']));
         }
 
         $tracked = [
@@ -232,6 +285,7 @@ class CalendarController extends BaseController
             'reminder_date' => 'Date',
             'reminder_time' => 'Time',
             'priority'      => 'Priority',
+            'assigned_to'   => 'Assigned To',
             'status'        => 'Status',
         ];
         $changes = [];
@@ -248,9 +302,17 @@ class CalendarController extends BaseController
                 $newV = substr($newV, 0, 5);
             }
             if ($oldV !== $newV) {
-                $oldVals[$field] = $oldV;
-                $newVals[$field] = $newV;
-                $changes[] = $label . ': "' . ($oldV !== '' ? $oldV : '-') . '" → "' . ($newV !== '' ? $newV : '-') . '"';
+                if ($field === 'assigned_to') {
+                    $oldLabel = $this->employeeName($oldV !== '' ? (int) $oldV : null);
+                    $newLabel = $this->employeeName($newV !== '' ? (int) $newV : null);
+                    $oldVals[$field] = $oldLabel;
+                    $newVals[$field] = $newLabel;
+                    $changes[] = $label . ': "' . $oldLabel . '" → "' . $newLabel . '"';
+                } else {
+                    $oldVals[$field] = $oldV;
+                    $newVals[$field] = $newV;
+                    $changes[] = $label . ': "' . ($oldV !== '' ? $oldV : '-') . '" → "' . ($newV !== '' ? $newV : '-') . '"';
+                }
             }
         }
 
@@ -258,6 +320,8 @@ class CalendarController extends BaseController
             $action = 'updated';
             if (isset($newVals['status'])) {
                 $action = $newVals['status'] === 'completed' ? 'completed' : 'reopened';
+            } elseif (isset($newVals['assigned_to']) && count($changes) === 1) {
+                $action = 'reassigned';
             }
             if (!empty($changes)) {
                 $this->logHistory(

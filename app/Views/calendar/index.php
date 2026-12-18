@@ -62,6 +62,9 @@
                                         <i class="far fa-calendar-alt"></i> <?= date('d M, Y', strtotime($reminder['reminder_date'])) ?>
                                         <?= !empty($reminder['reminder_time']) ? ' &middot; ' . esc(substr((string) $reminder['reminder_time'], 0, 5)) : '' ?>
                                     </small>
+                                    <?php if (!empty($reminder['assigned_name'])): ?>
+                                        <div class="small text-primary mt-1"><i class="fas fa-user-check me-1"></i><?= esc($reminder['assigned_name']) ?></div>
+                                    <?php endif; ?>
                                 </div>
                                 <div class="d-flex align-items-center gap-1 flex-shrink-0">
                                     <span class="badge bg-<?= $reminder['priority'] === 'high' ? 'danger' : ($reminder['priority'] === 'medium' ? 'warning text-dark' : 'info text-dark') ?>">
@@ -102,10 +105,11 @@
             </div>
             <div class="modal-body">
                 <p id="eventDescription" class="mb-3"></p>
-                <div class="d-flex justify-content-between align-items-center bg-light p-2 rounded">
+                <div class="d-flex justify-content-between align-items-center bg-light p-2 rounded flex-wrap gap-2">
                     <div>
                         <i class="far fa-clock text-muted me-1"></i>
                         <span id="eventDate" class="text-muted small"></span>
+                        <div class="small text-primary mt-1 d-none" id="eventAssignedWrap"><i class="fas fa-user-check me-1"></i><span id="eventAssigned"></span></div>
                     </div>
                     <span id="eventPriority" class="badge"></span>
                 </div>
@@ -173,6 +177,12 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             $('#eventPriority').attr('class', 'badge ' + badgeClass).text(priorityText + ' Priority');
+            if (info.event.extendedProps.assigned_name) {
+                $('#eventAssigned').text('Assigned to: ' + info.event.extendedProps.assigned_name);
+                $('#eventAssignedWrap').removeClass('d-none');
+            } else {
+                $('#eventAssignedWrap').addClass('d-none');
+            }
             $('#editEventLink').attr('href', '<?= site_url('calendar/edit') ?>/' + currentEventId);
 
             if (info.event.extendedProps.status === 'completed') {

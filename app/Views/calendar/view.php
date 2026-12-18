@@ -96,16 +96,27 @@ $curEmpId = (int) ($reminder['assigned_to'] ?? 0);
             </div>
         </div>
 
-        <?php if (can('calendar.edit') && in_array($reminder['status'], ['yet_to_assign', 'in_progress'], true)): ?>
+        <?php if (can('calendar.edit')): ?>
         <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
+            <?php if ($reminder['status'] !== 'completed'): ?>
             <form action="<?= site_url('calendar/update/' . $reminder['id']) ?>" method="post" class="d-inline">
                 <?= csrf_field() ?>
                 <input type="hidden" name="status" value="completed">
                 <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check me-1"></i> Mark Completed</button>
             </form>
+            <?php endif; ?>
+            <?php if (in_array($reminder['status'], ['completed', 'cancelled'], true)): ?>
+            <form action="<?= site_url('calendar/update/' . $reminder['id']) ?>" method="post" class="d-inline">
+                <?= csrf_field() ?>
+                <input type="hidden" name="status" value="<?= $curEmpId > 0 ? 'in_progress' : 'yet_to_assign' ?>">
+                <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-redo me-1"></i> Reopen Task</button>
+            </form>
+            <?php endif; ?>
+            <?php if ($reminder['status'] !== 'cancelled'): ?>
             <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#calViewCancelModal">
                 <i class="fas fa-ban me-1"></i> Cancel Task
             </button>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
     </div>
@@ -251,7 +262,7 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
 </div>
 
-<?php if (can('calendar.edit') && in_array($reminder['status'], ['yet_to_assign', 'in_progress'], true)): ?>
+<?php if (can('calendar.edit') && $reminder['status'] !== 'cancelled'): ?>
 <!-- Styled Cancel Task Modal -->
 <div class="modal fade" id="calViewCancelModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

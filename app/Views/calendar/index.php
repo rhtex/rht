@@ -157,6 +157,9 @@
                 <button type="button" class="btn btn-success btn-sm" id="completeEventBtn">
                     <i class="fas fa-check"></i> Complete
                 </button>
+                <button type="button" class="btn btn-outline-primary btn-sm" id="reopenEventBtn">
+                    <i class="fas fa-redo"></i> Reopen
+                </button>
                 <button type="button" class="btn btn-outline-warning text-dark btn-sm" id="cancelEventBtn">
                     <i class="fas fa-ban"></i> Cancel
                 </button>
@@ -278,11 +281,11 @@ document.addEventListener('DOMContentLoaded', function() {
             $('#viewEventLink').attr('href', '<?= site_url('calendar/view') ?>/' + currentEventId);
             $('#editEventLink').attr('href', '<?= site_url('calendar/edit') ?>/' + currentEventId);
 
-            if (st === 'yet_to_assign' || st === 'in_progress') {
-                $('#completeEventBtn, #cancelEventBtn').show();
-            } else {
-                $('#completeEventBtn, #cancelEventBtn').hide();
-            }
+            var hasEmp = !!(info.event.extendedProps.assigned_name);
+            $('#reopenEventBtn').data('reopen-status', hasEmp ? 'in_progress' : 'yet_to_assign');
+            $('#completeEventBtn').toggle(st !== 'completed');
+            $('#cancelEventBtn').toggle(st !== 'cancelled');
+            $('#reopenEventBtn').toggle(st === 'completed' || st === 'cancelled');
 
             $('#eventDetailsModal').modal('show');
         }
@@ -304,6 +307,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     $('#completeEventBtn').on('click', function() { setEventStatus('completed'); });
+    $('#reopenEventBtn').on('click', function() { setEventStatus($(this).data('reopen-status') || 'yet_to_assign'); });
     $('#cancelEventBtn').on('click', function() {
         $('#calCancelTaskName').text($('#eventTitle').text() || 'this task');
         $('#calCancelReason').val('');

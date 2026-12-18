@@ -9,6 +9,9 @@
         <div class="text-muted small">Schedule tasks, assign employees, and track each task's history</div>
     </div>
     <div class="col-sm-4 text-end d-flex gap-2 justify-content-sm-end mt-2 mt-sm-0">
+        <a href="<?= site_url('calendar/notifications') ?>" class="btn btn-outline-warning btn-sm text-dark">
+            <i class="fas fa-bell me-1"></i> Notifications
+        </a>
         <?php if (can('calendar.create')): ?>
         <a href="<?= site_url('calendar/create') ?>" class="btn btn-primary btn-sm">
             <i class="fas fa-plus me-1"></i> New Task

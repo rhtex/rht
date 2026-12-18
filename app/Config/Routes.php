@@ -225,6 +225,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     // Calendar Routes
     $routes->group('calendar', ['filter' => 'permission:calendar.view'], function ($routes) {
         $routes->get('/', 'CalendarController::index');
+        $routes->get('notifications', 'CalendarController::notifications');
         $routes->get('create', 'CalendarController::create', ['filter' => 'permission:calendar.create']);
         $routes->get('view/(:num)', 'CalendarController::view/$1');
         $routes->get('edit/(:num)', 'CalendarController::edit/$1', ['filter' => 'permission:calendar.edit']);

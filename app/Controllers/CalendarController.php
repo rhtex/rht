@@ -167,6 +167,19 @@ class CalendarController extends BaseController
     }
 
     /**
+     * Show all uncompleted task notifications for current and past days
+     */
+    public function notifications()
+    {
+        $notifications = $this->reminderModel->getPendingNotifications();
+        return view('calendar/notifications', [
+            'title'         => 'Task Notifications',
+            'notifications' => $notifications,
+            'today'         => date('Y-m-d'),
+        ]);
+    }
+
+    /**
      * Dedicated Create Task / Reminder page
      */
     public function create()

@@ -52,10 +52,22 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
 
 
                 <?php if(can('calendar.view') || session('role') === 'admin'): ?>
+                <?php $sbNotifCount = count((new \App\Models\CalendarReminderModel())->getPendingNotifications()); ?>
                 <li class="nav-item">
-                    <a href="<?= site_url('calendar') ?>" class="nav-link <?= $segment1 == 'calendar' ? 'active' : '' ?>">
+                    <a href="<?= site_url('calendar') ?>" class="nav-link <?= ($segment1 == 'calendar' && ($segment2 ?? '') !== 'notifications') ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-calendar-alt text-success"></i>
                         <p><?= lang("App.calendar_tasks") ?></p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="<?= site_url('calendar/notifications') ?>" class="nav-link <?= ($segment1 == 'calendar' && ($segment2 ?? '') === 'notifications') ? 'active' : '' ?>">
+                        <i class="nav-icon fas fa-bell text-warning"></i>
+                        <p>
+                            Notifications
+                            <?php if ($sbNotifCount > 0): ?>
+                                <span class="badge bg-danger right"><?= $sbNotifCount ?></span>
+                            <?php endif; ?>
+                        </p>
                     </a>
                 </li>
                 <?php endif; ?>

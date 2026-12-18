@@ -1,0 +1,234 @@
+<?= $this->extend('layouts/master') ?>
+
+<?= $this->section('title') ?>Task Notifications<?= $this->endSection() ?>
+
+<?= $this->section('header') ?>
+<div class="row mb-3 align-items-center">
+    <div class="col-sm-7">
+        <h1 class="m-0"><i class="fas fa-bell text-warning me-2"></i>Task Notifications</h1>
+        <div class="text-muted small">Uncompleted tasks scheduled for today and past days</div>
+    </div>
+    <div class="col-sm-5 text-end d-flex gap-2 justify-content-sm-end mt-2 mt-sm-0">
+        <a href="<?= site_url('calendar') ?>" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-calendar-alt me-1"></i> Calendar &amp; Tasks
+        </a>
+        <?php if (can('calendar.create')): ?>
+        <a href="<?= site_url('calendar/create') ?>" class="btn btn-primary btn-sm">
+            <i class="fas fa-plus me-1"></i> New Task
+        </a>
+        <?php endif; ?>
+    </div>
+</div>
+<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<?php
+$cntTotal   = count($notifications);
+$cntOverdue = 0;
+$cntToday   = 0;
+foreach ($notifications as $n) {
+    if ((string) $n['reminder_date'] < $today) {
+        $cntOverdue++;
+    } else {
+        $cntToday++;
+    }
+}
+?>
+
+<div class="row g-2 mb-3">
+    <div class="col-4">
+        <div class="card border-0 shadow-sm h-100 notif-kpi-card" data-filter="all" style="cursor:pointer;">
+            <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small">All Pending</div>
+                    <div class="fs-5 fw-bold text-primary"><?= $cntTotal ?></div>
+                </div>
+                <i class="fas fa-bell text-primary opacity-50 fa-lg"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="card border-0 shadow-sm h-100 notif-kpi-card" data-filter="overdue" style="cursor:pointer;">
+            <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small">Overdue (Past)</div>
+                    <div class="fs-5 fw-bold text-danger"><?= $cntOverdue ?></div>
+                </div>
+                <i class="fas fa-exclamation-circle text-danger opacity-50 fa-lg"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="card border-0 shadow-sm h-100 notif-kpi-card" data-filter="today" style="cursor:pointer;">
+            <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small">Due Today</div>
+                    <div class="fs-5 fw-bold text-warning"><?= $cntToday ?></div>
+                </div>
+                <i class="fas fa-calendar-day text-warning opacity-50 fa-lg"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Filter notifications">
+            <button type="button" class="btn btn-primary notif-filter-btn active" data-filter="all">All (<?= $cntTotal ?>)</button>
+            <button type="button" class="btn btn-outline-danger notif-filter-btn" data-filter="overdue">Overdue (<?= $cntOverdue ?>)</button>
+            <button type="button" class="btn btn-outline-warning notif-filter-btn" data-filter="today">Today (<?= $cntToday ?>)</button>
+        </div>
+        <div class="input-group input-group-sm" style="max-width: 280px;">
+            <span class="input-group-text bg-light"><i class="fas fa-search text-muted"></i></span>
+            <input type="text" id="notifSearchInput" class="form-control" placeholder="Search task or employee...">
+        </div>
+    </div>
+
+    <div class="card-body p-0">
+        <?php if (empty($notifications)): ?>
+            <div class="text-center py-5 text-muted">
+                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                <div class="fw-semibold">All caught up!</div>
+                <div class="small">No uncompleted tasks for today or past days.</div>
+            </div>
+        <?php else: ?>
+            <div class="list-group list-group-flush" id="notifList">
+                <?php foreach ($notifications as $idx => $t): ?>
+                    <?php
+                        $isOverdue = (string) $t['reminder_date'] < $today;
+                        $st = $t['status'] ?? 'new';
+                        $stBadge = match ($st) {
+                            'in_progress' => 'primary',
+                            'rescheduled' => 'warning text-dark',
+                            'new'         => 'info text-dark',
+                            default       => 'secondary',
+                        };
+                        $stLabel = match ($st) {
+                            'new'           => 'New',
+                            'yet_to_assign' => 'Yet to Assign',
+                            'in_progress'   => 'In Progress',
+                            'rescheduled'   => 'Rescheduled',
+                            default         => ucfirst(str_replace('_', ' ', $st)),
+                        };
+                        $prioBadge = $t['priority'] === 'high' ? 'danger' : ($t['priority'] === 'medium' ? 'warning text-dark' : 'info text-dark');
+                    ?>
+                    <div class="list-group-item notif-item <?= $isOverdue ? 'notif-overdue' : '' ?>"
+                         data-kind="<?= $isOverdue ? 'overdue' : 'today' ?>"
+                         data-search="<?= esc(strtolower($t['title'] . ' ' . ($t['assigned_name'] ?? ''))) ?>">
+                        <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                            <div class="d-flex align-items-start gap-2" style="min-width: 0; flex: 1;">
+                                <span class="badge bg-light text-dark border mt-1">#<?= $idx + 1 ?></span>
+                                <div style="min-width: 0; flex: 1;">
+                                    <a href="<?= site_url('calendar/view/' . $t['id']) ?>" class="fw-bold text-dark text-decoration-none d-block text-truncate">
+                                        <?= esc($t['title']) ?>
+                                    </a>
+                                    <?php if (!empty($t['description'])): ?>
+                                        <div class="small text-muted text-truncate"><?= esc($t['description']) ?></div>
+                                    <?php endif; ?>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-1 small">
+                                        <span class="<?= $isOverdue ? 'text-danger fw-semibold' : 'text-muted' ?>">
+                                            <i class="far fa-calendar-alt me-1"></i><?= date('d M, Y', strtotime($t['reminder_date'])) ?>
+                                            <?= !empty($t['reminder_time']) ? ' &middot; ' . esc(substr((string) $t['reminder_time'], 0, 5)) : '' ?>
+                                        </span>
+                                        <?php if ($isOverdue): ?>
+                                            <span class="badge bg-danger">Overdue</span>
+                                        <?php else: ?>
+                                            <span class="badge bg-info text-dark">Today</span>
+                                        <?php endif; ?>
+                                        <?php if (!empty($t['assigned_name'])): ?>
+                                            <span class="text-primary"><i class="fas fa-user-check me-1"></i><?= esc($t['assigned_name']) ?></span>
+                                        <?php else: ?>
+                                            <span class="text-muted"><i class="fas fa-user-slash me-1"></i>Unassigned</span>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                <span class="badge bg-<?= $prioBadge ?>"><?= ucfirst($t['priority']) ?></span>
+                                <span class="badge bg-<?= $stBadge ?>"><?= esc($stLabel) ?></span>
+                                <a href="<?= site_url('calendar/view/' . $t['id']) ?>" class="btn btn-sm btn-outline-secondary py-0 px-2" title="View Task">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <?php if (can('calendar.edit')): ?>
+                                <a href="<?= site_url('calendar/edit/' . $t['id']) ?>" class="btn btn-sm btn-outline-primary py-0 px-2" title="Edit Task">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <div id="notifEmptyFilter" class="text-center py-4 text-muted d-none">
+                No matching notifications found.
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<style>
+    .notif-item.notif-overdue {
+        border-left: 4px solid #dc3545;
+        background-color: #fff5f5;
+    }
+    .notif-item:not(.notif-overdue) {
+        border-left: 4px solid #0ea5e9;
+    }
+    .notif-item:hover {
+        background-color: #f8fafc;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var activeFilter = 'all';
+    var searchInput = document.getElementById('notifSearchInput');
+    var items = document.querySelectorAll('.notif-item');
+    var emptyMsg = document.getElementById('notifEmptyFilter');
+
+    function applyFilter() {
+        var q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        var visible = 0;
+        items.forEach(function(el) {
+            var kindOk = (activeFilter === 'all') || (el.getAttribute('data-kind') === activeFilter);
+            var textOk = !q || (el.getAttribute('data-search') || '').indexOf(q) !== -1;
+            if (kindOk && textOk) {
+                el.classList.remove('d-none');
+                visible++;
+            } else {
+                el.classList.add('d-none');
+            }
+        });
+        if (emptyMsg) {
+            emptyMsg.classList.toggle('d-none', visible > 0 || items.length === 0);
+        }
+    }
+
+    function setFilter(f) {
+        activeFilter = f;
+        document.querySelectorAll('.notif-filter-btn').forEach(function(btn) {
+            var isMatch = btn.getAttribute('data-filter') === f;
+            btn.classList.toggle('active', isMatch);
+            if (btn.getAttribute('data-filter') === 'all') {
+                btn.className = 'btn notif-filter-btn ' + (isMatch ? 'btn-primary active' : 'btn-outline-primary');
+            } else if (btn.getAttribute('data-filter') === 'overdue') {
+                btn.className = 'btn notif-filter-btn ' + (isMatch ? 'btn-danger active' : 'btn-outline-danger');
+            } else {
+                btn.className = 'btn notif-filter-btn ' + (isMatch ? 'btn-warning active' : 'btn-outline-warning');
+            }
+        });
+        applyFilter();
+    }
+
+    document.querySelectorAll('.notif-filter-btn, .notif-kpi-card').forEach(function(el) {
+        el.addEventListener('click', function() {
+            setFilter(this.getAttribute('data-filter'));
+        });
+    });
+
+    if (searchInput) {
+        searchInput.addEventListener('input', applyFilter);
+    }
+});
+</script>
+<?= $this->endSection() ?>

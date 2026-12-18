@@ -15,6 +15,71 @@
 
         <!-- Start Navbar Links -->
         <ul class="navbar-nav ms-auto">
+            <?php if (can('calendar.view') || session('role') === 'admin'): ?>
+                <?php
+                    $hdrNotifications = (new \App\Models\CalendarReminderModel())->getPendingNotifications();
+                    $hdrNotifCount    = count($hdrNotifications);
+                    $hdrToday         = date('Y-m-d');
+                    $hdrOverdueCount  = 0;
+                    foreach ($hdrNotifications as $hn) {
+                        if ((string) $hn['reminder_date'] < $hdrToday) {
+                            $hdrOverdueCount++;
+                        }
+                    }
+                ?>
+                <!-- Task Notifications Dropdown -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link position-relative" data-bs-toggle="dropdown" href="#" aria-label="Notifications" title="Task Notifications">
+                        <i class="fas fa-bell"></i>
+                        <?php if ($hdrNotifCount > 0): ?>
+                            <span class="badge bg-<?= $hdrOverdueCount > 0 ? 'danger' : 'warning text-dark' ?> navbar-badge rounded-pill" style="font-size: 0.65rem;">
+                                <?= $hdrNotifCount > 99 ? '99+' : $hdrNotifCount ?>
+                            </span>
+                        <?php endif; ?>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-lg dropdown-menu-end p-0 shadow" data-bs-theme="light" style="width: 340px; max-width: 92vw;">
+                        <div class="dropdown-header bg-light d-flex justify-content-between align-items-center py-2 px-3 border-bottom">
+                            <span class="fw-bold text-dark"><i class="fas fa-bell text-warning me-1"></i> Task Notifications</span>
+                            <span class="badge bg-<?= $hdrOverdueCount > 0 ? 'danger' : 'primary' ?> rounded-pill"><?= $hdrNotifCount ?></span>
+                        </div>
+                        <div style="max-height: 360px; overflow-y: auto;">
+                            <?php if (empty($hdrNotifications)): ?>
+                                <div class="text-center text-muted py-4 px-3 small">
+                                    <i class="fas fa-check-circle text-success fa-lg mb-1 d-block"></i>
+                                    No uncompleted tasks for today or past days.
+                                </div>
+                            <?php else: ?>
+                                <?php foreach ($hdrNotifications as $hn): ?>
+                                    <?php $hnOverdue = (string) $hn['reminder_date'] < $hdrToday; ?>
+                                    <a href="<?= site_url('calendar/view/' . $hn['id']) ?>" class="dropdown-item py-2 px-3 border-bottom <?= $hnOverdue ? 'bg-danger-subtle bg-opacity-25' : '' ?>" style="white-space: normal;">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <span class="fw-semibold text-dark small text-truncate" style="max-width: 215px;">
+                                                <?= esc($hn['title']) ?>
+                                            </span>
+                                            <span class="badge <?= $hnOverdue ? 'bg-danger' : 'bg-info text-dark' ?> flex-shrink-0" style="font-size: 0.65rem;">
+                                                <?= $hnOverdue ? 'Overdue' : 'Today' ?>
+                                            </span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mt-1" style="font-size: 0.72rem;">
+                                            <span class="<?= $hnOverdue ? 'text-danger fw-semibold' : 'text-muted' ?>">
+                                                <i class="far fa-calendar-alt me-1"></i><?= date('d M, Y', strtotime($hn['reminder_date'])) ?>
+                                                <?= !empty($hn['reminder_time']) ? ' · ' . esc(substr((string) $hn['reminder_time'], 0, 5)) : '' ?>
+                                            </span>
+                                            <span class="text-muted text-truncate" style="max-width: 120px;">
+                                                <?= !empty($hn['assigned_name']) ? esc($hn['assigned_name']) : 'Unassigned' ?>
+                                            </span>
+                                        </div>
+                                    </a>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+                        <a href="<?= site_url('calendar/notifications') ?>" class="dropdown-item dropdown-footer text-center fw-semibold text-primary py-2 bg-light">
+                            <i class="fas fa-list-ul me-1"></i> View All Notifications
+                        </a>
+                    </div>
+                </li>
+            <?php endif; ?>
+
             <!-- User Menu Dropdown -->
 
                 <!-- Language Dropdown -->

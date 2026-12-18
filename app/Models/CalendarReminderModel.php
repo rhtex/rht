@@ -46,6 +46,23 @@ class CalendarReminderModel extends Model
     }
 
     /**
+     * Get all uncompleted tasks/reminders for current and past days (for header & notifications page).
+     */
+    public function getPendingNotifications(): array
+    {
+        return \Config\Database::connect()->table('calendar_reminders r')
+            ->select("r.*, TRIM(CONCAT(e.first_name, ' ', e.last_name)) AS assigned_name", false)
+            ->join('employees e', 'e.id = r.assigned_to', 'left')
+            ->where('r.reminder_date <=', date('Y-m-d'))
+            ->whereIn('r.status', ['new', 'yet_to_assign', 'in_progress', 'rescheduled'])
+            ->orderBy('r.reminder_date', 'ASC')
+            ->orderBy('r.reminder_time', 'ASC')
+            ->orderBy('r.id', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
      * Get all reminders for a date range (for FullCalendar)
      */
     public function getRemindersForCalendar($start, $end)

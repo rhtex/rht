@@ -62,11 +62,9 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                 <li class="nav-item">
                     <a href="<?= site_url('calendar/notifications') ?>" class="nav-link <?= ($segment1 == 'calendar' && ($segment2 ?? '') === 'notifications') ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-bell text-warning"></i>
-                        <p>
-                            Notifications
-                            <?php if ($sbNotifCount > 0): ?>
-                                <span class="badge bg-danger right"><?= $sbNotifCount ?></span>
-                            <?php endif; ?>
+                        <p class="d-flex align-items-center justify-content-between flex-grow-1 mb-0">
+                            <span>Notifications</span>
+                            <span class="nav-badge badge rounded-pill <?= $sbNotifCount > 0 ? 'bg-danger' : 'bg-secondary' ?> ms-auto"><?= $sbNotifCount ?></span>
                         </p>
                     </a>
                 </li>

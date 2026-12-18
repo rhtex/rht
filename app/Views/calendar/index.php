@@ -35,9 +35,9 @@
 <div class="row g-3">
     <div class="col-12 col-lg-6">
         <div class="card card-primary card-outline shadow-sm h-100">
-            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-1">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h3 class="card-title mb-0">Tasks</h3>
-                <div class="d-flex align-items-center gap-1">
+                <div class="d-flex align-items-center flex-wrap gap-1">
                     <select id="taskStatusFilter" class="form-select form-select-sm no-select2" style="width:auto;">
                         <option value="active" selected>Active</option>
                         <option value="new">New</option>
@@ -54,6 +54,19 @@
                     </a>
                     <?php endif; ?>
                 </div>
+            </div>
+            <div class="px-2 py-2 bg-light border-bottom d-flex flex-wrap align-items-center gap-2">
+                <div class="d-flex align-items-center gap-1 flex-fill" style="min-width:130px;">
+                    <span class="small text-muted">From</span>
+                    <input type="date" id="taskDateFrom" class="form-control form-control-sm" placeholder="From date">
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-fill" style="min-width:130px;">
+                    <span class="small text-muted">To</span>
+                    <input type="date" id="taskDateTo" class="form-control form-control-sm" placeholder="To date">
+                </div>
+                <button type="button" id="taskDateClear" class="btn btn-sm btn-outline-secondary d-none" title="Clear dates">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
             <div class="card-body p-0">
                 <ul class="list-group list-group-flush" id="pendingTasksList" style="max-height: 600px; overflow-y: auto;">
@@ -82,7 +95,7 @@
                                 };
                                 $isActive = in_array($st, ['new', 'yet_to_assign', 'in_progress', 'rescheduled'], true);
                             ?>
-                            <li class="list-group-item cal-task-item <?= !$isActive ? 'd-none' : '' ?>" data-status="<?= esc($st) ?>">
+                            <li class="list-group-item cal-task-item <?= !$isActive ? 'd-none' : '' ?>" data-status="<?= esc($st) ?>" data-date="<?= esc($reminder['reminder_date']) ?>">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
                                     <div style="min-width: 0; flex: 1;">
                                         <a href="<?= site_url('calendar/view/' . $reminder['id']) ?>" class="fw-bold d-block text-truncate text-decoration-none text-dark">
@@ -240,25 +253,49 @@ document.addEventListener('DOMContentLoaded', function() {
     var calendarEl = document.getElementById('calendar');
     var currentEventId = null;
 
-    var statusFilter = document.getElementById('taskStatusFilter');
+    var statusFilter  = document.getElementById('taskStatusFilter');
+    var dateFromInput = document.getElementById('taskDateFrom');
+    var dateToInput   = document.getElementById('taskDateTo');
+    var dateClearBtn  = document.getElementById('taskDateClear');
     function filterTaskList() {
-        var val = statusFilter ? statusFilter.value : 'active';
+        var val      = statusFilter ? statusFilter.value : 'active';
+        var fromDate = dateFromInput ? dateFromInput.value.trim() : '';
+        var toDate   = dateToInput ? dateToInput.value.trim() : '';
+        if (dateClearBtn) dateClearBtn.classList.toggle('d-none', !fromDate && !toDate);
+
         var visible = 0;
         document.querySelectorAll('.cal-task-item').forEach(function(item) {
             var st = item.getAttribute('data-status');
-            var show = (val === 'all')
+            var dt = item.getAttribute('data-date') || '';
+            var matchStatus = (val === 'all')
                 || (val === 'active' && (st === 'new' || st === 'yet_to_assign' || st === 'in_progress' || st === 'rescheduled'))
                 || (st === val);
+            var matchFrom = !fromDate || (dt && dt >= fromDate);
+            var matchTo   = !toDate || (dt && dt <= toDate);
+            var show      = matchStatus && matchFrom && matchTo;
             item.classList.toggle('d-none', !show);
             if (show) visible++;
         });
         var emptyEl = document.getElementById('noFilteredTasks');
         if (emptyEl) emptyEl.classList.toggle('d-none', visible > 0);
     }
-    if (statusFilter) {
-        statusFilter.addEventListener('change', filterTaskList);
-        filterTaskList();
+    if (statusFilter) statusFilter.addEventListener('change', filterTaskList);
+    [dateFromInput, dateToInput].forEach(function(el) {
+        if (!el) return;
+        el.addEventListener('change', filterTaskList);
+        el.addEventListener('input', filterTaskList);
+    });
+    if (dateClearBtn) {
+        dateClearBtn.addEventListener('click', function() {
+            [dateFromInput, dateToInput].forEach(function(el) {
+                if (!el) return;
+                if (el._flatpickr) el._flatpickr.clear();
+                else el.value = '';
+            });
+            filterTaskList();
+        });
     }
+    filterTaskList();
 
     var calendar = new FullCalendar.Calendar(calendarEl, {
         initialView: 'dayGridMonth',

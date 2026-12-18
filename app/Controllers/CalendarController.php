@@ -135,9 +135,10 @@ class CalendarController extends BaseController
             ->findAll();
 
         return view('calendar/view', [
-            'title'    => 'View Task - ' . $reminder['title'],
-            'reminder' => $reminder,
-            'history'  => $history,
+            'title'     => 'View Task - ' . $reminder['title'],
+            'reminder'  => $reminder,
+            'employees' => $this->activeEmployees(),
+            'history'   => $history,
         ]);
     }
 
@@ -285,6 +286,97 @@ class CalendarController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'Failed to save reminder']);
         }
         return redirect()->back()->withInput()->with('error', 'Failed to save task.');
+    }
+
+    /**
+     * Update allocation, status, progress description, and follow-up date from the View page
+     */
+    public function logProgress(int $id)
+    {
+        $reminder = $this->reminderModel->find($id);
+        if (!$reminder) {
+            return redirect()->to(site_url('calendar'))->with('error', 'Task / Reminder not found.');
+        }
+
+        $req          = $this->request;
+        $assignedTo   = (int) ($req->getPost('assigned_to') ?? 0);
+        $reqStatus    = trim((string) ($req->getPost('status') ?? $reminder['status']));
+        $progressNote = trim((string) ($req->getPost('progress_note') ?? ''));
+        $nextDate     = trim((string) ($req->getPost('next_date') ?? ''));
+        $moveDate     = $req->getPost('update_reminder_date') === '1';
+
+        if ($nextDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $nextDate)) {
+            return redirect()->back()->withInput()->with('error', 'Please enter a valid follow-up date.');
+        }
+
+        $newStatus  = $this->resolveStatus($reqStatus, $assignedTo);
+        $updateData = [
+            'assigned_to' => $assignedTo > 0 ? $assignedTo : null,
+            'status'      => $newStatus,
+        ];
+        if ($nextDate !== '' && $moveDate) {
+            $updateData['reminder_date'] = $nextDate;
+        }
+
+        $summaryParts = [];
+        $oldVals      = [];
+        $newVals      = [];
+
+        $oldEmpId = (int) ($reminder['assigned_to'] ?? 0);
+        if ($oldEmpId !== $assignedTo) {
+            $oldEmp = $this->employeeName($oldEmpId > 0 ? $oldEmpId : null);
+            $newEmp = $this->employeeName($assignedTo > 0 ? $assignedTo : null);
+            $oldVals['assigned_to'] = $oldEmp;
+            $newVals['assigned_to'] = $newEmp;
+            $summaryParts[] = 'Assigned To: "' . $oldEmp . '" → "' . $newEmp . '"';
+        }
+
+        if ((string) $reminder['status'] !== $newStatus) {
+            $oldSt = self::statusLabel((string) $reminder['status']);
+            $newSt = self::statusLabel($newStatus);
+            $oldVals['status'] = $oldSt;
+            $newVals['status'] = $newSt;
+            $summaryParts[] = 'Status: "' . $oldSt . '" → "' . $newSt . '"';
+        }
+
+        if ($nextDate !== '') {
+            if ($moveDate && (string) $reminder['reminder_date'] !== $nextDate) {
+                $oldVals['reminder_date'] = $reminder['reminder_date'];
+                $newVals['reminder_date'] = $nextDate;
+                $summaryParts[] = 'Rescheduled: ' . date('d M Y', strtotime($reminder['reminder_date'])) . ' → ' . date('d M Y', strtotime($nextDate));
+            } else {
+                $newVals['follow_up_date'] = $nextDate;
+                $summaryParts[] = 'Next Follow-up Date: ' . date('d M Y', strtotime($nextDate));
+            }
+        }
+
+        if ($progressNote !== '') {
+            $newVals['progress'] = $progressNote;
+            $summaryParts[] = 'Progress: ' . $progressNote;
+        }
+
+        if (empty($summaryParts)) {
+            return redirect()->to(site_url('calendar/view/' . $id))->with('error', 'No changes or progress note entered.');
+        }
+
+        $this->reminderModel->update($id, $updateData);
+
+        $action = 'progress';
+        if (isset($newVals['status'])) {
+            if ($newStatus === 'completed') {
+                $action = 'completed';
+            } elseif ($newStatus === 'cancelled') {
+                $action = 'cancelled';
+            } elseif (in_array($reminder['status'], ['completed', 'cancelled'], true)) {
+                $action = 'reopened';
+            }
+        } elseif (isset($newVals['assigned_to']) && $progressNote === '' && $nextDate === '') {
+            $action = 'reassigned';
+        }
+
+        $this->logHistory($id, (string) $reminder['title'], $action, implode(' | ', $summaryParts), $oldVals ?: null, $newVals ?: null);
+
+        return redirect()->to(site_url('calendar/view/' . $id))->with('success', 'Task progress & history updated.');
     }
 
     /**

@@ -6,7 +6,7 @@
 <div class="row mb-3 align-items-center">
     <div class="col-sm-7">
         <h1 class="m-0"><i class="fas fa-tasks text-primary me-2"></i><?= esc($reminder['title']) ?></h1>
-        <div class="text-muted small">Task Details &amp; History</div>
+        <div class="text-muted small">Task Details, Progress Update &amp; History</div>
     </div>
     <div class="col-sm-5 text-end d-flex flex-wrap gap-2 justify-content-sm-end mt-2 mt-sm-0">
         <?php if (can('calendar.edit')): ?>
@@ -22,6 +22,19 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?php if (session()->getFlashdata('success')): ?>
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="fas fa-check-circle me-1"></i> <?= esc(session()->getFlashdata('success')) ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+<?php endif; ?>
+<?php if (session()->getFlashdata('error')): ?>
+    <div class="alert alert-danger alert-dismissible fade show">
+        <i class="fas fa-exclamation-triangle me-1"></i> <?= esc(session()->getFlashdata('error')) ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+<?php endif; ?>
+
 <?php
 $statusBadge = match ($reminder['status']) {
     'completed'   => 'success',
@@ -41,6 +54,7 @@ $priorityBadge = match ($reminder['priority']) {
     'medium' => 'warning text-dark',
     default  => 'info text-dark',
 };
+$curEmpId = (int) ($reminder['assigned_to'] ?? 0);
 ?>
 
 <div class="card border-0 shadow-sm mb-4">
@@ -65,7 +79,7 @@ $priorityBadge = match ($reminder['priority']) {
                 <div class="small text-muted">Assigned Employee</div>
                 <div class="fw-semibold">
                     <i class="fas fa-user-check me-1 text-primary"></i>
-                    <?= !empty($reminder['assigned_name']) ? esc($reminder['assigned_name']) : '<span class="text-muted">Unassigned</span>' ?>
+                    <?= !empty($reminder['assigned_name']) ? esc($reminder['assigned_name']) : '<span class="badge bg-secondary">Unassigned</span>' ?>
                 </div>
             </div>
             <div class="col-12 col-md-4">
@@ -81,23 +95,91 @@ $priorityBadge = match ($reminder['priority']) {
                 </div>
             </div>
         </div>
-
-        <?php if (can('calendar.edit') && in_array($reminder['status'], ['yet_to_assign', 'in_progress'], true)): ?>
-        <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
-            <form action="<?= site_url('calendar/update/' . $reminder['id']) ?>" method="post" class="d-inline">
-                <?= csrf_field() ?>
-                <input type="hidden" name="status" value="completed">
-                <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check me-1"></i> Mark Completed</button>
-            </form>
-            <form action="<?= site_url('calendar/update/' . $reminder['id']) ?>" method="post" class="d-inline" onsubmit="return confirm('Cancel this task?');">
-                <?= csrf_field() ?>
-                <input type="hidden" name="status" value="cancelled">
-                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-ban me-1"></i> Cancel Task</button>
-            </form>
-        </div>
-        <?php endif; ?>
     </div>
 </div>
+
+<?php if (can('calendar.edit')): ?>
+<!-- Allocate Employee, Change Status & Log Progress -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <strong>
+            <i class="fas fa-clipboard-check text-success me-1"></i>
+            <?= $curEmpId <= 0 ? 'Allocate Employee, Update Status &amp; Progress' : 'Update Progress, Status &amp; Follow-up Date' ?>
+        </strong>
+        <?php if ($curEmpId <= 0): ?>
+            <span class="badge bg-warning text-dark">Employee Not Allocated</span>
+        <?php endif; ?>
+    </div>
+    <div class="card-body">
+        <form action="<?= site_url('calendar/progress/' . $reminder['id']) ?>" method="post">
+            <?= csrf_field() ?>
+            <div class="row g-3">
+                <div class="col-12 col-md-4">
+                    <label for="pvEmp" class="form-label small fw-semibold mb-1">
+                        <?= $curEmpId <= 0 ? 'Allocate Employee' : 'Assigned Employee' ?>
+                    </label>
+                    <select name="assigned_to" id="pvEmp" class="form-select select2">
+                        <option value="">-- Unassigned --</option>
+                        <?php foreach ($employees ?? [] as $emp): ?>
+                            <option value="<?= (int) $emp['id'] ?>" <?= $curEmpId === (int) $emp['id'] ? 'selected' : '' ?>>
+                                <?= esc($emp['full_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-4">
+                    <label for="pvStatus" class="form-label small fw-semibold mb-1">Status</label>
+                    <select name="status" id="pvStatus" class="form-select no-select2">
+                        <option value="yet_to_assign" <?= $reminder['status'] === 'yet_to_assign' ? 'selected' : '' ?>>Yet to Assign</option>
+                        <option value="in_progress" <?= $reminder['status'] === 'in_progress' ? 'selected' : '' ?>>In Progress</option>
+                        <option value="completed" <?= $reminder['status'] === 'completed' ? 'selected' : '' ?>>Completed</option>
+                        <option value="cancelled" <?= $reminder['status'] === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-4">
+                    <label for="pvNextDate" class="form-label small fw-semibold mb-1">Next / Follow-up Date (Optional)</label>
+                    <input type="date" name="next_date" id="pvNextDate" class="form-control" min="<?= date('Y-m-d') ?>" value="<?= esc(old('next_date', '')) ?>">
+                    <div class="form-check mt-1">
+                        <input class="form-check-input" type="checkbox" name="update_reminder_date" value="1" id="pvMoveDate" checked>
+                        <label class="form-check-label small text-muted" for="pvMoveDate">Reschedule task to this date</label>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label for="pvProgress" class="form-label small fw-semibold mb-1">Current Progress / Remarks (for History)</label>
+                    <textarea name="progress_note" id="pvProgress" class="form-control" rows="2" placeholder="Enter current progress, remarks, or follow-up notes..."><?= esc(old('progress_note', '')) ?></textarea>
+                </div>
+
+                <div class="col-12">
+                    <button type="submit" class="btn btn-success btn-sm">
+                        <i class="fas fa-save me-1"></i> Save Progress &amp; Update
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var empSel = document.getElementById('pvEmp');
+    var stSel  = document.getElementById('pvStatus');
+    function syncViewStatus() {
+        if (!empSel || !stSel) return;
+        if (stSel.value === 'completed' || stSel.value === 'cancelled') return;
+        stSel.value = empSel.value ? 'in_progress' : 'yet_to_assign';
+    }
+    if (empSel) {
+        empSel.addEventListener('change', syncViewStatus);
+        if (window.jQuery) {
+            jQuery(empSel).on('change.select2', syncViewStatus);
+        }
+    }
+});
+</script>
+<?php endif; ?>
 
 <!-- Task's Own History -->
 <div class="card border-0 shadow-sm">
@@ -113,6 +195,7 @@ $priorityBadge = match ($reminder['priority']) {
                     <?php
                         $badge = match ($h['action']) {
                             'created'    => 'primary',
+                            'progress'   => 'info text-dark',
                             'completed'  => 'success',
                             'cancelled'  => 'danger',
                             'reopened'   => 'warning text-dark',

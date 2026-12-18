@@ -232,6 +232,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
         $routes->get('fetch', 'CalendarController::fetchEvents');
         $routes->post('store', 'CalendarController::store', ['filter' => 'permission:calendar.create']);
         $routes->post('update/(:num)', 'CalendarController::update/$1', ['filter' => 'permission:calendar.edit']);
+        $routes->post('progress/(:num)', 'CalendarController::logProgress/$1', ['filter' => 'permission:calendar.edit']);
         $routes->post('delete/(:num)', 'CalendarController::delete/$1', ['filter' => 'permission:calendar.delete']);
         $routes->get('check', 'CalendarController::checkReminders');
     });

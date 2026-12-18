@@ -97,6 +97,7 @@ $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((s
                     <select name="status" id="calStatus" class="form-select no-select2">
                         <option value="pending" <?= $curStatus === 'pending' ? 'selected' : '' ?>>Pending</option>
                         <option value="completed" <?= $curStatus === 'completed' ? 'selected' : '' ?>>Completed</option>
+                        <option value="cancelled" <?= $curStatus === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
                     </select>
                 </div>
 
@@ -113,9 +114,8 @@ $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((s
 
 <?php if ($isEdit): ?>
 <div class="card border-0 shadow-sm">
-    <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+    <div class="card-header bg-white py-2">
         <strong><i class="fas fa-history text-secondary me-1"></i> Task History (<?= count($history) ?>)</strong>
-        <a href="<?= site_url('calendar/history') ?>" class="btn btn-sm btn-outline-secondary py-0 px-2">All History</a>
     </div>
     <div class="card-body p-0">
         <?php if (empty($history)): ?>
@@ -127,9 +127,10 @@ $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((s
                         $badge = match ($h['action']) {
                             'created'    => 'primary',
                             'completed'  => 'success',
+                            'cancelled'  => 'danger',
                             'reopened'   => 'warning text-dark',
                             'reassigned' => 'secondary',
-                            'deleted'    => 'danger',
+                            'deleted'    => 'dark',
                             default      => 'info text-dark',
                         };
                     ?>

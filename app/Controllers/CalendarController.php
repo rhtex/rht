@@ -94,6 +94,35 @@ class CalendarController extends BaseController
     }
 
     /**
+     * View single Task / Reminder with its own history
+     */
+    public function view(int $id)
+    {
+        $db = \Config\Database::connect();
+        $reminder = $db->table('calendar_reminders r')
+            ->select("r.*, TRIM(CONCAT(e.first_name, ' ', e.last_name)) AS assigned_name", false)
+            ->join('employees e', 'e.id = r.assigned_to', 'left')
+            ->where('r.id', $id)
+            ->get()
+            ->getRowArray();
+
+        if (!$reminder) {
+            return redirect()->to(site_url('calendar'))->with('error', 'Task / Reminder not found.');
+        }
+
+        $history = $this->historyModel
+            ->where('reminder_id', $id)
+            ->orderBy('id', 'DESC')
+            ->findAll();
+
+        return view('calendar/view', [
+            'title'    => 'View Task - ' . $reminder['title'],
+            'reminder' => $reminder,
+            'history'  => $history,
+        ]);
+    }
+
+    /**
      * Dedicated Edit Task / Reminder page (with task history)
      */
     public function edit(int $id)
@@ -161,6 +190,8 @@ class CalendarController extends BaseController
             }
             if ($reminder['status'] === 'completed') {
                 $color = '#6c757d';
+            } elseif ($reminder['status'] === 'cancelled') {
+                $color = '#adb5bd';
             }
 
             $events[] = [
@@ -319,7 +350,13 @@ class CalendarController extends BaseController
         if ($this->reminderModel->update($id, $updateData)) {
             $action = 'updated';
             if (isset($newVals['status'])) {
-                $action = $newVals['status'] === 'completed' ? 'completed' : 'reopened';
+                if ($newVals['status'] === 'completed') {
+                    $action = 'completed';
+                } elseif ($newVals['status'] === 'cancelled') {
+                    $action = 'cancelled';
+                } else {
+                    $action = 'reopened';
+                }
             } elseif (isset($newVals['assigned_to']) && count($changes) === 1) {
                 $action = 'reassigned';
             }

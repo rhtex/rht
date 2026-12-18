@@ -4,14 +4,11 @@
 
 <?= $this->section('header') ?>
 <div class="row mb-3 align-items-center">
-    <div class="col-sm-7">
+    <div class="col-sm-8">
         <h1 class="m-0"><i class="fas fa-calendar-alt text-primary me-2"></i>Calendar &amp; Tasks</h1>
-        <div class="text-muted small">Schedule tasks, track pending reminders, and review task change history</div>
+        <div class="text-muted small">Schedule tasks, assign employees, and track each task's history</div>
     </div>
-    <div class="col-sm-5 text-end d-flex gap-2 justify-content-sm-end mt-2 mt-sm-0">
-        <a href="<?= site_url('calendar/history') ?>" class="btn btn-outline-secondary btn-sm">
-            <i class="fas fa-history me-1"></i> History
-        </a>
+    <div class="col-sm-4 text-end d-flex gap-2 justify-content-sm-end mt-2 mt-sm-0">
         <?php if (can('calendar.create')): ?>
         <a href="<?= site_url('calendar/create') ?>" class="btn btn-primary btn-sm">
             <i class="fas fa-plus me-1"></i> New Task
@@ -36,11 +33,17 @@
 <?php endif; ?>
 
 <div class="row g-3">
-    <div class="col-md-3">
+    <div class="col-md-4 col-lg-3">
         <div class="card card-primary card-outline shadow-sm">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h3 class="card-title mb-0">Pending Tasks</h3>
-                <div class="card-tools">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-1">
+                <h3 class="card-title mb-0">Tasks</h3>
+                <div class="d-flex align-items-center gap-1">
+                    <select id="taskStatusFilter" class="form-select form-select-sm no-select2" style="width:auto;">
+                        <option value="pending" selected>Pending</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                        <option value="all">All</option>
+                    </select>
                     <?php if (can('calendar.create')): ?>
                     <a href="<?= site_url('calendar/create') ?>" class="btn btn-primary btn-sm">
                         <i class="fas fa-plus"></i> Add
@@ -50,43 +53,58 @@
             </div>
             <div class="card-body p-0">
                 <ul class="list-group list-group-flush" id="pendingTasksList" style="max-height: 600px; overflow-y: auto;">
-                    <?php $hasPending = false; ?>
-                    <?php foreach ($reminders as $reminder): ?>
-                        <?php if ($reminder['status'] === 'pending'): $hasPending = true; ?>
-                            <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
-                                <div style="min-width: 0; flex: 1;">
-                                    <a href="<?= can('calendar.edit') ? site_url('calendar/edit/' . $reminder['id']) : '#' ?>" class="fw-bold d-block text-truncate text-decoration-none text-dark">
-                                        <?= esc($reminder['title']) ?>
-                                    </a>
-                                    <small class="text-muted">
-                                        <i class="far fa-calendar-alt"></i> <?= date('d M, Y', strtotime($reminder['reminder_date'])) ?>
-                                        <?= !empty($reminder['reminder_time']) ? ' &middot; ' . esc(substr((string) $reminder['reminder_time'], 0, 5)) : '' ?>
-                                    </small>
-                                    <?php if (!empty($reminder['assigned_name'])): ?>
-                                        <div class="small text-primary mt-1"><i class="fas fa-user-check me-1"></i><?= esc($reminder['assigned_name']) ?></div>
-                                    <?php endif; ?>
+                    <?php if (empty($reminders)): ?>
+                        <li class="list-group-item text-muted text-center py-4">No tasks found.</li>
+                    <?php else: ?>
+                        <?php foreach ($reminders as $reminder): ?>
+                            <?php
+                                $st = $reminder['status'] ?? 'pending';
+                                $stBadge = match ($st) {
+                                    'completed' => 'success',
+                                    'cancelled' => 'danger',
+                                    default     => 'warning text-dark',
+                                };
+                            ?>
+                            <li class="list-group-item cal-task-item <?= $st !== 'pending' ? 'd-none' : '' ?>" data-status="<?= esc($st) ?>">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div style="min-width: 0; flex: 1;">
+                                        <a href="<?= site_url('calendar/view/' . $reminder['id']) ?>" class="fw-bold d-block text-truncate text-decoration-none text-dark">
+                                            <?= esc($reminder['title']) ?>
+                                        </a>
+                                        <small class="text-muted d-block">
+                                            <i class="far fa-calendar-alt"></i> <?= date('d M, Y', strtotime($reminder['reminder_date'])) ?>
+                                            <?= !empty($reminder['reminder_time']) ? ' &middot; ' . esc(substr((string) $reminder['reminder_time'], 0, 5)) : '' ?>
+                                        </small>
+                                        <?php if (!empty($reminder['assigned_name'])): ?>
+                                            <div class="small text-primary mt-1"><i class="fas fa-user-check me-1"></i><?= esc($reminder['assigned_name']) ?></div>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="d-flex flex-column align-items-end gap-1 flex-shrink-0">
+                                        <span class="badge bg-<?= $reminder['priority'] === 'high' ? 'danger' : ($reminder['priority'] === 'medium' ? 'warning text-dark' : 'info text-dark') ?>">
+                                            <?= ucfirst($reminder['priority']) ?>
+                                        </span>
+                                        <span class="badge bg-<?= $stBadge ?>"><?= ucfirst($st) ?></span>
+                                    </div>
                                 </div>
-                                <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                                    <span class="badge bg-<?= $reminder['priority'] === 'high' ? 'danger' : ($reminder['priority'] === 'medium' ? 'warning text-dark' : 'info text-dark') ?>">
-                                        <?= ucfirst($reminder['priority']) ?>
-                                    </span>
+                                <div class="d-flex gap-1 mt-2 pt-1 border-top">
+                                    <a href="<?= site_url('calendar/view/' . $reminder['id']) ?>" class="btn btn-xs btn-sm btn-outline-secondary py-0 px-2" title="View &amp; History">
+                                        <i class="fas fa-eye me-1"></i> View
+                                    </a>
                                     <?php if (can('calendar.edit')): ?>
-                                    <a href="<?= site_url('calendar/edit/' . $reminder['id']) ?>" class="btn btn-xs btn-sm btn-outline-primary py-0 px-1" title="Edit Task">
-                                        <i class="fas fa-edit"></i>
+                                    <a href="<?= site_url('calendar/edit/' . $reminder['id']) ?>" class="btn btn-xs btn-sm btn-outline-primary py-0 px-2" title="Edit Task">
+                                        <i class="fas fa-edit me-1"></i> Edit
                                     </a>
                                     <?php endif; ?>
                                 </div>
                             </li>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
-                    <?php if (!$hasPending): ?>
-                        <li class="list-group-item text-muted text-center py-4">No pending tasks found.</li>
+                        <?php endforeach; ?>
+                        <li class="list-group-item text-muted text-center py-4 d-none" id="noFilteredTasks">No tasks in this status.</li>
                     <?php endif; ?>
                 </ul>
             </div>
         </div>
     </div>
-    <div class="col-md-9">
+    <div class="col-md-8 col-lg-9">
         <div class="card card-primary shadow-sm">
             <div class="card-body p-2">
                 <div id="calendar" style="min-height: 600px;"></div>
@@ -111,23 +129,30 @@
                         <span id="eventDate" class="text-muted small"></span>
                         <div class="small text-primary mt-1 d-none" id="eventAssignedWrap"><i class="fas fa-user-check me-1"></i><span id="eventAssigned"></span></div>
                     </div>
-                    <span id="eventPriority" class="badge"></span>
+                    <div class="d-flex flex-column align-items-end gap-1">
+                        <span id="eventPriority" class="badge"></span>
+                        <span id="eventStatusBadge" class="badge"></span>
+                    </div>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer flex-wrap gap-1">
+                <a href="#" class="btn btn-outline-secondary btn-sm" id="viewEventLink">
+                    <i class="fas fa-eye"></i> View &amp; History
+                </a>
                 <?php if (can('calendar.edit')): ?>
                 <a href="#" class="btn btn-outline-primary btn-sm" id="editEventLink">
-                    <i class="fas fa-edit"></i> Edit / History
+                    <i class="fas fa-edit"></i> Edit
                 </a>
+                <button type="button" class="btn btn-success btn-sm" id="completeEventBtn">
+                    <i class="fas fa-check"></i> Complete
+                </button>
+                <button type="button" class="btn btn-outline-warning text-dark btn-sm" id="cancelEventBtn">
+                    <i class="fas fa-ban"></i> Cancel
+                </button>
                 <?php endif; ?>
                 <?php if (can('calendar.delete')): ?>
                 <button type="button" class="btn btn-outline-danger btn-sm" id="deleteEventBtn">
                     <i class="fas fa-trash"></i> Delete
-                </button>
-                <?php endif; ?>
-                <?php if (can('calendar.edit')): ?>
-                <button type="button" class="btn btn-success btn-sm" id="completeEventBtn">
-                    <i class="fas fa-check"></i> Mark Completed
                 </button>
                 <?php endif; ?>
             </div>
@@ -144,6 +169,23 @@
 document.addEventListener('DOMContentLoaded', function() {
     var calendarEl = document.getElementById('calendar');
     var currentEventId = null;
+
+    var statusFilter = document.getElementById('taskStatusFilter');
+    function filterTaskList() {
+        var val = statusFilter ? statusFilter.value : 'pending';
+        var visible = 0;
+        document.querySelectorAll('.cal-task-item').forEach(function(item) {
+            var show = (val === 'all' || item.getAttribute('data-status') === val);
+            item.classList.toggle('d-none', !show);
+            if (show) visible++;
+        });
+        var emptyEl = document.getElementById('noFilteredTasks');
+        if (emptyEl) emptyEl.classList.toggle('d-none', visible > 0);
+    }
+    if (statusFilter) {
+        statusFilter.addEventListener('change', filterTaskList);
+        filterTaskList();
+    }
 
     var calendar = new FullCalendar.Calendar(calendarEl, {
         initialView: 'dayGridMonth',
@@ -168,27 +210,33 @@ document.addEventListener('DOMContentLoaded', function() {
 
             var badgeClass = 'bg-info text-dark';
             var priorityText = 'Low';
-            if (info.event.extendedProps.priority === 'high' || info.event.backgroundColor === '#dc3545') {
+            if (info.event.extendedProps.priority === 'high') {
                 badgeClass = 'bg-danger';
                 priorityText = 'High';
-            } else if (info.event.extendedProps.priority === 'medium' || info.event.backgroundColor === '#ffc107') {
+            } else if (info.event.extendedProps.priority === 'medium') {
                 badgeClass = 'bg-warning text-dark';
                 priorityText = 'Medium';
             }
-
             $('#eventPriority').attr('class', 'badge ' + badgeClass).text(priorityText + ' Priority');
+
+            var st = info.event.extendedProps.status || 'pending';
+            var stClass = st === 'completed' ? 'bg-success' : (st === 'cancelled' ? 'bg-danger' : 'bg-warning text-dark');
+            $('#eventStatusBadge').attr('class', 'badge ' + stClass).text(st.charAt(0).toUpperCase() + st.slice(1));
+
             if (info.event.extendedProps.assigned_name) {
                 $('#eventAssigned').text('Assigned to: ' + info.event.extendedProps.assigned_name);
                 $('#eventAssignedWrap').removeClass('d-none');
             } else {
                 $('#eventAssignedWrap').addClass('d-none');
             }
+
+            $('#viewEventLink').attr('href', '<?= site_url('calendar/view') ?>/' + currentEventId);
             $('#editEventLink').attr('href', '<?= site_url('calendar/edit') ?>/' + currentEventId);
 
-            if (info.event.extendedProps.status === 'completed') {
-                $('#completeEventBtn').hide();
+            if (st === 'pending') {
+                $('#completeEventBtn, #cancelEventBtn').show();
             } else {
-                $('#completeEventBtn').show();
+                $('#completeEventBtn, #cancelEventBtn').hide();
             }
 
             $('#eventDetailsModal').modal('show');
@@ -196,21 +244,23 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     calendar.render();
 
-    // Handle Complete
-    $('#completeEventBtn').on('click', function() {
+    function setEventStatus(newStatus) {
         $.post('<?= base_url('calendar/update/') ?>' + currentEventId, {
-            status: 'completed',
+            status: newStatus,
             '<?= csrf_token() ?>': '<?= csrf_hash() ?>'
         }, function(response) {
             if (response.success) {
                 $('#eventDetailsModal').modal('hide');
-                calendar.refetchEvents();
                 location.reload();
             }
         });
+    }
+
+    $('#completeEventBtn').on('click', function() { setEventStatus('completed'); });
+    $('#cancelEventBtn').on('click', function() {
+        if (confirm('Cancel this task?')) setEventStatus('cancelled');
     });
 
-    // Handle Delete
     $('#deleteEventBtn').on('click', function() {
         if (confirm('Are you sure you want to delete this task?')) {
             $.post('<?= base_url('calendar/delete/') ?>' + currentEventId, {
@@ -218,7 +268,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }, function(response) {
                 if (response.success) {
                     $('#eventDetailsModal').modal('hide');
-                    calendar.refetchEvents();
                     location.reload();
                 }
             });

@@ -387,8 +387,11 @@ document.addEventListener('DOMContentLoaded', function() {
             item.classList.toggle('d-none', !show);
             if (show) {
                 visible++;
+                item.classList.toggle('cal-row-alt', visible % 2 === 0);
                 var idxEl = item.querySelector('.cal-task-idx');
                 if (idxEl) idxEl.textContent = '#' + visible;
+            } else {
+                item.classList.remove('cal-row-alt');
             }
         });
         var emptyEl = document.getElementById('noFilteredTasks');
@@ -624,8 +627,11 @@ document.addEventListener('DOMContentLoaded', function() {
     .cal-task-item.prio-high { border-left-color: #dc3545; }
     .cal-task-item.prio-medium { border-left-color: #f59e0b; }
     .cal-task-item.prio-low { border-left-color: #0ea5e9; }
+    .cal-task-item { background-color: #ffffff; }
+    .cal-task-item.cal-row-alt { background-color: #f1f5f9; }
     .cal-task-item.cal-task-overdue { background-color: #fff5f5; }
-    .cal-task-item:hover { background-color: #f8fafc; }
+    .cal-task-item.cal-task-overdue.cal-row-alt { background-color: #fee2e2; }
+    .cal-task-item:hover { background-color: #e2e8f0; }
     #calendar .fc-toolbar-title { font-size: 1.15rem; font-weight: 700; color: #0f172a; }
     #calendar .fc-button-primary {
         background-color: #1e40af;

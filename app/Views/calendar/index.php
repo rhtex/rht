@@ -306,6 +306,29 @@ foreach ($reminders as $rem) {
         </div>
     </div>
 </div>
+
+<!-- Tasks on Clicked Date Modal -->
+<div class="modal fade" id="calDateTasksModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white py-2">
+                <h5 class="modal-title fs-6 fw-bold"><i class="far fa-calendar-alt me-2"></i>Tasks on <span id="calDateModalTitle"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0" id="calDateModalBody" style="max-height: 60vh; overflow-y: auto;"></div>
+            <div class="modal-footer py-2 justify-content-between">
+                <?php if (can('calendar.create')): ?>
+                <a href="#" id="calDateAddTaskBtn" class="btn btn-sm btn-primary">
+                    <i class="fas fa-plus me-1"></i> Add Task on This Date
+                </a>
+                <?php else: ?>
+                <span></span>
+                <?php endif; ?>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -367,6 +390,23 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     filterTaskList();
 
+    var allTasksData = <?= json_encode(array_map(static function ($r) {
+        return [
+            'id'            => (int) $r['id'],
+            'title'         => (string) $r['title'],
+            'description'   => (string) ($r['description'] ?? ''),
+            'reminder_date' => (string) $r['reminder_date'],
+            'reminder_time' => !empty($r['reminder_time']) ? substr((string) $r['reminder_time'], 0, 5) : '',
+            'priority'      => (string) ($r['priority'] ?? 'medium'),
+            'status'        => (string) ($r['status'] ?? 'new'),
+            'assigned_name' => (string) ($r['assigned_name'] ?? ''),
+        ];
+    }, $reminders), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
+    function escHtml(s) {
+        return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
     var calendar = new FullCalendar.Calendar(calendarEl, {
         initialView: 'dayGridMonth',
         height: 'auto',
@@ -377,6 +417,64 @@ document.addEventListener('DOMContentLoaded', function() {
         },
         themeSystem: 'bootstrap5',
         events: '<?= base_url('calendar/fetch') ?>',
+        dateClick: function(info) {
+            var dateIso = info.dateStr ? info.dateStr.substring(0, 10) : '';
+            if (!dateIso) return;
+
+            var dtObj = new Date(dateIso + 'T00:00:00');
+            var niceDate = dtObj.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+            $('#calDateModalTitle').text(niceDate);
+
+            var addBtn = document.getElementById('calDateAddTaskBtn');
+            if (addBtn) addBtn.href = '<?= site_url('calendar/create') ?>?date=' + encodeURIComponent(dateIso);
+
+            var matches = allTasksData.filter(function(t) { return t.reminder_date === dateIso; });
+            var stMap = {
+                new:           ['bg-info text-dark', 'New'],
+                yet_to_assign: ['bg-secondary', 'Yet to Assign'],
+                in_progress:   ['bg-primary', 'In Progress'],
+                rescheduled:   ['bg-warning text-dark', 'Rescheduled'],
+                completed:     ['bg-success', 'Completed'],
+                cancelled:     ['bg-danger', 'Cancelled']
+            };
+            var prMap = {
+                high:   ['bg-danger', 'High'],
+                medium: ['bg-warning text-dark', 'Medium'],
+                low:    ['bg-info text-dark', 'Low']
+            };
+
+            var bodyHtml = '';
+            if (!matches.length) {
+                bodyHtml = '<div class="text-center text-muted py-4 small">No tasks scheduled on ' + escHtml(niceDate) + '.</div>';
+            } else {
+                bodyHtml = '<div class="list-group list-group-flush">';
+                matches.forEach(function(t, idx) {
+                    var sm = stMap[t.status] || ['bg-secondary', t.status];
+                    var pm = prMap[t.priority] || ['bg-info text-dark', t.priority];
+                    bodyHtml += '<div class="list-group-item">'
+                        + '<div class="d-flex justify-content-between align-items-start gap-2">'
+                        + '<div style="min-width:0;flex:1;">'
+                        + '<div class="fw-bold text-dark">#' + (idx + 1) + ' ' + escHtml(t.title) + '</div>'
+                        + (t.reminder_time ? '<div class="small text-muted"><i class="far fa-clock me-1"></i>' + escHtml(t.reminder_time) + '</div>' : '')
+                        + (t.assigned_name ? '<div class="small text-primary mt-1"><i class="fas fa-user-check me-1"></i>' + escHtml(t.assigned_name) + '</div>' : '')
+                        + (t.description ? '<div class="small text-muted mt-1">' + escHtml(t.description) + '</div>' : '')
+                        + '</div>'
+                        + '<div class="d-flex flex-column align-items-end gap-1 flex-shrink-0">'
+                        + '<span class="badge ' + pm[0] + '">' + escHtml(pm[1]) + '</span>'
+                        + '<span class="badge ' + sm[0] + '">' + escHtml(sm[1]) + '</span>'
+                        + '</div>'
+                        + '</div>'
+                        + '<div class="d-flex gap-1 mt-2 pt-2 border-top">'
+                        + '<a href="<?= site_url('calendar/view') ?>/' + t.id + '" class="btn btn-xs btn-sm btn-outline-secondary py-0 px-2"><i class="fas fa-eye me-1"></i> View &amp; History</a>'
+                        + '<?php if (can('calendar.edit')): ?><a href="<?= site_url('calendar/edit') ?>/' + t.id + '" class="btn btn-xs btn-sm btn-outline-primary py-0 px-2"><i class="fas fa-edit me-1"></i> Edit</a><?php endif; ?>'
+                        + '</div>'
+                        + '</div>';
+                });
+                bodyHtml += '</div>';
+            }
+            $('#calDateModalBody').html(bodyHtml);
+            $('#calDateTasksModal').modal('show');
+        },
         eventClick: function(info) {
             currentEventId = info.event.id;
             $('#eventTitle').text(info.event.title);
@@ -504,6 +602,10 @@ document.addEventListener('DOMContentLoaded', function() {
         border-color: #1e3a8a;
     }
     #calendar .fc-day-today { background-color: #eff6ff !important; }
+    #calendar .fc-day-past { background-color: #f1f5f9 !important; }
+    #calendar .fc-day-past .fc-daygrid-day-number { color: #94a3b8 !important; }
+    #calendar .fc-daygrid-day { cursor: pointer; transition: background-color 0.12s ease; }
+    #calendar .fc-daygrid-day:hover { background-color: #f8fafc; }
     .fc-event { cursor: pointer; border: none; border-radius: 6px; font-weight: 600; font-size: 0.78rem; }
     .fc-daygrid-event { padding: 2px 6px; }
 </style>

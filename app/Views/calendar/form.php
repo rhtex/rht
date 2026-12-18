@@ -118,7 +118,7 @@ $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((s
                 <div class="col-6 col-md-4">
                     <label for="calDate" class="form-label small fw-semibold mb-1">Date <span class="text-danger">*</span></label>
                     <input type="date" name="reminder_date" id="calDate" class="form-control" required
-                           value="<?= esc(old('reminder_date', $reminder['reminder_date'] ?? date('Y-m-d'))) ?>">
+                           value="<?= esc(old('reminder_date', $reminder['reminder_date'] ?? ($prefillDate ?? date('Y-m-d')))) ?>">
                 </div>
 
                 <div class="col-6 col-md-4">

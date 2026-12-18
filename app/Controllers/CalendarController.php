@@ -106,11 +106,17 @@ class CalendarController extends BaseController
      */
     public function create()
     {
+        $prefillDate = trim((string) ($this->request->getGet('date') ?? ''));
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $prefillDate)) {
+            $prefillDate = date('Y-m-d');
+        }
+
         return view('calendar/form', [
-            'title'     => 'Create Task / Reminder',
-            'reminder'  => null,
-            'employees' => $this->activeEmployees(),
-            'history'   => [],
+            'title'       => 'Create Task / Reminder',
+            'reminder'    => null,
+            'prefillDate' => $prefillDate,
+            'employees'   => $this->activeEmployees(),
+            'history'     => [],
         ]);
     }
 

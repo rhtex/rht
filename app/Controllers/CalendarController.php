@@ -12,6 +12,7 @@ class CalendarController extends BaseController
 
     public function __construct()
     {
+        CalendarReminderModel::ensureSchema();
         $this->reminderModel = new CalendarReminderModel();
         $this->historyModel  = new CalendarReminderHistoryModel();
     }

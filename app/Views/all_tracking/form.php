@@ -91,7 +91,15 @@
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label fw-semibold small">Tracking / AWB / LR #</label>
-                                <input type="text" name="tracking_number" class="form-control font-monospace" placeholder="Enter tracking / LR number" value="<?= esc(old('tracking_number', $tracking['tracking_number'] ?? '')) ?>">
+                                <?php $customTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($selectedCourier, old('tracking_number', $tracking['tracking_number'] ?? '')); ?>
+                                <div class="input-group">
+                                    <input type="text" name="tracking_number" class="form-control font-monospace" placeholder="Enter tracking / LR number" value="<?= esc(old('tracking_number', $tracking['tracking_number'] ?? '')) ?>">
+                                    <?php if ($customTrackUrl): ?>
+                                        <a href="<?= esc($customTrackUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary" title="Open Tracking Link">
+                                            <i class="fas fa-external-link-alt"></i> Track
+                                        </a>
+                                    <?php endif; ?>
+                                </div>
                             </div>
                             <div class="col-12">
                                 <label class="form-label fw-semibold small">Notes / Remarks</label>

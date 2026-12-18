@@ -23,6 +23,8 @@
         'doc_status' => $inv['doc_status'] ?? '',
         'doc_received_date' => $inv['doc_received_date'] ?? '',
         'doc_image' => $inv['doc_image'] ?? '',
+        'waybill_tracking_url' => \App\Models\TransportModel::resolveTrackingUrl($inv['transport_name'] ?? '', $inv['waybill_number'] ?? '') ?? '',
+        'doc_tracking_url' => \App\Models\TransportModel::resolveTrackingUrl($inv['doc_courier_name'] ?? '', $inv['doc_tracking_number'] ?? '') ?? '',
     ];
     ?>
     <tr class="tracking-row" style="cursor: pointer;" data-tracking="<?= htmlspecialchars(json_encode($trackingPayload), ENT_QUOTES, 'UTF-8') ?>">

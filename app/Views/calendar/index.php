@@ -151,6 +151,7 @@ foreach ($reminders as $rem) {
                             ?>
                             <li class="list-group-item cal-task-item prio-<?= esc($reminder['priority']) ?> <?= !$isActive ? 'd-none' : '' ?>" data-status="<?= esc($st) ?>" data-date="<?= esc($reminder['reminder_date']) ?>">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <span class="badge bg-light text-dark border cal-task-idx mt-1">#</span>
                                     <div style="min-width: 0; flex: 1;">
                                         <a href="<?= site_url('calendar/view/' . $reminder['id']) ?>" class="fw-bold d-block text-truncate text-decoration-none text-dark">
                                             <?= esc($reminder['title']) ?>
@@ -337,7 +338,11 @@ document.addEventListener('DOMContentLoaded', function() {
             var matchTo   = !toDate || (dt && dt <= toDate);
             var show      = matchStatus && matchFrom && matchTo;
             item.classList.toggle('d-none', !show);
-            if (show) visible++;
+            if (show) {
+                visible++;
+                var idxEl = item.querySelector('.cal-task-idx');
+                if (idxEl) idxEl.textContent = '#' + visible;
+            }
         });
         var emptyEl = document.getElementById('noFilteredTasks');
         if (emptyEl) emptyEl.classList.toggle('d-none', visible > 0);

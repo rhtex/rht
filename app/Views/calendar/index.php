@@ -40,8 +40,10 @@
                 <div class="d-flex align-items-center gap-1">
                     <select id="taskStatusFilter" class="form-select form-select-sm no-select2" style="width:auto;">
                         <option value="active" selected>Active</option>
+                        <option value="new">New</option>
                         <option value="yet_to_assign">Yet to Assign</option>
                         <option value="in_progress">In Progress</option>
+                        <option value="rescheduled">Rescheduled</option>
                         <option value="completed">Completed</option>
                         <option value="cancelled">Cancelled</option>
                         <option value="all">All</option>
@@ -60,21 +62,25 @@
                     <?php else: ?>
                         <?php foreach ($reminders as $reminder): ?>
                             <?php
-                                $st = $reminder['status'] ?? 'yet_to_assign';
+                                $st = $reminder['status'] ?? 'new';
                                 $stBadge = match ($st) {
                                     'completed'   => 'success',
                                     'cancelled'   => 'danger',
                                     'in_progress' => 'primary',
+                                    'rescheduled' => 'warning text-dark',
+                                    'new'         => 'info text-dark',
                                     default       => 'secondary',
                                 };
                                 $stLabel = match ($st) {
+                                    'new'           => 'New',
                                     'yet_to_assign' => 'Yet to Assign',
                                     'in_progress'   => 'In Progress',
+                                    'rescheduled'   => 'Rescheduled',
                                     'completed'     => 'Completed',
                                     'cancelled'     => 'Cancelled',
                                     default         => ucfirst(str_replace('_', ' ', $st)),
                                 };
-                                $isActive = in_array($st, ['yet_to_assign', 'in_progress'], true);
+                                $isActive = in_array($st, ['new', 'yet_to_assign', 'in_progress', 'rescheduled'], true);
                             ?>
                             <li class="list-group-item cal-task-item <?= !$isActive ? 'd-none' : '' ?>" data-status="<?= esc($st) ?>">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
@@ -216,7 +222,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('.cal-task-item').forEach(function(item) {
             var st = item.getAttribute('data-status');
             var show = (val === 'all')
-                || (val === 'active' && (st === 'yet_to_assign' || st === 'in_progress'))
+                || (val === 'active' && (st === 'new' || st === 'yet_to_assign' || st === 'in_progress' || st === 'rescheduled'))
                 || (st === val);
             item.classList.toggle('d-none', !show);
             if (show) visible++;
@@ -261,10 +267,12 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             $('#eventPriority').attr('class', 'badge ' + badgeClass).text(priorityText + ' Priority');
 
-            var st = info.event.extendedProps.status || 'yet_to_assign';
+            var st = info.event.extendedProps.status || 'new';
             var stMap = {
+                new:           ['bg-info text-dark', 'New'],
                 yet_to_assign: ['bg-secondary', 'Yet to Assign'],
                 in_progress:   ['bg-primary', 'In Progress'],
+                rescheduled:   ['bg-warning text-dark', 'Rescheduled'],
                 completed:     ['bg-success', 'Completed'],
                 cancelled:     ['bg-danger', 'Cancelled']
             };

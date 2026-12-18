@@ -27,7 +27,7 @@ class CalendarReminderModel extends Model
     public function getDueReminders()
     {
         return $this->where('reminder_date <=', date('Y-m-d'))
-                    ->whereIn('status', ['yet_to_assign', 'in_progress'])
+                    ->whereIn('status', ['new', 'yet_to_assign', 'in_progress', 'rescheduled'])
                     ->where('is_notified', 0)
                     ->findAll();
     }

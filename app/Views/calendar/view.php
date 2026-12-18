@@ -40,11 +40,15 @@ $statusBadge = match ($reminder['status']) {
     'completed'   => 'success',
     'cancelled'   => 'danger',
     'in_progress' => 'primary',
+    'rescheduled' => 'warning text-dark',
+    'new'         => 'info text-dark',
     default       => 'secondary',
 };
 $statusLabel = match ($reminder['status']) {
+    'new'           => 'New',
     'yet_to_assign' => 'Yet to Assign',
     'in_progress'   => 'In Progress',
+    'rescheduled'   => 'Rescheduled',
     'completed'     => 'Completed',
     'cancelled'     => 'Cancelled',
     default         => ucfirst(str_replace('_', ' ', (string) $reminder['status'])),
@@ -155,8 +159,10 @@ $curEmpId = (int) ($reminder['assigned_to'] ?? 0);
                 <div class="col-6 col-md-4">
                     <label for="pvStatus" class="form-label small fw-semibold mb-1">Status</label>
                     <select name="status" id="pvStatus" class="form-select no-select2">
+                        <option value="new" <?= $reminder['status'] === 'new' ? 'selected' : '' ?>>New</option>
                         <option value="yet_to_assign" <?= $reminder['status'] === 'yet_to_assign' ? 'selected' : '' ?>>Yet to Assign</option>
                         <option value="in_progress" <?= $reminder['status'] === 'in_progress' ? 'selected' : '' ?>>In Progress</option>
+                        <option value="rescheduled" <?= $reminder['status'] === 'rescheduled' ? 'selected' : '' ?>>Rescheduled</option>
                         <option value="completed" <?= $reminder['status'] === 'completed' ? 'selected' : '' ?>>Completed</option>
                         <option value="cancelled" <?= $reminder['status'] === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
                     </select>
@@ -200,7 +206,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     function syncViewStatus() {
         if (!empSel || !stSel) return;
-        if (stSel.value !== 'completed' && stSel.value !== 'cancelled') {
+        if (stSel.value !== 'completed' && stSel.value !== 'cancelled' && stSel.value !== 'rescheduled') {
             stSel.value = empSel.value ? 'in_progress' : 'yet_to_assign';
         }
         syncDateRequired();

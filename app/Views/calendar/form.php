@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var stSel  = document.getElementById('calStatus');
     function syncStatusWithEmp() {
         if (!empSel || !stSel) return;
-        if (stSel.value === 'completed' || stSel.value === 'cancelled') return;
+        if (stSel.value === 'completed' || stSel.value === 'cancelled' || stSel.value === 'rescheduled') return;
         stSel.value = empSel.value ? 'in_progress' : 'yet_to_assign';
     }
     if (empSel) {
@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var stSel  = document.getElementById('calStatus');
     function syncStatusWithEmp() {
         if (!empSel || !stSel) return;
-        if (stSel.value === 'completed' || stSel.value === 'cancelled') return;
+        if (stSel.value === 'completed' || stSel.value === 'cancelled' || stSel.value === 'rescheduled') return;
         stSel.value = empSel.value ? 'in_progress' : 'yet_to_assign';
     }
     if (empSel) {
@@ -58,7 +58,7 @@ $isEdit     = !empty($reminder);
 $formAction = $isEdit ? site_url('calendar/update/' . $reminder['id']) : site_url('calendar/store');
 $curPri     = old('priority', $reminder['priority'] ?? 'medium');
 $curEmp     = (string) old('assigned_to', $reminder['assigned_to'] ?? '');
-$curStatus  = old('status', $reminder['status'] ?? ($curEmp !== '' ? 'in_progress' : 'yet_to_assign'));
+$curStatus  = old('status', $reminder['status'] ?? ($curEmp !== '' ? 'in_progress' : 'new'));
 $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((string) $reminder['reminder_time'], 0, 5) : '');
 ?>
 
@@ -129,8 +129,10 @@ $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((s
                 <div class="col-12 col-md-4">
                     <label for="calStatus" class="form-label small fw-semibold mb-1">Status</label>
                     <select name="status" id="calStatus" class="form-select no-select2">
+                        <option value="new" <?= $curStatus === 'new' ? 'selected' : '' ?>>New</option>
                         <option value="yet_to_assign" <?= $curStatus === 'yet_to_assign' ? 'selected' : '' ?>>Yet to Assign</option>
                         <option value="in_progress" <?= $curStatus === 'in_progress' ? 'selected' : '' ?>>In Progress</option>
+                        <option value="rescheduled" <?= $curStatus === 'rescheduled' ? 'selected' : '' ?>>Rescheduled</option>
                         <option value="completed" <?= $curStatus === 'completed' ? 'selected' : '' ?>>Completed</option>
                         <option value="cancelled" <?= $curStatus === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
                     </select>
@@ -191,7 +193,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var stSel  = document.getElementById('calStatus');
     function syncStatusWithEmp() {
         if (!empSel || !stSel) return;
-        if (stSel.value === 'completed' || stSel.value === 'cancelled') return;
+        if (stSel.value === 'completed' || stSel.value === 'cancelled' || stSel.value === 'rescheduled') return;
         stSel.value = empSel.value ? 'in_progress' : 'yet_to_assign';
     }
     if (empSel) {

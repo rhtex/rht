@@ -35,8 +35,10 @@ class CalendarController extends BaseController
     private static function statusLabel(string $status): string
     {
         return match ($status) {
+            'new'           => 'New',
             'yet_to_assign' => 'Yet to Assign',
             'in_progress'   => 'In Progress',
+            'rescheduled'   => 'Rescheduled',
             'completed'     => 'Completed',
             'cancelled'     => 'Cancelled',
             default         => ucfirst(str_replace('_', ' ', $status)),
@@ -45,7 +47,7 @@ class CalendarController extends BaseController
 
     private function resolveStatus(string $requestedStatus, int $assignedTo): string
     {
-        if (in_array($requestedStatus, ['completed', 'cancelled'], true)) {
+        if (in_array($requestedStatus, ['new', 'rescheduled', 'completed', 'cancelled'], true)) {
             return $requestedStatus;
         }
         return $assignedTo > 0 ? 'in_progress' : 'yet_to_assign';

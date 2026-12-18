@@ -39,7 +39,9 @@
                 <h3 class="card-title mb-0">Tasks</h3>
                 <div class="d-flex align-items-center gap-1">
                     <select id="taskStatusFilter" class="form-select form-select-sm no-select2" style="width:auto;">
-                        <option value="pending" selected>Pending</option>
+                        <option value="active" selected>Active</option>
+                        <option value="yet_to_assign">Yet to Assign</option>
+                        <option value="in_progress">In Progress</option>
                         <option value="completed">Completed</option>
                         <option value="cancelled">Cancelled</option>
                         <option value="all">All</option>
@@ -58,14 +60,23 @@
                     <?php else: ?>
                         <?php foreach ($reminders as $reminder): ?>
                             <?php
-                                $st = $reminder['status'] ?? 'pending';
+                                $st = $reminder['status'] ?? 'yet_to_assign';
                                 $stBadge = match ($st) {
-                                    'completed' => 'success',
-                                    'cancelled' => 'danger',
-                                    default     => 'warning text-dark',
+                                    'completed'   => 'success',
+                                    'cancelled'   => 'danger',
+                                    'in_progress' => 'primary',
+                                    default       => 'secondary',
                                 };
+                                $stLabel = match ($st) {
+                                    'yet_to_assign' => 'Yet to Assign',
+                                    'in_progress'   => 'In Progress',
+                                    'completed'     => 'Completed',
+                                    'cancelled'     => 'Cancelled',
+                                    default         => ucfirst(str_replace('_', ' ', $st)),
+                                };
+                                $isActive = in_array($st, ['yet_to_assign', 'in_progress'], true);
                             ?>
-                            <li class="list-group-item cal-task-item <?= $st !== 'pending' ? 'd-none' : '' ?>" data-status="<?= esc($st) ?>">
+                            <li class="list-group-item cal-task-item <?= !$isActive ? 'd-none' : '' ?>" data-status="<?= esc($st) ?>">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
                                     <div style="min-width: 0; flex: 1;">
                                         <a href="<?= site_url('calendar/view/' . $reminder['id']) ?>" class="fw-bold d-block text-truncate text-decoration-none text-dark">
@@ -83,7 +94,7 @@
                                         <span class="badge bg-<?= $reminder['priority'] === 'high' ? 'danger' : ($reminder['priority'] === 'medium' ? 'warning text-dark' : 'info text-dark') ?>">
                                             <?= ucfirst($reminder['priority']) ?>
                                         </span>
-                                        <span class="badge bg-<?= $stBadge ?>"><?= ucfirst($st) ?></span>
+                                        <span class="badge bg-<?= $stBadge ?>"><?= esc($stLabel) ?></span>
                                     </div>
                                 </div>
                                 <div class="d-flex gap-1 mt-2 pt-1 border-top">
@@ -172,10 +183,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
     var statusFilter = document.getElementById('taskStatusFilter');
     function filterTaskList() {
-        var val = statusFilter ? statusFilter.value : 'pending';
+        var val = statusFilter ? statusFilter.value : 'active';
         var visible = 0;
         document.querySelectorAll('.cal-task-item').forEach(function(item) {
-            var show = (val === 'all' || item.getAttribute('data-status') === val);
+            var st = item.getAttribute('data-status');
+            var show = (val === 'all')
+                || (val === 'active' && (st === 'yet_to_assign' || st === 'in_progress'))
+                || (st === val);
             item.classList.toggle('d-none', !show);
             if (show) visible++;
         });
@@ -219,9 +233,15 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             $('#eventPriority').attr('class', 'badge ' + badgeClass).text(priorityText + ' Priority');
 
-            var st = info.event.extendedProps.status || 'pending';
-            var stClass = st === 'completed' ? 'bg-success' : (st === 'cancelled' ? 'bg-danger' : 'bg-warning text-dark');
-            $('#eventStatusBadge').attr('class', 'badge ' + stClass).text(st.charAt(0).toUpperCase() + st.slice(1));
+            var st = info.event.extendedProps.status || 'yet_to_assign';
+            var stMap = {
+                yet_to_assign: ['bg-secondary', 'Yet to Assign'],
+                in_progress:   ['bg-primary', 'In Progress'],
+                completed:     ['bg-success', 'Completed'],
+                cancelled:     ['bg-danger', 'Cancelled']
+            };
+            var stMeta = stMap[st] || ['bg-secondary', st];
+            $('#eventStatusBadge').attr('class', 'badge ' + stMeta[0]).text(stMeta[1]);
 
             if (info.event.extendedProps.assigned_name) {
                 $('#eventAssigned').text('Assigned to: ' + info.event.extendedProps.assigned_name);
@@ -233,7 +253,7 @@ document.addEventListener('DOMContentLoaded', function() {
             $('#viewEventLink').attr('href', '<?= site_url('calendar/view') ?>/' + currentEventId);
             $('#editEventLink').attr('href', '<?= site_url('calendar/edit') ?>/' + currentEventId);
 
-            if (st === 'pending') {
+            if (st === 'yet_to_assign' || st === 'in_progress') {
                 $('#completeEventBtn, #cancelEventBtn').show();
             } else {
                 $('#completeEventBtn, #cancelEventBtn').hide();

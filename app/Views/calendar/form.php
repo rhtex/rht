@@ -1,6 +1,23 @@
 <?= $this->extend('layouts/master') ?>
 
-<?= $this->section('title') ?><?= esc($title) ?><?= $this->endSection() ?>
+<?= $this->section('title') ?><?= esc($title) ?><script>
+document.addEventListener('DOMContentLoaded', function() {
+    var empSel = document.getElementById('calEmp');
+    var stSel  = document.getElementById('calStatus');
+    function syncStatusWithEmp() {
+        if (!empSel || !stSel) return;
+        if (stSel.value === 'completed' || stSel.value === 'cancelled') return;
+        stSel.value = empSel.value ? 'in_progress' : 'yet_to_assign';
+    }
+    if (empSel) {
+        empSel.addEventListener('change', syncStatusWithEmp);
+        if (window.jQuery) {
+            jQuery(empSel).on('change.select2', syncStatusWithEmp);
+        }
+    }
+});
+</script>
+<?= $this->endSection() ?>
 
 <?= $this->section('header') ?>
 <div class="row mb-3 align-items-center">
@@ -16,6 +33,23 @@
         </a>
     </div>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var empSel = document.getElementById('calEmp');
+    var stSel  = document.getElementById('calStatus');
+    function syncStatusWithEmp() {
+        if (!empSel || !stSel) return;
+        if (stSel.value === 'completed' || stSel.value === 'cancelled') return;
+        stSel.value = empSel.value ? 'in_progress' : 'yet_to_assign';
+    }
+    if (empSel) {
+        empSel.addEventListener('change', syncStatusWithEmp);
+        if (window.jQuery) {
+            jQuery(empSel).on('change.select2', syncStatusWithEmp);
+        }
+    }
+});
+</script>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -23,8 +57,8 @@
 $isEdit     = !empty($reminder);
 $formAction = $isEdit ? site_url('calendar/update/' . $reminder['id']) : site_url('calendar/store');
 $curPri     = old('priority', $reminder['priority'] ?? 'medium');
-$curStatus  = old('status', $reminder['status'] ?? 'pending');
 $curEmp     = (string) old('assigned_to', $reminder['assigned_to'] ?? '');
+$curStatus  = old('status', $reminder['status'] ?? ($curEmp !== '' ? 'in_progress' : 'yet_to_assign'));
 $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((string) $reminder['reminder_time'], 0, 5) : '');
 ?>
 
@@ -95,7 +129,8 @@ $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((s
                 <div class="col-12 col-md-4">
                     <label for="calStatus" class="form-label small fw-semibold mb-1">Status</label>
                     <select name="status" id="calStatus" class="form-select no-select2">
-                        <option value="pending" <?= $curStatus === 'pending' ? 'selected' : '' ?>>Pending</option>
+                        <option value="yet_to_assign" <?= $curStatus === 'yet_to_assign' ? 'selected' : '' ?>>Yet to Assign</option>
+                        <option value="in_progress" <?= $curStatus === 'in_progress' ? 'selected' : '' ?>>In Progress</option>
                         <option value="completed" <?= $curStatus === 'completed' ? 'selected' : '' ?>>Completed</option>
                         <option value="cancelled" <?= $curStatus === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
                     </select>
@@ -150,4 +185,21 @@ $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((s
     </div>
 </div>
 <?php endif; ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var empSel = document.getElementById('calEmp');
+    var stSel  = document.getElementById('calStatus');
+    function syncStatusWithEmp() {
+        if (!empSel || !stSel) return;
+        if (stSel.value === 'completed' || stSel.value === 'cancelled') return;
+        stSel.value = empSel.value ? 'in_progress' : 'yet_to_assign';
+    }
+    if (empSel) {
+        empSel.addEventListener('change', syncStatusWithEmp);
+        if (window.jQuery) {
+            jQuery(empSel).on('change.select2', syncStatusWithEmp);
+        }
+    }
+});
+</script>
 <?= $this->endSection() ?>

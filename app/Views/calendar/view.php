@@ -24,9 +24,17 @@
 <?= $this->section('content') ?>
 <?php
 $statusBadge = match ($reminder['status']) {
-    'completed' => 'success',
-    'cancelled' => 'danger',
-    default     => 'warning text-dark',
+    'completed'   => 'success',
+    'cancelled'   => 'danger',
+    'in_progress' => 'primary',
+    default       => 'secondary',
+};
+$statusLabel = match ($reminder['status']) {
+    'yet_to_assign' => 'Yet to Assign',
+    'in_progress'   => 'In Progress',
+    'completed'     => 'Completed',
+    'cancelled'     => 'Cancelled',
+    default         => ucfirst(str_replace('_', ' ', (string) $reminder['status'])),
 };
 $priorityBadge = match ($reminder['priority']) {
     'high'   => 'danger',
@@ -39,7 +47,7 @@ $priorityBadge = match ($reminder['priority']) {
     <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <strong><i class="fas fa-info-circle text-primary me-1"></i> Task Information</strong>
         <div class="d-flex gap-2">
-            <span class="badge bg-<?= $statusBadge ?>"><?= esc(ucfirst($reminder['status'])) ?></span>
+            <span class="badge bg-<?= $statusBadge ?>"><?= esc($statusLabel) ?></span>
             <span class="badge bg-<?= $priorityBadge ?>"><?= esc(ucfirst($reminder['priority'])) ?> Priority</span>
         </div>
     </div>
@@ -74,7 +82,7 @@ $priorityBadge = match ($reminder['priority']) {
             </div>
         </div>
 
-        <?php if (can('calendar.edit') && $reminder['status'] === 'pending'): ?>
+        <?php if (can('calendar.edit') && in_array($reminder['status'], ['yet_to_assign', 'in_progress'], true)): ?>
         <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
             <form action="<?= site_url('calendar/update/' . $reminder['id']) ?>" method="post" class="d-inline">
                 <?= csrf_field() ?>

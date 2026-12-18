@@ -32,6 +32,25 @@ class CalendarController extends BaseController
         ]);
     }
 
+    private static function statusLabel(string $status): string
+    {
+        return match ($status) {
+            'yet_to_assign' => 'Yet to Assign',
+            'in_progress'   => 'In Progress',
+            'completed'     => 'Completed',
+            'cancelled'     => 'Cancelled',
+            default         => ucfirst(str_replace('_', ' ', $status)),
+        };
+    }
+
+    private function resolveStatus(string $requestedStatus, int $assignedTo): string
+    {
+        if (in_array($requestedStatus, ['completed', 'cancelled'], true)) {
+            return $requestedStatus;
+        }
+        return $assignedTo > 0 ? 'in_progress' : 'yet_to_assign';
+    }
+
     private function activeEmployees(): array
     {
         $db = \Config\Database::connect();
@@ -232,6 +251,8 @@ class CalendarController extends BaseController
 
         $time       = trim((string) $this->request->getPost('reminder_time'));
         $assignedTo = (int) ($this->request->getPost('assigned_to') ?? 0);
+        $reqStatus  = trim((string) ($this->request->getPost('status') ?? ''));
+        $status     = $this->resolveStatus($reqStatus, $assignedTo);
         $data = [
             'title'         => trim((string) $this->request->getPost('title')),
             'description'   => trim((string) $this->request->getPost('description')),
@@ -239,7 +260,7 @@ class CalendarController extends BaseController
             'reminder_time' => $time !== '' ? $time : null,
             'priority'      => $this->request->getPost('priority') ?: 'medium',
             'assigned_to'   => $assignedTo > 0 ? $assignedTo : null,
-            'status'        => $this->request->getPost('status') ?: 'pending',
+            'status'        => $status,
         ];
 
         if ($this->reminderModel->save($data)) {
@@ -297,6 +318,7 @@ class CalendarController extends BaseController
             }
             $time       = trim((string) ($post['reminder_time'] ?? ''));
             $assignedTo = (int) ($post['assigned_to'] ?? 0);
+            $reqStatus  = (string) ($post['status'] ?? $reminder['status']);
             $updateData = [
                 'title'         => trim((string) $post['title']),
                 'description'   => trim((string) ($post['description'] ?? '')),
@@ -304,7 +326,7 @@ class CalendarController extends BaseController
                 'reminder_time' => $time !== '' ? $time : null,
                 'priority'      => $post['priority'] ?? $reminder['priority'],
                 'assigned_to'   => $assignedTo > 0 ? $assignedTo : null,
-                'status'        => $post['status'] ?? $reminder['status'],
+                'status'        => $this->resolveStatus($reqStatus, $assignedTo),
             ];
         } else {
             $updateData = array_intersect_key($post, array_flip(['title', 'description', 'reminder_date', 'reminder_time', 'priority', 'assigned_to', 'status', 'is_notified']));
@@ -336,6 +358,12 @@ class CalendarController extends BaseController
                 if ($field === 'assigned_to') {
                     $oldLabel = $this->employeeName($oldV !== '' ? (int) $oldV : null);
                     $newLabel = $this->employeeName($newV !== '' ? (int) $newV : null);
+                    $oldVals[$field] = $oldLabel;
+                    $newVals[$field] = $newLabel;
+                    $changes[] = $label . ': "' . $oldLabel . '" → "' . $newLabel . '"';
+                } elseif ($field === 'status') {
+                    $oldLabel = self::statusLabel($oldV);
+                    $newLabel = self::statusLabel($newV);
                     $oldVals[$field] = $oldLabel;
                     $newVals[$field] = $newLabel;
                     $changes[] = $label . ': "' . $oldLabel . '" → "' . $newLabel . '"';

@@ -310,15 +310,23 @@ foreach ($reminders as $rem) {
 <!-- Tasks on Clicked Date Modal -->
 <div class="modal fade" id="calDateTasksModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-primary text-white py-2">
-                <h5 class="modal-title fs-6 fw-bold"><i class="far fa-calendar-alt me-2"></i>Tasks on <span id="calDateModalTitle"></span></h5>
+        <div class="modal-content border-0 shadow-lg overflow-hidden">
+            <div class="modal-header text-white py-3 border-0" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="rounded-circle bg-white bg-opacity-25 d-inline-flex align-items-center justify-content-center" style="width:34px;height:34px;">
+                        <i class="far fa-calendar-alt"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fs-6 fw-bold mb-0">Tasks on <span id="calDateModalTitle"></span></h5>
+                        <div class="small text-white-50" id="calDateModalSubtitle"></div>
+                    </div>
+                </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-0" id="calDateModalBody" style="max-height: 60vh; overflow-y: auto;"></div>
-            <div class="modal-footer py-2 justify-content-between">
+            <div class="modal-body p-3" id="calDateModalBody" style="max-height: 62vh; overflow-y: auto; background: #f8fafc;"></div>
+            <div class="modal-footer py-2 bg-white border-top justify-content-between">
                 <?php if (can('calendar.create')): ?>
-                <a href="#" id="calDateAddTaskBtn" class="btn btn-sm btn-primary">
+                <a href="#" id="calDateAddTaskBtn" class="btn btn-sm btn-primary fw-semibold">
                     <i class="fas fa-plus me-1"></i> Add Task on This Date
                 </a>
                 <?php else: ?>
@@ -444,33 +452,43 @@ document.addEventListener('DOMContentLoaded', function() {
             };
 
             var bodyHtml = '';
+            $('#calDateModalSubtitle').text(matches.length + ' task' + (matches.length === 1 ? '' : 's') + ' scheduled');
             if (!matches.length) {
-                bodyHtml = '<div class="text-center text-muted py-4 small">No tasks scheduled on ' + escHtml(niceDate) + '.</div>';
+                bodyHtml = '<div class="text-center text-muted py-5">'
+                    + '<i class="far fa-calendar-times fa-2x mb-2 opacity-50"></i>'
+                    + '<div class="fw-semibold">No tasks scheduled</div>'
+                    + '<div class="small">No tasks found on ' + escHtml(niceDate) + '.</div>'
+                    + '</div>';
             } else {
-                bodyHtml = '<div class="list-group list-group-flush">';
+                var prioBorder = { high: '#dc3545', medium: '#f59e0b', low: '#0ea5e9' };
                 matches.forEach(function(t, idx) {
                     var sm = stMap[t.status] || ['bg-secondary', t.status];
                     var pm = prMap[t.priority] || ['bg-info text-dark', t.priority];
-                    bodyHtml += '<div class="list-group-item">'
-                        + '<div class="d-flex justify-content-between align-items-start gap-2">'
-                        + '<div style="min-width:0;flex:1;">'
-                        + '<div class="fw-bold text-dark">#' + (idx + 1) + ' ' + escHtml(t.title) + '</div>'
-                        + (t.reminder_time ? '<div class="small text-muted"><i class="far fa-clock me-1"></i>' + escHtml(t.reminder_time) + '</div>' : '')
-                        + (t.assigned_name ? '<div class="small text-primary mt-1"><i class="fas fa-user-check me-1"></i>' + escHtml(t.assigned_name) + '</div>' : '')
-                        + (t.description ? '<div class="small text-muted mt-1">' + escHtml(t.description) + '</div>' : '')
+                    var bColor = prioBorder[t.priority] || '#0ea5e9';
+                    bodyHtml += '<div class="card border-0 shadow-sm mb-2" style="border-left: 4px solid ' + bColor + ' !important;">'
+                        + '<div class="card-body p-3">'
+                        + '<div class="d-flex justify-content-between align-items-start gap-2 mb-2">'
+                        + '<div class="d-flex align-items-center gap-2" style="min-width:0;flex:1;">'
+                        + '<span class="badge bg-light text-dark border">#' + (idx + 1) + '</span>'
+                        + '<a href="<?= site_url('calendar/view') ?>/' + t.id + '" class="fw-bold text-dark text-decoration-none text-truncate">' + escHtml(t.title) + '</a>'
                         + '</div>'
-                        + '<div class="d-flex flex-column align-items-end gap-1 flex-shrink-0">'
-                        + '<span class="badge ' + pm[0] + '">' + escHtml(pm[1]) + '</span>'
-                        + '<span class="badge ' + sm[0] + '">' + escHtml(sm[1]) + '</span>'
+                        + '<div class="d-flex flex-wrap gap-1 flex-shrink-0">'
+                        + '<span class="badge rounded-pill ' + pm[0] + '">' + escHtml(pm[1]) + '</span>'
+                        + '<span class="badge rounded-pill ' + sm[0] + '">' + escHtml(sm[1]) + '</span>'
                         + '</div>'
                         + '</div>'
-                        + '<div class="d-flex gap-1 mt-2 pt-2 border-top">'
-                        + '<a href="<?= site_url('calendar/view') ?>/' + t.id + '" class="btn btn-xs btn-sm btn-outline-secondary py-0 px-2"><i class="fas fa-eye me-1"></i> View &amp; History</a>'
-                        + '<?php if (can('calendar.edit')): ?><a href="<?= site_url('calendar/edit') ?>/' + t.id + '" class="btn btn-xs btn-sm btn-outline-primary py-0 px-2"><i class="fas fa-edit me-1"></i> Edit</a><?php endif; ?>'
+                        + '<div class="d-flex flex-wrap gap-2 small mb-2">'
+                        + (t.reminder_time ? '<span class="badge bg-light text-secondary border fw-normal"><i class="far fa-clock me-1"></i>' + escHtml(t.reminder_time) + '</span>' : '')
+                        + (t.assigned_name ? '<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle fw-normal"><i class="fas fa-user-check me-1"></i>' + escHtml(t.assigned_name) + '</span>' : '<span class="badge bg-light text-muted border fw-normal">Unassigned</span>')
+                        + '</div>'
+                        + (t.description ? '<div class="small text-secondary bg-light rounded p-2 mb-2 border">' + escHtml(t.description) + '</div>' : '')
+                        + '<div class="d-flex gap-2 pt-2 border-top">'
+                        + '<a href="<?= site_url('calendar/view') ?>/' + t.id + '" class="btn btn-sm btn-outline-secondary py-1 px-2"><i class="fas fa-eye me-1"></i> View &amp; History</a>'
+                        + '<?php if (can('calendar.edit')): ?><a href="<?= site_url('calendar/edit') ?>/' + t.id + '" class="btn btn-sm btn-outline-primary py-1 px-2"><i class="fas fa-edit me-1"></i> Edit</a><?php endif; ?>'
+                        + '</div>'
                         + '</div>'
                         + '</div>';
                 });
-                bodyHtml += '</div>';
             }
             $('#calDateModalBody').html(bodyHtml);
             $('#calDateTasksModal').modal('show');

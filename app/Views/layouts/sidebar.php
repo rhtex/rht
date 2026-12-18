@@ -59,13 +59,11 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <p><?= lang("App.calendar_tasks") ?></p>
                     </a>
                 </li>
-                <li class="nav-item">
+                <li class="nav-item has-notif-badge">
                     <a href="<?= site_url('calendar/notifications') ?>" class="nav-link <?= ($segment1 == 'calendar' && ($segment2 ?? '') === 'notifications') ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-bell text-warning"></i>
-                        <p class="d-flex align-items-center justify-content-between flex-grow-1 mb-0">
-                            <span>Notifications</span>
-                            <span class="nav-badge badge rounded-pill <?= $sbNotifCount > 0 ? 'bg-danger' : 'bg-secondary' ?> ms-auto"><?= $sbNotifCount ?></span>
-                        </p>
+                        <p>Notifications</p>
+                        <span class="sidebar-notif-badge <?= $sbNotifCount > 0 ? 'has-pending' : 'is-empty' ?>"><?= $sbNotifCount ?></span>
                     </a>
                 </li>
                 <?php endif; ?>

@@ -225,6 +225,9 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     // Calendar Routes
     $routes->group('calendar', ['filter' => 'permission:calendar.view'], function ($routes) {
         $routes->get('/', 'CalendarController::index');
+        $routes->get('create', 'CalendarController::create', ['filter' => 'permission:calendar.create']);
+        $routes->get('edit/(:num)', 'CalendarController::edit/$1', ['filter' => 'permission:calendar.edit']);
+        $routes->get('history', 'CalendarController::history');
         $routes->get('fetch', 'CalendarController::fetchEvents');
         $routes->post('store', 'CalendarController::store', ['filter' => 'permission:calendar.create']);
         $routes->post('update/(:num)', 'CalendarController::update/$1', ['filter' => 'permission:calendar.edit']);

@@ -187,20 +187,20 @@ class CalendarController extends BaseController
      */
     public function fetchEvents()
     {
-        $start = $this->request->getGet('start');
-        $end   = $this->request->getGet('end');
+        $start = substr(trim((string) $this->request->getGet('start')), 0, 10);
+        $end   = substr(trim((string) $this->request->getGet('end')), 0, 10);
 
         $db = \Config\Database::connect();
         $builder = $db->table('calendar_reminders r')
             ->select("r.*, TRIM(CONCAT(e.first_name, ' ', e.last_name)) AS assigned_name", false)
             ->join('employees e', 'e.id = r.assigned_to', 'left');
-        if ($start) {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) {
             $builder->where('r.reminder_date >=', $start);
         }
-        if ($end) {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $end)) {
             $builder->where('r.reminder_date <=', $end);
         }
-        $reminders = $builder->get()->getResultArray();
+        $reminders = $builder->orderBy('r.reminder_date', 'ASC')->get()->getResultArray();
 
         $events = [];
         foreach ($reminders as $reminder) {

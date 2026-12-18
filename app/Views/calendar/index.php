@@ -32,11 +32,65 @@
     </div>
 <?php endif; ?>
 
+<?php
+$cntActive = 0; $cntUnassigned = 0; $cntInProg = 0; $cntCompleted = 0;
+foreach ($reminders as $rem) {
+    $rst = $rem['status'] ?? 'new';
+    if (in_array($rst, ['new', 'yet_to_assign', 'in_progress', 'rescheduled'], true)) {
+        $cntActive++;
+    }
+    if (in_array($rst, ['new', 'yet_to_assign'], true)) {
+        $cntUnassigned++;
+    }
+    if (in_array($rst, ['in_progress', 'rescheduled'], true)) {
+        $cntInProg++;
+    }
+    if ($rst === 'completed') {
+        $cntCompleted++;
+    }
+}
+?>
+
+<!-- Summary KPI Strip -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3">
+        <div class="bt-stat bt-g-blue">
+            <i class="fas fa-tasks bt-stat-icon"></i>
+            <div class="bt-stat-num"><?= $cntActive ?></div>
+            <div class="bt-stat-label" style="font-size:.72rem;">Active Tasks</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="bt-stat bt-g-amber">
+            <i class="fas fa-user-clock bt-stat-icon"></i>
+            <div class="bt-stat-num"><?= $cntUnassigned ?></div>
+            <div class="bt-stat-label" style="font-size:.72rem;">New / Yet to Assign</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="bt-stat bt-g-purple">
+            <i class="fas fa-spinner bt-stat-icon"></i>
+            <div class="bt-stat-num"><?= $cntInProg ?></div>
+            <div class="bt-stat-label" style="font-size:.72rem;">In Progress / Rescheduled</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="bt-stat bt-g-green">
+            <i class="fas fa-check-circle bt-stat-icon"></i>
+            <div class="bt-stat-num"><?= $cntCompleted ?></div>
+            <div class="bt-stat-label" style="font-size:.72rem;">Completed</div>
+        </div>
+    </div>
+</div>
+
 <div class="row g-3">
     <div class="col-12 col-lg-6">
-        <div class="card card-primary card-outline shadow-sm h-100">
+        <div class="card border-0 shadow-sm h-100">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <h3 class="card-title mb-0">Tasks</h3>
+                <h3 class="card-title mb-0 d-flex align-items-center gap-2">
+                    <i class="fas fa-list-ul"></i> Tasks
+                    <span class="badge bg-white text-primary rounded-pill" id="visibleTaskCount"><?= $cntActive ?></span>
+                </h3>
                 <div class="d-flex align-items-center flex-wrap gap-1">
                     <select id="taskStatusFilter" class="form-select form-select-sm no-select2" style="width:auto;">
                         <option value="active" selected>Active</option>
@@ -49,8 +103,8 @@
                         <option value="all">All</option>
                     </select>
                     <?php if (can('calendar.create')): ?>
-                    <a href="<?= site_url('calendar/create') ?>" class="btn btn-primary btn-sm">
-                        <i class="fas fa-plus"></i> Add
+                    <a href="<?= site_url('calendar/create') ?>" class="btn btn-light btn-sm fw-semibold text-primary">
+                        <i class="fas fa-plus me-1"></i> Add
                     </a>
                     <?php endif; ?>
                 </div>
@@ -95,7 +149,7 @@
                                 };
                                 $isActive = in_array($st, ['new', 'yet_to_assign', 'in_progress', 'rescheduled'], true);
                             ?>
-                            <li class="list-group-item cal-task-item <?= !$isActive ? 'd-none' : '' ?>" data-status="<?= esc($st) ?>" data-date="<?= esc($reminder['reminder_date']) ?>">
+                            <li class="list-group-item cal-task-item prio-<?= esc($reminder['priority']) ?> <?= !$isActive ? 'd-none' : '' ?>" data-status="<?= esc($st) ?>" data-date="<?= esc($reminder['reminder_date']) ?>">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
                                     <div style="min-width: 0; flex: 1;">
                                         <a href="<?= site_url('calendar/view/' . $reminder['id']) ?>" class="fw-bold d-block text-truncate text-decoration-none text-dark">
@@ -135,9 +189,18 @@
         </div>
     </div>
     <div class="col-12 col-lg-6">
-        <div class="card card-primary shadow-sm h-100">
-            <div class="card-body p-2">
-                <div id="calendar" style="min-height: 600px;"></div>
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2" style="background: linear-gradient(135deg, #065f46 0%, #059669 100%) !important;">
+                <h3 class="card-title mb-0"><i class="far fa-calendar-alt me-1"></i> Calendar Schedule</h3>
+                <div class="d-flex flex-wrap gap-1 small">
+                    <span class="badge bg-danger">High</span>
+                    <span class="badge bg-warning text-dark">Medium</span>
+                    <span class="badge bg-success border border-light">Low</span>
+                    <span class="badge bg-secondary">Completed</span>
+                </div>
+            </div>
+            <div class="card-body p-3">
+                <div id="calendar" style="min-height: 560px;"></div>
             </div>
         </div>
     </div>
@@ -278,6 +341,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
         var emptyEl = document.getElementById('noFilteredTasks');
         if (emptyEl) emptyEl.classList.toggle('d-none', visible > 0);
+        var countEl = document.getElementById('visibleTaskCount');
+        if (countEl) countEl.textContent = String(visible);
     }
     if (statusFilter) statusFilter.addEventListener('change', filterTaskList);
     [dateFromInput, dateToInput].forEach(function(el) {
@@ -412,7 +477,29 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 <style>
-    .fc-event { cursor: pointer; border: none; }
-    .fc-daygrid-event { padding: 2px 5px; }
+    .cal-task-item {
+        border-left: 4px solid #0dcaf0;
+        padding: 12px 14px;
+        transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+    .cal-task-item.prio-high { border-left-color: #dc3545; }
+    .cal-task-item.prio-medium { border-left-color: #f59e0b; }
+    .cal-task-item.prio-low { border-left-color: #0ea5e9; }
+    .cal-task-item:hover { background-color: #f8fafc; }
+    #calendar .fc-toolbar-title { font-size: 1.15rem; font-weight: 700; color: #0f172a; }
+    #calendar .fc-button-primary {
+        background-color: #1e40af;
+        border-color: #1e40af;
+        font-size: 0.8rem;
+        padding: 0.3rem 0.65rem;
+    }
+    #calendar .fc-button-primary:hover,
+    #calendar .fc-button-primary.fc-button-active {
+        background-color: #1e3a8a;
+        border-color: #1e3a8a;
+    }
+    #calendar .fc-day-today { background-color: #eff6ff !important; }
+    .fc-event { cursor: pointer; border: none; border-radius: 6px; font-weight: 600; font-size: 0.78rem; }
+    .fc-daygrid-event { padding: 2px 6px; }
 </style>
 <?= $this->endSection() ?>

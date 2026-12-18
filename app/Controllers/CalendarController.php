@@ -305,11 +305,19 @@ class CalendarController extends BaseController
         $nextDate     = trim((string) ($req->getPost('next_date') ?? ''));
         $moveDate     = $req->getPost('update_reminder_date') === '1';
 
-        if ($nextDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $nextDate)) {
-            return redirect()->back()->withInput()->with('error', 'Please enter a valid follow-up date.');
-        }
-
         $newStatus  = $this->resolveStatus($reqStatus, $assignedTo);
+
+        if (!in_array($newStatus, ['completed', 'cancelled'], true) && $nextDate === '') {
+            return redirect()->back()->withInput()->with('error', 'Next / Follow-up Date is required.');
+        }
+        if ($nextDate !== '') {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $nextDate)) {
+                return redirect()->back()->withInput()->with('error', 'Please enter a valid follow-up date.');
+            }
+            if ($nextDate <= date('Y-m-d')) {
+                return redirect()->back()->withInput()->with('error', 'Next / Follow-up Date must be a future date.');
+            }
+        }
         $updateData = [
             'assigned_to' => $assignedTo > 0 ? $assignedTo : null,
             'status'      => $newStatus,

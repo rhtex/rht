@@ -139,8 +139,8 @@ $curEmpId = (int) ($reminder['assigned_to'] ?? 0);
                 </div>
 
                 <div class="col-6 col-md-4">
-                    <label for="pvNextDate" class="form-label small fw-semibold mb-1">Next / Follow-up Date (Optional)</label>
-                    <input type="date" name="next_date" id="pvNextDate" class="form-control" min="<?= date('Y-m-d') ?>" value="<?= esc(old('next_date', '')) ?>">
+                    <label for="pvNextDate" class="form-label small fw-semibold mb-1">Next / Follow-up Date <span class="text-danger" id="pvNextDateStar">*</span></label>
+                    <input type="date" name="next_date" id="pvNextDate" class="form-control" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" value="<?= esc(old('next_date', '')) ?>" <?= !in_array($reminder['status'], ['completed', 'cancelled'], true) ? 'required' : '' ?>>
                     <div class="form-check mt-1">
                         <input class="form-check-input" type="checkbox" name="update_reminder_date" value="1" id="pvMoveDate" checked>
                         <label class="form-check-label small text-muted" for="pvMoveDate">Reschedule task to this date</label>
@@ -164,19 +164,31 @@ $curEmpId = (int) ($reminder['assigned_to'] ?? 0);
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    var empSel = document.getElementById('pvEmp');
-    var stSel  = document.getElementById('pvStatus');
+    var empSel   = document.getElementById('pvEmp');
+    var stSel    = document.getElementById('pvStatus');
+    var nextDate = document.getElementById('pvNextDate');
+    var nextStar = document.getElementById('pvNextDateStar');
+    function syncDateRequired() {
+        if (!stSel || !nextDate) return;
+        var isClosed = (stSel.value === 'completed' || stSel.value === 'cancelled');
+        nextDate.required = !isClosed;
+        if (nextStar) nextStar.style.display = isClosed ? 'none' : '';
+    }
     function syncViewStatus() {
         if (!empSel || !stSel) return;
-        if (stSel.value === 'completed' || stSel.value === 'cancelled') return;
-        stSel.value = empSel.value ? 'in_progress' : 'yet_to_assign';
+        if (stSel.value !== 'completed' && stSel.value !== 'cancelled') {
+            stSel.value = empSel.value ? 'in_progress' : 'yet_to_assign';
+        }
+        syncDateRequired();
     }
+    if (stSel) stSel.addEventListener('change', syncDateRequired);
     if (empSel) {
         empSel.addEventListener('change', syncViewStatus);
         if (window.jQuery) {
             jQuery(empSel).on('change.select2', syncViewStatus);
         }
     }
+    syncDateRequired();
 });
 </script>
 <?php endif; ?>

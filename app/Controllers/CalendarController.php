@@ -45,21 +45,86 @@ class CalendarController extends BaseController
         };
     }
 
-    private function resolveStatus(string $requestedStatus, int $assignedTo): string
+    private const STATUSES   = ['new', 'yet_to_assign', 'in_progress', 'rescheduled', 'completed', 'cancelled'];
+    private const PRIORITIES = ['low', 'medium', 'high'];
+
+    /**
+     * Normalise a requested status. Allocating an employee to a brand-new task moves it to In Progress;
+     * In Progress / Yet to Assign are always derived from whether an employee is assigned.
+     */
+    private function resolveStatus(string $requestedStatus, int $assignedTo, bool $justAllocated = false): string
     {
+        if (!in_array($requestedStatus, self::STATUSES, true)) {
+            $requestedStatus = '';
+        }
+        if ($requestedStatus === 'new' && $assignedTo > 0 && $justAllocated) {
+            return 'in_progress';
+        }
         if (in_array($requestedStatus, ['new', 'rescheduled', 'completed', 'cancelled'], true)) {
             return $requestedStatus;
         }
         return $assignedTo > 0 ? 'in_progress' : 'yet_to_assign';
     }
 
-    private function activeEmployees(): array
+    private function normalizePriority(?string $p, string $fallback = 'medium'): string
     {
-        $db = \Config\Database::connect();
-        return $db->table('employees')
-            ->select("id, TRIM(CONCAT(first_name, ' ', last_name)) AS full_name", false)
+        $p = strtolower(trim((string) $p));
+        return in_array($p, self::PRIORITIES, true) ? $p : $fallback;
+    }
+
+    /**
+     * An employee can be (re)assigned only if active and not deleted. The current assignee is always kept valid.
+     */
+    private function assigneeError(int $assignedTo, int $currentAssignee = 0): ?string
+    {
+        if ($assignedTo <= 0 || $assignedTo === $currentAssignee) {
+            return null;
+        }
+        $row = \Config\Database::connect()->table('employees')
+            ->select('id')
+            ->where('id', $assignedTo)
             ->where('status', 'active')
             ->where('deleted_at', null)
+            ->get()
+            ->getRowArray();
+        return $row ? null : 'Selected employee is not available (inactive or not found).';
+    }
+
+    /**
+     * Re-arm the reminder (is_notified = 0) whenever the schedule, assignee, or open/closed state changes,
+     * otherwise a rescheduled / reassigned / reopened task would never notify again.
+     */
+    private function applyNotifyReset(array $reminder, array &$updateData): void
+    {
+        $dateChanged = isset($updateData['reminder_date']) && (string) $updateData['reminder_date'] !== (string) $reminder['reminder_date'];
+        $timeChanged = array_key_exists('reminder_time', $updateData)
+            && substr((string) ($updateData['reminder_time'] ?? ''), 0, 5) !== substr((string) ($reminder['reminder_time'] ?? ''), 0, 5);
+        $assigneeChanged = array_key_exists('assigned_to', $updateData)
+            && (int) ($updateData['assigned_to'] ?? 0) !== (int) ($reminder['assigned_to'] ?? 0);
+        $reopened = isset($updateData['status'])
+            && in_array($reminder['status'], ['completed', 'cancelled'], true)
+            && !in_array($updateData['status'], ['completed', 'cancelled'], true);
+
+        if ($dateChanged || $timeChanged || $assigneeChanged || $reopened) {
+            $updateData['is_notified'] = 0;
+        }
+    }
+
+    /**
+     * Active employees for the assignee dropdown. The currently assigned employee is always included
+     * (flagged inactive when applicable) so saving the form never silently unassigns them.
+     */
+    private function activeEmployees(int $includeId = 0): array
+    {
+        $db = \Config\Database::connect();
+        $b  = $db->table('employees')
+            ->select("id, CASE WHEN status = 'active' AND deleted_at IS NULL THEN TRIM(CONCAT(first_name, ' ', last_name)) ELSE CONCAT(TRIM(CONCAT(first_name, ' ', last_name)), ' (inactive)') END AS full_name", false)
+            ->groupStart()
+                ->groupStart()->where('status', 'active')->where('deleted_at', null)->groupEnd();
+        if ($includeId > 0) {
+            $b->orWhere('id', $includeId);
+        }
+        return $b->groupEnd()
             ->orderBy('first_name', 'ASC')
             ->orderBy('last_name', 'ASC')
             ->get()
@@ -145,7 +210,7 @@ class CalendarController extends BaseController
         return view('calendar/view', [
             'title'     => 'View Task - ' . $reminder['title'],
             'reminder'  => $reminder,
-            'employees' => $this->activeEmployees(),
+            'employees' => $this->activeEmployees((int) ($reminder['assigned_to'] ?? 0)),
             'history'   => $history,
         ]);
     }
@@ -168,7 +233,7 @@ class CalendarController extends BaseController
         return view('calendar/form', [
             'title'     => 'Edit Task / Reminder',
             'reminder'  => $reminder,
-            'employees' => $this->activeEmployees(),
+            'employees' => $this->activeEmployees((int) ($reminder['assigned_to'] ?? 0)),
             'history'   => $history,
         ]);
     }
@@ -260,14 +325,20 @@ class CalendarController extends BaseController
 
         $time       = trim((string) $this->request->getPost('reminder_time'));
         $assignedTo = (int) ($this->request->getPost('assigned_to') ?? 0);
+        if ($err = $this->assigneeError($assignedTo)) {
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['success' => false, 'message' => $err, 'errors' => ['assigned_to' => $err]]);
+            }
+            return redirect()->back()->withInput()->with('error', $err);
+        }
         $reqStatus  = trim((string) ($this->request->getPost('status') ?? ''));
-        $status     = $this->resolveStatus($reqStatus, $assignedTo);
+        $status     = $this->resolveStatus($reqStatus, $assignedTo, $assignedTo > 0);
         $data = [
             'title'         => trim((string) $this->request->getPost('title')),
             'description'   => trim((string) $this->request->getPost('description')),
             'reminder_date' => $this->request->getPost('reminder_date'),
             'reminder_time' => $time !== '' ? $time : null,
-            'priority'      => $this->request->getPost('priority') ?: 'medium',
+            'priority'      => $this->normalizePriority($this->request->getPost('priority')),
             'assigned_to'   => $assignedTo > 0 ? $assignedTo : null,
             'status'        => $status,
         ];
@@ -308,12 +379,17 @@ class CalendarController extends BaseController
 
         $req          = $this->request;
         $assignedTo   = (int) ($req->getPost('assigned_to') ?? 0);
+        $oldEmpId     = (int) ($reminder['assigned_to'] ?? 0);
+        if ($err = $this->assigneeError($assignedTo, $oldEmpId)) {
+            return redirect()->back()->withInput()->with('error', $err);
+        }
         $reqStatus    = trim((string) ($req->getPost('status') ?? $reminder['status']));
         $progressNote = trim((string) ($req->getPost('progress_note') ?? ''));
         $nextDate     = trim((string) ($req->getPost('next_date') ?? ''));
         $moveDate     = $req->getPost('update_reminder_date') === '1';
 
-        $newStatus  = $this->resolveStatus($reqStatus, $assignedTo);
+        $justAllocated = ($oldEmpId === 0 && $assignedTo > 0);
+        $newStatus     = $this->resolveStatus($reqStatus, $assignedTo, $justAllocated);
 
         if (!in_array($newStatus, ['completed', 'cancelled'], true) && $nextDate === '') {
             return redirect()->back()->withInput()->with('error', 'Next / Follow-up Date is required.');
@@ -326,6 +402,11 @@ class CalendarController extends BaseController
                 return redirect()->back()->withInput()->with('error', 'Next / Follow-up Date must be a future date.');
             }
         }
+        if ($nextDate !== '' && $moveDate && (string) $reminder['reminder_date'] !== $nextDate
+            && $reqStatus === (string) $reminder['status']
+            && !in_array($newStatus, ['completed', 'cancelled'], true)) {
+            $newStatus = 'rescheduled';
+        }
         $updateData = [
             'assigned_to' => $assignedTo > 0 ? $assignedTo : null,
             'status'      => $newStatus,
@@ -333,6 +414,7 @@ class CalendarController extends BaseController
         if ($nextDate !== '' && $moveDate) {
             $updateData['reminder_date'] = $nextDate;
         }
+        $this->applyNotifyReset($reminder, $updateData);
 
         $summaryParts = [];
         $oldVals      = [];
@@ -426,19 +508,52 @@ class CalendarController extends BaseController
             }
             $time       = trim((string) ($post['reminder_time'] ?? ''));
             $assignedTo = (int) ($post['assigned_to'] ?? 0);
-            $reqStatus  = (string) ($post['status'] ?? $reminder['status']);
+            $oldEmpId   = (int) ($reminder['assigned_to'] ?? 0);
+            if ($err = $this->assigneeError($assignedTo, $oldEmpId)) {
+                if ($this->request->isAJAX()) {
+                    return $this->response->setJSON(['success' => false, 'message' => $err, 'errors' => ['assigned_to' => $err]]);
+                }
+                return redirect()->back()->withInput()->with('error', $err);
+            }
+            $reqStatus     = (string) ($post['status'] ?? $reminder['status']);
+            $justAllocated = ($oldEmpId === 0 && $assignedTo > 0);
+            if ((string) $post['reminder_date'] !== (string) $reminder['reminder_date']
+                && $reqStatus === (string) $reminder['status']
+                && !in_array($reqStatus, ['completed', 'cancelled'], true)) {
+                $reqStatus = 'rescheduled';
+            }
             $updateData = [
                 'title'         => trim((string) $post['title']),
                 'description'   => trim((string) ($post['description'] ?? '')),
                 'reminder_date' => $post['reminder_date'],
                 'reminder_time' => $time !== '' ? $time : null,
-                'priority'      => $post['priority'] ?? $reminder['priority'],
+                'priority'      => $this->normalizePriority($post['priority'] ?? null, (string) $reminder['priority']),
                 'assigned_to'   => $assignedTo > 0 ? $assignedTo : null,
-                'status'        => $this->resolveStatus($reqStatus, $assignedTo),
+                'status'        => $this->resolveStatus($reqStatus, $assignedTo, $justAllocated),
             ];
         } else {
             $updateData = array_intersect_key($post, array_flip(['title', 'description', 'reminder_date', 'reminder_time', 'priority', 'assigned_to', 'status', 'is_notified']));
+            if (array_key_exists('assigned_to', $updateData)) {
+                $assignedTo = (int) $updateData['assigned_to'];
+                if ($err = $this->assigneeError($assignedTo, (int) ($reminder['assigned_to'] ?? 0))) {
+                    if ($this->request->isAJAX()) {
+                        return $this->response->setJSON(['success' => false, 'message' => $err]);
+                    }
+                    return redirect()->back()->with('error', $err);
+                }
+                $updateData['assigned_to'] = $assignedTo > 0 ? $assignedTo : null;
+            }
+            if (isset($updateData['priority'])) {
+                $updateData['priority'] = $this->normalizePriority((string) $updateData['priority'], (string) $reminder['priority']);
+            }
+            if (isset($updateData['status'])) {
+                $effAssignee = array_key_exists('assigned_to', $updateData)
+                    ? (int) ($updateData['assigned_to'] ?? 0)
+                    : (int) ($reminder['assigned_to'] ?? 0);
+                $updateData['status'] = $this->resolveStatus((string) $updateData['status'], $effAssignee);
+            }
         }
+        $this->applyNotifyReset($reminder, $updateData);
 
         $tracked = [
             'title'         => 'Title',
@@ -568,18 +683,13 @@ class CalendarController extends BaseController
      */
     public function checkReminders()
     {
-        $dueReminders = $this->reminderModel->getDueReminders();
-
-        if (empty($dueReminders)) {
-            return $this->response->setJSON(['success' => true, 'count' => 0]);
-        }
-
-        $notifiedCount = 0;
-        foreach ($dueReminders as $reminder) {
-            $this->reminderModel->update($reminder['id'], ['is_notified' => 1]);
-            $notifiedCount++;
-        }
-
-        return $this->response->setJSON(['success' => true, 'count' => $notifiedCount]);
+        $result = \App\Libraries\CalendarReminderNotifier::run();
+        return $this->response->setJSON([
+            'success' => true,
+            'count'   => $result['notified'],
+            'due'     => $result['due'],
+            'skipped' => $result['skipped'],
+            'failed'  => $result['failed'],
+        ]);
     }
 }

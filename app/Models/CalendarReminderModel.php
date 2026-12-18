@@ -24,12 +24,25 @@ class CalendarReminderModel extends Model
     /**
      * Get reminders due today that haven't been notified yet
      */
+    /**
+     * Active reminders that are due now (date reached and, for today, time reached)
+     * and have not been notified yet.
+     */
     public function getDueReminders()
     {
-        return $this->where('reminder_date <=', date('Y-m-d'))
+        $rows = $this->where('reminder_date <=', date('Y-m-d'))
                     ->whereIn('status', ['new', 'yet_to_assign', 'in_progress', 'rescheduled'])
                     ->where('is_notified', 0)
                     ->findAll();
+
+        $today = date('Y-m-d');
+        $now   = date('H:i:s');
+        return array_values(array_filter($rows, static function ($r) use ($today, $now) {
+            if ($r['reminder_date'] < $today) {
+                return true;
+            }
+            return empty($r['reminder_time']) || (string) $r['reminder_time'] <= $now;
+        }));
     }
 
     /**

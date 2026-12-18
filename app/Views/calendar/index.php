@@ -151,9 +151,10 @@ foreach ($reminders as $rem) {
                                     'cancelled'     => 'Cancelled',
                                     default         => ucfirst(str_replace('_', ' ', $st)),
                                 };
-                                $isActive = in_array($st, ['new', 'yet_to_assign', 'in_progress', 'rescheduled'], true);
+                                $isActive  = in_array($st, ['new', 'yet_to_assign', 'in_progress', 'rescheduled'], true);
+                                $isOverdue = $isActive && (string) ($reminder['reminder_date'] ?? '') < date('Y-m-d');
                             ?>
-                            <li class="list-group-item cal-task-item prio-<?= esc($reminder['priority']) ?> <?= !$isActive ? 'd-none' : '' ?>"
+                            <li class="list-group-item cal-task-item prio-<?= esc($reminder['priority']) ?> <?= $isOverdue ? 'cal-task-overdue' : '' ?> <?= !$isActive ? 'd-none' : '' ?>"
                                 data-status="<?= esc($st) ?>"
                                 data-date="<?= esc($reminder['reminder_date']) ?>"
                                 data-search="<?= esc(strtolower($reminder['title'] . ' ' . ($reminder['assigned_name'] ?? ''))) ?>">
@@ -163,9 +164,10 @@ foreach ($reminders as $rem) {
                                         <a href="<?= site_url('calendar/view/' . $reminder['id']) ?>" class="fw-bold d-block text-truncate text-decoration-none text-dark">
                                             <?= esc($reminder['title']) ?>
                                         </a>
-                                        <small class="text-muted d-block">
+                                        <small class="<?= $isOverdue ? 'text-danger fw-semibold' : 'text-muted' ?> d-block">
                                             <i class="far fa-calendar-alt"></i> <?= date('d M, Y', strtotime($reminder['reminder_date'])) ?>
                                             <?= !empty($reminder['reminder_time']) ? ' &middot; ' . esc(substr((string) $reminder['reminder_time'], 0, 5)) : '' ?>
+                                            <?php if ($isOverdue): ?><span class="badge bg-danger ms-1">Overdue</span><?php endif; ?>
                                         </small>
                                         <?php if (!empty($reminder['assigned_name'])): ?>
                                             <div class="small text-primary mt-1"><i class="fas fa-user-check me-1"></i><?= esc($reminder['assigned_name']) ?></div>
@@ -619,6 +621,7 @@ document.addEventListener('DOMContentLoaded', function() {
     .cal-task-item.prio-high { border-left-color: #dc3545; }
     .cal-task-item.prio-medium { border-left-color: #f59e0b; }
     .cal-task-item.prio-low { border-left-color: #0ea5e9; }
+    .cal-task-item.cal-task-overdue { background-color: #fff5f5; }
     .cal-task-item:hover { background-color: #f8fafc; }
     #calendar .fc-toolbar-title { font-size: 1.15rem; font-weight: 700; color: #0f172a; }
     #calendar .fc-button-primary {

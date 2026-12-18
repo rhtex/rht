@@ -58,13 +58,18 @@ $priorityBadge = match ($reminder['priority']) {
     'medium' => 'warning text-dark',
     default  => 'info text-dark',
 };
-$curEmpId = (int) ($reminder['assigned_to'] ?? 0);
+$curEmpId  = (int) ($reminder['assigned_to'] ?? 0);
+$isOverdue = !in_array($reminder['status'], ['completed', 'cancelled'], true)
+    && (string) ($reminder['reminder_date'] ?? '') < date('Y-m-d');
 ?>
 
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <strong><i class="fas fa-info-circle text-primary me-1"></i> Task Information</strong>
         <div class="d-flex gap-2">
+            <?php if ($isOverdue): ?>
+                <span class="badge bg-danger">Overdue</span>
+            <?php endif; ?>
             <span class="badge bg-<?= $statusBadge ?>"><?= esc($statusLabel) ?></span>
             <span class="badge bg-<?= $priorityBadge ?>"><?= esc(ucfirst($reminder['priority'])) ?> Priority</span>
         </div>
@@ -73,8 +78,8 @@ $curEmpId = (int) ($reminder['assigned_to'] ?? 0);
         <div class="row g-3">
             <div class="col-12 col-md-4">
                 <div class="small text-muted">Scheduled Date &amp; Time</div>
-                <div class="fw-semibold">
-                    <i class="far fa-calendar-alt me-1 text-primary"></i>
+                <div class="fw-semibold <?= $isOverdue ? 'text-danger' : '' ?>">
+                    <i class="far fa-calendar-alt me-1 <?= $isOverdue ? 'text-danger' : 'text-primary' ?>"></i>
                     <?= esc(date('d M Y', strtotime($reminder['reminder_date']))) ?>
                     <?= !empty($reminder['reminder_time']) ? ' &middot; ' . esc(substr((string) $reminder['reminder_time'], 0, 5)) : '' ?>
                 </div>
@@ -246,6 +251,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             'cancelled'  => 'danger',
                             'reopened'   => 'warning text-dark',
                             'reassigned' => 'secondary',
+                            'notified'   => 'success',
                             'deleted'    => 'dark',
                             default      => 'info text-dark',
                         };

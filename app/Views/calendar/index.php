@@ -110,15 +110,19 @@ foreach ($reminders as $rem) {
                 </div>
             </div>
             <div class="px-2 py-2 bg-light border-bottom d-flex flex-wrap align-items-center gap-2">
-                <div class="d-flex align-items-center gap-1 flex-fill" style="min-width:130px;">
+                <div class="input-group input-group-sm" style="flex: 1 1 180px;">
+                    <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" id="taskNameSearch" class="form-control" placeholder="Search task or employee...">
+                </div>
+                <div class="d-flex align-items-center gap-1" style="flex: 1 1 120px;">
                     <span class="small text-muted">From</span>
                     <input type="date" id="taskDateFrom" class="form-control form-control-sm" placeholder="From date">
                 </div>
-                <div class="d-flex align-items-center gap-1 flex-fill" style="min-width:130px;">
+                <div class="d-flex align-items-center gap-1" style="flex: 1 1 120px;">
                     <span class="small text-muted">To</span>
                     <input type="date" id="taskDateTo" class="form-control form-control-sm" placeholder="To date">
                 </div>
-                <button type="button" id="taskDateClear" class="btn btn-sm btn-outline-secondary d-none" title="Clear dates">
+                <button type="button" id="taskDateClear" class="btn btn-sm btn-outline-secondary d-none" title="Clear filters">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
@@ -149,7 +153,10 @@ foreach ($reminders as $rem) {
                                 };
                                 $isActive = in_array($st, ['new', 'yet_to_assign', 'in_progress', 'rescheduled'], true);
                             ?>
-                            <li class="list-group-item cal-task-item prio-<?= esc($reminder['priority']) ?> <?= !$isActive ? 'd-none' : '' ?>" data-status="<?= esc($st) ?>" data-date="<?= esc($reminder['reminder_date']) ?>">
+                            <li class="list-group-item cal-task-item prio-<?= esc($reminder['priority']) ?> <?= !$isActive ? 'd-none' : '' ?>"
+                                data-status="<?= esc($st) ?>"
+                                data-date="<?= esc($reminder['reminder_date']) ?>"
+                                data-search="<?= esc(strtolower($reminder['title'] . ' ' . ($reminder['assigned_name'] ?? ''))) ?>">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
                                     <span class="badge bg-light text-dark border cal-task-idx mt-1">#</span>
                                     <div style="min-width: 0; flex: 1;">
@@ -349,25 +356,29 @@ document.addEventListener('DOMContentLoaded', function() {
     var currentEventId = null;
 
     var statusFilter  = document.getElementById('taskStatusFilter');
+    var nameSearch    = document.getElementById('taskNameSearch');
     var dateFromInput = document.getElementById('taskDateFrom');
     var dateToInput   = document.getElementById('taskDateTo');
     var dateClearBtn  = document.getElementById('taskDateClear');
     function filterTaskList() {
         var val      = statusFilter ? statusFilter.value : 'active';
+        var query    = nameSearch ? nameSearch.value.trim().toLowerCase() : '';
         var fromDate = dateFromInput ? dateFromInput.value.trim() : '';
         var toDate   = dateToInput ? dateToInput.value.trim() : '';
-        if (dateClearBtn) dateClearBtn.classList.toggle('d-none', !fromDate && !toDate);
+        if (dateClearBtn) dateClearBtn.classList.toggle('d-none', !query && !fromDate && !toDate);
 
         var visible = 0;
         document.querySelectorAll('.cal-task-item').forEach(function(item) {
-            var st = item.getAttribute('data-status');
-            var dt = item.getAttribute('data-date') || '';
+            var st   = item.getAttribute('data-status');
+            var dt   = item.getAttribute('data-date') || '';
+            var hay  = item.getAttribute('data-search') || '';
             var matchStatus = (val === 'all')
                 || (val === 'active' && (st === 'new' || st === 'yet_to_assign' || st === 'in_progress' || st === 'rescheduled'))
                 || (st === val);
+            var matchName = !query || hay.indexOf(query) !== -1;
             var matchFrom = !fromDate || (dt && dt >= fromDate);
             var matchTo   = !toDate || (dt && dt <= toDate);
-            var show      = matchStatus && matchFrom && matchTo;
+            var show      = matchStatus && matchName && matchFrom && matchTo;
             item.classList.toggle('d-none', !show);
             if (show) {
                 visible++;
@@ -381,6 +392,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (countEl) countEl.textContent = String(visible);
     }
     if (statusFilter) statusFilter.addEventListener('change', filterTaskList);
+    if (nameSearch) nameSearch.addEventListener('input', filterTaskList);
     [dateFromInput, dateToInput].forEach(function(el) {
         if (!el) return;
         el.addEventListener('change', filterTaskList);
@@ -388,6 +400,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     if (dateClearBtn) {
         dateClearBtn.addEventListener('click', function() {
+            if (nameSearch) nameSearch.value = '';
             [dateFromInput, dateToInput].forEach(function(el) {
                 if (!el) return;
                 if (el._flatpickr) el._flatpickr.clear();

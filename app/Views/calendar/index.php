@@ -33,8 +33,8 @@
 <?php endif; ?>
 
 <div class="row g-3">
-    <div class="col-md-4 col-lg-3">
-        <div class="card card-primary card-outline shadow-sm">
+    <div class="col-12 col-lg-6">
+        <div class="card card-primary card-outline shadow-sm h-100">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-1">
                 <h3 class="card-title mb-0">Tasks</h3>
                 <div class="d-flex align-items-center gap-1">
@@ -121,8 +121,8 @@
             </div>
         </div>
     </div>
-    <div class="col-md-8 col-lg-9">
-        <div class="card card-primary shadow-sm">
+    <div class="col-12 col-lg-6">
+        <div class="card card-primary shadow-sm h-100">
             <div class="card-body p-2">
                 <div id="calendar" style="min-height: 600px;"></div>
             </div>

@@ -183,12 +183,12 @@ foreach ($reminders as $rem) {
                                         <span class="badge bg-<?= $stBadge ?>"><?= esc($stLabel) ?></span>
                                     </div>
                                 </div>
-                                <div class="d-flex gap-1 mt-2 pt-1 border-top">
-                                    <a href="<?= site_url('calendar/view/' . $reminder['id']) ?>" class="btn btn-xs btn-sm btn-outline-secondary py-0 px-2" title="View &amp; History">
+                                <div class="d-flex gap-2 mt-2 pt-2 border-top">
+                                    <a href="<?= site_url('calendar/view/' . $reminder['id']) ?>" class="btn btn-sm btn-info text-white py-0 px-2 fw-semibold" title="View &amp; History">
                                         <i class="fas fa-eye me-1"></i> View
                                     </a>
                                     <?php if (can('calendar.edit')): ?>
-                                    <a href="<?= site_url('calendar/edit/' . $reminder['id']) ?>" class="btn btn-xs btn-sm btn-outline-primary py-0 px-2" title="Edit Task">
+                                    <a href="<?= site_url('calendar/edit/' . $reminder['id']) ?>" class="btn btn-sm btn-primary py-0 px-2 fw-semibold" title="Edit Task">
                                         <i class="fas fa-edit me-1"></i> Edit
                                     </a>
                                     <?php endif; ?>

@@ -202,6 +202,12 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     syncDateRequired();
+    setTimeout(function() {
+        if (nextDate && nextDate._flatpickr) {
+            nextDate._flatpickr.set('minDate', '<?= date('Y-m-d', strtotime('+1 day')) ?>');
+            nextDate._flatpickr.set('allowInput', false);
+        }
+    }, 0);
 });
 </script>
 <?php endif; ?>

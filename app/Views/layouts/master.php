@@ -325,12 +325,17 @@
                 if (icon) { icon.classList.remove('fa-minus'); icon.classList.add('fa-plus'); }
             });
 
-            // Initialize Flatpickr for all date inputs
-            flatpickr("input[type=date]", {
-                dateFormat: "Y-m-d", // Format for the backend
-                altInput: true,      // Create a visually distinct text input
-                altFormat: "d-m-Y",  // Display format (dd-mm-yyyy) for the user
-                allowInput: true
+            // Initialize Flatpickr for all date inputs (respecting min/max attributes)
+            document.querySelectorAll("input[type=date]").forEach(function(el) {
+                const fpOpts = {
+                    dateFormat: "Y-m-d", // Format for the backend
+                    altInput: true,      // Create a visually distinct text input
+                    altFormat: "d-m-Y",  // Display format (dd-mm-yyyy) for the user
+                    allowInput: true
+                };
+                if (el.getAttribute('min')) fpOpts.minDate = el.getAttribute('min');
+                if (el.getAttribute('max')) fpOpts.maxDate = el.getAttribute('max');
+                flatpickr(el, fpOpts);
             });
         });
 

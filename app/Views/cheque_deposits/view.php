@@ -91,6 +91,32 @@
     </div>
 </div>
 
+<!-- Confirm Cheque Image Upload Modal -->
+<div class="modal fade" id="chequePhotoConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white py-2">
+                <h6 class="modal-title mb-0"><i class="fas fa-camera me-2"></i>Confirm Cheque Photo Upload</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <p class="small text-muted mb-2">Please review the captured cheque image before uploading:</p>
+                <img id="chequeConfirmPreviewImg" src="" alt="Cheque Preview" class="img-fluid img-thumbnail mb-2" style="max-height: 260px;">
+                <div class="small text-secondary fw-semibold" id="chequeConfirmFileName"></div>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="chequeConfirmRetakeBtn" data-bs-dismiss="modal">
+                    <i class="fas fa-redo me-1"></i> Retake / Cancel
+                </button>
+                <button type="button" class="btn btn-sm btn-success fw-semibold" id="chequeConfirmSubmitBtn">
+                    <i class="fas fa-check-circle me-1"></i> Confirm &amp; Upload
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<input type="file" id="sharedChallanCameraInput" class="d-none" accept="image/*" capture="environment">
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const invSel = document.getElementById('linkInvoiceSelect');
@@ -103,6 +129,136 @@ document.addEventListener('DOMContentLoaded', function() {
             if (bal > 0) {
                 amtInp.value = Math.min(chequeAmt, bal).toFixed(2);
             }
+        });
+    }
+
+    // Cheque Image Camera + Confirmation before Upload
+    const chequeUploadForm = document.getElementById('chequeUploadForm');
+    const chequeFileInput  = document.getElementById('viewChequeImageInput');
+    const chequeCamBtn     = document.getElementById('btnViewChequeCamera');
+    const chequeCamInput   = document.getElementById('viewChequeCameraInput');
+    const confirmModalEl   = document.getElementById('chequePhotoConfirmModal');
+    const confirmImg       = document.getElementById('chequeConfirmPreviewImg');
+    const confirmName      = document.getElementById('chequeConfirmFileName');
+    const confirmSubmitBtn = document.getElementById('chequeConfirmSubmitBtn');
+    const confirmRetakeBtn = document.getElementById('chequeConfirmRetakeBtn');
+    let confirmedUpload = false;
+
+    function openChequeConfirm(file) {
+        if (!file || !confirmModalEl) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            confirmImg.src = e.target.result;
+            confirmName.textContent = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+            bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    if (chequeCamBtn && chequeCamInput) {
+        chequeCamBtn.addEventListener('click', function() {
+            chequeCamInput.value = '';
+            chequeCamInput.click();
+        });
+        chequeCamInput.addEventListener('change', function() {
+            if (!this.files || !this.files.length) return;
+            const file = this.files[0];
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                chequeFileInput.files = dt.files;
+            } catch (e) {
+                chequeFileInput.removeAttribute('name');
+                this.setAttribute('name', 'cheque_image');
+            }
+            openChequeConfirm(file);
+        });
+    }
+
+    if (chequeUploadForm && chequeFileInput) {
+        chequeUploadForm.addEventListener('submit', function(e) {
+            if (confirmedUpload) {
+                confirmedUpload = false;
+                return true;
+            }
+            const activeFile = (chequeFileInput.files && chequeFileInput.files[0])
+                || (chequeCamInput && chequeCamInput.files && chequeCamInput.files[0]);
+            if (activeFile) {
+                e.preventDefault();
+                openChequeConfirm(activeFile);
+            }
+        });
+    }
+
+    if (confirmSubmitBtn && chequeUploadForm) {
+        confirmSubmitBtn.addEventListener('click', function() {
+            confirmedUpload = true;
+            bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
+            chequeUploadForm.submit();
+        });
+    }
+
+    if (confirmRetakeBtn) {
+        confirmRetakeBtn.addEventListener('click', function() {
+            if (chequeFileInput) chequeFileInput.value = '';
+            if (chequeCamInput) chequeCamInput.value = '';
+        });
+    }
+
+    // Deposit Challan Camera capture + inline preview
+    const sharedCam = document.getElementById('sharedChallanCameraInput');
+    let activeTargetId = null;
+    let activePreviewId = null;
+
+    function previewChallan(file, previewId) {
+        const wrap = document.getElementById(previewId);
+        if (!wrap || !file) return;
+        const img = wrap.querySelector('img');
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            img.src = e.target.result;
+            wrap.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    document.querySelectorAll('.btn-challan-camera').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            activeTargetId = this.getAttribute('data-target');
+            activePreviewId = this.getAttribute('data-preview');
+            if (sharedCam) {
+                sharedCam.value = '';
+                sharedCam.click();
+            }
+        });
+    });
+
+    if (sharedCam) {
+        sharedCam.addEventListener('change', function() {
+            if (!this.files || !this.files.length || !activeTargetId) return;
+            const file = this.files[0];
+            const targetInp = document.getElementById(activeTargetId);
+            if (targetInp) {
+                try {
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    targetInp.files = dt.files;
+                } catch (e) {}
+            }
+            if (activePreviewId) previewChallan(file, activePreviewId);
+        });
+    }
+
+    const depChallanInp = document.getElementById('depositChallanInput');
+    if (depChallanInp) {
+        depChallanInp.addEventListener('change', function() {
+            if (this.files && this.files[0]) previewChallan(this.files[0], 'depositChallanPreview');
+        });
+    }
+    const redepChallanInp = document.getElementById('redepositChallanInput');
+    if (redepChallanInp) {
+        redepChallanInp.addEventListener('change', function() {
+            if (this.files && this.files[0]) previewChallan(this.files[0], 'redepositChallanPreview');
         });
     }
 });
@@ -259,6 +415,32 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
 </div>
 
+<!-- Confirm Cheque Image Upload Modal -->
+<div class="modal fade" id="chequePhotoConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white py-2">
+                <h6 class="modal-title mb-0"><i class="fas fa-camera me-2"></i>Confirm Cheque Photo Upload</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <p class="small text-muted mb-2">Please review the captured cheque image before uploading:</p>
+                <img id="chequeConfirmPreviewImg" src="" alt="Cheque Preview" class="img-fluid img-thumbnail mb-2" style="max-height: 260px;">
+                <div class="small text-secondary fw-semibold" id="chequeConfirmFileName"></div>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="chequeConfirmRetakeBtn" data-bs-dismiss="modal">
+                    <i class="fas fa-redo me-1"></i> Retake / Cancel
+                </button>
+                <button type="button" class="btn btn-sm btn-success fw-semibold" id="chequeConfirmSubmitBtn">
+                    <i class="fas fa-check-circle me-1"></i> Confirm &amp; Upload
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<input type="file" id="sharedChallanCameraInput" class="d-none" accept="image/*" capture="environment">
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const invSel = document.getElementById('linkInvoiceSelect');
@@ -271,6 +453,136 @@ document.addEventListener('DOMContentLoaded', function() {
             if (bal > 0) {
                 amtInp.value = Math.min(chequeAmt, bal).toFixed(2);
             }
+        });
+    }
+
+    // Cheque Image Camera + Confirmation before Upload
+    const chequeUploadForm = document.getElementById('chequeUploadForm');
+    const chequeFileInput  = document.getElementById('viewChequeImageInput');
+    const chequeCamBtn     = document.getElementById('btnViewChequeCamera');
+    const chequeCamInput   = document.getElementById('viewChequeCameraInput');
+    const confirmModalEl   = document.getElementById('chequePhotoConfirmModal');
+    const confirmImg       = document.getElementById('chequeConfirmPreviewImg');
+    const confirmName      = document.getElementById('chequeConfirmFileName');
+    const confirmSubmitBtn = document.getElementById('chequeConfirmSubmitBtn');
+    const confirmRetakeBtn = document.getElementById('chequeConfirmRetakeBtn');
+    let confirmedUpload = false;
+
+    function openChequeConfirm(file) {
+        if (!file || !confirmModalEl) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            confirmImg.src = e.target.result;
+            confirmName.textContent = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+            bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    if (chequeCamBtn && chequeCamInput) {
+        chequeCamBtn.addEventListener('click', function() {
+            chequeCamInput.value = '';
+            chequeCamInput.click();
+        });
+        chequeCamInput.addEventListener('change', function() {
+            if (!this.files || !this.files.length) return;
+            const file = this.files[0];
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                chequeFileInput.files = dt.files;
+            } catch (e) {
+                chequeFileInput.removeAttribute('name');
+                this.setAttribute('name', 'cheque_image');
+            }
+            openChequeConfirm(file);
+        });
+    }
+
+    if (chequeUploadForm && chequeFileInput) {
+        chequeUploadForm.addEventListener('submit', function(e) {
+            if (confirmedUpload) {
+                confirmedUpload = false;
+                return true;
+            }
+            const activeFile = (chequeFileInput.files && chequeFileInput.files[0])
+                || (chequeCamInput && chequeCamInput.files && chequeCamInput.files[0]);
+            if (activeFile) {
+                e.preventDefault();
+                openChequeConfirm(activeFile);
+            }
+        });
+    }
+
+    if (confirmSubmitBtn && chequeUploadForm) {
+        confirmSubmitBtn.addEventListener('click', function() {
+            confirmedUpload = true;
+            bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
+            chequeUploadForm.submit();
+        });
+    }
+
+    if (confirmRetakeBtn) {
+        confirmRetakeBtn.addEventListener('click', function() {
+            if (chequeFileInput) chequeFileInput.value = '';
+            if (chequeCamInput) chequeCamInput.value = '';
+        });
+    }
+
+    // Deposit Challan Camera capture + inline preview
+    const sharedCam = document.getElementById('sharedChallanCameraInput');
+    let activeTargetId = null;
+    let activePreviewId = null;
+
+    function previewChallan(file, previewId) {
+        const wrap = document.getElementById(previewId);
+        if (!wrap || !file) return;
+        const img = wrap.querySelector('img');
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            img.src = e.target.result;
+            wrap.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    document.querySelectorAll('.btn-challan-camera').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            activeTargetId = this.getAttribute('data-target');
+            activePreviewId = this.getAttribute('data-preview');
+            if (sharedCam) {
+                sharedCam.value = '';
+                sharedCam.click();
+            }
+        });
+    });
+
+    if (sharedCam) {
+        sharedCam.addEventListener('change', function() {
+            if (!this.files || !this.files.length || !activeTargetId) return;
+            const file = this.files[0];
+            const targetInp = document.getElementById(activeTargetId);
+            if (targetInp) {
+                try {
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    targetInp.files = dt.files;
+                } catch (e) {}
+            }
+            if (activePreviewId) previewChallan(file, activePreviewId);
+        });
+    }
+
+    const depChallanInp = document.getElementById('depositChallanInput');
+    if (depChallanInp) {
+        depChallanInp.addEventListener('change', function() {
+            if (this.files && this.files[0]) previewChallan(this.files[0], 'depositChallanPreview');
+        });
+    }
+    const redepChallanInp = document.getElementById('redepositChallanInput');
+    if (redepChallanInp) {
+        redepChallanInp.addEventListener('change', function() {
+            if (this.files && this.files[0]) previewChallan(this.files[0], 'redepositChallanPreview');
         });
     }
 });
@@ -378,10 +690,16 @@ document.addEventListener('DOMContentLoaded', function() {
                 <?php endif; ?>
 
                 <?php if (can('cheque_deposit.edit')): ?>
-                    <div id="chequeUploadWrap" class="mt-2 p-2 bg-light border rounded-2 <?= !empty($deposit['cheque_image']) ? 'd-none' : '' ?>" style="max-width: 460px;">
-                        <form method="post" action="<?= site_url('cheque_deposits/upload-image/' . $deposit['id']) ?>" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+                    <div id="chequeUploadWrap" class="mt-2 p-2 bg-light border rounded-2 <?= !empty($deposit['cheque_image']) ? 'd-none' : '' ?>" style="max-width: 520px;">
+                        <form id="chequeUploadForm" method="post" action="<?= site_url('cheque_deposits/upload-image/' . $deposit['id']) ?>" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
                             <?= csrf_field() ?>
-                            <input type="file" name="cheque_image" class="form-control form-control-sm flex-grow-1" accept="image/*" required style="min-width: 200px;">
+                            <div class="input-group input-group-sm flex-grow-1" style="min-width: 220px;">
+                                <input type="file" name="cheque_image" id="viewChequeImageInput" class="form-control" accept="image/*" required>
+                                <button type="button" id="btnViewChequeCamera" class="btn btn-outline-primary d-xl-none" title="Take Photo with Camera">
+                                    <i class="fas fa-camera me-1"></i> Camera
+                                </button>
+                            </div>
+                            <input type="file" id="viewChequeCameraInput" class="d-none" accept="image/*" capture="environment">
                             <button type="submit" class="btn btn-sm btn-primary">
                                 <i class="fas fa-upload me-1"></i> Upload Image
                             </button>
@@ -492,7 +810,15 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                     <div class="mb-2">
                         <label class="form-label fw-semibold"><i class="fas fa-receipt text-primary me-1"></i> Upload Deposit Challan (Optional)</label>
-                        <input type="file" name="challan_image" class="form-control form-control-sm" accept="image/*">
+                        <div class="input-group input-group-sm">
+                            <input type="file" name="challan_image" id="depositChallanInput" class="form-control" accept="image/*">
+                            <button type="button" class="btn btn-outline-primary d-xl-none btn-challan-camera" data-target="depositChallanInput" data-preview="depositChallanPreview" title="Take Photo with Camera">
+                                <i class="fas fa-camera me-1"></i> Camera
+                            </button>
+                        </div>
+                        <div id="depositChallanPreview" class="mt-2 d-none text-center">
+                            <img src="" alt="Challan Preview" class="img-thumbnail" style="max-height: 120px;">
+                        </div>
                         <div class="form-text small text-muted">Upload photo/scan of the bank deposit challan (max 5MB).</div>
                     </div>
                 </div>
@@ -598,7 +924,15 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                     <div class="mb-2">
                         <label class="form-label fw-semibold"><i class="fas fa-receipt text-primary me-1"></i> Upload Deposit Challan (Optional)</label>
-                        <input type="file" name="challan_image" class="form-control form-control-sm" accept="image/*">
+                        <div class="input-group input-group-sm">
+                            <input type="file" name="challan_image" id="redepositChallanInput" class="form-control" accept="image/*">
+                            <button type="button" class="btn btn-outline-primary d-xl-none btn-challan-camera" data-target="redepositChallanInput" data-preview="redepositChallanPreview" title="Take Photo with Camera">
+                                <i class="fas fa-camera me-1"></i> Camera
+                            </button>
+                        </div>
+                        <div id="redepositChallanPreview" class="mt-2 d-none text-center">
+                            <img src="" alt="Challan Preview" class="img-thumbnail" style="max-height: 120px;">
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -700,6 +1034,32 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
 </div>
 
+<!-- Confirm Cheque Image Upload Modal -->
+<div class="modal fade" id="chequePhotoConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white py-2">
+                <h6 class="modal-title mb-0"><i class="fas fa-camera me-2"></i>Confirm Cheque Photo Upload</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <p class="small text-muted mb-2">Please review the captured cheque image before uploading:</p>
+                <img id="chequeConfirmPreviewImg" src="" alt="Cheque Preview" class="img-fluid img-thumbnail mb-2" style="max-height: 260px;">
+                <div class="small text-secondary fw-semibold" id="chequeConfirmFileName"></div>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="chequeConfirmRetakeBtn" data-bs-dismiss="modal">
+                    <i class="fas fa-redo me-1"></i> Retake / Cancel
+                </button>
+                <button type="button" class="btn btn-sm btn-success fw-semibold" id="chequeConfirmSubmitBtn">
+                    <i class="fas fa-check-circle me-1"></i> Confirm &amp; Upload
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<input type="file" id="sharedChallanCameraInput" class="d-none" accept="image/*" capture="environment">
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const invSel = document.getElementById('linkInvoiceSelect');
@@ -712,6 +1072,136 @@ document.addEventListener('DOMContentLoaded', function() {
             if (bal > 0) {
                 amtInp.value = Math.min(chequeAmt, bal).toFixed(2);
             }
+        });
+    }
+
+    // Cheque Image Camera + Confirmation before Upload
+    const chequeUploadForm = document.getElementById('chequeUploadForm');
+    const chequeFileInput  = document.getElementById('viewChequeImageInput');
+    const chequeCamBtn     = document.getElementById('btnViewChequeCamera');
+    const chequeCamInput   = document.getElementById('viewChequeCameraInput');
+    const confirmModalEl   = document.getElementById('chequePhotoConfirmModal');
+    const confirmImg       = document.getElementById('chequeConfirmPreviewImg');
+    const confirmName      = document.getElementById('chequeConfirmFileName');
+    const confirmSubmitBtn = document.getElementById('chequeConfirmSubmitBtn');
+    const confirmRetakeBtn = document.getElementById('chequeConfirmRetakeBtn');
+    let confirmedUpload = false;
+
+    function openChequeConfirm(file) {
+        if (!file || !confirmModalEl) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            confirmImg.src = e.target.result;
+            confirmName.textContent = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+            bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    if (chequeCamBtn && chequeCamInput) {
+        chequeCamBtn.addEventListener('click', function() {
+            chequeCamInput.value = '';
+            chequeCamInput.click();
+        });
+        chequeCamInput.addEventListener('change', function() {
+            if (!this.files || !this.files.length) return;
+            const file = this.files[0];
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                chequeFileInput.files = dt.files;
+            } catch (e) {
+                chequeFileInput.removeAttribute('name');
+                this.setAttribute('name', 'cheque_image');
+            }
+            openChequeConfirm(file);
+        });
+    }
+
+    if (chequeUploadForm && chequeFileInput) {
+        chequeUploadForm.addEventListener('submit', function(e) {
+            if (confirmedUpload) {
+                confirmedUpload = false;
+                return true;
+            }
+            const activeFile = (chequeFileInput.files && chequeFileInput.files[0])
+                || (chequeCamInput && chequeCamInput.files && chequeCamInput.files[0]);
+            if (activeFile) {
+                e.preventDefault();
+                openChequeConfirm(activeFile);
+            }
+        });
+    }
+
+    if (confirmSubmitBtn && chequeUploadForm) {
+        confirmSubmitBtn.addEventListener('click', function() {
+            confirmedUpload = true;
+            bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
+            chequeUploadForm.submit();
+        });
+    }
+
+    if (confirmRetakeBtn) {
+        confirmRetakeBtn.addEventListener('click', function() {
+            if (chequeFileInput) chequeFileInput.value = '';
+            if (chequeCamInput) chequeCamInput.value = '';
+        });
+    }
+
+    // Deposit Challan Camera capture + inline preview
+    const sharedCam = document.getElementById('sharedChallanCameraInput');
+    let activeTargetId = null;
+    let activePreviewId = null;
+
+    function previewChallan(file, previewId) {
+        const wrap = document.getElementById(previewId);
+        if (!wrap || !file) return;
+        const img = wrap.querySelector('img');
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            img.src = e.target.result;
+            wrap.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    document.querySelectorAll('.btn-challan-camera').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            activeTargetId = this.getAttribute('data-target');
+            activePreviewId = this.getAttribute('data-preview');
+            if (sharedCam) {
+                sharedCam.value = '';
+                sharedCam.click();
+            }
+        });
+    });
+
+    if (sharedCam) {
+        sharedCam.addEventListener('change', function() {
+            if (!this.files || !this.files.length || !activeTargetId) return;
+            const file = this.files[0];
+            const targetInp = document.getElementById(activeTargetId);
+            if (targetInp) {
+                try {
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    targetInp.files = dt.files;
+                } catch (e) {}
+            }
+            if (activePreviewId) previewChallan(file, activePreviewId);
+        });
+    }
+
+    const depChallanInp = document.getElementById('depositChallanInput');
+    if (depChallanInp) {
+        depChallanInp.addEventListener('change', function() {
+            if (this.files && this.files[0]) previewChallan(this.files[0], 'depositChallanPreview');
+        });
+    }
+    const redepChallanInp = document.getElementById('redepositChallanInput');
+    if (redepChallanInp) {
+        redepChallanInp.addEventListener('change', function() {
+            if (this.files && this.files[0]) previewChallan(this.files[0], 'redepositChallanPreview');
         });
     }
 });

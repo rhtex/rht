@@ -288,7 +288,6 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('eway_bills/print/(:num)', 'EwayBillController::print/$1', ['filter' => 'permission:eway_bill.view']);
     $routes->get('eway_bills/sync/(:num)', 'EwayBillController::sync/$1', ['filter' => 'permission:eway_bill.view']);
     $routes->get('eway_bills/pull-zoho/(:num)', 'EwayBillController::pullFromZoho/$1', ['filter' => 'permission:eway_bill.view']);
-    $routes->post('eway_bills/extend-validity/(:num)', 'EwayBillController::extendValidity/$1', ['filter' => 'permission:eway_bill.edit']);
 
     // Purchase (Vendors) Management
     $routes->get('vendors', 'VendorController::index', ['filter' => 'permission:vendor.view']);
@@ -536,7 +535,6 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('eway_bills/print/(:num)', 'EwayBillController::print/$1', ['filter' => 'permission:eway_bill.view']);
     $routes->get('eway_bills/sync/(:num)', 'EwayBillController::sync/$1', ['filter' => 'permission:eway_bill.view']);
     $routes->get('eway_bills/pull-zoho/(:num)', 'EwayBillController::pullFromZoho/$1', ['filter' => 'permission:eway_bill.view']);
-    $routes->post('eway_bills/extend-validity/(:num)', 'EwayBillController::extendValidity/$1', ['filter' => 'permission:eway_bill.edit']);
 
     // Purchase (Vendors) Management
     $routes->get('vendors', 'VendorController::index', ['filter' => 'permission:vendor.view']);

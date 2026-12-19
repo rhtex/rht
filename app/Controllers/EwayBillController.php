@@ -378,14 +378,6 @@ class EwayBillController extends BaseController
     }
 
     /**
-     * Extend e-Way Bill Validity
-     */
-    public function extendValidity($id)
-    {
-        return redirect()->back()->with('error', 'E-Way Bill API integration has been removed.');
-    }
-
-    /**
      * Pull e-Way Bill (Part-A & Part-B) from Zoho Books
      */
     public function pullFromZoho($id)

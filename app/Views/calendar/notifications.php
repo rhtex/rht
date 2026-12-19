@@ -81,10 +81,23 @@ foreach ($chequeNotifications as $c) {
 
 <div class="card border-0 shadow-sm">
     <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div class="btn-group btn-group-sm" role="group" aria-label="Filter notifications">
-            <button type="button" class="btn btn-primary notif-filter-btn active" data-filter="all">All (<?= $cntTotal ?>)</button>
-            <button type="button" class="btn btn-outline-danger notif-filter-btn" data-filter="overdue">Overdue (<?= $cntOverdue ?>)</button>
-            <button type="button" class="btn btn-outline-warning notif-filter-btn" data-filter="today">Today (<?= $cntToday ?>)</button>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Category filter">
+                <button type="button" class="btn btn-dark notif-cat-btn active" data-cat="all">
+                    All Categories (<?= $cntTotal ?>)
+                </button>
+                <button type="button" class="btn btn-outline-info text-dark notif-cat-btn" data-cat="cheques">
+                    <i class="fas fa-money-check-alt me-1"></i> Cheques (<?= count($chequeNotifications) ?>)
+                </button>
+                <button type="button" class="btn btn-outline-primary notif-cat-btn" data-cat="tasks">
+                    <i class="fas fa-calendar-check me-1"></i> Tasks (<?= count($notifications) ?>)
+                </button>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Filter notifications">
+                <button type="button" class="btn btn-primary notif-filter-btn active" data-filter="all">All (<?= $cntTotal ?>)</button>
+                <button type="button" class="btn btn-outline-danger notif-filter-btn" data-filter="overdue">Overdue (<?= $cntOverdue ?>)</button>
+                <button type="button" class="btn btn-outline-warning notif-filter-btn" data-filter="today">Today (<?= $cntToday ?>)</button>
+            </div>
         </div>
         <div class="input-group input-group-sm" style="max-width: 280px;">
             <span class="input-group-text bg-light"><i class="fas fa-search text-muted"></i></span>
@@ -100,55 +113,74 @@ foreach ($chequeNotifications as $c) {
                 <div class="small">No pending tasks or undeposited cheques for today or past days.</div>
             </div>
         <?php else: ?>
-            <div class="list-group list-group-flush" id="notifList">
-                <?php $rowNo = 0; ?>
-                <?php foreach ($chequeNotifications as $c): ?>
-                    <?php
-                        $rowNo++;
-                        $cOverdue = (string) $c['cheque_date'] < $today;
-                    ?>
-                    <div class="list-group-item notif-item <?= $cOverdue ? 'notif-overdue' : '' ?>"
-                         data-kind="<?= $cOverdue ? 'overdue' : 'today' ?>"
-                         data-search="<?= esc(strtolower('cheque ' . ($c['cheque_number'] ?? '') . ' ' . ($c['customer_name'] ?? '') . ' ' . ($c['cheque_bank_name'] ?? '') . ' ' . ($c['deposit_number'] ?? ''))) ?>">
-                        <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
-                            <div class="d-flex align-items-start gap-2" style="min-width: 0; flex: 1;">
-                                <span class="badge bg-light text-dark border mt-1">#<?= $rowNo ?></span>
-                                <div style="min-width: 0; flex: 1;">
-                                    <a href="<?= site_url('cheque_deposits/view/' . $c['id']) ?>" class="fw-bold text-dark text-decoration-none d-block text-truncate">
-                                        <i class="fas fa-money-check-alt text-info me-1"></i>
-                                        Cheque #<?= esc($c['cheque_number']) ?> &mdash; <?= esc($c['customer_name'] ?? 'Customer') ?>
-                                    </a>
-                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-1 small">
-                                        <span class="<?= $cOverdue ? 'text-danger fw-semibold' : 'text-muted' ?>">
-                                            <i class="far fa-calendar-alt me-1"></i><?= date('d M, Y', strtotime($c['cheque_date'])) ?>
-                                        </span>
-                                        <span class="badge <?= $cOverdue ? 'bg-danger' : 'bg-warning text-dark' ?>">
-                                            <?= $cOverdue ? 'Not Deposited (Past)' : 'Cheque Due Today' ?>
-                                        </span>
-                                        <?php if (!empty($c['cheque_bank_name'])): ?>
-                                            <span class="text-muted"><i class="fas fa-university me-1"></i><?= esc($c['cheque_bank_name']) ?></span>
-                                        <?php endif; ?>
-                                        <span class="fw-semibold text-dark">&#8377;<?= number_format((float) $c['amount'], 2) ?></span>
+            <div id="notifList">
+                <?php if (!empty($chequeNotifications)): ?>
+                    <div class="notif-cat-section" data-cat="cheques">
+                        <div class="px-3 py-2 bg-info-subtle border-bottom d-flex justify-content-between align-items-center">
+                            <span class="fw-bold text-info-emphasis small text-uppercase">
+                                <i class="fas fa-money-check-alt me-1"></i> Cheque Deposits (Not Deposited)
+                            </span>
+                            <span class="badge bg-info text-dark rounded-pill notif-cat-count"><?= count($chequeNotifications) ?></span>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <?php foreach ($chequeNotifications as $cIdx => $c): ?>
+                                <?php $cOverdue = (string) $c['cheque_date'] < $today; ?>
+                                <div class="list-group-item notif-item <?= $cOverdue ? 'notif-overdue' : '' ?>"
+                                     data-cat="cheques"
+                                     data-kind="<?= $cOverdue ? 'overdue' : 'today' ?>"
+                                     data-search="<?= esc(strtolower('cheque ' . ($c['cheque_number'] ?? '') . ' ' . ($c['customer_name'] ?? '') . ' ' . ($c['cheque_bank_name'] ?? '') . ' ' . ($c['deposit_number'] ?? ''))) ?>">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                                        <div class="d-flex align-items-start gap-2" style="min-width: 0; flex: 1;">
+                                            <span class="badge bg-light text-dark border mt-1">#<?= $cIdx + 1 ?></span>
+                                            <div style="min-width: 0; flex: 1;">
+                                                <a href="<?= site_url('cheque_deposits/view/' . $c['id']) ?>" class="fw-bold text-dark text-decoration-none d-block text-truncate">
+                                                    <i class="fas fa-money-check-alt text-info me-1"></i>
+                                                    Cheque #<?= esc($c['cheque_number']) ?> &mdash; <?= esc($c['customer_name'] ?? 'Customer') ?>
+                                                </a>
+                                                <div class="d-flex flex-wrap align-items-center gap-2 mt-1 small">
+                                                    <span class="<?= $cOverdue ? 'text-danger fw-semibold' : 'text-muted' ?>">
+                                                        <i class="far fa-calendar-alt me-1"></i><?= date('d M, Y', strtotime($c['cheque_date'])) ?>
+                                                    </span>
+                                                    <span class="badge <?= $cOverdue ? 'bg-danger' : 'bg-warning text-dark' ?>">
+                                                        <?= $cOverdue ? 'Not Deposited (Past)' : 'Cheque Due Today' ?>
+                                                    </span>
+                                                    <?php if (!empty($c['cheque_bank_name'])): ?>
+                                                        <span class="text-muted"><i class="fas fa-university me-1"></i><?= esc($c['cheque_bank_name']) ?></span>
+                                                    <?php endif; ?>
+                                                    <span class="fw-semibold text-dark">&#8377;<?= number_format((float) $c['amount'], 2) ?></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                            <span class="badge bg-info text-dark">Cheque</span>
+                                            <span class="badge bg-secondary">Received</span>
+                                            <a href="<?= site_url('cheque_deposits/view/' . $c['id']) ?>" class="btn btn-sm btn-outline-secondary py-0 px-2" title="View Cheque">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <?php if (can('cheque_deposit.edit')): ?>
+                                            <a href="<?= site_url('cheque_deposits/edit/' . $c['id']) ?>" class="btn btn-sm btn-outline-primary py-0 px-2" title="Deposit / Edit Cheque">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <?php endif; ?>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                                <span class="badge bg-info text-dark">Cheque</span>
-                                <span class="badge bg-secondary">Received</span>
-                                <a href="<?= site_url('cheque_deposits/view/' . $c['id']) ?>" class="btn btn-sm btn-outline-secondary py-0 px-2" title="View Cheque">
-                                    <i class="fas fa-eye"></i>
-                                </a>
-                                <?php if (can('cheque_deposit.edit')): ?>
-                                <a href="<?= site_url('cheque_deposits/edit/' . $c['id']) ?>" class="btn btn-sm btn-outline-primary py-0 px-2" title="Deposit / Edit Cheque">
-                                    <i class="fas fa-edit"></i>
-                                </a>
-                                <?php endif; ?>
-                            </div>
+                            <?php endforeach; ?>
                         </div>
                     </div>
-                <?php endforeach; ?>
-                <?php foreach ($notifications as $idx => $t): ?>
-                    <?php $rowNo++; ?>
+                <?php endif; ?>
+
+                <?php if (!empty($notifications)): ?>
+                    <div class="notif-cat-section" data-cat="tasks">
+                        <div class="px-3 py-2 bg-primary-subtle border-bottom border-top d-flex justify-content-between align-items-center">
+                            <span class="fw-bold text-primary-emphasis small text-uppercase">
+                                <i class="fas fa-calendar-check me-1"></i> Calendar &amp; Tasks
+                            </span>
+                            <span class="badge bg-primary rounded-pill notif-cat-count"><?= count($notifications) ?></span>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <?php foreach ($notifications as $idx => $t): ?>
+                                <?php $rowNo = $idx + 1; ?>
                     <?php
                         $isOverdue = (string) $t['reminder_date'] < $today;
                         $st = $t['status'] ?? 'new';
@@ -168,6 +200,7 @@ foreach ($chequeNotifications as $c) {
                         $prioBadge = $t['priority'] === 'high' ? 'danger' : ($t['priority'] === 'medium' ? 'warning text-dark' : 'info text-dark');
                     ?>
                     <div class="list-group-item notif-item <?= $isOverdue ? 'notif-overdue' : '' ?>"
+                         data-cat="tasks"
                          data-kind="<?= $isOverdue ? 'overdue' : 'today' ?>"
                          data-search="<?= esc(strtolower($t['title'] . ' ' . ($t['assigned_name'] ?? ''))) ?>">
                         <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
@@ -212,7 +245,10 @@ foreach ($chequeNotifications as $c) {
                             </div>
                         </div>
                     </div>
-                <?php endforeach; ?>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
             <div id="notifEmptyFilter" class="text-center py-4 text-muted d-none">
                 No matching notifications found.
@@ -237,27 +273,60 @@ foreach ($chequeNotifications as $c) {
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     var activeFilter = 'all';
+    var activeCat = 'all';
     var searchInput = document.getElementById('notifSearchInput');
     var items = document.querySelectorAll('.notif-item');
+    var sections = document.querySelectorAll('.notif-cat-section');
     var emptyMsg = document.getElementById('notifEmptyFilter');
 
     function applyFilter() {
         var q = (searchInput ? searchInput.value : '').trim().toLowerCase();
         var visible = 0;
         items.forEach(function(el) {
+            var catOk  = (activeCat === 'all') || (el.getAttribute('data-cat') === activeCat);
             var kindOk = (activeFilter === 'all') || (el.getAttribute('data-kind') === activeFilter);
             var textOk = !q || (el.getAttribute('data-search') || '').indexOf(q) !== -1;
-            if (kindOk && textOk) {
+            if (catOk && kindOk && textOk) {
                 el.classList.remove('d-none');
                 visible++;
             } else {
                 el.classList.add('d-none');
             }
         });
+        sections.forEach(function(sec) {
+            var secCat = sec.getAttribute('data-cat');
+            var secVisible = sec.querySelectorAll('.notif-item:not(.d-none)').length;
+            var showSec = ((activeCat === 'all') || (secCat === activeCat)) && secVisible > 0;
+            sec.classList.toggle('d-none', !showSec);
+            var cntEl = sec.querySelector('.notif-cat-count');
+            if (cntEl) cntEl.textContent = secVisible;
+        });
         if (emptyMsg) {
             emptyMsg.classList.toggle('d-none', visible > 0 || items.length === 0);
         }
     }
+
+    function setCategory(cat) {
+        activeCat = cat;
+        document.querySelectorAll('.notif-cat-btn').forEach(function(btn) {
+            var c = btn.getAttribute('data-cat');
+            var isMatch = c === cat;
+            if (c === 'all') {
+                btn.className = 'btn notif-cat-btn ' + (isMatch ? 'btn-dark active' : 'btn-outline-dark');
+            } else if (c === 'cheques') {
+                btn.className = 'btn notif-cat-btn ' + (isMatch ? 'btn-info text-dark active' : 'btn-outline-info text-dark');
+            } else {
+                btn.className = 'btn notif-cat-btn ' + (isMatch ? 'btn-primary active' : 'btn-outline-primary');
+            }
+        });
+        applyFilter();
+    }
+
+    document.querySelectorAll('.notif-cat-btn').forEach(function(el) {
+        el.addEventListener('click', function() {
+            setCategory(this.getAttribute('data-cat'));
+        });
+    });
 
     function setFilter(f) {
         activeFilter = f;

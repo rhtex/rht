@@ -133,13 +133,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     <i class="fas fa-university me-1"></i> Deposit to Bank
                 </button>
             <?php elseif ($deposit['status'] === 'Deposited'): ?>
-                <form method="post" action="<?= site_url('cheque_deposits/update-status/' . $deposit['id']) ?>" class="d-inline">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="status" value="Cleared">
-                    <button type="submit" class="btn btn-sm btn-success">
-                        <i class="fas fa-check me-1"></i> Mark Cleared
-                    </button>
-                </form>
+                <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#clearModal">
+                    <i class="fas fa-check me-1"></i> Mark Cleared
+                </button>
                 <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#bounceModal">
                     <i class="fas fa-times me-1"></i> Mark Bounced
                 </button>
@@ -448,6 +444,41 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Mark Deposited</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Mark Cleared Confirmation Modal -->
+<div class="modal fade" id="clearModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" action="<?= site_url('cheque_deposits/update-status/' . $deposit['id']) ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="status" value="Cleared">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-check-circle me-2"></i> Confirm Cheque Cleared #<?= esc($deposit['cheque_number']) ?></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-success bg-success-subtle border-success-subtle text-dark py-2 px-3 small mb-3">
+                        Are you sure you want to mark this cheque as <strong>Cleared</strong>?
+                        <div class="mt-1">
+                            Party: <strong><?= esc($deposit['customer_name'] ?? '-') ?></strong> &middot;
+                            Amount: <strong>&#8377;<?= number_format((float) $deposit['amount'], 2) ?></strong>
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold small">Clearance Remarks (Optional)</label>
+                        <textarea name="remarks" rows="2" class="form-control" placeholder="e.g. Credited in bank statement..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success btn-sm fw-semibold">
+                        <i class="fas fa-check me-1"></i> Yes, Mark Cleared
+                    </button>
                 </div>
             </div>
         </form>

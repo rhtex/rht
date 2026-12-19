@@ -206,13 +206,10 @@
                                                     <i class="fas fa-university"></i>
                                                 </button>
                                             <?php elseif ($row['status'] === 'Deposited'): ?>
-                                                <form method="post" action="<?= site_url('cheque_deposits/update-status/' . $row['id']) ?>" class="d-inline">
-                                                    <?= csrf_field() ?>
-                                                    <input type="hidden" name="status" value="Cleared">
-                                                    <button type="submit" class="btn btn-outline-success" title="Mark Cleared">
-                                                        <i class="fas fa-check"></i>
-                                                    </button>
-                                                </form>
+                                                <button type="button" class="btn btn-outline-success" title="Mark Cleared"
+                                                    onclick="openClearModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['customer_name'] ?? 'Customer') ?>', '<?= number_format((float) $row['amount'], 2) ?>')">
+                                                    <i class="fas fa-check"></i>
+                                                </button>
                                                 <button type="button" class="btn btn-outline-danger" title="Mark Bounced"
                                                     onclick="openBounceModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>')">
                                                     <i class="fas fa-times"></i>
@@ -349,6 +346,15 @@ function escapeHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 
+function openClearModal(id, chequeNo, customerName, amount) {
+    document.getElementById('clearForm').action = '<?= site_url('cheque_deposits/update-status') ?>/' + id;
+    document.getElementById('clearChequeNo').textContent = '#' + chequeNo;
+    document.getElementById('clearCustomerName').textContent = customerName || '-';
+    document.getElementById('clearAmount').textContent = '₹' + amount;
+    document.getElementById('clearRemarks').value = '';
+    new bootstrap.Modal(document.getElementById('clearModal')).show();
+}
+
 document.addEventListener('click', function(e) {
     const row = e.target.closest('tr.cheque-row[data-href]');
     if (!row) return;
@@ -359,6 +365,41 @@ document.addEventListener('click', function(e) {
     }
 });
 </script>
+
+<!-- Mark Cleared Confirmation Modal -->
+<div class="modal fade" id="clearModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="clearForm" method="post" action="">
+            <?= csrf_field() ?>
+            <input type="hidden" name="status" value="Cleared">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-check-circle me-2"></i> Confirm Cheque Cleared <span id="clearChequeNo"></span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-success bg-success-subtle border-success-subtle text-dark py-2 px-3 small mb-3">
+                        Are you sure you want to mark this cheque as <strong>Cleared</strong>?
+                        <div class="mt-1">
+                            Party: <strong id="clearCustomerName"></strong> &middot;
+                            Amount: <strong id="clearAmount"></strong>
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold small">Clearance Remarks (Optional)</label>
+                        <textarea name="remarks" id="clearRemarks" rows="2" class="form-control" placeholder="e.g. Credited in bank statement..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success btn-sm fw-semibold">
+                        <i class="fas fa-check me-1"></i> Yes, Mark Cleared
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
 
 <!-- Mark Bounced Modal -->
 <div class="modal fade" id="bounceModal" tabindex="-1" aria-hidden="true">

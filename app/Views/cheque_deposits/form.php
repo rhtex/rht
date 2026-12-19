@@ -78,7 +78,7 @@ $notes             = old('notes', $src['notes'] ?? ($prefill_payment['notes'] ??
                         <option value="">-- Select Customer --</option>
                         <?php foreach ($customers as $c): ?>
                             <option value="<?= (int) $c['id'] ?>" <?= ((string) $selectedCustId === (string) $c['id']) ? 'selected' : '' ?>>
-                                <?= esc($c['name']) ?>
+                                <?= esc($c['name']) ?><?= !empty($c['city']) ? ' (' . esc($c['city']) . ')' : '' ?>
                             </option>
                         <?php endforeach; ?>
                     </select>

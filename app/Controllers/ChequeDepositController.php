@@ -37,7 +37,7 @@ class ChequeDepositController extends BaseController
             'deposits'      => $this->chequeModel->getDepositsWithDetails($filters),
             'stats'         => $this->chequeModel->getStats(),
             'filters'       => $filters,
-            'customers'     => $this->customerModel->orderBy('name', 'ASC')->findAll(),
+            'customers'     => $this->customerModel->getActiveCustomersWithCity(),
             'bank_accounts' => $this->bankModel->where('account_type', 'Bank')->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
         ];
 
@@ -67,7 +67,7 @@ class ChequeDepositController extends BaseController
             'deposit_number'   => $this->chequeModel->generateDepositNumber(),
             'prefill_payment'  => $prefillPayment,
             'pending_payments' => $this->chequeModel->getPendingChequePayments($paymentId),
-            'customers'        => $this->customerModel->orderBy('name', 'ASC')->findAll(),
+            'customers'        => $this->customerModel->getActiveCustomersWithCity(),
             'bank_accounts'    => $this->bankModel->where('account_type', 'Bank')->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
             'indian_banks'     => $indianBankModel->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
         ];
@@ -199,7 +199,7 @@ class ChequeDepositController extends BaseController
             'deposit_number'   => $deposit['deposit_number'],
             'prefill_payment'  => null,
             'pending_payments' => $this->chequeModel->getPendingChequePayments((int) ($deposit['invoice_payment_id'] ?? 0)),
-            'customers'        => $this->customerModel->orderBy('name', 'ASC')->findAll(),
+            'customers'        => $this->customerModel->getActiveCustomersWithCity(),
             'bank_accounts'    => $this->bankModel->where('account_type', 'Bank')->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
             'indian_banks'     => $indianBankModel->where('status', 'active')->orderBy('bank_name', 'ASC')->findAll(),
             'history'          => $this->chequeModel->getHistoryForDeposit((int) $id),

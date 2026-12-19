@@ -45,7 +45,14 @@
                     </tr>
                     <tr>
                         <th>Color</th>
-                        <td><?= esc($yarn_details['color'] ?: 'Raw') ?></td>
+                        <td>
+                            <span class="d-inline-flex align-items-center gap-2">
+                                <?php if (!empty($yarn_details['color_palette'])): ?>
+                                    <span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,0.25);background-color:<?= esc($yarn_details['color_palette']) ?>;flex-shrink:0;"></span>
+                                <?php endif; ?>
+                                <span><?= esc($yarn_details['color'] ?: 'Raw') ?></span>
+                            </span>
+                        </td>
                     </tr>
                     <tr>
                         <th>Yarn Type</th>

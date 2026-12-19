@@ -78,18 +78,26 @@ class YarnInventoryController extends BaseController
         $builder = $this->movementModel->builder();
         $builder->where($conditions);
 
+        $colorPalette = '';
+        if (!empty($color) && strtolower((string) $color) !== 'raw') {
+            $colorModel = new \App\Models\ColorModel();
+            $colorRow   = $colorModel->where('name', $color)->first();
+            $colorPalette = (string) ($colorRow['color_palette'] ?? '');
+        }
+
         $data['transactions'] = $builder->orderBy('created_at', 'ASC')->get()->getResultArray();
         $data['title'] = 'Stock Transaction History';
         $data['yarn_details'] = [
-            'name'      => $name,
-            'count'     => $count,
-            'type'      => $type,
-            'color'     => $color,
-            'mill'      => $mill,
-            'lot'       => $lot,
-            'csp'       => $csp,
-            'warp_weft' => $warp_weft,
-            'warehouse' => $warehouse
+            'name'          => $name,
+            'count'         => $count,
+            'type'          => $type,
+            'color'         => $color,
+            'color_palette' => $colorPalette,
+            'mill'          => $mill,
+            'lot'           => $lot,
+            'csp'           => $csp,
+            'warp_weft'     => $warp_weft,
+            'warehouse'     => $warehouse
         ];
 
         return view('production/yarn_inventory/history', $data);

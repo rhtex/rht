@@ -416,6 +416,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <th>Status</th>
                         <th>Bank Account</th>
                         <th>Deposit Date</th>
+                        <th>Challan</th>
                         <th>Remarks</th>
                         <th>By</th>
                     </tr>
@@ -423,7 +424,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <tbody>
                     <?php if (empty($history)): ?>
                         <tr>
-                            <td colspan="7" class="text-center py-4 text-muted">No history recorded yet.</td>
+                            <td colspan="8" class="text-center py-4 text-muted">No history recorded yet.</td>
                         </tr>
                     <?php else: ?>
                         <?php foreach ($history as $h): ?>
@@ -438,6 +439,21 @@ document.addEventListener('DOMContentLoaded', function() {
                                 </td>
                                 <td><?= !empty($h['bank_name']) ? esc($h['bank_name'] . (!empty($h['account_number']) ? ' (' . $h['account_number'] . ')' : '')) : '-' ?></td>
                                 <td><?= !empty($h['deposit_date']) ? date('d M Y', strtotime($h['deposit_date'])) : '-' ?></td>
+                                <td>
+                                    <?php
+                                        $rowChallan = !empty($h['challan_image'])
+                                            ? $h['challan_image']
+                                            : (in_array($h['action'], ['Deposited', 'Redeposited'], true) && empty($h['challan_image']) && $h === reset($history) ? ($deposit['challan_image'] ?? '') : '');
+                                    ?>
+                                    <?php if (!empty($rowChallan)): ?>
+                                        <a href="<?= base_url('uploads/cheque_deposits/' . $rowChallan) ?>" target="_blank" class="d-inline-flex align-items-center gap-1 text-decoration-none" title="View Challan">
+                                            <img src="<?= base_url('uploads/cheque_deposits/' . $rowChallan) ?>" alt="Challan" class="img-thumbnail" style="max-height: 44px;">
+                                            <span class="small text-primary"><i class="fas fa-external-link-alt fa-xs"></i></span>
+                                        </a>
+                                    <?php else: ?>
+                                        <span class="text-muted small">-</span>
+                                    <?php endif; ?>
+                                </td>
                                 <td class="small"><?= esc($h['remarks'] ?: '-') ?></td>
                                 <td class="small text-muted"><?= esc($h['user_name'] ?: '-') ?></td>
                             </tr>
@@ -576,9 +592,13 @@ document.addEventListener('DOMContentLoaded', function() {
                         <label class="form-label fw-semibold">Redeposit Date <span class="text-danger">*</span></label>
                         <input type="date" name="deposit_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
                     </div>
-                    <div class="mb-2">
+                    <div class="mb-3">
                         <label class="form-label fw-semibold">Remarks</label>
                         <textarea name="remarks" rows="2" class="form-control" placeholder="Optional redeposit note..."></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold"><i class="fas fa-receipt text-primary me-1"></i> Upload Deposit Challan (Optional)</label>
+                        <input type="file" name="challan_image" class="form-control form-control-sm" accept="image/*">
                     </div>
                 </div>
                 <div class="modal-footer">

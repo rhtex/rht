@@ -316,7 +316,8 @@ class ChequeDepositController extends BaseController
                 return redirect()->back()->with('error', 'Challan must be a valid image file (max 5MB).');
             }
         }
-        $challanImage = $this->handleChequeImageUpload($deposit['challan_image'] ?? null, 'challan_image');
+        $uploadedChallan = $this->handleChequeImageUpload(null, 'challan_image');
+        $challanImage    = $uploadedChallan ?: ($deposit['challan_image'] ?? null);
 
         $this->chequeModel->update((int) $id, [
             'status'          => $newStatus,
@@ -333,7 +334,8 @@ class ChequeDepositController extends BaseController
             $newStatus,
             $bankAccountId > 0 ? $bankAccountId : null,
             $depositDate !== '' ? $depositDate : null,
-            $remarks !== '' ? $remarks : null
+            $remarks !== '' ? $remarks : null,
+            $uploadedChallan
         );
 
         return redirect()->to(site_url('cheque_deposits'))->with('success', 'Cheque ' . $deposit['cheque_number'] . ' marked as ' . $newStatus . '.');
@@ -367,7 +369,8 @@ class ChequeDepositController extends BaseController
                 return redirect()->back()->with('error', 'Challan must be a valid image file (max 5MB).');
             }
         }
-        $challanImage = $this->handleChequeImageUpload($deposit['challan_image'] ?? null, 'challan_image');
+        $uploadedChallan = $this->handleChequeImageUpload(null, 'challan_image');
+        $challanImage    = $uploadedChallan ?: ($deposit['challan_image'] ?? null);
 
         $this->chequeModel->update((int) $id, [
             'status'          => 'Deposited',
@@ -384,7 +387,8 @@ class ChequeDepositController extends BaseController
             'Deposited',
             $bankAccountId,
             $depositDate,
-            $remarks !== '' ? $remarks : 'Cheque redeposited after bounce'
+            $remarks !== '' ? $remarks : 'Cheque redeposited after bounce',
+            $uploadedChallan
         );
 
         return redirect()->to(site_url('cheque_deposits'))->with('success', 'Cheque ' . $deposit['cheque_number'] . ' redeposited successfully.');

@@ -155,7 +155,8 @@ class ChequeDepositModel extends Model
         string $statusTo,
         ?int $bankAccountId = null,
         ?string $depositDate = null,
-        ?string $remarks = null
+        ?string $remarks = null,
+        ?string $challanImage = null
     ): void {
         $db = \Config\Database::connect();
         $db->table('cheque_deposit_history')->insert([
@@ -165,6 +166,7 @@ class ChequeDepositModel extends Model
             'status_to'         => $statusTo,
             'bank_account_id'   => $bankAccountId ?: null,
             'deposit_date'      => $depositDate ?: null,
+            'challan_image'     => $challanImage ?: null,
             'remarks'           => $remarks ?: null,
             'created_by'        => session()->get('user_id') ? (int) session()->get('user_id') : null,
             'created_at'        => date('Y-m-d H:i:s'),
@@ -198,6 +200,9 @@ class ChequeDepositModel extends Model
         $db = \Config\Database::connect();
         if ($db->tableExists('cheque_deposits') && !$db->fieldExists('challan_image', 'cheque_deposits')) {
             $db->query("ALTER TABLE `cheque_deposits` ADD COLUMN `challan_image` VARCHAR(255) NULL AFTER `cheque_image`");
+        }
+        if ($db->tableExists('cheque_deposit_history') && !$db->fieldExists('challan_image', 'cheque_deposit_history')) {
+            $db->query("ALTER TABLE `cheque_deposit_history` ADD COLUMN `challan_image` VARCHAR(255) NULL AFTER `deposit_date`");
         }
     }
 

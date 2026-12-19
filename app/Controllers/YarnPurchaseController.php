@@ -36,6 +36,12 @@ class YarnPurchaseController extends BaseController
         return $colorModel->where('status', 'Active')->orderBy('name', 'ASC')->findAll();
     }
 
+    protected function getSuppliers(): array
+    {
+        $vendorModel = new \App\Models\VendorModel();
+        return $vendorModel->orderBy('name', 'ASC')->findAll();
+    }
+
     public function index()
     {
         $data['purchases'] = $this->purchaseModel->orderBy('purchase_date', 'DESC')->findAll();
@@ -55,8 +61,9 @@ class YarnPurchaseController extends BaseController
 
     public function create()
     {
-        $data['title']  = 'Add Yarn Purchase';
-        $data['colors'] = $this->getActiveColors();
+        $data['title']     = 'Add Yarn Purchase';
+        $data['colors']    = $this->getActiveColors();
+        $data['suppliers'] = $this->getSuppliers();
         return view('production/yarn_purchases/form', $data);
     }
 
@@ -128,8 +135,9 @@ class YarnPurchaseController extends BaseController
         if (!$data['purchase']) {
             return redirect()->to('production/yarn-purchases')->with('error', 'Purchase record not found.');
         }
-        $data['title']  = 'Edit Yarn Purchase';
-        $data['colors'] = $this->getActiveColors();
+        $data['title']     = 'Edit Yarn Purchase';
+        $data['colors']    = $this->getActiveColors();
+        $data['suppliers'] = $this->getSuppliers();
         return view('production/yarn_purchases/form', $data);
     }
 

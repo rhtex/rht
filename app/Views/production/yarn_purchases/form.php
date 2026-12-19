@@ -38,7 +38,21 @@
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Supplier / Vendor <span class="text-danger">*</span></label>
-                    <input type="text" name="supplier" class="form-control" value="<?= old('supplier', $purchase['supplier'] ?? '') ?>" required placeholder="Supplier Name">
+                    <?php
+                        $selSupplier   = old('supplier', $purchase['supplier'] ?? '');
+                        $supplierNames = array_column($suppliers ?? [], 'name');
+                    ?>
+                    <select name="supplier" class="form-select select2" required>
+                        <option value="">-- Select Supplier --</option>
+                        <?php foreach ($suppliers ?? [] as $sup): ?>
+                            <option value="<?= esc($sup['name']) ?>" <?= $selSupplier === $sup['name'] ? 'selected' : '' ?>>
+                                <?= esc($sup['name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                        <?php if ($selSupplier !== '' && !in_array($selSupplier, $supplierNames, true)): ?>
+                            <option value="<?= esc($selSupplier) ?>" selected><?= esc($selSupplier) ?></option>
+                        <?php endif; ?>
+                    </select>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Invoice Number <span class="text-danger">*</span></label>

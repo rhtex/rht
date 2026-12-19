@@ -137,6 +137,35 @@
                         <?php endif; ?>
                     </select>
                 </div>
+                <?php
+                    $selDyeingFactory = (string) old('dyeing_factory_name', $purchase['dyeing_factory_name'] ?? '');
+                    $allFactoryNames  = [];
+                    foreach ($dyeingFactories ?? [] as $grpNames) {
+                        foreach ($grpNames as $fn) {
+                            $allFactoryNames[] = $fn;
+                        }
+                    }
+                ?>
+                <div class="col-md-4 mb-3 <?= $selYarnType === 'Dyed' ? '' : 'd-none' ?>" id="dyeingFactoryWrap">
+                    <label class="form-label">Dyeing Factory Name</label>
+                    <select name="dyeing_factory_name" id="dyeingFactorySelect" class="form-select select2">
+                        <option value="">-- Select Dyeing Factory --</option>
+                        <?php foreach ($dyeingFactories ?? [] as $grpLabel => $grpNames): ?>
+                            <?php if (!empty($grpNames)): ?>
+                                <optgroup label="<?= esc($grpLabel) ?>">
+                                    <?php foreach ($grpNames as $fn): ?>
+                                        <option value="<?= esc($fn) ?>" <?= $selDyeingFactory === $fn ? 'selected' : '' ?>>
+                                            <?= esc($fn) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </optgroup>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                        <?php if ($selDyeingFactory !== '' && !in_array($selDyeingFactory, $allFactoryNames, true)): ?>
+                            <option value="<?= esc($selDyeingFactory) ?>" selected><?= esc($selDyeingFactory) ?></option>
+                        <?php endif; ?>
+                    </select>
+                </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Warp / Weft <span class="text-danger">*</span></label>
                     <select name="warp_weft" class="form-select" required>
@@ -307,11 +336,14 @@
         function toggleYarnColorField() {
             var isDyed = ($('#yarnTypeSelect').val() === 'Dyed');
             $('#yarnColorWrap').toggleClass('d-none', !isDyed);
+            $('#dyeingFactoryWrap').toggleClass('d-none', !isDyed);
             $('#yarnColorInput').prop('required', isDyed);
             if (!isDyed) {
                 $('#yarnColorInput').val('').trigger('change.select2');
+                $('#dyeingFactorySelect').val('').trigger('change.select2');
             } else {
                 $('#yarnColorInput').trigger('change.select2');
+                $('#dyeingFactorySelect').trigger('change.select2');
             }
         }
         $('#yarnTypeSelect').on('change', toggleYarnColorField);

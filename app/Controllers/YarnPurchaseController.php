@@ -27,6 +27,9 @@ class YarnPurchaseController extends BaseController
             if (!$db->fieldExists('color', 'production_yarn_purchases')) {
                 $db->query("ALTER TABLE `production_yarn_purchases` ADD COLUMN `color` VARCHAR(100) NULL DEFAULT 'Raw' AFTER `yarn_type`");
             }
+            if (!$db->fieldExists('dyeing_factory_name', 'production_yarn_purchases')) {
+                $db->query("ALTER TABLE `production_yarn_purchases` ADD COLUMN `dyeing_factory_name` VARCHAR(150) NULL DEFAULT NULL AFTER `color`");
+            }
         }
     }
 
@@ -47,6 +50,31 @@ class YarnPurchaseController extends BaseController
         \App\Models\SpinningMillModel::ensureTableExists();
         $millModel = new \App\Models\SpinningMillModel();
         return $millModel->where('status', 'Active')->orderBy('name', 'ASC')->findAll();
+    }
+
+    protected function getDyeingFactoryOptions(array $suppliers, array $mills): array
+    {
+        $db = \Config\Database::connect();
+        $jobWorkVendors = [];
+        if ($db->tableExists('production_vendors')) {
+            $rows = $db->table('production_vendors')
+                ->select('name')
+                ->where('name IS NOT NULL', null, false)
+                ->where('name !=', '')
+                ->orderBy('name', 'ASC')
+                ->get()
+                ->getResultArray();
+            $jobWorkVendors = array_values(array_unique(array_column($rows, 'name')));
+        }
+
+        $supplierNames = array_values(array_unique(array_filter(array_column($suppliers, 'name'))));
+        $millNames     = array_values(array_unique(array_filter(array_column($mills, 'name'))));
+
+        return [
+            'Job Work Vendors' => $jobWorkVendors,
+            'Suppliers'        => $supplierNames,
+            'Spinning Mills'   => $millNames,
+        ];
     }
 
     protected function generateNextInvoiceNumber(): string
@@ -110,10 +138,13 @@ class YarnPurchaseController extends BaseController
 
     public function create()
     {
-        $data['title']     = 'Add Yarn Purchase';
-        $data['colors']    = $this->getActiveColors();
-        $data['suppliers'] = $this->getSuppliers();
-        $data['mills']     = $this->getActiveSpinningMills();
+        $suppliers = $this->getSuppliers();
+        $mills     = $this->getActiveSpinningMills();
+        $data['title']           = 'Add Yarn Purchase';
+        $data['colors']          = $this->getActiveColors();
+        $data['suppliers']       = $suppliers;
+        $data['mills']           = $mills;
+        $data['dyeingFactories'] = $this->getDyeingFactoryOptions($suppliers, $mills);
         return view('production/yarn_purchases/form', $data);
     }
 
@@ -135,9 +166,10 @@ class YarnPurchaseController extends BaseController
         if ($yarnType === 'Dyed' && $color === '') {
             return redirect()->back()->withInput()->with('errors', ['color' => 'Please select a color for Dyed Yarn.']);
         }
-        $data['yarn_type']  = $yarnType;
-        $data['color']      = $color;
-        $data['created_by'] = session('user_id');
+        $data['yarn_type']           = $yarnType;
+        $data['color']               = $color;
+        $data['dyeing_factory_name'] = $yarnType === 'Dyed' ? (trim((string) ($data['dyeing_factory_name'] ?? '')) ?: null) : null;
+        $data['created_by']          = session('user_id');
 
         $db = \Config\Database::connect();
         $db->transStart();
@@ -191,10 +223,13 @@ class YarnPurchaseController extends BaseController
         if (!$data['purchase']) {
             return redirect()->to('production/yarn-purchases')->with('error', 'Purchase record not found.');
         }
-        $data['title']     = 'Edit Yarn Purchase';
-        $data['colors']    = $this->getActiveColors();
-        $data['suppliers'] = $this->getSuppliers();
-        $data['mills']     = $this->getActiveSpinningMills();
+        $suppliers = $this->getSuppliers();
+        $mills     = $this->getActiveSpinningMills();
+        $data['title']           = 'Edit Yarn Purchase';
+        $data['colors']          = $this->getActiveColors();
+        $data['suppliers']       = $suppliers;
+        $data['mills']           = $mills;
+        $data['dyeingFactories'] = $this->getDyeingFactoryOptions($suppliers, $mills);
         return view('production/yarn_purchases/form', $data);
     }
 
@@ -216,9 +251,10 @@ class YarnPurchaseController extends BaseController
         if ($yarnType === 'Dyed' && $color === '') {
             return redirect()->back()->withInput()->with('errors', ['color' => 'Please select a color for Dyed Yarn.']);
         }
-        $data['yarn_type']  = $yarnType;
-        $data['color']      = $color;
-        $data['updated_by'] = session('user_id');
+        $data['yarn_type']           = $yarnType;
+        $data['color']               = $color;
+        $data['dyeing_factory_name'] = $yarnType === 'Dyed' ? (trim((string) ($data['dyeing_factory_name'] ?? '')) ?: null) : null;
+        $data['updated_by']          = session('user_id');
 
         $db = \Config\Database::connect();
         $db->transStart();

@@ -84,6 +84,12 @@
                                 <?php endif; ?>
                             </td>
                         </tr>
+                        <?php if ($vYarnType === 'Dyed' && !empty($purchase['dyeing_factory_name'])): ?>
+                        <tr>
+                            <th>Dyeing Factory Name</th>
+                            <td><?= esc($purchase['dyeing_factory_name']) ?></td>
+                        </tr>
+                        <?php endif; ?>
                         <tr>
                             <th>Warp / Weft</th>
                             <td><?= esc($purchase['warp_weft']) ?></td>

@@ -34,6 +34,7 @@ class EwayBillModel extends Model
         'transporter_doc_date',
         'vehicle_number',
         'vehicle_type',
+        'vehicle_details',
         'from_address_1',
         'from_address_2',
         'from_place',
@@ -69,6 +70,20 @@ class EwayBillModel extends Model
     protected $dateFormat    = 'datetime';
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
+
+    public static function ensureVehicleDetailsColumn(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        $db = \Config\Database::connect();
+        if ($db->tableExists('eway_bills') && !$db->fieldExists('vehicle_details', 'eway_bills')) {
+            $db->query("ALTER TABLE `eway_bills` ADD COLUMN `vehicle_details` TEXT NULL AFTER `vehicle_type`");
+        }
+    }
 
     public function getActiveByDocument(string $docType, int $docId): ?array
     {

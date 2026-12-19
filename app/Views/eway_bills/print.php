@@ -216,16 +216,47 @@
             </tr>
         </thead>
         <tbody>
-            <?php $hasPartBPrint = !empty($ewayBill['vehicle_number']) || !empty($ewayBill['transporter_doc_number']); ?>
+            <?php
+                $partBVehiclesPrint = json_decode((string) ($ewayBill['vehicle_details'] ?? ''), true);
+                if (!is_array($partBVehiclesPrint)) {
+                    $partBVehiclesPrint = [];
+                }
+                $hasPartBPrint = !empty($partBVehiclesPrint) || !empty($ewayBill['vehicle_number']) || !empty($ewayBill['transporter_doc_number']);
+                if ($hasPartBPrint && empty($partBVehiclesPrint)) {
+                    $partBVehiclesPrint = [[
+                        'transport_mode'         => $ewayBill['transport_mode'] ?? 'Road',
+                        'vehicle_number'         => $ewayBill['vehicle_number'] ?? '',
+                        'from_place'             => $ewayBill['from_place'] ?? '',
+                        'transporter_doc_number' => $ewayBill['transporter_doc_number'] ?? '',
+                        'transporter_doc_date'   => $ewayBill['transporter_doc_date'] ?? '',
+                        'entered_date'           => $ewbDateFormatted,
+                    ]];
+                }
+            ?>
             <?php if ($hasPartBPrint): ?>
-            <tr>
-                <td><?= esc(ucfirst((string) ($ewayBill['transport_mode'] ?: 'Road'))) ?></td>
-                <td><?= esc($partBVehicleDoc) ?></td>
-                <td><?= esc($ewayBill['from_place'] ?: '-') ?></td>
-                <td><?= esc($ewbDateFormatted) ?></td>
-                <td>-</td>
-                <td>-</td>
-            </tr>
+                <?php foreach ($partBVehiclesPrint as $pv): ?>
+                    <?php
+                        $pvDocDate = !empty($pv['transporter_doc_date']) ? date('d/m/Y', strtotime((string) $pv['transporter_doc_date'])) : '';
+                        $pvParts   = array_filter([
+                            trim((string) ($pv['vehicle_number'] ?? '')),
+                            trim((string) ($pv['transporter_doc_number'] ?? '')) !== ''
+                                ? trim((string) $pv['transporter_doc_number']) . ($pvDocDate !== '' ? ' (' . $pvDocDate . ')' : '')
+                                : '',
+                        ]);
+                        $pvVehDoc  = !empty($pvParts) ? implode(' / ', $pvParts) : $partBVehicleDoc;
+                        $pvEntered = !empty($pv['entered_date']) && strtotime((string) $pv['entered_date']) !== false
+                            ? date('d/m/Y h:i:s A', strtotime((string) $pv['entered_date']))
+                            : $ewbDateFormatted;
+                    ?>
+                    <tr>
+                        <td><?= esc(ucfirst((string) (($pv['transport_mode'] ?? '') ?: ($ewayBill['transport_mode'] ?: 'Road')))) ?></td>
+                        <td><?= esc($pvVehDoc) ?></td>
+                        <td><?= esc(($pv['from_place'] ?? '') ?: ($ewayBill['from_place'] ?: '-')) ?></td>
+                        <td><?= esc($pvEntered) ?></td>
+                        <td>-</td>
+                        <td>-</td>
+                    </tr>
+                <?php endforeach; ?>
             <?php else: ?>
             <tr>
                 <td colspan="6" style="text-align: center; font-weight: bold; color: #666666; padding: 8pt;">

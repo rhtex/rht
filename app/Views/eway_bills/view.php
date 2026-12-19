@@ -4,7 +4,22 @@
 
 <?= $this->section('content') ?>
 <?php
-$hasPartB = !empty($ewayBill['vehicle_number']) || !empty($ewayBill['transporter_doc_number']);
+$partBVehicles = json_decode((string) ($ewayBill['vehicle_details'] ?? ''), true);
+if (!is_array($partBVehicles)) {
+    $partBVehicles = [];
+}
+$hasPartB = !empty($partBVehicles) || !empty($ewayBill['vehicle_number']) || !empty($ewayBill['transporter_doc_number']);
+if ($hasPartB && empty($partBVehicles)) {
+    $partBVehicles = [[
+        'transport_mode'         => $ewayBill['transport_mode'] ?? 'Road',
+        'vehicle_number'         => $ewayBill['vehicle_number'] ?? null,
+        'vehicle_type'           => $ewayBill['vehicle_type'] ?? null,
+        'from_place'             => $ewayBill['from_place'] ?? null,
+        'transporter_doc_number' => $ewayBill['transporter_doc_number'] ?? null,
+        'transporter_doc_date'   => $ewayBill['transporter_doc_date'] ?? null,
+        'entered_date'           => $ewayBill['ewaybill_date'] ?? null,
+    ]];
+}
 $statusBadge = match ($ewayBill['status'] ?? '') {
     'generated'        => 'success',
     'part_a_generated' => 'info',
@@ -79,7 +94,12 @@ $statusBadge = match ($ewayBill['status'] ?? '') {
 
         <div class="col-md-4">
             <div class="card card-secondary h-100">
-                <div class="card-header"><h6 class="card-title mb-0"><i class="fas fa-truck-moving me-1"></i> Part-B (Conveyance)</h6></div>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="card-title mb-0"><i class="fas fa-truck-moving me-1"></i> Part-B (Conveyance)</h6>
+                    <?php if (count($partBVehicles) > 1): ?>
+                        <span class="badge bg-info text-dark"><?= count($partBVehicles) ?> Vehicles</span>
+                    <?php endif; ?>
+                </div>
                 <div class="card-body small">
                     <?php if (!$hasPartB): ?>
                         <div class="alert alert-warning py-2 px-2 mb-2">
@@ -87,11 +107,22 @@ $statusBadge = match ($ewayBill['status'] ?? '') {
                         </div>
                         <div><strong>Transporter:</strong> <?= esc($ewayBill['transporter_name'] ?: '-') ?> <?= !empty($ewayBill['transporter_registration_id']) ? '(' . esc($ewayBill['transporter_registration_id']) . ')' : '' ?></div>
                     <?php else: ?>
-                        <div><strong>Transport Mode:</strong> <?= esc($ewayBill['transport_mode'] ?: '-') ?></div>
-                        <div><strong>Vehicle Number:</strong> <span class="fw-bold"><?= esc($ewayBill['vehicle_number'] ?: '-') ?></span></div>
-                        <div><strong>Vehicle Type:</strong> <?= esc($ewayBill['vehicle_type'] ?: '-') ?></div>
-                        <div><strong>Transporter:</strong> <?= esc($ewayBill['transporter_name'] ?: '-') ?> <?= !empty($ewayBill['transporter_registration_id']) ? '(' . esc($ewayBill['transporter_registration_id']) . ')' : '' ?></div>
-                        <div><strong>LR / Doc #:</strong> <?= esc($ewayBill['transporter_doc_number'] ?: '-') ?> <?= !empty($ewayBill['transporter_doc_date']) ? '(' . esc($ewayBill['transporter_doc_date']) . ')' : '' ?></div>
+                        <div class="mb-2"><strong>Transporter:</strong> <?= esc($ewayBill['transporter_name'] ?: '-') ?> <?= !empty($ewayBill['transporter_registration_id']) ? '(' . esc($ewayBill['transporter_registration_id']) . ')' : '' ?></div>
+                        <?php foreach ($partBVehicles as $vIdx => $vItem): ?>
+                            <div class="border rounded p-2 mb-2 bg-light">
+                                <?php if (count($partBVehicles) > 1): ?>
+                                    <div class="fw-bold text-primary mb-1">Vehicle #<?= $vIdx + 1 ?></div>
+                                <?php endif; ?>
+                                <div><strong>Mode:</strong> <?= esc($vItem['transport_mode'] ?: ($ewayBill['transport_mode'] ?: 'Road')) ?><?= !empty($vItem['vehicle_type']) ? ' (' . esc($vItem['vehicle_type']) . ')' : '' ?></div>
+                                <div><strong>Vehicle #:</strong> <span class="fw-bold"><?= esc($vItem['vehicle_number'] ?: '-') ?></span></div>
+                                <?php if (!empty($vItem['from_place'])): ?>
+                                    <div><strong>From:</strong> <?= esc($vItem['from_place']) ?></div>
+                                <?php endif; ?>
+                                <?php if (!empty($vItem['transporter_doc_number'])): ?>
+                                    <div><strong>LR / Doc #:</strong> <?= esc($vItem['transporter_doc_number']) ?> <?= !empty($vItem['transporter_doc_date']) ? '(' . esc($vItem['transporter_doc_date']) . ')' : '' ?></div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
                     <?php endif; ?>
                     <?php if (($ewayBill['status'] ?? '') === 'cancelled'): ?>
                         <div class="alert alert-danger mt-2 mb-0 py-1 px-2">

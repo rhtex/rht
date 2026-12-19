@@ -358,6 +358,33 @@ class AllTrackingController extends BaseController
         return redirect()->to('all_tracking?tab=custom')->with('success', 'Custom tracking deleted.');
     }
 
+    public function updateCustomStatus(int $id)
+    {
+        $row = $this->customModel->find($id);
+        if (!$row) {
+            return redirect()->to('all_tracking?tab=custom')->with('error', 'Custom tracking record not found.');
+        }
+
+        $status        = trim((string) ($this->request->getPost('status') ?? 'Pending'));
+        $deliveredDate = trim((string) ($this->request->getPost('delivered_date') ?? ''));
+        $notes         = $this->request->getPost('notes');
+
+        if ($status === 'Delivered' && $deliveredDate === '') {
+            $deliveredDate = date('Y-m-d');
+        }
+
+        $update = [
+            'status'         => $status,
+            'delivered_date' => $deliveredDate !== '' ? $deliveredDate : null,
+        ];
+        if ($notes !== null) {
+            $update['notes'] = trim((string) $notes) ?: null;
+        }
+
+        $this->customModel->update($id, $update);
+        return redirect()->back()->with('success', 'Tracking status updated to ' . $status . '.');
+    }
+
     protected function resolveLabelData(string $source, int $id): ?array
     {
         $db = db_connect();

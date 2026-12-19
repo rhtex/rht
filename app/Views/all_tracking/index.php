@@ -232,10 +232,37 @@
                                 <span class="small text-muted">
                                     <?= !empty($r['dispatch_date']) ? esc(date('d M Y', strtotime($r['dispatch_date']))) : '-' ?>
                                 </span>
-                                <div class="d-flex gap-1">
+                                <div class="d-flex gap-1 flex-wrap">
                                     <?php if ($r['source'] === 'custom'): ?>
-                                        <a href="<?= site_url('all_tracking/edit-custom/' . $r['id']) ?>" class="btn btn-sm btn-outline-primary">
-                                            <i class="fas fa-edit me-1"></i> Edit
+                                        <?php
+                                            $mRaw = $r['raw'] ?? [];
+                                            $mTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($r['courier_transport'] ?? '', $r['tracking_number'] ?? '');
+                                            $mPayload = htmlspecialchars(json_encode([
+                                                'id'                => $r['id'],
+                                                'tracking_title'    => $r['doc_number'],
+                                                'reference_no'      => $r['sub_ref'],
+                                                'party_name'        => $r['party_name'],
+                                                'party_phone'       => $r['party_phone'] ?? '',
+                                                'party_address'     => $mRaw['party_address'] ?? '',
+                                                'transport_type'    => $mRaw['transport_type'] ?? '',
+                                                'courier_transport' => $r['courier_transport'],
+                                                'tracking_number'   => $r['tracking_number'],
+                                                'track_url'         => $mTrackUrl ?? '',
+                                                'dispatch_date'     => $r['dispatch_date'] ?? '',
+                                                'expected_date'     => $r['expected_date'] ?? '',
+                                                'delivered_date'    => $r['delivered_date'] ?? '',
+                                                'status'            => $r['status'],
+                                                'notes'             => $r['notes'] ?? '',
+                                            ]), ENT_QUOTES, 'UTF-8');
+                                        ?>
+                                        <button type="button" class="btn btn-sm btn-info text-white view-custom-btn" data-custom="<?= $mPayload ?>" title="View Tracking">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-warning text-dark status-custom-btn" data-custom="<?= $mPayload ?>" title="Update Status">
+                                            <i class="fas fa-sync-alt"></i>
+                                        </button>
+                                        <a href="<?= site_url('all_tracking/edit-custom/' . $r['id']) ?>" class="btn btn-sm btn-outline-primary" title="Edit">
+                                            <i class="fas fa-edit"></i>
                                         </a>
                                     <?php elseif (!empty($r['view_url'])): ?>
                                         <a href="<?= esc($r['view_url']) ?>" class="btn btn-sm btn-outline-primary">
@@ -321,6 +348,33 @@
                                 <td><span class="badge rounded-pill bg-<?= $stBadge ?> px-2 py-1"><?= esc($r['status']) ?></span></td>
                                 <td class="text-end text-nowrap">
                                     <?php if ($r['source'] === 'custom'): ?>
+                                        <?php
+                                            $dRaw = $r['raw'] ?? [];
+                                            $dTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($r['courier_transport'] ?? '', $r['tracking_number'] ?? '');
+                                            $dPayload = htmlspecialchars(json_encode([
+                                                'id'                => $r['id'],
+                                                'tracking_title'    => $r['doc_number'],
+                                                'reference_no'      => $r['sub_ref'],
+                                                'party_name'        => $r['party_name'],
+                                                'party_phone'       => $r['party_phone'] ?? '',
+                                                'party_address'     => $dRaw['party_address'] ?? '',
+                                                'transport_type'    => $dRaw['transport_type'] ?? '',
+                                                'courier_transport' => $r['courier_transport'],
+                                                'tracking_number'   => $r['tracking_number'],
+                                                'track_url'         => $dTrackUrl ?? '',
+                                                'dispatch_date'     => $r['dispatch_date'] ?? '',
+                                                'expected_date'     => $r['expected_date'] ?? '',
+                                                'delivered_date'    => $r['delivered_date'] ?? '',
+                                                'status'            => $r['status'],
+                                                'notes'             => $r['notes'] ?? '',
+                                            ]), ENT_QUOTES, 'UTF-8');
+                                        ?>
+                                        <button type="button" class="btn btn-sm btn-info text-white view-custom-btn" data-custom="<?= $dPayload ?>" title="View Tracking">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-warning text-dark status-custom-btn" data-custom="<?= $dPayload ?>" title="Update Status">
+                                            <i class="fas fa-sync-alt"></i>
+                                        </button>
                                         <a href="<?= site_url('all_tracking/edit-custom/' . $r['id']) ?>" class="btn btn-sm btn-outline-primary" title="Edit">
                                             <i class="fas fa-edit"></i>
                                         </a>
@@ -343,4 +397,203 @@
         <?php endif; ?>
     </div>
 </div>
+
+<!-- View Custom Tracking Modal -->
+<div class="modal fade" id="viewCustomTrackingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white py-2">
+                <h6 class="modal-title mb-0"><i class="fas fa-route me-2"></i>Tracking Details: <span id="vcViewTitle"></span></h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="vcViewBody"></div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-sm btn-warning text-dark" id="vcViewOpenStatusBtn">
+                    <i class="fas fa-sync-alt me-1"></i> Update Status
+                </button>
+                <a href="#" id="vcViewEditBtn" class="btn btn-sm btn-primary">
+                    <i class="fas fa-edit me-1"></i> Edit
+                </a>
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Update Custom Tracking Status Modal -->
+<div class="modal fade" id="updateCustomStatusModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form id="vcUpdateStatusForm" action="" method="post">
+                <?= csrf_field() ?>
+                <div class="modal-header bg-warning text-dark py-2">
+                    <h6 class="modal-title mb-0 fw-bold"><i class="fas fa-sync-alt me-2"></i>Update Tracking Status</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2 small text-muted">
+                        <strong class="text-dark" id="vcStatusTitle"></strong>
+                        <span id="vcStatusTrackNo" class="ms-2 font-monospace badge bg-light text-dark border"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Delivery Status</label>
+                        <select name="status" id="vcStatusSelect" class="form-select">
+                            <option value="Pending">Pending</option>
+                            <option value="Dispatched">Dispatched</option>
+                            <option value="In Transit">In Transit</option>
+                            <option value="Out for Delivery">Out for Delivery</option>
+                            <option value="Delivered">Delivered</option>
+                            <option value="Returned">Returned</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Delivered Date</label>
+                        <div class="input-group">
+                            <input type="date" name="delivered_date" id="vcStatusDeliveredDate" class="form-control">
+                            <button type="button" class="btn btn-outline-danger" id="vcStatusClearDateBtn" title="Remove Delivered Date">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="form-text small text-muted">Auto-fills today when set to Delivered; click &times; to clear.</div>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold small">Notes / Remarks</label>
+                        <textarea name="notes" id="vcStatusNotes" rows="3" class="form-control" placeholder="Add status update remarks..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-semibold">
+                        <i class="fas fa-save me-1"></i> Save Status
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    function escAt(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function fmtAtDate(d) {
+        if (!d) return '-';
+        var p = String(d).split('T')[0].split('-');
+        if (p.length !== 3) return escAt(d);
+        var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return p[2] + ' ' + (m[parseInt(p[1], 10) - 1] || p[1]) + ' ' + p[0];
+    }
+
+    var viewModalEl = document.getElementById('viewCustomTrackingModal');
+    var statusModalEl = document.getElementById('updateCustomStatusModal');
+    var currentCustomData = null;
+
+    function openStatusModal(data) {
+        currentCustomData = data;
+        document.getElementById('vcUpdateStatusForm').action = '<?= site_url('all_tracking/update-custom-status') ?>/' + data.id;
+        document.getElementById('vcStatusTitle').textContent = data.tracking_title || '';
+        var tnEl = document.getElementById('vcStatusTrackNo');
+        if (data.tracking_number) {
+            tnEl.textContent = data.tracking_number;
+            tnEl.classList.remove('d-none');
+        } else {
+            tnEl.classList.add('d-none');
+        }
+        document.getElementById('vcStatusSelect').value = data.status || 'Pending';
+        document.getElementById('vcStatusDeliveredDate').value = data.delivered_date || '';
+        document.getElementById('vcStatusNotes').value = data.notes || '';
+        bootstrap.Modal.getOrCreateInstance(statusModalEl).show();
+    }
+
+    function openViewModal(data) {
+        currentCustomData = data;
+        document.getElementById('vcViewTitle').textContent = data.tracking_title || '';
+        document.getElementById('vcViewEditBtn').href = '<?= site_url('all_tracking/edit-custom') ?>/' + data.id;
+
+        var trackHtml = '-';
+        if (data.tracking_number) {
+            if (data.track_url) {
+                trackHtml = '<a href="' + escAt(data.track_url) + '" target="_blank" rel="noopener noreferrer" class="fw-bold text-decoration-none">'
+                    + escAt(data.tracking_number) + ' <i class="fas fa-external-link-alt fa-xs ms-1"></i></a>';
+            } else {
+                trackHtml = '<span class="fw-bold font-monospace">' + escAt(data.tracking_number) + '</span>';
+            }
+        }
+
+        document.getElementById('vcViewBody').innerHTML = ''
+            + '<div class="row g-3">'
+            + '  <div class="col-md-6">'
+            + '    <div class="border rounded p-3 h-100">'
+            + '      <div class="fw-bold text-primary small text-uppercase mb-2">Shipment &amp; Party</div>'
+            + '      <table class="table table-sm table-borderless mb-0">'
+            + '        <tr><th class="text-muted" width="40%">Title</th><td class="fw-semibold">' + escAt(data.tracking_title) + '</td></tr>'
+            + '        <tr><th class="text-muted">Reference #</th><td>' + escAt(data.reference_no || '-') + '</td></tr>'
+            + '        <tr><th class="text-muted">Party</th><td>' + escAt(data.party_name || '-') + '</td></tr>'
+            + '        <tr><th class="text-muted">Phone</th><td>' + escAt(data.party_phone || '-') + '</td></tr>'
+            + '        <tr><th class="text-muted">Address</th><td>' + escAt(data.party_address || '-') + '</td></tr>'
+            + '      </table>'
+            + '    </div>'
+            + '  </div>'
+            + '  <div class="col-md-6">'
+            + '    <div class="border rounded p-3 h-100">'
+            + '      <div class="fw-bold text-info small text-uppercase mb-2">Transport &amp; Status</div>'
+            + '      <table class="table table-sm table-borderless mb-0">'
+            + '        <tr><th class="text-muted" width="42%">Transport Type</th><td>' + escAt(data.transport_type || '-') + '</td></tr>'
+            + '        <tr><th class="text-muted">Courier / Transport</th><td>' + escAt(data.courier_transport || '-') + '</td></tr>'
+            + '        <tr><th class="text-muted">Tracking #</th><td>' + trackHtml + '</td></tr>'
+            + '        <tr><th class="text-muted">Status</th><td><span class="badge bg-primary">' + escAt(data.status || 'Pending') + '</span></td></tr>'
+            + '        <tr><th class="text-muted">Dispatch Date</th><td>' + fmtAtDate(data.dispatch_date) + '</td></tr>'
+            + '        <tr><th class="text-muted">Expected Date</th><td>' + fmtAtDate(data.expected_date) + '</td></tr>'
+            + '        <tr><th class="text-muted">Delivered Date</th><td class="' + (data.delivered_date ? 'text-success fw-semibold' : '') + '">' + fmtAtDate(data.delivered_date) + '</td></tr>'
+            + '      </table>'
+            + '    </div>'
+            + '  </div>'
+            + '  <div class="col-12">'
+            + '    <div class="border rounded p-2 bg-light small"><strong>Notes:</strong> ' + escAt(data.notes || '-') + '</div>'
+            + '  </div>'
+            + '</div>';
+
+        bootstrap.Modal.getOrCreateInstance(viewModalEl).show();
+    }
+
+    document.addEventListener('click', function(e) {
+        var viewBtn = e.target.closest('.view-custom-btn');
+        if (viewBtn) {
+            try { openViewModal(JSON.parse(viewBtn.getAttribute('data-custom'))); } catch (err) {}
+            return;
+        }
+        var stBtn = e.target.closest('.status-custom-btn');
+        if (stBtn) {
+            try { openStatusModal(JSON.parse(stBtn.getAttribute('data-custom'))); } catch (err) {}
+        }
+    });
+
+    var viewOpenStBtn = document.getElementById('vcViewOpenStatusBtn');
+    if (viewOpenStBtn) {
+        viewOpenStBtn.addEventListener('click', function() {
+            bootstrap.Modal.getOrCreateInstance(viewModalEl).hide();
+            if (currentCustomData) openStatusModal(currentCustomData);
+        });
+    }
+
+    var stSel = document.getElementById('vcStatusSelect');
+    var stDate = document.getElementById('vcStatusDeliveredDate');
+    var stClear = document.getElementById('vcStatusClearDateBtn');
+    if (stSel && stDate) {
+        stSel.addEventListener('change', function() {
+            if (this.value === 'Delivered' && !stDate.value) {
+                var d = new Date();
+                stDate.value = d.toISOString().slice(0, 10);
+            }
+        });
+    }
+    if (stClear && stDate) {
+        stClear.addEventListener('click', function() {
+            stDate.value = '';
+        });
+    }
+});
+</script>
 <?= $this->endSection() ?>

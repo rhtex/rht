@@ -137,40 +137,50 @@
 
             <div class="col-lg-4">
                 <div class="card shadow-sm border-0 mb-3">
-                    <div class="card-header bg-white py-3">
-                        <h6 class="mb-0 fw-bold"><i class="fas fa-calendar-check text-success me-2"></i>Status &amp; Timeline</h6>
-                    </div>
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small">Delivery Status</label>
-                            <select name="status" id="customStatusSelect" class="form-select">
-                                <?php $curStatus = old('status', $tracking['status'] ?? 'Pending'); ?>
-                                <?php foreach (['Pending', 'Dispatched', 'In Transit', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled'] as $st): ?>
-                                    <option value="<?= esc($st) ?>" <?= $curStatus === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
-                                <?php endforeach; ?>
-                            </select>
+                    <?php if ($isEdit): ?>
+                        <div class="card-header bg-white py-3">
+                            <h6 class="mb-0 fw-bold"><i class="fas fa-calendar-check text-success me-2"></i>Status &amp; Timeline</h6>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small">
-                                Dispatch Date <span class="text-danger d-none" id="dispReqStar">*</span>
-                            </label>
-                            <input type="date" name="dispatch_date" id="customDispatchDate" class="form-control" value="<?= esc(old('dispatch_date', $tracking['dispatch_date'] ?? '')) ?>">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small">Expected Delivery Date</label>
-                            <input type="date" name="expected_date" class="form-control" value="<?= esc(old('expected_date', $tracking['expected_date'] ?? '')) ?>">
-                        </div>
-                        <div class="mb-0">
-                            <label class="form-label fw-semibold small">Delivered Date</label>
-                            <div class="input-group">
-                                <input type="date" name="delivered_date" id="customDeliveredDate" class="form-control" value="<?= esc(old('delivered_date', $tracking['delivered_date'] ?? '')) ?>">
-                                <button type="button" class="btn btn-outline-danger" id="clearDeliveredDateBtn" title="Remove Delivered Date">
-                                    <i class="fas fa-times"></i>
-                                </button>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small">Delivery Status</label>
+                                <select name="status" id="customStatusSelect" class="form-select">
+                                    <?php $curStatus = old('status', $tracking['status'] ?? 'Pending'); ?>
+                                    <?php foreach (['Pending', 'Dispatched', 'In Transit', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled'] as $st): ?>
+                                        <option value="<?= esc($st) ?>" <?= $curStatus === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
                             </div>
-                            <div class="form-text small text-muted">Click <i class="fas fa-times text-danger"></i> to clear if selected by mistake.</div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small">
+                                    Dispatch Date <span class="text-danger d-none" id="dispReqStar">*</span>
+                                </label>
+                                <input type="date" name="dispatch_date" id="customDispatchDate" class="form-control" value="<?= esc(old('dispatch_date', $tracking['dispatch_date'] ?? '')) ?>">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small">Expected Delivery Date</label>
+                                <input type="date" name="expected_date" class="form-control" value="<?= esc(old('expected_date', $tracking['expected_date'] ?? '')) ?>">
+                            </div>
+                            <div class="mb-0">
+                                <label class="form-label fw-semibold small">Delivered Date</label>
+                                <div class="input-group">
+                                    <input type="date" name="delivered_date" id="customDeliveredDate" class="form-control" value="<?= esc(old('delivered_date', $tracking['delivered_date'] ?? '')) ?>">
+                                    <button type="button" class="btn btn-outline-danger" id="clearDeliveredDateBtn" title="Remove Delivered Date">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                                <div class="form-text small text-muted">Click <i class="fas fa-times text-danger"></i> to clear if selected by mistake.</div>
+                            </div>
                         </div>
-                    </div>
+                    <?php else: ?>
+                        <input type="hidden" name="status" value="Pending">
+                        <div class="card-header bg-white py-3">
+                            <h6 class="mb-0 fw-bold"><i class="fas fa-save text-primary me-2"></i>Save Tracking</h6>
+                        </div>
+                        <div class="card-body small text-muted">
+                            Created as <span class="badge bg-warning text-dark">Pending</span>. Dispatch, waybill, and timeline details can be added when updating status.
+                        </div>
+                    <?php endif; ?>
                     <div class="card-footer bg-white d-grid gap-2">
                         <button type="submit" class="btn btn-primary">
                             <i class="fas fa-save me-1"></i> <?= $isEdit ? 'Update Custom Tracking' : 'Save Custom Tracking' ?>

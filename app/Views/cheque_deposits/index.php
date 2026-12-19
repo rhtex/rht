@@ -224,6 +224,11 @@
                                                 <i class="fas fa-edit"></i>
                                             </a>
                                         <?php endif; ?>
+                                        <?php if (can('cheque_deposit.create')): ?>
+                                            <a href="<?= site_url('cheque_deposits/create?clone_id=' . $row['id']) ?>" class="btn btn-outline-primary" title="Clone (except Cheque #)">
+                                                <i class="fas fa-copy"></i>
+                                            </a>
+                                        <?php endif; ?>
                                         <button type="button" class="btn btn-outline-info" title="View History"
                                             onclick="openHistoryModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>')">
                                             <i class="fas fa-history"></i>

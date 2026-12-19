@@ -152,6 +152,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 <i class="fas fa-edit me-1"></i> Edit
             </a>
         <?php endif; ?>
+        <?php if (can('cheque_deposit.create')): ?>
+            <a href="<?= site_url('cheque_deposits/create?clone_id=' . $deposit['id']) ?>" class="btn btn-sm btn-outline-primary" title="Clone except Cheque #">
+                <i class="fas fa-copy me-1"></i> Clone
+            </a>
+        <?php endif; ?>
         <?php if (can('cheque_deposit.delete')): ?>
             <a href="<?= site_url('cheque_deposits/delete/' . $deposit['id']) ?>" class="btn btn-sm btn-outline-danger"
                onclick="return confirm('Delete this cheque deposit record?')">

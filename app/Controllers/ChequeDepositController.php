@@ -52,11 +52,18 @@ class ChequeDepositController extends BaseController
             $prefillPayment = $this->paymentModel->find($paymentId);
         }
 
+        $cloneDeposit = null;
+        $cloneId = (int) ($this->request->getGet('clone_id') ?? 0);
+        if ($cloneId > 0) {
+            $cloneDeposit = $this->chequeModel->find($cloneId);
+        }
+
         $indianBankModel = new \App\Models\IndianBankModel();
 
         $data = [
-            'title'            => 'New Cheque Deposit',
+            'title'            => $cloneDeposit ? 'Clone Cheque Deposit' : 'New Cheque Deposit',
             'deposit'          => null,
+            'clone_deposit'    => $cloneDeposit,
             'deposit_number'   => $this->chequeModel->generateDepositNumber(),
             'prefill_payment'  => $prefillPayment,
             'pending_payments' => $this->chequeModel->getPendingChequePayments($paymentId),
@@ -134,6 +141,11 @@ class ChequeDepositController extends BaseController
             if ($pmt && empty($pmt['bank_account_id'])) {
                 $this->paymentModel->update($invoicePaymentId, ['bank_account_id' => $bankAccountId]);
             }
+        }
+
+        if ($this->request->getPost('save_action') === 'save_and_clone') {
+            return redirect()->to(site_url('cheque_deposits/create?clone_id=' . $newId))
+                ->with('success', 'Cheque Deposit ' . $depositNo . ' saved. Ready to enter next cheque number.');
         }
 
         return redirect()->to(site_url('cheque_deposits'))->with('success', 'Cheque Deposit ' . $depositNo . ' saved successfully.');

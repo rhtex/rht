@@ -13,19 +13,21 @@
 
 <?= $this->section('content') ?>
 <?php
-$isEdit = !empty($deposit);
+$isEdit  = !empty($deposit);
+$isClone = !$isEdit && !empty($clone_deposit);
+$src     = $deposit ?? ($clone_deposit ?? []);
 $actionUrl = $isEdit ? site_url('cheque_deposits/update/' . $deposit['id']) : site_url('cheque_deposits/store');
 
 $selectedPaymentId = old('invoice_payment_id', $deposit['invoice_payment_id'] ?? ($prefill_payment['id'] ?? ''));
-$selectedCustId    = old('customer_id', $deposit['customer_id'] ?? ($prefill_payment['customer_id'] ?? ''));
-$selectedBankId    = old('bank_account_id', $deposit['bank_account_id'] ?? ($prefill_payment['bank_account_id'] ?? ''));
-$chequeNumber      = old('cheque_number', $deposit['cheque_number'] ?? ($prefill_payment['reference_number'] ?? ''));
-$chequeDate        = old('cheque_date', $deposit['cheque_date'] ?? ($prefill_payment['payment_date'] ?? date('Y-m-d')));
-$chequeBankName    = old('cheque_bank_name', $deposit['cheque_bank_name'] ?? '');
-$depositDate       = old('deposit_date', $deposit['deposit_date'] ?? date('Y-m-d'));
-$amount            = old('amount', $deposit['amount'] ?? ($prefill_payment['amount'] ?? ''));
-$status            = old('status', $deposit['status'] ?? 'Received');
-$notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'] ?? ''));
+$selectedCustId    = old('customer_id', $src['customer_id'] ?? ($prefill_payment['customer_id'] ?? ''));
+$selectedBankId    = old('bank_account_id', $src['bank_account_id'] ?? ($prefill_payment['bank_account_id'] ?? ''));
+$chequeNumber      = old('cheque_number', $isClone ? '' : ($deposit['cheque_number'] ?? ($prefill_payment['reference_number'] ?? '')));
+$chequeDate        = old('cheque_date', $src['cheque_date'] ?? ($prefill_payment['payment_date'] ?? date('Y-m-d')));
+$chequeBankName    = old('cheque_bank_name', $src['cheque_bank_name'] ?? '');
+$depositDate       = old('deposit_date', $src['deposit_date'] ?? date('Y-m-d'));
+$amount            = old('amount', $src['amount'] ?? ($prefill_payment['amount'] ?? ''));
+$status            = old('status', $src['status'] ?? 'Received');
+$notes             = old('notes', $src['notes'] ?? ($prefill_payment['notes'] ?? ''));
 ?>
 
 <div class="card shadow-sm">
@@ -135,9 +137,14 @@ $notes             = old('notes', $deposit['notes'] ?? ($prefill_payment['notes'
                 </div>
             </div>
         </div>
-        <div class="card-footer d-flex justify-content-end gap-2">
+        <div class="card-footer d-flex justify-content-end gap-2 flex-wrap">
             <a href="<?= site_url('cheque_deposits') ?>" class="btn btn-secondary btn-sm">Cancel</a>
-            <button type="submit" class="btn btn-primary btn-sm">
+            <?php if (!$isEdit): ?>
+                <button type="submit" name="save_action" value="save_and_clone" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-copy me-1"></i> Save &amp; Clone
+                </button>
+            <?php endif; ?>
+            <button type="submit" name="save_action" value="save" class="btn btn-primary btn-sm">
                 <i class="fas fa-save me-1"></i> <?= $isEdit ? 'Update Cheque Deposit' : 'Save Cheque Deposit' ?>
             </button>
         </div>

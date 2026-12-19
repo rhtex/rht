@@ -4,7 +4,7 @@
 
 <?= $this->section('content') ?>
 <?php
-$hasPartB = !empty($ewayBill['vehicle_number']) || ($ewayBill['status'] ?? '') === 'generated';
+$hasPartB = !empty($ewayBill['vehicle_number']) || !empty($ewayBill['transporter_doc_number']);
 $statusBadge = match ($ewayBill['status'] ?? '') {
     'generated'        => 'success',
     'part_a_generated' => 'info',
@@ -46,7 +46,7 @@ $statusBadge = match ($ewayBill['status'] ?? '') {
                         <?php if ($hasPartB): ?>
                             <span class="badge bg-success">Part-B Present (Full EWB)</span>
                         <?php else: ?>
-                            <span class="badge bg-warning text-dark">Part-A Only (Part-B Pending)</span>
+                            <span class="badge bg-warning text-dark">Part-A Only (Part-B Not Generated)</span>
                         <?php endif; ?>
                     </div>
                     <div class="mb-1"><strong>Generated At:</strong> <?= !empty($ewayBill['ewaybill_date']) ? date('d M Y, h:i A', strtotime($ewayBill['ewaybill_date'])) : '-' ?></div>
@@ -81,11 +81,18 @@ $statusBadge = match ($ewayBill['status'] ?? '') {
             <div class="card card-secondary h-100">
                 <div class="card-header"><h6 class="card-title mb-0"><i class="fas fa-truck-moving me-1"></i> Part-B (Conveyance)</h6></div>
                 <div class="card-body small">
-                    <div><strong>Transport Mode:</strong> <?= esc($ewayBill['transport_mode']) ?></div>
-                    <div><strong>Vehicle Number:</strong> <span class="fw-bold"><?= esc($ewayBill['vehicle_number'] ?: 'Not Updated (Part-A Only)') ?></span></div>
-                    <div><strong>Vehicle Type:</strong> <?= esc($ewayBill['vehicle_type'] ?: '-') ?></div>
-                    <div><strong>Transporter:</strong> <?= esc($ewayBill['transporter_name'] ?: '-') ?> <?= !empty($ewayBill['transporter_registration_id']) ? '(' . esc($ewayBill['transporter_registration_id']) . ')' : '' ?></div>
-                    <div><strong>LR / Doc #:</strong> <?= esc($ewayBill['transporter_doc_number'] ?: '-') ?> <?= !empty($ewayBill['transporter_doc_date']) ? '(' . esc($ewayBill['transporter_doc_date']) . ')' : '' ?></div>
+                    <?php if (!$hasPartB): ?>
+                        <div class="alert alert-warning py-2 px-2 mb-2">
+                            <i class="fas fa-info-circle me-1"></i> Part-B is not generated in Zoho yet.
+                        </div>
+                        <div><strong>Transporter:</strong> <?= esc($ewayBill['transporter_name'] ?: '-') ?> <?= !empty($ewayBill['transporter_registration_id']) ? '(' . esc($ewayBill['transporter_registration_id']) . ')' : '' ?></div>
+                    <?php else: ?>
+                        <div><strong>Transport Mode:</strong> <?= esc($ewayBill['transport_mode'] ?: '-') ?></div>
+                        <div><strong>Vehicle Number:</strong> <span class="fw-bold"><?= esc($ewayBill['vehicle_number'] ?: '-') ?></span></div>
+                        <div><strong>Vehicle Type:</strong> <?= esc($ewayBill['vehicle_type'] ?: '-') ?></div>
+                        <div><strong>Transporter:</strong> <?= esc($ewayBill['transporter_name'] ?: '-') ?> <?= !empty($ewayBill['transporter_registration_id']) ? '(' . esc($ewayBill['transporter_registration_id']) . ')' : '' ?></div>
+                        <div><strong>LR / Doc #:</strong> <?= esc($ewayBill['transporter_doc_number'] ?: '-') ?> <?= !empty($ewayBill['transporter_doc_date']) ? '(' . esc($ewayBill['transporter_doc_date']) . ')' : '' ?></div>
+                    <?php endif; ?>
                     <?php if (($ewayBill['status'] ?? '') === 'cancelled'): ?>
                         <div class="alert alert-danger mt-2 mb-0 py-1 px-2">
                             <strong>Cancelled:</strong> <?= esc($ewayBill['cancel_remarks']) ?>

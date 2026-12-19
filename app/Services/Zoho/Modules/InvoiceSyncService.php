@@ -1166,9 +1166,15 @@ class InvoiceSyncService extends AbstractModuleSyncService
                 }
             }
 
-            $ewbStatusNormalized = (!empty($ewbData['status']) && strtolower((string) $ewbData['status']) === 'cancelled')
-                ? 'cancelled'
-                : 'generated';
+            $hasPartB = !empty($ewbData['vehicle_number']) || !empty($ewbData['transporter_doc_number']);
+            $rawZohoStatus = strtolower((string) ($ewbData['status'] ?? ''));
+            if ($rawZohoStatus === 'cancelled') {
+                $ewbStatusNormalized = 'cancelled';
+            } elseif ($hasPartB) {
+                $ewbStatusNormalized = 'generated';
+            } else {
+                $ewbStatusNormalized = 'part_a_generated';
+            }
 
             $ewbPayload = [
                 'ewaybill_number' => $ewbNumber,
@@ -1186,28 +1192,39 @@ class InvoiceSyncService extends AbstractModuleSyncService
                 $ewbPayload['ewaybill_date'] = $ewbDateFormatted;
             }
 
-            // Map Part-A & Part-B fields when available
-            $partFields = [
+            // Map Part-A fields always; map Part-B fields only when Part-B is actually generated
+            $partAFields = [
                 'supply_type', 'sub_supply_type', 'transaction_type',
                 'from_place', 'from_state_code', 'from_pincode',
                 'to_place', 'to_state_code', 'to_pincode',
-                'transport_mode', 'vehicle_number', 'vehicle_type',
                 'transporter_id', 'transporter_name', 'transporter_registration_id',
-                'transporter_doc_number',
             ];
-            foreach ($partFields as $field) {
+            foreach ($partAFields as $field) {
                 if (!empty($ewbData[$field])) {
                     $ewbPayload[$field] = (string) $ewbData[$field];
                 }
             }
+            if ($hasPartB) {
+                foreach (['transport_mode', 'vehicle_number', 'vehicle_type', 'transporter_doc_number'] as $field) {
+                    if (!empty($ewbData[$field])) {
+                        $ewbPayload[$field] = (string) $ewbData[$field];
+                    }
+                }
+                if (!empty($ewbData['transporter_doc_date'])) {
+                    $parsedDocDate = strtotime((string) $ewbData['transporter_doc_date']);
+                    if ($parsedDocDate !== false) {
+                        $ewbPayload['transporter_doc_date'] = date('Y-m-d', $parsedDocDate);
+                    }
+                }
+            } else {
+                $ewbPayload['transport_mode']         = null;
+                $ewbPayload['vehicle_number']         = null;
+                $ewbPayload['vehicle_type']           = null;
+                $ewbPayload['transporter_doc_number'] = null;
+                $ewbPayload['transporter_doc_date']   = null;
+            }
             if (isset($ewbData['distance_km']) && $ewbData['distance_km'] !== '' && $ewbData['distance_km'] !== null) {
                 $ewbPayload['distance_km'] = (int) $ewbData['distance_km'];
-            }
-            if (!empty($ewbData['transporter_doc_date'])) {
-                $parsedDocDate = strtotime((string) $ewbData['transporter_doc_date']);
-                if ($parsedDocDate !== false) {
-                    $ewbPayload['transporter_doc_date'] = date('Y-m-d', $parsedDocDate);
-                }
             }
 
             if ($existingEwb) {

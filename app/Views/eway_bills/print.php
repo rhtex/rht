@@ -216,6 +216,8 @@
             </tr>
         </thead>
         <tbody>
+            <?php $hasPartBPrint = !empty($ewayBill['vehicle_number']) || !empty($ewayBill['transporter_doc_number']); ?>
+            <?php if ($hasPartBPrint): ?>
             <tr>
                 <td><?= esc(ucfirst((string) ($ewayBill['transport_mode'] ?: 'Road'))) ?></td>
                 <td><?= esc($partBVehicleDoc) ?></td>
@@ -224,6 +226,13 @@
                 <td>-</td>
                 <td>-</td>
             </tr>
+            <?php else: ?>
+            <tr>
+                <td colspan="6" style="text-align: center; font-weight: bold; color: #666666; padding: 8pt;">
+                    Part - B Not Generated (Part - A Only)
+                </td>
+            </tr>
+            <?php endif; ?>
         </tbody>
     </table>
 

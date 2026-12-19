@@ -527,7 +527,7 @@
                                 </select>
                             </div>
                             <div class="col-12">
-                                <label class="form-label fw-semibold small mb-1">Waybill / Tracking # <span class="text-danger vc-req-star">*</span></label>
+                                <label class="form-label fw-semibold small mb-1">Waybill / LR / Tracking # <span class="text-danger vc-req-star">*</span></label>
                                 <input type="text" name="tracking_number" id="vcStatusWaybill" class="form-control form-control-sm font-monospace" placeholder="Enter Waybill / LR / AWB number">
                             </div>
                             <div class="col-6">

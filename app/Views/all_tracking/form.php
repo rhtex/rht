@@ -112,10 +112,13 @@
                                 </select>
                             </div>
                             <div class="col-12 col-md-4">
-                                <label class="form-label fw-semibold small">Tracking / AWB / LR #</label>
+                                <label class="form-label fw-semibold small">
+                                    Tracking / AWB / LR # <span class="text-danger d-none" id="lrReqStar">*</span>
+                                    <span class="text-muted fw-normal" id="lrOptHint">(Optional while Pending)</span>
+                                </label>
                                 <?php $customTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($selectedCourier, old('tracking_number', $tracking['tracking_number'] ?? '')); ?>
                                 <div class="input-group">
-                                    <input type="text" name="tracking_number" class="form-control font-monospace" placeholder="Enter tracking / LR number" value="<?= esc(old('tracking_number', $tracking['tracking_number'] ?? '')) ?>">
+                                    <input type="text" name="tracking_number" id="customTrackingNumber" class="form-control font-monospace" placeholder="Enter tracking / LR number" value="<?= esc(old('tracking_number', $tracking['tracking_number'] ?? '')) ?>">
                                     <?php if ($customTrackUrl): ?>
                                         <a href="<?= esc($customTrackUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary" title="Open Tracking Link">
                                             <i class="fas fa-external-link-alt"></i> Track
@@ -140,7 +143,7 @@
                     <div class="card-body">
                         <div class="mb-3">
                             <label class="form-label fw-semibold small">Delivery Status</label>
-                            <select name="status" class="form-select">
+                            <select name="status" id="customStatusSelect" class="form-select">
                                 <?php $curStatus = old('status', $tracking['status'] ?? 'Pending'); ?>
                                 <?php foreach (['Pending', 'Dispatched', 'In Transit', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled'] as $st): ?>
                                     <option value="<?= esc($st) ?>" <?= $curStatus === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
@@ -148,8 +151,10 @@
                             </select>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-semibold small">Dispatch Date</label>
-                            <input type="date" name="dispatch_date" class="form-control" value="<?= esc(old('dispatch_date', $tracking['dispatch_date'] ?? date('Y-m-d'))) ?>">
+                            <label class="form-label fw-semibold small">
+                                Dispatch Date <span class="text-danger d-none" id="dispReqStar">*</span>
+                            </label>
+                            <input type="date" name="dispatch_date" id="customDispatchDate" class="form-control" value="<?= esc(old('dispatch_date', $tracking['dispatch_date'] ?? '')) ?>">
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold small">Expected Delivery Date</label>
@@ -225,6 +230,34 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             delInput.value = '';
         });
+    }
+
+    var stSelect = document.getElementById('customStatusSelect');
+    var lrInput  = document.getElementById('customTrackingNumber');
+    var dispInp  = document.getElementById('customDispatchDate');
+    var lrStar   = document.getElementById('lrReqStar');
+    var dispStar = document.getElementById('dispReqStar');
+    var lrHint   = document.getElementById('lrOptHint');
+
+    function syncStatusRequirements() {
+        if (!stSelect) return;
+        var st = stSelect.value;
+        var needDispatch = (st !== 'Pending' && st !== 'Cancelled');
+        if (lrInput) lrInput.required = needDispatch;
+        if (dispInp) {
+            dispInp.required = needDispatch;
+            if (needDispatch && !dispInp.value) {
+                dispInp.value = '<?= date('Y-m-d') ?>';
+            }
+        }
+        if (lrStar) lrStar.classList.toggle('d-none', !needDispatch);
+        if (dispStar) dispStar.classList.toggle('d-none', !needDispatch);
+        if (lrHint) lrHint.classList.toggle('d-none', needDispatch);
+    }
+
+    if (stSelect) {
+        stSelect.addEventListener('change', syncStatusRequirements);
+        syncStatusRequirements();
     }
 });
 </script>

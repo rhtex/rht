@@ -155,7 +155,7 @@
                         <div id="vDispatchFieldsWrap" class="border rounded p-2 mb-3 bg-light">
                             <div class="small fw-bold text-primary mb-2"><i class="fas fa-truck me-1"></i> Dispatch &amp; Waybill Details</div>
                             <div class="row g-2">
-                                <div class="col-6">
+                                <div class="col-12 col-sm-6">
                                     <label class="form-label fw-semibold small mb-1">Transport Type</label>
                                     <select name="transport_type" id="vStatusTransportType" class="form-select form-select-sm">
                                         <option value="">-- Select Type --</option>
@@ -163,7 +163,7 @@
                                         <option value="Courier Service" <?= ($tracking['transport_type'] ?? '') === 'Courier Service' ? 'selected' : '' ?>>Courier Service</option>
                                     </select>
                                 </div>
-                                <div class="col-6">
+                                <div class="col-12 col-sm-6">
                                     <label class="form-label fw-semibold small mb-1">Courier / Transport</label>
                                     <select name="courier_transport" id="vStatusCourier" class="form-select form-select-sm">
                                         <option value="">-- Select --</option>
@@ -185,11 +185,11 @@
                                     <label class="form-label fw-semibold small mb-1">Waybill / LR / Tracking # <span class="text-danger">*</span></label>
                                     <input type="text" name="tracking_number" id="vStatusWaybill" class="form-control form-control-sm font-monospace" value="<?= esc($tracking['tracking_number'] ?? '') ?>" placeholder="Enter Waybill / LR / AWB number" required>
                                 </div>
-                                <div class="col-6">
+                                <div class="col-12 col-sm-6">
                                     <label class="form-label fw-semibold small mb-1">Dispatch Date <span class="text-danger">*</span></label>
                                     <input type="date" name="dispatch_date" id="vStatusDispatchDate" class="form-control form-control-sm" value="<?= esc($tracking['dispatch_date'] ?: date('Y-m-d')) ?>" required>
                                 </div>
-                                <div class="col-6">
+                                <div class="col-12 col-sm-6">
                                     <label class="form-label fw-semibold small mb-1">Expected Date</label>
                                     <input type="date" name="expected_date" class="form-control form-control-sm" value="<?= esc($tracking['expected_date'] ?? '') ?>">
                                 </div>

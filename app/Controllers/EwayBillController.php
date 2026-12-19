@@ -698,9 +698,9 @@ class EwayBillController extends BaseController
         $toPin     = trim((string) ($ewayBill['to_pincode'] ?: ($invoice['shipping_pincode'] ?? ($invoice['customer_pincode'] ?? ''))));
         $deliveryDisplay = trim($toPlace . ($toState !== '' ? ', ' . $toState : '') . ($toPin !== '' ? '-' . $toPin : '')) ?: '-';
 
-        $supplierGstin = trim((string) get_setting('company_gstin', ''));
+        $supplierGstin = strtoupper(trim((string) get_setting('company_gstin', '')));
         $rawSupplier   = trim((string) get_setting('company_print_name', get_setting('org_name', get_setting('app_name', 'Rasi Handloom Textiles'))));
-        $supplierName  = $rawSupplier !== '' ? ucwords(strtolower($rawSupplier)) : '';
+        $supplierName  = $rawSupplier !== '' ? strtoupper($rawSupplier) : '';
         $supplierDisplay = ($supplierGstin !== '' && $supplierName !== '')
             ? ($supplierGstin . ' - ' . $supplierName)
             : (trim($supplierGstin . $supplierName) ?: '-');

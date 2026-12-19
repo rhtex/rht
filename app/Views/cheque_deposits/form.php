@@ -21,7 +21,16 @@ $actionUrl = $isEdit ? site_url('cheque_deposits/update/' . $deposit['id']) : si
 $selectedPaymentId = old('invoice_payment_id', $deposit['invoice_payment_id'] ?? ($prefill_payment['id'] ?? ''));
 $selectedCustId    = old('customer_id', $src['customer_id'] ?? ($prefill_payment['customer_id'] ?? ''));
 $selectedBankId    = old('bank_account_id', $src['bank_account_id'] ?? ($prefill_payment['bank_account_id'] ?? ''));
-$chequeNumber      = old('cheque_number', $isClone ? '' : ($deposit['cheque_number'] ?? ($prefill_payment['reference_number'] ?? '')));
+$defaultChequeNo = $deposit['cheque_number'] ?? ($prefill_payment['reference_number'] ?? '');
+if ($isClone) {
+    $origChequeNo = trim((string) ($clone_deposit['cheque_number'] ?? ''));
+    if ($origChequeNo !== '' && preg_match('/^(.*?)(\d+)$/', $origChequeNo, $cm)) {
+        $defaultChequeNo = $cm[1] . str_pad((string) ((int) $cm[2] + 1), strlen($cm[2]), '0', STR_PAD_LEFT);
+    } else {
+        $defaultChequeNo = '';
+    }
+}
+$chequeNumber      = old('cheque_number', $defaultChequeNo);
 $chequeDate        = old('cheque_date', $src['cheque_date'] ?? ($prefill_payment['payment_date'] ?? date('Y-m-d')));
 $chequeBankName    = old('cheque_bank_name', $src['cheque_bank_name'] ?? '');
 $depositDate       = old('deposit_date', $src['deposit_date'] ?? date('Y-m-d'));

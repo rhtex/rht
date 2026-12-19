@@ -120,13 +120,22 @@
                     </select>
                 </div>
                 <div class="col-md-4 mb-3 <?= $selYarnType === 'Dyed' ? '' : 'd-none' ?>" id="yarnColorWrap">
-                    <label class="form-label">Yarn Color <span class="text-danger">*</span></label>
-                    <input type="text" name="color" id="yarnColorInput" list="yarnColorsDatalist" class="form-control" value="<?= esc($selColor) ?>" placeholder="Select or type color" <?= $selYarnType === 'Dyed' ? 'required' : '' ?>>
-                    <datalist id="yarnColorsDatalist">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label class="form-label">Yarn Color <span class="text-danger">*</span></label>
+                        <a href="<?= site_url('production/colors/create') ?>" target="_blank" class="small text-decoration-none"><i class="fas fa-plus"></i> Add Color</a>
+                    </div>
+                    <?php $colorNames = array_column($colors ?? [], 'name'); ?>
+                    <select name="color" id="yarnColorInput" class="form-select select2" <?= $selYarnType === 'Dyed' ? 'required' : '' ?>>
+                        <option value="">-- Select Color --</option>
                         <?php foreach ($colors ?? [] as $clr): ?>
-                            <option value="<?= esc($clr['name']) ?>">
+                            <option value="<?= esc($clr['name']) ?>" <?= $selColor === $clr['name'] ? 'selected' : '' ?>>
+                                <?= esc($clr['name']) ?><?= !empty($clr['code']) ? ' (' . esc($clr['code']) . ')' : '' ?>
+                            </option>
                         <?php endforeach; ?>
-                    </datalist>
+                        <?php if ($selColor !== '' && !in_array($selColor, $colorNames, true)): ?>
+                            <option value="<?= esc($selColor) ?>" selected><?= esc($selColor) ?></option>
+                        <?php endif; ?>
+                    </select>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Warp / Weft <span class="text-danger">*</span></label>
@@ -270,7 +279,9 @@
             $('#yarnColorWrap').toggleClass('d-none', !isDyed);
             $('#yarnColorInput').prop('required', isDyed);
             if (!isDyed) {
-                $('#yarnColorInput').val('');
+                $('#yarnColorInput').val('').trigger('change.select2');
+            } else {
+                $('#yarnColorInput').trigger('change.select2');
             }
         }
         $('#yarnTypeSelect').on('change', toggleYarnColorField);

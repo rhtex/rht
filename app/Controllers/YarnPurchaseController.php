@@ -14,6 +14,26 @@ class YarnPurchaseController extends BaseController
     {
         $this->purchaseModel = new YarnPurchaseModel();
         $this->movementModel = new YarnStockMovementModel();
+        $this->ensureYarnTypeColumns();
+    }
+
+    protected function ensureYarnTypeColumns(): void
+    {
+        $db = \Config\Database::connect();
+        if ($db->tableExists('production_yarn_purchases')) {
+            if (!$db->fieldExists('yarn_type', 'production_yarn_purchases')) {
+                $db->query("ALTER TABLE `production_yarn_purchases` ADD COLUMN `yarn_type` VARCHAR(20) NOT NULL DEFAULT 'Raw' AFTER `material_type`");
+            }
+            if (!$db->fieldExists('color', 'production_yarn_purchases')) {
+                $db->query("ALTER TABLE `production_yarn_purchases` ADD COLUMN `color` VARCHAR(100) NULL DEFAULT 'Raw' AFTER `yarn_type`");
+            }
+        }
+    }
+
+    protected function getActiveColors(): array
+    {
+        $colorModel = new \App\Models\ColorModel();
+        return $colorModel->where('status', 'Active')->orderBy('name', 'ASC')->findAll();
     }
 
     public function index()
@@ -35,7 +55,8 @@ class YarnPurchaseController extends BaseController
 
     public function create()
     {
-        $data['title'] = 'Add Yarn Purchase';
+        $data['title']  = 'Add Yarn Purchase';
+        $data['colors'] = $this->getActiveColors();
         return view('production/yarn_purchases/form', $data);
     }
 
@@ -46,6 +67,13 @@ class YarnPurchaseController extends BaseController
         }
 
         $data = $this->request->getPost();
+        $yarnType = ($data['yarn_type'] ?? 'Raw') === 'Dyed' ? 'Dyed' : 'Raw';
+        $color    = $yarnType === 'Dyed' ? trim((string) ($data['color'] ?? '')) : 'Raw';
+        if ($yarnType === 'Dyed' && $color === '') {
+            return redirect()->back()->withInput()->with('errors', ['color' => 'Please select a color for Dyed Yarn.']);
+        }
+        $data['yarn_type']  = $yarnType;
+        $data['color']      = $color;
         $data['created_by'] = session('user_id');
 
         $db = \Config\Database::connect();
@@ -64,12 +92,12 @@ class YarnPurchaseController extends BaseController
         $totalLandedCost = $baseCost + $transport + $other;
         $costPerKg = $totalWeight > 0 ? ($totalLandedCost / $totalWeight) : 0;
 
-        // Register raw yarn stock increase in ledger
+        // Register yarn stock increase in ledger
         $this->movementModel->save([
             'yarn_name'     => $data['material_type'],
             'yarn_count'    => $data['yarn_count'],
-            'yarn_type'     => 'Raw',
-            'color'         => 'Raw',
+            'yarn_type'     => $yarnType,
+            'color'         => $color,
             'brand_mill'    => $data['mill_name'],
             'lot_number'    => $data['lot_number'] ?? null,
             'csp'           => $data['csp'] ?? null,
@@ -100,7 +128,8 @@ class YarnPurchaseController extends BaseController
         if (!$data['purchase']) {
             return redirect()->to('production/yarn-purchases')->with('error', 'Purchase record not found.');
         }
-        $data['title'] = 'Edit Yarn Purchase';
+        $data['title']  = 'Edit Yarn Purchase';
+        $data['colors'] = $this->getActiveColors();
         return view('production/yarn_purchases/form', $data);
     }
 
@@ -111,6 +140,13 @@ class YarnPurchaseController extends BaseController
         }
 
         $data = $this->request->getPost();
+        $yarnType = ($data['yarn_type'] ?? 'Raw') === 'Dyed' ? 'Dyed' : 'Raw';
+        $color    = $yarnType === 'Dyed' ? trim((string) ($data['color'] ?? '')) : 'Raw';
+        if ($yarnType === 'Dyed' && $color === '') {
+            return redirect()->back()->withInput()->with('errors', ['color' => 'Please select a color for Dyed Yarn.']);
+        }
+        $data['yarn_type']  = $yarnType;
+        $data['color']      = $color;
         $data['updated_by'] = session('user_id');
 
         $db = \Config\Database::connect();
@@ -136,8 +172,8 @@ class YarnPurchaseController extends BaseController
         $this->movementModel->save([
             'yarn_name'     => $data['material_type'],
             'yarn_count'    => $data['yarn_count'],
-            'yarn_type'     => 'Raw',
-            'color'         => 'Raw',
+            'yarn_type'     => $yarnType,
+            'color'         => $color,
             'brand_mill'    => $data['mill_name'],
             'lot_number'    => $data['lot_number'] ?? null,
             'csp'           => $data['csp'] ?? null,

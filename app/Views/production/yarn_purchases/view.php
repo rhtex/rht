@@ -68,6 +68,18 @@
                             <td><?= esc($purchase['material_type']) ?></td>
                         </tr>
                         <tr>
+                            <th>Yarn Type</th>
+                            <td>
+                                <?php $vYarnType = ($purchase['yarn_type'] ?? 'Raw') === 'Dyed' ? 'Dyed' : 'Raw'; ?>
+                                <span class="badge bg-<?= $vYarnType === 'Dyed' ? 'info text-dark' : 'secondary' ?>">
+                                    <?= esc($vYarnType === 'Dyed' ? 'Dyed Yarn' : 'Raw Yarn') ?>
+                                </span>
+                                <?php if ($vYarnType === 'Dyed' && !empty($purchase['color'])): ?>
+                                    <span class="ms-2 fw-semibold"><?= esc($purchase['color']) ?></span>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <tr>
                             <th>Warp / Weft</th>
                             <td><?= esc($purchase['warp_weft']) ?></td>
                         </tr>

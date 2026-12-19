@@ -13,7 +13,7 @@ class YarnPurchaseModel extends Model
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = [
-        'purchase_date', 'supplier', 'invoice_number', 'mill_name', 'yarn_count', 'material_type', 'warp_weft', 
+        'purchase_date', 'supplier', 'invoice_number', 'mill_name', 'yarn_count', 'material_type', 'yarn_type', 'color', 'warp_weft', 
         'csp', 'lot_number', 'number_bags', 'number_cones', 'total_weight_kg', 'rate_per_kg', 'gst_percent', 
         'transport_charges', 'other_charges', 'warehouse_location', 'created_by', 'updated_by'
     ];
@@ -30,6 +30,7 @@ class YarnPurchaseModel extends Model
         'mill_name'         => 'required|min_length[3]|max_length[255]',
         'yarn_count'        => 'required|max_length[50]',
         'material_type'     => 'required|max_length[100]',
+        'yarn_type'         => 'required|in_list[Raw,Dyed]',
         'warp_weft'         => 'required|in_list[Warp,Weft]',
         'total_weight_kg'   => 'required|numeric|greater_than[0]',
         'rate_per_kg'       => 'required|numeric|greater_than_equal_to[0]',

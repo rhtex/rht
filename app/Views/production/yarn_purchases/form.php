@@ -60,6 +60,29 @@
                     <label class="form-label">Material Type <span class="text-danger">*</span></label>
                     <input type="text" name="material_type" class="form-control" value="<?= old('material_type', $purchase['material_type'] ?? 'Cotton Yarn') ?>" required placeholder="e.g. Cotton, Polyester, Silk">
                 </div>
+                <?php
+                    $selYarnType = old('yarn_type', $purchase['yarn_type'] ?? 'Raw');
+                    $selColor    = old('color', $purchase['color'] ?? '');
+                    if ($selYarnType === 'Raw' && $selColor === 'Raw') {
+                        $selColor = '';
+                    }
+                ?>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Yarn Type <span class="text-danger">*</span></label>
+                    <select name="yarn_type" id="yarnTypeSelect" class="form-select" required>
+                        <option value="Raw" <?= $selYarnType === 'Raw' ? 'selected' : '' ?>>Raw Yarn</option>
+                        <option value="Dyed" <?= $selYarnType === 'Dyed' ? 'selected' : '' ?>>Dyed Yarn</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3 <?= $selYarnType === 'Dyed' ? '' : 'd-none' ?>" id="yarnColorWrap">
+                    <label class="form-label">Yarn Color <span class="text-danger">*</span></label>
+                    <input type="text" name="color" id="yarnColorInput" list="yarnColorsDatalist" class="form-control" value="<?= esc($selColor) ?>" placeholder="Select or type color" <?= $selYarnType === 'Dyed' ? 'required' : '' ?>>
+                    <datalist id="yarnColorsDatalist">
+                        <?php foreach ($colors ?? [] as $clr): ?>
+                            <option value="<?= esc($clr['name']) ?>">
+                        <?php endforeach; ?>
+                    </datalist>
+                </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Warp / Weft <span class="text-danger">*</span></label>
                     <select name="warp_weft" class="form-select" required>
@@ -196,6 +219,17 @@
 
         // Initial calculation
         calculateLandedCost();
+
+        function toggleYarnColorField() {
+            var isDyed = ($('#yarnTypeSelect').val() === 'Dyed');
+            $('#yarnColorWrap').toggleClass('d-none', !isDyed);
+            $('#yarnColorInput').prop('required', isDyed);
+            if (!isDyed) {
+                $('#yarnColorInput').val('');
+            }
+        }
+        $('#yarnTypeSelect').on('change', toggleYarnColorField);
+        toggleYarnColorField();
     });
 </script>
 <?= $this->endSection() ?>

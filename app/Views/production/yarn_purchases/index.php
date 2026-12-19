@@ -100,7 +100,10 @@ $avgLanded = ($totalWeight > 0) ? ($totalAmount / $totalWeight) : 0;
                             <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
                                 <?= esc($p['supplier']) ?>
                             </div>
-                            <span class="badge text-bg-secondary" style="flex: 0 0 auto;"><?= esc($p['yarn_count']) ?></span>
+                            <?php $pYarnType = ($p['yarn_type'] ?? 'Raw') === 'Dyed' ? 'Dyed' : 'Raw'; ?>
+                            <span class="badge text-bg-<?= $pYarnType === 'Dyed' ? 'info' : 'secondary' ?>" style="flex: 0 0 auto;">
+                                <?= esc($pYarnType) ?><?= ($pYarnType === 'Dyed' && !empty($p['color'])) ? ' (' . esc($p['color']) . ')' : '' ?> &middot; <?= esc($p['yarn_count']) ?>
+                            </span>
                         </div>
                         <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
                             <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
@@ -127,6 +130,7 @@ $avgLanded = ($totalWeight > 0) ? ($totalAmount / $totalWeight) : 0;
                         <th>Supplier</th>
                         <th>Invoice #</th>
                         <th>Mill Name</th>
+                        <th class="text-center">Yarn Type</th>
                         <th class="text-center">Count</th>
                         <th class="text-center">Lot #</th>
                         <th class="text-end">Weight (Kg)</th>
@@ -161,6 +165,15 @@ $avgLanded = ($totalWeight > 0) ? ($totalAmount / $totalWeight) : 0;
                                 </a>
                             </td>
                             <td style="white-space: normal; word-break: break-word;"><?= esc($p['mill_name'] ?: '-') ?></td>
+                            <td class="text-center text-nowrap">
+                                <?php $pYarnType = ($p['yarn_type'] ?? 'Raw') === 'Dyed' ? 'Dyed' : 'Raw'; ?>
+                                <span class="badge text-bg-<?= $pYarnType === 'Dyed' ? 'info' : 'light border text-dark' ?>">
+                                    <?= esc($pYarnType === 'Dyed' ? 'Dyed Yarn' : 'Raw Yarn') ?>
+                                </span>
+                                <?php if ($pYarnType === 'Dyed' && !empty($p['color'])): ?>
+                                    <div class="small text-muted mt-1"><?= esc($p['color']) ?></div>
+                                <?php endif; ?>
+                            </td>
                             <td class="text-center text-nowrap"><span class="badge text-bg-secondary"><?= esc($p['yarn_count']) ?></span></td>
                             <td class="text-center text-nowrap"><code class="text-dark"><?= esc($p['lot_number'] ?: '-') ?></code></td>
                             <td class="text-end fw-bold text-dark text-nowrap"><?= number_format($weight, 2) ?> Kg</td>
@@ -188,7 +201,7 @@ $avgLanded = ($totalWeight > 0) ? ($totalAmount / $totalWeight) : 0;
                         <?php endforeach; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="12" class="text-center py-4 text-muted">
+                            <td colspan="13" class="text-center py-4 text-muted">
                                 <i class="fas fa-shopping-basket fa-2x text-muted mb-2 d-block"></i>
                                 No yarn purchase invoices recorded.
                             </td>

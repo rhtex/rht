@@ -250,7 +250,11 @@
                         $sLower = strtolower((string) $r['status']);
                         $stBadge = (str_contains($sLower, 'deliver') || str_contains($sLower, 'receiv'))
                             ? 'success'
-                            : ((str_contains($sLower, 'transit') || str_contains($sLower, 'dispatch') || str_contains($sLower, 'book')) ? 'info text-dark' : 'warning text-dark');
+                            : (str_contains($sLower, 'cancel')
+                                ? 'danger'
+                                : (str_contains($sLower, 'return')
+                                    ? 'secondary'
+                                    : ((str_contains($sLower, 'transit') || str_contains($sLower, 'dispatch') || str_contains($sLower, 'book')) ? 'info text-dark' : 'warning text-dark')));
                     ?>
                     <div class="card mb-2 border shadow-sm erp-mobile-card">
                         <div class="card-body p-3">
@@ -327,6 +331,9 @@
                                         <a href="<?= site_url('all_tracking/edit-custom/' . $r['id']) ?>" class="btn btn-sm btn-outline-primary" title="Edit">
                                             <i class="fas fa-edit"></i>
                                         </a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger delete-custom-btn" data-id="<?= (int) $r['id'] ?>" data-title="<?= esc($r['doc_number']) ?>" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -362,7 +369,11 @@
                                 $sLower = strtolower((string) $r['status']);
                                 $stBadge = (str_contains($sLower, 'deliver') || str_contains($sLower, 'receiv'))
                                     ? 'success'
-                                    : ((str_contains($sLower, 'transit') || str_contains($sLower, 'dispatch') || str_contains($sLower, 'book')) ? 'info text-dark' : 'warning text-dark');
+                                    : (str_contains($sLower, 'cancel')
+                                        ? 'danger'
+                                        : (str_contains($sLower, 'return')
+                                            ? 'secondary'
+                                            : ((str_contains($sLower, 'transit') || str_contains($sLower, 'dispatch') || str_contains($sLower, 'book')) ? 'info text-dark' : 'warning text-dark')));
                             ?>
                             <tr>
                                 <td><span class="badge bg-<?= $srcBadge ?> px-2 py-1"><?= esc($r['source_label']) ?></span></td>
@@ -447,10 +458,9 @@
                                         <a href="<?= site_url('all_tracking/edit-custom/' . $r['id']) ?>" class="btn btn-sm btn-outline-primary" title="Edit">
                                             <i class="fas fa-edit"></i>
                                         </a>
-                                        <form action="<?= site_url('all_tracking/delete-custom/' . $r['id']) ?>" method="post" class="d-inline" onsubmit="return confirm('Delete this custom tracking?');">
-                                            <?= csrf_field() ?>
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
-                                        </form>
+                                        <button type="button" class="btn btn-sm btn-outline-danger delete-custom-btn" data-id="<?= (int) $r['id'] ?>" data-title="<?= esc($r['doc_number']) ?>" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
                                     <?php endif; ?>
                                 </td>
                             </tr>
@@ -593,6 +603,28 @@
     </div>
 </div>
 
+<!-- Delete Custom Tracking Modal -->
+<div class="modal fade" id="deleteCustomIndexModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <form id="deleteCustomIndexForm" method="post" action="">
+                <?= csrf_field() ?>
+                <div class="modal-header bg-danger text-white py-2">
+                    <h6 class="modal-title fw-bold mb-0"><i class="fas fa-trash-alt me-2"></i> Delete Tracking</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body small">
+                    Are you sure you want to delete <strong id="deleteCustomIndexTitle"></strong>? This action cannot be undone.
+                </div>
+                <div class="modal-footer bg-light py-2">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-danger fw-semibold">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     function escAt(str) {
@@ -634,7 +666,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var opts = statusMap[src] || statusMap.custom;
         if (src === 'custom') {
             opts = ((data.status || 'Pending') === 'Pending')
-                ? ['Dispatched']
+                ? ['Dispatched', 'Cancelled']
                 : ['Dispatched', 'In Transit', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled'];
         }
         sel.innerHTML = '';
@@ -786,6 +818,18 @@ document.addEventListener('DOMContentLoaded', function() {
         var stBtn = e.target.closest('.status-tracking-btn');
         if (stBtn) {
             try { openStatusModal(JSON.parse(stBtn.getAttribute('data-track'))); } catch (err) {}
+            return;
+        }
+        var delBtn = e.target.closest('.delete-custom-btn');
+        if (delBtn) {
+            var delModalEl = document.getElementById('deleteCustomIndexModal');
+            var delForm    = document.getElementById('deleteCustomIndexForm');
+            var delTitle   = document.getElementById('deleteCustomIndexTitle');
+            if (delModalEl && delForm) {
+                delForm.action = '<?= site_url('all_tracking/delete-custom') ?>/' + delBtn.getAttribute('data-id');
+                if (delTitle) delTitle.textContent = delBtn.getAttribute('data-title') || 'this custom tracking';
+                bootstrap.Modal.getOrCreateInstance(delModalEl).show();
+            }
         }
     });
 

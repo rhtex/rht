@@ -314,9 +314,10 @@ class AllTrackingController extends BaseController
         $trackUrl = \App\Models\TransportModel::resolveTrackingUrl($row['courier_transport'] ?? '', $row['tracking_number'] ?? '');
 
         return view('all_tracking/view', [
-            'title'     => 'View Custom Tracking',
-            'tracking'  => $row,
-            'track_url' => $trackUrl,
+            'title'      => 'View Custom Tracking',
+            'tracking'   => $row,
+            'track_url'  => $trackUrl,
+            'transports' => $this->getTransportsList(),
         ]);
     }
 
@@ -334,6 +335,30 @@ class AllTrackingController extends BaseController
         ]);
     }
 
+    protected function handleCustomWaybillUpload(?array $existingRow): array
+    {
+        $wbImg = $this->request->getFile('waybill_image');
+        if (!$wbImg || $wbImg->getError() === UPLOAD_ERR_NO_FILE) {
+            return ['ok' => true, 'filename' => null];
+        }
+        if (!$this->validate(['waybill_image' => 'max_size[waybill_image,5120]|is_image[waybill_image]'])) {
+            return ['ok' => false, 'error' => 'Waybill image must be a valid image file (max 5MB).'];
+        }
+        if ($wbImg->isValid() && !$wbImg->hasMoved()) {
+            $uploadDir = ROOTPATH . 'public/uploads/custom_trackings';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $newName = $wbImg->getRandomName();
+            $wbImg->move($uploadDir, $newName);
+            if (!empty($existingRow['waybill_image']) && is_file($uploadDir . '/' . $existingRow['waybill_image'])) {
+                @unlink($uploadDir . '/' . $existingRow['waybill_image']);
+            }
+            return ['ok' => true, 'filename' => $newName];
+        }
+        return ['ok' => true, 'filename' => null];
+    }
+
     public function saveCustom()
     {
         $post  = $this->request->getPost();
@@ -341,7 +366,32 @@ class AllTrackingController extends BaseController
         $title = trim((string) ($post['tracking_title'] ?? ''));
 
         if ($title === '') {
-            return redirect()->to('all_tracking?tab=custom')->with('error', 'Tracking title is required.');
+            return redirect()->back()->withInput()->with('error', 'Tracking title is required.');
+        }
+
+        $existing = null;
+        if ($id > 0) {
+            $existing = $this->customModel->find($id);
+            if (!$existing) {
+                return redirect()->to('all_tracking?tab=custom')->with('error', 'Custom tracking record not found.');
+            }
+        }
+
+        $status       = trim((string) ($post['status'] ?? 'Pending'));
+        $trackingNo   = trim((string) ($post['tracking_number'] ?? ''));
+        $dispatchDate = trim((string) ($post['dispatch_date'] ?? ''));
+
+        if ($existing && ($existing['status'] ?? 'Pending') !== 'Pending' && $status === 'Pending') {
+            return redirect()->back()->withInput()->with('error', 'Dispatched tracking cannot be reverted to Pending.');
+        }
+
+        if ($status !== 'Pending' && $status !== 'Cancelled' && ($trackingNo === '' || $dispatchDate === '')) {
+            return redirect()->back()->withInput()->with('error', 'Waybill / Tracking # and Dispatch Date are required for status ' . $status . '.');
+        }
+
+        $uploadRes = $this->handleCustomWaybillUpload($existing);
+        if (!$uploadRes['ok']) {
+            return redirect()->back()->withInput()->with('error', $uploadRes['error']);
         }
 
         $data = [
@@ -352,17 +402,21 @@ class AllTrackingController extends BaseController
             'party_address'     => trim((string) ($post['party_address'] ?? '')) ?: null,
             'transport_type'    => trim((string) ($post['transport_type'] ?? '')) ?: null,
             'courier_transport' => trim((string) ($post['courier_transport'] ?? '')) ?: null,
-            'tracking_number'   => trim((string) ($post['tracking_number'] ?? '')) ?: null,
-            'dispatch_date'     => !empty($post['dispatch_date']) ? $post['dispatch_date'] : null,
+            'tracking_number'   => $trackingNo ?: null,
+            'dispatch_date'     => $dispatchDate !== '' ? $dispatchDate : null,
             'expected_date'     => !empty($post['expected_date']) ? $post['expected_date'] : null,
             'delivered_date'    => !empty($post['delivered_date']) ? $post['delivered_date'] : null,
-            'status'            => trim((string) ($post['status'] ?? 'Pending')),
+            'status'            => $status,
             'notes'             => trim((string) ($post['notes'] ?? '')) ?: null,
         ];
 
+        if ($uploadRes['filename'] !== null) {
+            $data['waybill_image'] = $uploadRes['filename'];
+        }
+
         if ($id > 0) {
             $this->customModel->update($id, $data);
-            return redirect()->to('all_tracking?tab=custom')->with('success', 'Custom tracking updated successfully.');
+            return redirect()->to('all_tracking/view-custom/' . $id)->with('success', 'Custom tracking updated successfully.');
         }
 
         $data['created_by'] = session('user_id') ?? null;
@@ -375,6 +429,13 @@ class AllTrackingController extends BaseController
         $row = $this->customModel->find($id);
         if (!$row) {
             return redirect()->to('all_tracking?tab=custom')->with('error', 'Custom tracking record not found.');
+        }
+
+        if (!empty($row['waybill_image'])) {
+            $imgPath = ROOTPATH . 'public/uploads/custom_trackings/' . $row['waybill_image'];
+            if (is_file($imgPath)) {
+                @unlink($imgPath);
+            }
         }
 
         $this->customModel->delete($id);
@@ -394,8 +455,8 @@ class AllTrackingController extends BaseController
         $notes         = $this->request->getPost('notes');
 
         if ($curStatus === 'Pending') {
-            if ($status !== 'Dispatched') {
-                return redirect()->back()->with('error', 'Pending tracking must be marked Dispatched first.');
+            if (!in_array($status, ['Dispatched', 'Cancelled'], true)) {
+                return redirect()->back()->with('error', 'Pending tracking can only be marked Dispatched or Cancelled.');
             }
         } else {
             $allowedAfterDispatch = ['Dispatched', 'In Transit', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled'];
@@ -414,7 +475,7 @@ class AllTrackingController extends BaseController
         ];
 
         // Dispatch & Waybill details can only be entered in modal when transitioning from Pending -> Dispatched
-        if ($curStatus === 'Pending') {
+        if ($curStatus === 'Pending' && $status === 'Dispatched') {
             $trackingNo   = trim((string) ($this->request->getPost('tracking_number') ?? ''));
             $dispatchDate = trim((string) ($this->request->getPost('dispatch_date') ?? ''));
             $expectedDate = trim((string) ($this->request->getPost('expected_date') ?? ''));
@@ -425,29 +486,18 @@ class AllTrackingController extends BaseController
                 return redirect()->back()->with('error', 'Waybill / Tracking # and Dispatch Date are required when dispatching.');
             }
 
+            $uploadRes = $this->handleCustomWaybillUpload($row);
+            if (!$uploadRes['ok']) {
+                return redirect()->back()->with('error', $uploadRes['error']);
+            }
+
             $update['transport_type']    = $trType !== '' ? $trType : ($row['transport_type'] ?? null);
             $update['courier_transport'] = $courier !== '' ? $courier : ($row['courier_transport'] ?? null);
             $update['tracking_number']   = $trackingNo;
             $update['dispatch_date']     = $dispatchDate;
             $update['expected_date']     = $expectedDate !== '' ? $expectedDate : ($row['expected_date'] ?? null);
-
-            $wbImg = $this->request->getFile('waybill_image');
-            if ($wbImg && $wbImg->getError() !== UPLOAD_ERR_NO_FILE) {
-                if (!$this->validate(['waybill_image' => 'max_size[waybill_image,5120]|is_image[waybill_image]'])) {
-                    return redirect()->back()->with('error', 'Waybill image must be a valid image file (max 5MB).');
-                }
-                if ($wbImg->isValid() && !$wbImg->hasMoved()) {
-                    $uploadDir = ROOTPATH . 'public/uploads/custom_trackings';
-                    if (!is_dir($uploadDir)) {
-                        mkdir($uploadDir, 0755, true);
-                    }
-                    $newName = $wbImg->getRandomName();
-                    $wbImg->move($uploadDir, $newName);
-                    if (!empty($row['waybill_image']) && is_file($uploadDir . '/' . $row['waybill_image'])) {
-                        @unlink($uploadDir . '/' . $row['waybill_image']);
-                    }
-                    $update['waybill_image'] = $newName;
-                }
+            if ($uploadRes['filename'] !== null) {
+                $update['waybill_image'] = $uploadRes['filename'];
             }
         }
 

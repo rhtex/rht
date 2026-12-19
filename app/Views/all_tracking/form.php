@@ -36,7 +36,7 @@
         </div>
     <?php endif; ?>
 
-    <form action="<?= site_url('all_tracking/save-custom') ?>" method="post">
+    <form action="<?= site_url('all_tracking/save-custom') ?>" method="post" enctype="multipart/form-data">
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int) ($tracking['id'] ?? 0) ?>">
 
@@ -126,6 +126,20 @@
                                     <?php endif; ?>
                                 </div>
                             </div>
+                            <div class="col-12 custom-dispatch-field <?= !$isEdit ? 'd-none' : '' ?>">
+                                <label class="form-label fw-semibold small"><i class="fas fa-image text-primary me-1"></i> Waybill / LR Image</label>
+                                <div class="input-group">
+                                    <input type="file" name="waybill_image" id="customFormWaybillImage" class="form-control" accept="image/*">
+                                    <button type="button" id="customFormCameraBtn" class="btn btn-outline-primary d-xl-none" title="Take Photo">
+                                        <i class="fas fa-camera me-1"></i> Camera
+                                    </button>
+                                </div>
+                                <input type="file" id="customFormCameraInput" class="d-none" accept="image/*" capture="environment">
+                                <?php $existingWbImg = $tracking['waybill_image'] ?? ''; ?>
+                                <div id="customFormWaybillPreview" class="mt-2 <?= empty($existingWbImg) ? 'd-none' : '' ?>">
+                                    <img src="<?= !empty($existingWbImg) ? base_url('uploads/custom_trackings/' . rawurlencode($existingWbImg)) : '' ?>" alt="Waybill Image" class="img-thumbnail" style="max-height: 140px;">
+                                </div>
+                            </div>
                             <div class="col-12">
                                 <label class="form-label fw-semibold small">Notes / Remarks</label>
                                 <textarea name="notes" rows="3" class="form-control" placeholder="Destination, package count, or delivery proof notes..."><?= esc(old('notes', $tracking['notes'] ?? '')) ?></textarea>
@@ -144,9 +158,15 @@
                         <div class="card-body">
                             <div class="mb-3">
                                 <label class="form-label fw-semibold small">Delivery Status</label>
+                                <?php
+                                    $dbStatus = (string) ($tracking['status'] ?? 'Pending');
+                                    $curStatus = old('status', $dbStatus);
+                                    $statusChoices = ($dbStatus === 'Pending')
+                                        ? ['Pending', 'Dispatched', 'Cancelled']
+                                        : ['Dispatched', 'In Transit', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled'];
+                                ?>
                                 <select name="status" id="customStatusSelect" class="form-select">
-                                    <?php $curStatus = old('status', $tracking['status'] ?? 'Pending'); ?>
-                                    <?php foreach (['Pending', 'Dispatched', 'In Transit', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled'] as $st): ?>
+                                    <?php foreach ($statusChoices as $st): ?>
                                         <option value="<?= esc($st) ?>" <?= $curStatus === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
                                     <?php endforeach; ?>
                                 </select>
@@ -273,6 +293,38 @@ document.addEventListener('DOMContentLoaded', function() {
     if (stSelect) {
         stSelect.addEventListener('change', syncStatusRequirements);
         syncStatusRequirements();
+    }
+
+    var fWbInp  = document.getElementById('customFormWaybillImage');
+    var fWbPrev = document.getElementById('customFormWaybillPreview');
+    var fCamBtn = document.getElementById('customFormCameraBtn');
+    var fCamInp = document.getElementById('customFormCameraInput');
+    function previewFormWb(file) {
+        if (!file || !fWbPrev) return;
+        var r = new FileReader();
+        r.onload = function(ev) {
+            fWbPrev.querySelector('img').src = ev.target.result;
+            fWbPrev.classList.remove('d-none');
+        };
+        r.readAsDataURL(file);
+    }
+    if (fWbInp) {
+        fWbInp.addEventListener('change', function() {
+            if (this.files && this.files[0]) previewFormWb(this.files[0]);
+        });
+    }
+    if (fCamBtn && fCamInp) {
+        fCamBtn.addEventListener('click', function() { fCamInp.value = ''; fCamInp.click(); });
+        fCamInp.addEventListener('change', function() {
+            if (!this.files || !this.files.length) return;
+            var file = this.files[0];
+            try {
+                var dt = new DataTransfer();
+                dt.items.add(file);
+                fWbInp.files = dt.files;
+            } catch (e) {}
+            previewFormWb(file);
+        });
     }
 });
 </script>

@@ -52,6 +52,56 @@
         font-weight: 600;
         color: #0f172a;
     }
+    .at-kpi-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 1rem 1.15rem;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+        transition: transform 0.16s ease, box-shadow 0.16s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    .at-kpi-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09);
+    }
+    .at-kpi-card::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+    }
+    .at-kpi-primary::before { background: linear-gradient(180deg, #2563eb, #1d4ed8); }
+    .at-kpi-info::before    { background: linear-gradient(180deg, #0ea5e9, #0284c7); }
+    .at-kpi-success::before { background: linear-gradient(180deg, #16a34a, #15803d); }
+    .at-kpi-warning::before { background: linear-gradient(180deg, #f59e0b, #d97706); }
+    .at-kpi-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #64748b;
+        margin-bottom: 0.25rem;
+    }
+    .at-kpi-value {
+        font-size: 1.55rem;
+        font-weight: 800;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+    }
+    .at-kpi-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        flex-shrink: 0;
+    }
 </style>
 
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -96,41 +146,41 @@
 </ul>
 
 <!-- KPIs -->
-<div class="row g-2 mb-3">
+<div class="row g-3 mb-3">
     <div class="col-6 col-md-3">
-        <div class="bt-stat bg-white p-3 rounded-3 shadow-sm border-start border-4 border-primary h-100 d-flex justify-content-between align-items-center">
+        <div class="at-kpi-card at-kpi-primary h-100 d-flex justify-content-between align-items-center gap-2">
             <div>
-                <div class="text-muted small">Total Trackings</div>
-                <div class="fs-4 fw-bold"><?= number_format((int) $stats['total']) ?></div>
+                <div class="at-kpi-label">Total Trackings</div>
+                <div class="at-kpi-value text-primary"><?= number_format((int) $stats['total']) ?></div>
             </div>
-            <div class="rounded-circle bg-primary-subtle text-primary p-2"><i class="fas fa-boxes fa-lg"></i></div>
+            <div class="at-kpi-icon bg-primary-subtle text-primary"><i class="fas fa-boxes"></i></div>
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="bt-stat bg-white p-3 rounded-3 shadow-sm border-start border-4 border-info h-100 d-flex justify-content-between align-items-center">
+        <div class="at-kpi-card at-kpi-info h-100 d-flex justify-content-between align-items-center gap-2">
             <div>
-                <div class="text-muted small">In Transit / Dispatched</div>
-                <div class="fs-4 fw-bold text-info"><?= number_format((int) $stats['in_transit']) ?></div>
+                <div class="at-kpi-label">In Transit / Dispatched</div>
+                <div class="at-kpi-value text-info"><?= number_format((int) $stats['in_transit']) ?></div>
             </div>
-            <div class="rounded-circle bg-info-subtle text-info p-2"><i class="fas fa-shipping-fast fa-lg"></i></div>
+            <div class="at-kpi-icon bg-info-subtle text-info"><i class="fas fa-shipping-fast"></i></div>
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="bt-stat bg-white p-3 rounded-3 shadow-sm border-start border-4 border-success h-100 d-flex justify-content-between align-items-center">
+        <div class="at-kpi-card at-kpi-success h-100 d-flex justify-content-between align-items-center gap-2">
             <div>
-                <div class="text-muted small">Delivered / Received</div>
-                <div class="fs-4 fw-bold text-success"><?= number_format((int) $stats['delivered']) ?></div>
+                <div class="at-kpi-label">Delivered / Received</div>
+                <div class="at-kpi-value text-success"><?= number_format((int) $stats['delivered']) ?></div>
             </div>
-            <div class="rounded-circle bg-success-subtle text-success p-2"><i class="fas fa-check-circle fa-lg"></i></div>
+            <div class="at-kpi-icon bg-success-subtle text-success"><i class="fas fa-check-circle"></i></div>
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="bt-stat bg-white p-3 rounded-3 shadow-sm border-start border-4 border-warning h-100 d-flex justify-content-between align-items-center">
+        <div class="at-kpi-card at-kpi-warning h-100 d-flex justify-content-between align-items-center gap-2">
             <div>
-                <div class="text-muted small">Pending</div>
-                <div class="fs-4 fw-bold text-warning"><?= number_format((int) $stats['pending']) ?></div>
+                <div class="at-kpi-label">Pending</div>
+                <div class="at-kpi-value text-warning"><?= number_format((int) $stats['pending']) ?></div>
             </div>
-            <div class="rounded-circle bg-warning-subtle text-warning p-2"><i class="fas fa-clock fa-lg"></i></div>
+            <div class="at-kpi-icon bg-warning-subtle text-warning"><i class="fas fa-clock"></i></div>
         </div>
     </div>
 </div>

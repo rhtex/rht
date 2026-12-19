@@ -5,7 +5,7 @@
 <?= $this->section('header') ?>
 <div class="row mb-2">
     <div class="col-sm-6">
-        <h1><?= isset($purchase) ? '<?= lang("App.edit") ?> Yarn Purchase' : 'Add Yarn Purchase' ?></h1>
+        <h1><?= isset($purchase) ? lang("App.edit") . ' Yarn Purchase' : 'Add Yarn Purchase' ?></h1>
     </div>
     <div class="col-sm-6 text-end">
         <a href="<?= site_url('production/yarn-purchases') ?>" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Back</a>

@@ -18,10 +18,15 @@
     <div class="card card-outline card-primary">
         <div class="card-header">
             <h3 class="card-title"><i class="fas fa-file-invoice me-1"></i> Purchase Invoice Information</h3>
-            <div class="card-tools">
-                <?php if(can('weaver.edit') || can('weaver.create')): ?>
+            <div class="card-tools d-flex gap-1">
+                <?php if (can('yarn_purchase.edit')): ?>
                 <a href="<?= site_url('production/yarn-purchases/edit/' . $purchase['id']) ?>" class="btn btn-sm btn-warning">
                     <i class="fas fa-edit"></i> Edit
+                </a>
+                <?php endif; ?>
+                <?php if (can('yarn_purchase.delete')): ?>
+                <a href="<?= site_url('production/yarn-purchases/delete/' . $purchase['id']) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this purchase?')">
+                    <i class="fas fa-trash"></i> Delete
                 </a>
                 <?php endif; ?>
             </div>

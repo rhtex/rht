@@ -12,8 +12,8 @@
             <a href="<?= site_url('production/yarn-purchases') ?>" class="btn btn-sm btn-outline-secondary" title="Refresh List">
                 <i class="fas fa-sync-alt me-1"></i> Refresh
             </a>
-            <?php if(can('weaver.create')): ?>
-            <?php if (can('yarn_purchase.create')): ?><a href="<?= site_url('production/yarn-purchases/create') ?>" class="btn btn-sm btn-primary"><?php endif; ?>
+            <?php if (can('yarn_purchase.create')): ?>
+            <a href="<?= site_url('production/yarn-purchases/create') ?>" class="btn btn-sm btn-primary">
                 <i class="fas fa-plus me-1"></i> Add Yarn Purchase
             </a>
             <?php endif; ?>
@@ -95,25 +95,36 @@ $avgLanded = ($totalWeight > 0) ? ($totalAmount / $totalWeight) : 0;
                         $totalExclTax = ($weight * $rate) + $transport + $other;
                         $landedCostPerKgExcl = $weight > 0 ? ($totalExclTax / $weight) : 0;
                     ?>
-                    <a href="<?= site_url('production/yarn-purchases/view/'.$p['id']) ?>" class="erp-mobile-card">
-                        <div class="d-flex justify-content-between align-items-start gap-2">
-                            <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
-                                <?= esc($p['supplier']) ?>
+                    <div class="erp-mobile-card">
+                        <a href="<?= site_url('production/yarn-purchases/view/'.$p['id']) ?>" class="text-decoration-none d-block">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
+                                    <?= esc($p['supplier']) ?>
+                                </div>
+                                <?php $pYarnType = ($p['yarn_type'] ?? 'Raw') === 'Dyed' ? 'Dyed' : 'Raw'; ?>
+                                <span class="badge text-bg-<?= $pYarnType === 'Dyed' ? 'info' : 'secondary' ?>" style="flex: 0 0 auto;">
+                                    <?= esc($pYarnType) ?><?= ($pYarnType === 'Dyed' && !empty($p['color'])) ? ' (' . esc($p['color']) . ')' : '' ?> &middot; <?= esc($p['yarn_count']) ?>
+                                </span>
                             </div>
-                            <?php $pYarnType = ($p['yarn_type'] ?? 'Raw') === 'Dyed' ? 'Dyed' : 'Raw'; ?>
-                            <span class="badge text-bg-<?= $pYarnType === 'Dyed' ? 'info' : 'secondary' ?>" style="flex: 0 0 auto;">
-                                <?= esc($pYarnType) ?><?= ($pYarnType === 'Dyed' && !empty($p['color'])) ? ' (' . esc($p['color']) . ')' : '' ?> &middot; <?= esc($p['yarn_count']) ?>
-                            </span>
+                            <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
+                                <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
+                                    <?= esc($p['invoice_number']) ?> &middot; <?= date('d/m/Y', strtotime($p['purchase_date'])) ?> &middot; <?= number_format($weight, 2) ?> Kg
+                                </span>
+                                <span class="fw-bold small text-success" style="flex: 0 0 auto; white-space: nowrap;">
+                                    ₹<?= number_format($landedCostPerKgExcl, 2) ?>/Kg
+                                </span>
+                            </div>
+                        </a>
+                        <div class="d-flex justify-content-end gap-2 mt-2 pt-2 border-top">
+                            <a href="<?= site_url('production/yarn-purchases/view/'.$p['id']) ?>" class="btn btn-xs btn-outline-primary"><i class="fas fa-eye me-1"></i>View</a>
+                            <?php if (can('yarn_purchase.edit')): ?>
+                                <a href="<?= site_url('production/yarn-purchases/edit/'.$p['id']) ?>" class="btn btn-xs btn-outline-warning"><i class="fas fa-edit me-1"></i>Edit</a>
+                            <?php endif; ?>
+                            <?php if (can('yarn_purchase.delete')): ?>
+                                <a href="<?= site_url('production/yarn-purchases/delete/'.$p['id']) ?>" class="btn btn-xs btn-outline-danger" onclick="return confirm('Are you sure you want to delete this purchase?')"><i class="fas fa-trash me-1"></i>Delete</a>
+                            <?php endif; ?>
                         </div>
-                        <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
-                            <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
-                                <?= esc($p['invoice_number']) ?> &middot; <?= date('d/m/Y', strtotime($p['purchase_date'])) ?> &middot; <?= number_format($weight, 2) ?> Kg
-                            </span>
-                            <span class="fw-bold small text-success" style="flex: 0 0 auto; white-space: nowrap;">
-                                ₹<?= number_format($landedCostPerKgExcl, 2) ?>/Kg
-                            </span>
-                        </div>
-                    </a>
+                    </div>
                 <?php endforeach; ?>
             <?php else: ?>
                 <div class="text-center py-4 text-muted">No yarn purchase invoices recorded.</div>
@@ -185,12 +196,12 @@ $avgLanded = ($totalWeight > 0) ? ($totalAmount / $totalWeight) : 0;
                                     <a href="<?= site_url('production/yarn-purchases/view/'.$p['id']) ?>" class="btn btn-outline-primary" title="View Details">
                                         <i class="fas fa-eye"></i>
                                     </a>
-                                    <?php if(can('weaver.edit') || can('weaver.create')): ?>
+                                    <?php if (can('yarn_purchase.edit')): ?>
                                     <a href="<?= site_url('production/yarn-purchases/edit/'.$p['id']) ?>" class="btn btn-outline-warning" title="Edit">
                                         <i class="fas fa-edit"></i>
                                     </a>
                                     <?php endif; ?>
-                                    <?php if(can('weaver.delete')): ?>
+                                    <?php if (can('yarn_purchase.delete')): ?>
                                     <a href="<?= site_url('production/yarn-purchases/delete/'.$p['id']) ?>" class="btn btn-outline-danger" onclick="return confirm('Are you sure you want to delete this purchase?')" title="Delete">
                                         <i class="fas fa-trash"></i>
                                     </a>

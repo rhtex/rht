@@ -874,26 +874,53 @@
             });
         })();
 
-        // Navigate between line-item fields (same column across rows) with ArrowUp / ArrowDown
+        // Navigate between line-item fields with ArrowUp / ArrowDown (rows) and ArrowLeft / ArrowRight (columns)
         document.addEventListener('keydown', function(e) {
-            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+            const isVert = (e.key === 'ArrowUp' || e.key === 'ArrowDown');
+            const isHorz = (e.key === 'ArrowLeft' || e.key === 'ArrowRight');
+            if (!isVert && !isHorz) return;
             if (document.querySelector('.select2-container--open')) return;
 
             const el = e.target.closest('input, textarea, select');
             if (!el || el.disabled || el.readOnly) return;
+            const tr = el.closest('tr');
             const tbody = el.closest('tbody');
-            if (!tbody) return;
+            if (!tr || !tbody) return;
 
             const name = el.getAttribute('name') || '';
             const m = name.match(/^items\[\d+\]\[([^\]]+)\]/);
-            let selector = '';
-            if (m) {
-                selector = '[name^="items["][name$="[' + CSS.escape(m[1]) + ']"]';
-            } else if (el.classList.contains('item-qty') || el.classList.contains('vc-qty')) {
-                selector = 'input.item-qty, input.vc-qty';
-            } else {
+            const isLineItem = Boolean(m) || el.classList.contains('item-qty') || el.classList.contains('vc-qty');
+            if (!isLineItem) return;
+
+            if (isHorz) {
+                if (el.tagName !== 'SELECT' && typeof el.selectionStart === 'number') {
+                    const valLen = (el.value || '').length;
+                    const allSelected = (el.selectionStart === 0 && el.selectionEnd === valLen);
+                    if (!allSelected) {
+                        if (e.key === 'ArrowLeft' && el.selectionStart > 0) return;
+                        if (e.key === 'ArrowRight' && el.selectionEnd < valLen) return;
+                    }
+                }
+                const rowFields = Array.from(tr.querySelectorAll('input[name^="items["], textarea[name^="items["], select[name^="items["], input.item-qty, input.vc-qty')).filter(function(node) {
+                    return !node.disabled && !node.readOnly && node.type !== 'hidden' && node.offsetParent !== null;
+                });
+                const colIdx = rowFields.indexOf(el);
+                if (colIdx === -1) return;
+                const nextCol = e.key === 'ArrowRight' ? colIdx + 1 : colIdx - 1;
+                if (nextCol >= 0 && nextCol < rowFields.length) {
+                    e.preventDefault();
+                    const target = rowFields[nextCol];
+                    target.focus();
+                    if (typeof target.select === 'function' && target.tagName !== 'SELECT') {
+                        target.select();
+                    }
+                }
                 return;
             }
+
+            let selector = m
+                ? '[name^="items["][name$="[' + CSS.escape(m[1]) + ']"]'
+                : 'input.item-qty, input.vc-qty';
 
             const peers = Array.from(tbody.querySelectorAll(selector)).filter(function(node) {
                 return !node.disabled && !node.readOnly && node.offsetParent !== null;

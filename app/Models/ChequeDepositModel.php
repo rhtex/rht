@@ -88,7 +88,9 @@ class ChequeDepositModel extends Model
                 ->groupEnd();
         }
 
-        return $builder->orderBy('cheque_deposits.id', 'DESC')->findAll();
+        return $builder->orderBy('COALESCE(cheque_deposits.deposit_date, cheque_deposits.cheque_date)', 'DESC', false)
+            ->orderBy('cheque_deposits.id', 'DESC')
+            ->findAll();
     }
 
     public function getStats(): array

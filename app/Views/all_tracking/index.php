@@ -53,54 +53,54 @@
         color: #0f172a;
     }
     .at-kpi-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
         border-radius: 14px;
-        padding: 1rem 1.15rem;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+        padding: 1rem 1.2rem;
+        color: #ffffff;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
         transition: transform 0.16s ease, box-shadow 0.16s ease;
         position: relative;
         overflow: hidden;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        text-decoration: none;
     }
     .at-kpi-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09);
+        transform: translateY(-3px);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+        color: #ffffff;
     }
-    .at-kpi-card::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 4px;
-    }
-    .at-kpi-primary::before { background: linear-gradient(180deg, #2563eb, #1d4ed8); }
-    .at-kpi-info::before    { background: linear-gradient(180deg, #0ea5e9, #0284c7); }
-    .at-kpi-success::before { background: linear-gradient(180deg, #16a34a, #15803d); }
-    .at-kpi-warning::before { background: linear-gradient(180deg, #f59e0b, #d97706); }
+    .at-kpi-primary { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); }
+    .at-kpi-info    { background: linear-gradient(135deg, #0e7490 0%, #06b6d4 100%); }
+    .at-kpi-success { background: linear-gradient(135deg, #166534 0%, #16a34a 100%); }
+    .at-kpi-warning { background: linear-gradient(135deg, #b45309 0%, #f59e0b 100%); }
     .at-kpi-label {
-        font-size: 0.72rem;
+        font-size: 0.74rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #64748b;
+        letter-spacing: 0.05em;
+        color: rgba(255, 255, 255, 0.85);
         margin-bottom: 0.25rem;
     }
     .at-kpi-value {
-        font-size: 1.55rem;
+        font-size: 1.75rem;
         font-weight: 800;
-        line-height: 1.15;
+        line-height: 1.1;
+        color: #ffffff;
         font-variant-numeric: tabular-nums;
     }
     .at-kpi-icon {
-        width: 44px;
-        height: 44px;
+        width: 48px;
+        height: 48px;
         border-radius: 12px;
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.15rem;
+        font-size: 1.3rem;
         flex-shrink: 0;
+        backdrop-filter: blur(4px);
     }
 </style>
 
@@ -148,40 +148,40 @@
 <!-- KPIs -->
 <div class="row g-3 mb-3">
     <div class="col-6 col-md-3">
-        <div class="at-kpi-card at-kpi-primary h-100 d-flex justify-content-between align-items-center gap-2">
+        <a href="<?= esc(site_url('all_tracking?' . http_build_query(array_merge($baseQuery, ['tab' => $activeTab, 'status' => 'all'])))) ?>" class="at-kpi-card at-kpi-primary h-100 gap-2">
             <div>
                 <div class="at-kpi-label">Total Trackings</div>
-                <div class="at-kpi-value text-primary"><?= number_format((int) $stats['total']) ?></div>
+                <div class="at-kpi-value"><?= number_format((int) $stats['total']) ?></div>
             </div>
-            <div class="at-kpi-icon bg-primary-subtle text-primary"><i class="fas fa-boxes"></i></div>
-        </div>
+            <div class="at-kpi-icon"><i class="fas fa-boxes"></i></div>
+        </a>
     </div>
     <div class="col-6 col-md-3">
-        <div class="at-kpi-card at-kpi-info h-100 d-flex justify-content-between align-items-center gap-2">
+        <a href="<?= esc(site_url('all_tracking?' . http_build_query(array_merge($baseQuery, ['tab' => $activeTab, 'status' => 'In Transit'])))) ?>" class="at-kpi-card at-kpi-info h-100 gap-2">
             <div>
                 <div class="at-kpi-label">In Transit / Dispatched</div>
-                <div class="at-kpi-value text-info"><?= number_format((int) $stats['in_transit']) ?></div>
+                <div class="at-kpi-value"><?= number_format((int) $stats['in_transit']) ?></div>
             </div>
-            <div class="at-kpi-icon bg-info-subtle text-info"><i class="fas fa-shipping-fast"></i></div>
-        </div>
+            <div class="at-kpi-icon"><i class="fas fa-shipping-fast"></i></div>
+        </a>
     </div>
     <div class="col-6 col-md-3">
-        <div class="at-kpi-card at-kpi-success h-100 d-flex justify-content-between align-items-center gap-2">
+        <a href="<?= esc(site_url('all_tracking?' . http_build_query(array_merge($baseQuery, ['tab' => $activeTab, 'status' => 'Delivered'])))) ?>" class="at-kpi-card at-kpi-success h-100 gap-2">
             <div>
                 <div class="at-kpi-label">Delivered / Received</div>
-                <div class="at-kpi-value text-success"><?= number_format((int) $stats['delivered']) ?></div>
+                <div class="at-kpi-value"><?= number_format((int) $stats['delivered']) ?></div>
             </div>
-            <div class="at-kpi-icon bg-success-subtle text-success"><i class="fas fa-check-circle"></i></div>
-        </div>
+            <div class="at-kpi-icon"><i class="fas fa-check-circle"></i></div>
+        </a>
     </div>
     <div class="col-6 col-md-3">
-        <div class="at-kpi-card at-kpi-warning h-100 d-flex justify-content-between align-items-center gap-2">
+        <a href="<?= esc(site_url('all_tracking?' . http_build_query(array_merge($baseQuery, ['tab' => $activeTab, 'status' => 'Pending'])))) ?>" class="at-kpi-card at-kpi-warning h-100 gap-2">
             <div>
                 <div class="at-kpi-label">Pending</div>
-                <div class="at-kpi-value text-warning"><?= number_format((int) $stats['pending']) ?></div>
+                <div class="at-kpi-value"><?= number_format((int) $stats['pending']) ?></div>
             </div>
-            <div class="at-kpi-icon bg-warning-subtle text-warning"><i class="fas fa-clock"></i></div>
-        </div>
+            <div class="at-kpi-icon"><i class="fas fa-clock"></i></div>
+        </a>
     </div>
 </div>
 

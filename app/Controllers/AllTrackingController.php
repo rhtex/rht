@@ -391,6 +391,77 @@ class AllTrackingController extends BaseController
         return redirect()->back()->with('success', 'Tracking status updated to ' . $status . '.');
     }
 
+    public function updateStatus(string $source, int $id)
+    {
+        if ($source === 'custom') {
+            return $this->updateCustomStatus($id);
+        }
+
+        $db            = db_connect();
+        $status        = trim((string) ($this->request->getPost('status') ?? ''));
+        $deliveredDate = trim((string) ($this->request->getPost('delivered_date') ?? ''));
+        $notes         = $this->request->getPost('notes');
+
+        if ($status === 'Delivered' && $deliveredDate === '') {
+            $deliveredDate = date('Y-m-d');
+        }
+
+        if ($source === 'parcel') {
+            $allowed = ['Pending', 'Booked', 'In Transit', 'Delivered', 'Cancelled'];
+            if (!in_array($status, $allowed, true)) {
+                return redirect()->back()->with('error', 'Invalid parcel delivery status.');
+            }
+            $inv = $db->table('invoices')->where('id', $id)->get()->getRowArray();
+            if (!$inv) {
+                return redirect()->back()->with('error', 'Invoice not found.');
+            }
+            $update = [
+                'delivery_status' => $status,
+                'delivered_date'  => $deliveredDate !== '' ? $deliveredDate : null,
+            ];
+            if (in_array($status, ['Booked', 'In Transit', 'Delivered'], true) && ($inv['status'] ?? '') === 'Draft') {
+                $update['status'] = 'Open';
+            }
+            $db->table('invoices')->where('id', $id)->update($update);
+            return redirect()->back()->with('success', 'Parcel tracking status updated to ' . $status . '.');
+        }
+
+        if ($source === 'doc') {
+            $allowed = ['Pending', 'Dispatched', 'Delivered', 'Returned', 'Not Needed'];
+            if (!in_array($status, $allowed, true)) {
+                return redirect()->back()->with('error', 'Invalid document tracking status.');
+            }
+            $inv = $db->table('invoices')->where('id', $id)->get()->getRowArray();
+            if (!$inv) {
+                return redirect()->back()->with('error', 'Invoice not found.');
+            }
+            $db->table('invoices')->where('id', $id)->update([
+                'doc_status'        => $status,
+                'doc_received_date' => $deliveredDate !== '' ? $deliveredDate : null,
+            ]);
+            return redirect()->back()->with('success', 'Document tracking status updated to ' . $status . '.');
+        }
+
+        if ($source === 'return_shipment') {
+            $allowed = ['Pending', 'Dispatched', 'In Transit', 'Delivered', 'Cancelled'];
+            if (!in_array($status, $allowed, true)) {
+                return redirect()->back()->with('error', 'Invalid return shipment status.');
+            }
+            $rs = $db->table('return_shipments')->where('id', $id)->get()->getRowArray();
+            if (!$rs) {
+                return redirect()->back()->with('error', 'Return shipment not found.');
+            }
+            $update = ['delivery_status' => $status];
+            if ($notes !== null) {
+                $update['notes'] = trim((string) $notes) ?: null;
+            }
+            $db->table('return_shipments')->where('id', $id)->update($update);
+            return redirect()->back()->with('success', 'Return shipment status updated to ' . $status . '.');
+        }
+
+        return redirect()->back()->with('error', 'Unknown tracking type.');
+    }
+
     protected function resolveLabelData(string $source, int $id): ?array
     {
         $db = db_connect();

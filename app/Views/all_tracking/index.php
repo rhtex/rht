@@ -286,40 +286,39 @@
                                     <?= !empty($r['dispatch_date']) ? esc(date('d M Y', strtotime($r['dispatch_date']))) : '-' ?>
                                 </span>
                                 <div class="d-flex gap-1 flex-wrap">
+                                    <?php
+                                        $mRaw = $r['raw'] ?? [];
+                                        $mTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($r['courier_transport'] ?? '', $r['tracking_number'] ?? '');
+                                        $mPayload = htmlspecialchars(json_encode([
+                                            'id'                => $r['id'],
+                                            'source'            => $r['source'],
+                                            'source_label'      => $r['source_label'],
+                                            'tracking_title'    => $r['doc_number'],
+                                            'reference_no'      => $r['sub_ref'] ?? '',
+                                            'party_name'        => $r['party_name'] ?? '-',
+                                            'party_phone'       => $r['party_phone'] ?? '',
+                                            'party_address'     => $mRaw['party_address'] ?? '',
+                                            'transport_type'    => $mRaw['transport_type'] ?? '',
+                                            'courier_transport' => $r['courier_transport'] ?? '-',
+                                            'tracking_number'   => $r['tracking_number'] ?? '',
+                                            'track_url'         => $mTrackUrl ?? '',
+                                            'dispatch_date'     => $r['dispatch_date'] ?? '',
+                                            'expected_date'     => $r['expected_date'] ?? '',
+                                            'delivered_date'    => $r['delivered_date'] ?? '',
+                                            'status'            => $r['status'] ?? 'Pending',
+                                            'notes'             => $r['notes'] ?? '',
+                                            'view_url'          => $r['view_url'] ?? '',
+                                        ]), ENT_QUOTES, 'UTF-8');
+                                    ?>
+                                    <button type="button" class="btn btn-sm btn-info text-white view-tracking-btn" data-track="<?= $mPayload ?>" title="View Tracking">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-warning text-dark status-tracking-btn" data-track="<?= $mPayload ?>" title="Update Status">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
                                     <?php if ($r['source'] === 'custom'): ?>
-                                        <?php
-                                            $mRaw = $r['raw'] ?? [];
-                                            $mTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($r['courier_transport'] ?? '', $r['tracking_number'] ?? '');
-                                            $mPayload = htmlspecialchars(json_encode([
-                                                'id'                => $r['id'],
-                                                'tracking_title'    => $r['doc_number'],
-                                                'reference_no'      => $r['sub_ref'],
-                                                'party_name'        => $r['party_name'],
-                                                'party_phone'       => $r['party_phone'] ?? '',
-                                                'party_address'     => $mRaw['party_address'] ?? '',
-                                                'transport_type'    => $mRaw['transport_type'] ?? '',
-                                                'courier_transport' => $r['courier_transport'],
-                                                'tracking_number'   => $r['tracking_number'],
-                                                'track_url'         => $mTrackUrl ?? '',
-                                                'dispatch_date'     => $r['dispatch_date'] ?? '',
-                                                'expected_date'     => $r['expected_date'] ?? '',
-                                                'delivered_date'    => $r['delivered_date'] ?? '',
-                                                'status'            => $r['status'],
-                                                'notes'             => $r['notes'] ?? '',
-                                            ]), ENT_QUOTES, 'UTF-8');
-                                        ?>
-                                        <button type="button" class="btn btn-sm btn-info text-white view-custom-btn" data-custom="<?= $mPayload ?>" title="View Tracking">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-warning text-dark status-custom-btn" data-custom="<?= $mPayload ?>" title="Update Status">
-                                            <i class="fas fa-sync-alt"></i>
-                                        </button>
                                         <a href="<?= site_url('all_tracking/edit-custom/' . $r['id']) ?>" class="btn btn-sm btn-outline-primary" title="Edit">
                                             <i class="fas fa-edit"></i>
-                                        </a>
-                                    <?php elseif (!empty($r['view_url'])): ?>
-                                        <a href="<?= esc($r['view_url']) ?>" class="btn btn-sm btn-outline-primary">
-                                            <i class="fas fa-eye me-1"></i> View
                                         </a>
                                     <?php endif; ?>
                                 </div>
@@ -400,34 +399,37 @@
                                 </td>
                                 <td><span class="badge rounded-pill bg-<?= $stBadge ?> px-2 py-1"><?= esc($r['status']) ?></span></td>
                                 <td class="text-end text-nowrap">
+                                    <?php
+                                        $dRaw = $r['raw'] ?? [];
+                                        $dTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($r['courier_transport'] ?? '', $r['tracking_number'] ?? '');
+                                        $dPayload = htmlspecialchars(json_encode([
+                                            'id'                => $r['id'],
+                                            'source'            => $r['source'],
+                                            'source_label'      => $r['source_label'],
+                                            'tracking_title'    => $r['doc_number'],
+                                            'reference_no'      => $r['sub_ref'] ?? '',
+                                            'party_name'        => $r['party_name'] ?? '-',
+                                            'party_phone'       => $r['party_phone'] ?? '',
+                                            'party_address'     => $dRaw['party_address'] ?? '',
+                                            'transport_type'    => $dRaw['transport_type'] ?? '',
+                                            'courier_transport' => $r['courier_transport'] ?? '-',
+                                            'tracking_number'   => $r['tracking_number'] ?? '',
+                                            'track_url'         => $dTrackUrl ?? '',
+                                            'dispatch_date'     => $r['dispatch_date'] ?? '',
+                                            'expected_date'     => $r['expected_date'] ?? '',
+                                            'delivered_date'    => $r['delivered_date'] ?? '',
+                                            'status'            => $r['status'] ?? 'Pending',
+                                            'notes'             => $r['notes'] ?? '',
+                                            'view_url'          => $r['view_url'] ?? '',
+                                        ]), ENT_QUOTES, 'UTF-8');
+                                    ?>
+                                    <button type="button" class="btn btn-sm btn-info text-white view-tracking-btn" data-track="<?= $dPayload ?>" title="View Tracking">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-warning text-dark status-tracking-btn" data-track="<?= $dPayload ?>" title="Update Status">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
                                     <?php if ($r['source'] === 'custom'): ?>
-                                        <?php
-                                            $dRaw = $r['raw'] ?? [];
-                                            $dTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($r['courier_transport'] ?? '', $r['tracking_number'] ?? '');
-                                            $dPayload = htmlspecialchars(json_encode([
-                                                'id'                => $r['id'],
-                                                'tracking_title'    => $r['doc_number'],
-                                                'reference_no'      => $r['sub_ref'],
-                                                'party_name'        => $r['party_name'],
-                                                'party_phone'       => $r['party_phone'] ?? '',
-                                                'party_address'     => $dRaw['party_address'] ?? '',
-                                                'transport_type'    => $dRaw['transport_type'] ?? '',
-                                                'courier_transport' => $r['courier_transport'],
-                                                'tracking_number'   => $r['tracking_number'],
-                                                'track_url'         => $dTrackUrl ?? '',
-                                                'dispatch_date'     => $r['dispatch_date'] ?? '',
-                                                'expected_date'     => $r['expected_date'] ?? '',
-                                                'delivered_date'    => $r['delivered_date'] ?? '',
-                                                'status'            => $r['status'],
-                                                'notes'             => $r['notes'] ?? '',
-                                            ]), ENT_QUOTES, 'UTF-8');
-                                        ?>
-                                        <button type="button" class="btn btn-sm btn-info text-white view-custom-btn" data-custom="<?= $dPayload ?>" title="View Tracking">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-warning text-dark status-custom-btn" data-custom="<?= $dPayload ?>" title="Update Status">
-                                            <i class="fas fa-sync-alt"></i>
-                                        </button>
                                         <a href="<?= site_url('all_tracking/edit-custom/' . $r['id']) ?>" class="btn btn-sm btn-outline-primary" title="Edit">
                                             <i class="fas fa-edit"></i>
                                         </a>
@@ -435,11 +437,6 @@
                                             <?= csrf_field() ?>
                                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
                                         </form>
-                                    <?php else: ?>
-                                        <a href="<?= esc($r['module_url']) ?>" class="btn btn-sm btn-outline-secondary" title="Open Module"><i class="fas fa-list"></i></a>
-                                        <?php if (!empty($r['view_url']) && $r['view_url'] !== $r['module_url']): ?>
-                                            <a href="<?= esc($r['view_url']) ?>" class="btn btn-sm btn-outline-primary" title="View Document"><i class="fas fa-eye"></i></a>
-                                        <?php endif; ?>
                                     <?php endif; ?>
                                 </td>
                             </tr>
@@ -541,12 +538,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
     var viewModalEl = document.getElementById('viewCustomTrackingModal');
     var statusModalEl = document.getElementById('updateCustomStatusModal');
-    var currentCustomData = null;
+    var currentTrackData = null;
+
+    var statusMap = {
+        parcel: ['Pending', 'Booked', 'In Transit', 'Delivered', 'Cancelled'],
+        doc: ['Pending', 'Dispatched', 'Delivered', 'Returned', 'Not Needed'],
+        return_shipment: ['Pending', 'Dispatched', 'In Transit', 'Delivered', 'Cancelled'],
+        custom: ['Pending', 'Dispatched', 'In Transit', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled']
+    };
 
     function openStatusModal(data) {
-        currentCustomData = data;
-        document.getElementById('vcUpdateStatusForm').action = '<?= site_url('all_tracking/update-custom-status') ?>/' + data.id;
-        document.getElementById('vcStatusTitle').textContent = data.tracking_title || '';
+        currentTrackData = data;
+        var src = data.source || 'custom';
+        document.getElementById('vcUpdateStatusForm').action = '<?= site_url('all_tracking/update-status') ?>/' + encodeURIComponent(src) + '/' + data.id;
+        document.getElementById('vcStatusTitle').textContent = (data.source_label ? '[' + data.source_label + '] ' : '') + (data.tracking_title || '');
         var tnEl = document.getElementById('vcStatusTrackNo');
         if (data.tracking_number) {
             tnEl.textContent = data.tracking_number;
@@ -554,16 +559,47 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             tnEl.classList.add('d-none');
         }
-        document.getElementById('vcStatusSelect').value = data.status || 'Pending';
+
+        var sel = document.getElementById('vcStatusSelect');
+        var opts = statusMap[src] || statusMap.custom;
+        sel.innerHTML = '';
+        opts.forEach(function(st) {
+            var opt = document.createElement('option');
+            opt.value = st;
+            opt.textContent = st;
+            if (st === (data.status || 'Pending')) opt.selected = true;
+            sel.appendChild(opt);
+        });
+
+        var dateWrap = document.getElementById('vcStatusDeliveredDate').closest('.mb-3');
+        if (dateWrap) {
+            dateWrap.classList.toggle('d-none', src === 'return_shipment');
+        }
         document.getElementById('vcStatusDeliveredDate').value = data.delivered_date || '';
+
+        var notesWrap = document.getElementById('vcStatusNotes').closest('.mb-0');
+        if (notesWrap) {
+            notesWrap.classList.toggle('d-none', src === 'parcel' || src === 'doc');
+        }
         document.getElementById('vcStatusNotes').value = data.notes || '';
         bootstrap.Modal.getOrCreateInstance(statusModalEl).show();
     }
 
     function openViewModal(data) {
-        currentCustomData = data;
-        document.getElementById('vcViewTitle').textContent = data.tracking_title || '';
-        document.getElementById('vcViewEditBtn').href = '<?= site_url('all_tracking/edit-custom') ?>/' + data.id;
+        currentTrackData = data;
+        document.getElementById('vcViewTitle').textContent = (data.source_label ? data.source_label + ' — ' : '') + (data.tracking_title || '');
+        var editBtn = document.getElementById('vcViewEditBtn');
+        if (data.source === 'custom') {
+            editBtn.href = '<?= site_url('all_tracking/edit-custom') ?>/' + data.id;
+            editBtn.innerHTML = '<i class="fas fa-edit me-1"></i> Edit';
+            editBtn.classList.remove('d-none');
+        } else if (data.view_url) {
+            editBtn.href = data.view_url;
+            editBtn.innerHTML = '<i class="fas fa-file-alt me-1"></i> Open Document';
+            editBtn.classList.remove('d-none');
+        } else {
+            editBtn.classList.add('d-none');
+        }
 
         var trackHtml = '-';
         if (data.tracking_number) {
@@ -581,11 +617,12 @@ document.addEventListener('DOMContentLoaded', function() {
             + '    <div class="border rounded p-3 h-100">'
             + '      <div class="fw-bold text-primary small text-uppercase mb-2">Shipment &amp; Party</div>'
             + '      <table class="table table-sm table-borderless mb-0">'
-            + '        <tr><th class="text-muted" width="40%">Title</th><td class="fw-semibold">' + escAt(data.tracking_title) + '</td></tr>'
-            + '        <tr><th class="text-muted">Reference #</th><td>' + escAt(data.reference_no || '-') + '</td></tr>'
+            + '        <tr><th class="text-muted" width="40%">Type</th><td><span class="badge bg-light text-dark border">' + escAt(data.source_label || '-') + '</span></td></tr>'
+            + '        <tr><th class="text-muted">Doc / Title</th><td class="fw-semibold">' + escAt(data.tracking_title) + '</td></tr>'
+            + '        <tr><th class="text-muted">Reference</th><td>' + escAt(data.reference_no || '-') + '</td></tr>'
             + '        <tr><th class="text-muted">Party</th><td>' + escAt(data.party_name || '-') + '</td></tr>'
-            + '        <tr><th class="text-muted">Phone</th><td>' + escAt(data.party_phone || '-') + '</td></tr>'
-            + '        <tr><th class="text-muted">Address</th><td>' + escAt(data.party_address || '-') + '</td></tr>'
+            + (data.party_phone ? '<tr><th class="text-muted">Phone</th><td>' + escAt(data.party_phone) + '</td></tr>' : '')
+            + (data.party_address ? '<tr><th class="text-muted">Address</th><td>' + escAt(data.party_address) + '</td></tr>' : '')
             + '      </table>'
             + '    </div>'
             + '  </div>'
@@ -593,33 +630,31 @@ document.addEventListener('DOMContentLoaded', function() {
             + '    <div class="border rounded p-3 h-100">'
             + '      <div class="fw-bold text-info small text-uppercase mb-2">Transport &amp; Status</div>'
             + '      <table class="table table-sm table-borderless mb-0">'
-            + '        <tr><th class="text-muted" width="42%">Transport Type</th><td>' + escAt(data.transport_type || '-') + '</td></tr>'
-            + '        <tr><th class="text-muted">Courier / Transport</th><td>' + escAt(data.courier_transport || '-') + '</td></tr>'
+            + (data.transport_type ? '<tr><th class="text-muted" width="42%">Transport Type</th><td>' + escAt(data.transport_type) + '</td></tr>' : '')
+            + '        <tr><th class="text-muted" width="42%">Courier / Transport</th><td>' + escAt(data.courier_transport || '-') + '</td></tr>'
             + '        <tr><th class="text-muted">Tracking #</th><td>' + trackHtml + '</td></tr>'
             + '        <tr><th class="text-muted">Status</th><td><span class="badge bg-primary">' + escAt(data.status || 'Pending') + '</span></td></tr>'
             + '        <tr><th class="text-muted">Dispatch Date</th><td>' + fmtAtDate(data.dispatch_date) + '</td></tr>'
-            + '        <tr><th class="text-muted">Expected Date</th><td>' + fmtAtDate(data.expected_date) + '</td></tr>'
-            + '        <tr><th class="text-muted">Delivered Date</th><td class="' + (data.delivered_date ? 'text-success fw-semibold' : '') + '">' + fmtAtDate(data.delivered_date) + '</td></tr>'
+            + (data.expected_date ? '<tr><th class="text-muted">Expected Date</th><td>' + fmtAtDate(data.expected_date) + '</td></tr>' : '')
+            + '        <tr><th class="text-muted">Delivered / Recv</th><td class="' + (data.delivered_date ? 'text-success fw-semibold' : '') + '">' + fmtAtDate(data.delivered_date) + '</td></tr>'
             + '      </table>'
             + '    </div>'
             + '  </div>'
-            + '  <div class="col-12">'
-            + '    <div class="border rounded p-2 bg-light small"><strong>Notes:</strong> ' + escAt(data.notes || '-') + '</div>'
-            + '  </div>'
+            + (data.notes ? '<div class="col-12"><div class="border rounded p-2 bg-light small"><strong>Notes:</strong> ' + escAt(data.notes) + '</div></div>' : '')
             + '</div>';
 
         bootstrap.Modal.getOrCreateInstance(viewModalEl).show();
     }
 
     document.addEventListener('click', function(e) {
-        var viewBtn = e.target.closest('.view-custom-btn');
+        var viewBtn = e.target.closest('.view-tracking-btn');
         if (viewBtn) {
-            try { openViewModal(JSON.parse(viewBtn.getAttribute('data-custom'))); } catch (err) {}
+            try { openViewModal(JSON.parse(viewBtn.getAttribute('data-track'))); } catch (err) {}
             return;
         }
-        var stBtn = e.target.closest('.status-custom-btn');
+        var stBtn = e.target.closest('.status-tracking-btn');
         if (stBtn) {
-            try { openStatusModal(JSON.parse(stBtn.getAttribute('data-custom'))); } catch (err) {}
+            try { openStatusModal(JSON.parse(stBtn.getAttribute('data-track'))); } catch (err) {}
         }
     });
 
@@ -627,7 +662,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (viewOpenStBtn) {
         viewOpenStBtn.addEventListener('click', function() {
             bootstrap.Modal.getOrCreateInstance(viewModalEl).hide();
-            if (currentCustomData) openStatusModal(currentCustomData);
+            if (currentTrackData) openStatusModal(currentTrackData);
         });
     }
 

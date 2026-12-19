@@ -23,11 +23,6 @@ $statusBadge = match ($ewayBill['status'] ?? '') {
             <a href="<?= site_url('eway_bills') ?>" class="btn btn-sm btn-outline-secondary">
                 <i class="fas fa-arrow-left me-1"></i> Back
             </a>
-            <?php if (in_array($ewayBill['status'] ?? '', ['cancelled', 'failed', 'draft']) && empty($hasActiveEwb) && can('eway_bill.create')): ?>
-                <a href="<?= site_url('eway_bills/regenerate/' . $ewayBill['id']) ?>" class="btn btn-sm btn-warning fw-semibold">
-                    <i class="fas fa-redo me-1"></i> Regenerate New e-Way Bill
-                </a>
-            <?php endif; ?>
             <?php if (($ewayBill['document_type'] ?? '') === 'invoice' && !empty($ewayBill['document_id']) && can('eway_bill.view')): ?>
                 <a href="<?= site_url('eway_bills/pull-zoho/' . $ewayBill['id']) ?>" class="btn btn-sm btn-outline-primary">
                     <i class="fas fa-cloud-download-alt me-1"></i> Pull from Zoho

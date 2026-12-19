@@ -116,14 +116,6 @@
                     <a href="<?= $ewbUrl ?>" class="btn btn-sm btn-outline-success" title="View e-Way Bill<?= !empty($ewbRecord['ewaybill_number']) ? ' #' . esc($ewbRecord['ewaybill_number']) : '' ?>">
                         <i class="fas fa-truck me-1"></i> View e-Way Bill
                     </a>
-                <?php elseif ($ewbAction === 'regenerate' && !empty($ewbRecord['id']) && can('eway_bill.create')): ?>
-                    <a href="<?= site_url('eway_bills/regenerate/' . $ewbRecord['id']) ?>" class="btn btn-sm btn-outline-warning text-dark" title="Regenerate e-Way Bill">
-                        <i class="fas fa-redo me-1"></i> Regenerate e-Way Bill
-                    </a>
-                <?php elseif (can('eway_bill.create')): ?>
-                    <a href="<?= site_url('eway_bills/create?doc_type=invoice&doc_id=' . $invoice['id']) ?>" class="btn btn-sm btn-outline-primary" title="Generate e-Way Bill">
-                        <i class="fas fa-truck me-1"></i> Generate e-Way Bill
-                    </a>
                 <?php endif; ?>
                 <?php if (can('invoice.edit')): ?>
                     <form method="post" action="<?= site_url('invoices/pull-ewaybill/' . $invoice['id']) ?>" class="d-inline">

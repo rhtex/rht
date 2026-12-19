@@ -144,12 +144,11 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                                 <p><?= lang("App.invoice_doc_tracking") ?></p>
                             </a>
                         </li>
-                        <li class="nav-item has-quick-add">
+                        <li class="nav-item">
                             <a href="<?= site_url('eway_bills') ?>" class="nav-link <?= ($segment1 === 'eway_bills') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-truck text-primary"></i>
                                 <p>e-Way Bills</p>
                             </a>
-                            <?= $quickAdd('eway_bills/create', 'eway_bill.create', 'New e-Way Bill') ?>
                         </li>
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('sales_returns') ?>" class="nav-link">

@@ -13,11 +13,6 @@
                 <p class="text-muted small mb-0">Manage Part A, Part B, Conveyance updates, Cancellations &amp; Zoho Pull (Summary: <?= date('M Y') ?>)</p>
             </div>
             <div class="col-sm-6 text-end">
-                <?php if (can('eway_bill.create')): ?>
-                <a href="<?= site_url('eway_bills/create') ?>" class="btn btn-primary shadow-sm">
-                    <i class="fas fa-plus-circle me-1"></i> Generate New e-Way Bill
-                </a>
-                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -120,12 +115,7 @@
                     <?php else: ?>
                         <?php foreach ($records as $row): ?>
                             <?php
-                            $docHref = '#';
-                            if (!empty($row['id'])) {
-                                $docHref = site_url('eway_bills/view/' . $row['id']);
-                            } elseif (!empty($row['document_id']) && can('eway_bill.create')) {
-                                $docHref = site_url('eway_bills/create?doc_type=' . urlencode($row['document_type'] ?? 'invoice') . '&doc_id=' . (int) $row['document_id']);
-                            }
+                            $docHref = !empty($row['id']) ? site_url('eway_bills/view/' . $row['id']) : '#';
                             ?>
                             <a href="<?= $docHref ?>" class="erp-mobile-card">
                                 <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">
@@ -170,22 +160,12 @@
                                 <td colspan="9" class="text-center py-5 text-muted">
                                     <i class="fas fa-shipping-fast fa-3x mb-3 text-secondary"></i>
                                     <p class="mb-2">No e-Way Bill records found.</p>
-                                    <?php if (can('eway_bill.create')): ?>
-                                    <a href="<?= site_url('eway_bills/create') ?>" class="btn btn-sm btn-outline-primary">
-                                        <i class="fas fa-plus-circle me-1"></i> Generate Your First e-Way Bill
-                                    </a>
-                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php else: ?>
                             <?php foreach ($records as $i => $row): ?>
                                 <?php
-                                $rowHref = '';
-                                if (!empty($row['id'])) {
-                                    $rowHref = site_url('eway_bills/view/' . $row['id']);
-                                } elseif (!empty($row['document_id']) && can('eway_bill.create')) {
-                                    $rowHref = site_url('eway_bills/create?doc_type=' . urlencode($row['document_type'] ?? 'invoice') . '&doc_id=' . (int) $row['document_id']);
-                                }
+                                $rowHref = !empty($row['id']) ? site_url('eway_bills/view/' . $row['id']) : '';
                                 ?>
                                 <tr<?= $rowHref !== '' ? ' class="ewb-row" data-href="' . esc($rowHref) . '" style="cursor: pointer;"' : '' ?>>
                                     <td class="text-muted"><?= $i + 1 ?></td>
@@ -287,17 +267,6 @@
                                                     </button>
                                                 <?php endif; ?>
 
-                                                <!-- Regenerate e-Way Bill -->
-                                                <?php
-                                                $docKey = ($row['document_type'] ?? 'invoice') . ':' . (int) ($row['document_id'] ?? 0);
-                                                $docHasActive = !empty($activeDocKeys[$docKey]);
-                                                ?>
-                                                <?php if (in_array($row['status'], ['cancelled', 'failed', 'draft', 'not_generated']) && !$docHasActive && can('eway_bill.create')): ?>
-                                                    <a href="<?= site_url('eway_bills/regenerate/' . $row['id']) ?>" class="btn btn-outline-warning" title="Save / Regenerate e-Way Bill">
-                                                        <i class="fas fa-redo"></i>
-                                                    </a>
-                                                <?php endif; ?>
-
                                                 <!-- Pull e-Way Bill from Zoho Books -->
                                                 <?php if (($row['document_type'] ?? '') === 'invoice' && !empty($row['document_id']) && can('eway_bill.view')): ?>
                                                     <a href="<?= site_url('eway_bills/pull-zoho/' . $row['id']) ?>" class="btn btn-outline-secondary" title="Pull from Zoho Books">
@@ -305,11 +274,6 @@
                                                     </a>
                                                 <?php endif; ?>
                                             <?php else: ?>
-                                                <?php if (can('eway_bill.create')): ?>
-                                                    <a href="<?= site_url('eway_bills/create?doc_type=' . urlencode($row['document_type'] ?? 'invoice') . '&doc_id=' . (int) $row['document_id']) ?>" class="btn btn-outline-primary" title="Save to Zoho e-Way Bills">
-                                                        <i class="fas fa-plus-circle"></i>
-                                                    </a>
-                                                <?php endif; ?>
                                                 <?php if (!empty($row['document_id']) && can('eway_bill.view')): ?>
                                                     <a href="<?= site_url('invoices/pull-ewaybill/' . $row['document_id']) ?>" class="btn btn-outline-secondary" title="Pull from Zoho Books">
                                                         <i class="fas fa-sync-alt"></i>

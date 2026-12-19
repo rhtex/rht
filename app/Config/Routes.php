@@ -284,12 +284,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
 
     // e-Way Bills (Zoho Books API Integration)
     $routes->get('eway_bills', 'EwayBillController::index', ['filter' => 'permission:eway_bill.view']);
-    $routes->get('eway_bills/create', 'EwayBillController::create', ['filter' => 'permission:eway_bill.create']);
-    $routes->get('eway_bills/regenerate/(:num)', 'EwayBillController::regeneratePage/$1', ['filter' => 'permission:eway_bill.create']);
-    $routes->get('eway_bills/lookup-document', 'EwayBillController::lookupDocument', ['filter' => 'permission:eway_bill.view']);
-    $routes->post('eway_bills/store', 'EwayBillController::store', ['filter' => 'permission:eway_bill.create']);
     $routes->post('eway_bills/cancel/(:num)', 'EwayBillController::cancel/$1', ['filter' => 'permission:eway_bill.delete']);
-    $routes->post('eway_bills/regenerate/(:num)', 'EwayBillController::regenerate/$1', ['filter' => 'permission:eway_bill.create']);
     $routes->get('eway_bills/view/(:num)', 'EwayBillController::view/$1', ['filter' => 'permission:eway_bill.view']);
     $routes->get('eway_bills/print/(:num)', 'EwayBillController::print/$1', ['filter' => 'permission:eway_bill.view']);
     $routes->get('eway_bills/sync/(:num)', 'EwayBillController::sync/$1', ['filter' => 'permission:eway_bill.view']);
@@ -538,12 +533,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
 
     // e-Way Bills (Zoho Books API Integration)
     $routes->get('eway_bills', 'EwayBillController::index', ['filter' => 'permission:eway_bill.view']);
-    $routes->get('eway_bills/create', 'EwayBillController::create', ['filter' => 'permission:eway_bill.create']);
-    $routes->get('eway_bills/regenerate/(:num)', 'EwayBillController::regeneratePage/$1', ['filter' => 'permission:eway_bill.create']);
-    $routes->get('eway_bills/lookup-document', 'EwayBillController::lookupDocument', ['filter' => 'permission:eway_bill.view']);
-    $routes->post('eway_bills/store', 'EwayBillController::store', ['filter' => 'permission:eway_bill.create']);
     $routes->post('eway_bills/cancel/(:num)', 'EwayBillController::cancel/$1', ['filter' => 'permission:eway_bill.delete']);
-    $routes->post('eway_bills/regenerate/(:num)', 'EwayBillController::regenerate/$1', ['filter' => 'permission:eway_bill.create']);
     $routes->get('eway_bills/view/(:num)', 'EwayBillController::view/$1', ['filter' => 'permission:eway_bill.view']);
     $routes->get('eway_bills/print/(:num)', 'EwayBillController::print/$1', ['filter' => 'permission:eway_bill.view']);
     $routes->get('eway_bills/sync/(:num)', 'EwayBillController::sync/$1', ['filter' => 'permission:eway_bill.view']);

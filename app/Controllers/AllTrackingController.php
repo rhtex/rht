@@ -95,7 +95,13 @@ class AllTrackingController extends BaseController
         $to     = $filters['to_date'] ?? '';
 
         return array_values(array_filter($rows, static function ($r) use ($search, $status, $from, $to) {
-            if ($status !== '' && strtolower((string) ($r['status'] ?? '')) !== $status) {
+            $rowStatus = strtolower((string) ($r['status'] ?? ''));
+            if ($status === '') {
+                // Hide Delivered / Received by default
+                if (str_contains($rowStatus, 'deliver') || str_contains($rowStatus, 'receiv')) {
+                    return false;
+                }
+            } elseif ($status !== 'all' && $rowStatus !== $status) {
                 return false;
             }
             $d = substr((string) ($r['dispatch_date'] ?? ''), 0, 10);

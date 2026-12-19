@@ -137,11 +137,13 @@
 
 <!-- Collapsible Filters -->
 <div class="card shadow-sm border-0 mb-3">
-    <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#allTrackingFilterCollapse" aria-expanded="<?= $hasFilters ? 'true' : 'false' ?>">
-        <span class="fw-semibold small text-dark"><i class="fas fa-filter text-primary me-2"></i>Search &amp; Filters</span>
-        <button type="button" class="btn btn-tool btn-sm text-secondary p-0">
-            <i class="fas <?= $hasFilters ? 'fa-minus' : 'fa-plus' ?> filter-toggle-icon"></i>
-        </button>
+    <div class="card-header bg-white py-2" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#allTrackingFilterCollapse" aria-expanded="<?= $hasFilters ? 'true' : 'false' ?>">
+        <div class="d-flex justify-content-between align-items-center w-100">
+            <span class="fw-semibold small text-dark"><i class="fas fa-filter text-primary me-2"></i>Search &amp; Filters</span>
+            <button type="button" class="btn btn-tool btn-sm text-secondary p-0 ms-auto">
+                <i class="fas <?= $hasFilters ? 'fa-minus' : 'fa-plus' ?> filter-toggle-icon"></i>
+            </button>
+        </div>
     </div>
     <div id="allTrackingFilterCollapse" class="collapse <?= $hasFilters ? 'show' : '' ?>">
         <div class="card-body py-3">
@@ -154,7 +156,8 @@
                 <div class="col-6 col-md-2">
                     <label class="form-label small text-muted mb-1">Status</label>
                     <select name="status" class="form-select form-select-sm">
-                        <option value="">All</option>
+                        <option value="" <?= $filters['status'] === '' ? 'selected' : '' ?>>Active (Hide Delivered)</option>
+                        <option value="all" <?= $filters['status'] === 'all' ? 'selected' : '' ?>>All (Including Delivered)</option>
                         <?php foreach (['Pending', 'Booked', 'Dispatched', 'In Transit', 'Out for Delivery', 'Delivered', 'Received', 'Returned', 'Cancelled'] as $st): ?>
                             <option value="<?= esc($st) ?>" <?= $filters['status'] === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
                         <?php endforeach; ?>

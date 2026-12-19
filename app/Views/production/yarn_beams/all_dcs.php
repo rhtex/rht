@@ -60,20 +60,36 @@
                     if ($dc['status'] === 'Partially Received') $statusClass = 'warning text-dark';
                     if ($dc['status'] === 'Completed') $statusClass = 'success';
                     if ($dc['status'] === 'Cancelled') $statusClass = 'danger';
+                    $delPerm = match($dc['type'] ?? '') {
+                        'Dyeing'           => 'yarn_dyeing.delete',
+                        'Warping & Sizing' => 'yarn_warping_sizing.delete',
+                        'Twisting'         => 'yarn_twisting.delete',
+                        'Weaving'          => 'yarn_weaving.delete',
+                        default            => '',
+                    };
+                    $delUrl = str_replace('/view', '/delete', (string) ($dc['view_url'] ?? ''));
                     ?>
-                    <a href="<?= site_url($dc['view_url'] . '/' . $dc['id']) ?>" class="erp-mobile-card">
-                        <div class="d-flex justify-content-between align-items-start gap-2">
-                            <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
-                                <?= esc($dc['vendor_name']) ?>
+                    <div class="erp-mobile-card">
+                        <a href="<?= site_url($dc['view_url'] . '/' . $dc['id']) ?>" class="text-decoration-none d-block">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
+                                    <?= esc($dc['vendor_name']) ?>
+                                </div>
+                                <span class="badge rounded-pill bg-<?= $statusClass ?>" style="flex: 0 0 auto;"><?= esc($dc['status']) ?></span>
                             </div>
-                            <span class="badge rounded-pill bg-<?= $statusClass ?>" style="flex: 0 0 auto;"><?= esc($dc['status']) ?></span>
+                            <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
+                                <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
+                                    <?= esc($dc['dc_number']) ?> &middot; <?= date('d-M-Y', strtotime($dc['dc_date'])) ?> &middot; <?= esc($dc['type']) ?>
+                                </span>
+                            </div>
+                        </a>
+                        <div class="d-flex justify-content-end gap-2 mt-2 pt-2 border-top">
+                            <a href="<?= site_url($dc['view_url'] . '/' . $dc['id']) ?>" class="btn btn-xs btn-outline-primary"><i class="fas fa-eye me-1"></i>View</a>
+                            <?php if ($delPerm !== '' && can($delPerm)): ?>
+                                <a href="<?= site_url($delUrl . '/' . $dc['id']) ?>" class="btn btn-xs btn-outline-danger" onclick="return confirm('Delete this DC?')"><i class="fas fa-trash me-1"></i>Delete</a>
+                            <?php endif; ?>
                         </div>
-                        <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
-                            <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
-                                <?= esc($dc['dc_number']) ?> &middot; <?= date('d-M-Y', strtotime($dc['dc_date'])) ?> &middot; <?= esc($dc['type']) ?>
-                            </span>
-                        </div>
-                    </a>
+                    </div>
                 <?php endforeach; ?>
             <?php else: ?>
                 <div class="text-center text-muted py-4">No Delivery Challans found.</div>
@@ -134,10 +150,25 @@
                                         <?= esc($dc['status']) ?>
                                     </span>
                                 </td>
-                                <td class="py-2 px-3 text-center">
+                                <td class="py-2 px-3 text-center text-nowrap">
+                                    <?php
+                                        $dPerm = match($dc['type'] ?? '') {
+                                            'Dyeing'           => 'yarn_dyeing.delete',
+                                            'Warping & Sizing' => 'yarn_warping_sizing.delete',
+                                            'Twisting'         => 'yarn_twisting.delete',
+                                            'Weaving'          => 'yarn_weaving.delete',
+                                            default            => '',
+                                        };
+                                        $dUrl = str_replace('/view', '/delete', (string) ($dc['view_url'] ?? ''));
+                                    ?>
                                     <a href="<?= site_url($dc['view_url'] . '/' . $dc['id']) ?>" class="btn btn-xs btn-primary rounded-pill px-3 shadow-sm transition-all" style="font-weight: 600;">
                                         <i class="fas fa-eye me-1"></i> View Details
                                     </a>
+                                    <?php if ($dPerm !== '' && can($dPerm)): ?>
+                                        <a href="<?= site_url($dUrl . '/' . $dc['id']) ?>" class="btn btn-xs btn-outline-danger rounded-pill px-2 ms-1" title="Delete" onclick="return confirm('Delete this DC?')">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

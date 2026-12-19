@@ -90,23 +90,31 @@ if (!empty($dcs)) {
                         default              => 'secondary'
                     };
                     ?>
-                    <a href="<?= site_url('production/yarn-warping-sizing/view/'.$dc['id']) ?>" class="erp-mobile-card">
-                        <div class="d-flex justify-content-between align-items-start gap-2">
-                            <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
-                                <?= esc($dc['vendor_name']) ?>
+                    <div class="erp-mobile-card">
+                        <a href="<?= site_url('production/yarn-warping-sizing/view/'.$dc['id']) ?>" class="text-decoration-none d-block">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
+                                    <?= esc($dc['vendor_name']) ?>
+                                </div>
+                                <span class="badge text-bg-<?= $statusClass ?>" style="flex: 0 0 auto;"><?= esc($dc['status']) ?></span>
                             </div>
-                            <span class="badge text-bg-<?= $statusClass ?>" style="flex: 0 0 auto;"><?= esc($dc['status']) ?></span>
+                            <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
+                                <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
+                                    <?= esc($dc['dc_number']) ?> &middot; <?= date('d/m/Y', strtotime($dc['dc_date'])) ?>
+                                    <?php if(!empty($dc['design_pattern'])): ?> &middot; <?= esc($dc['design_pattern']) ?><?php endif; ?>
+                                </span>
+                                <span class="fw-semibold small text-dark" style="flex: 0 0 auto; white-space: nowrap;">
+                                    <?= esc($dc['total_ends'] ?: '0') ?> Ends
+                                </span>
+                            </div>
+                        </a>
+                        <div class="d-flex justify-content-end gap-2 mt-2 pt-2 border-top">
+                            <a href="<?= site_url('production/yarn-warping-sizing/view/'.$dc['id']) ?>" class="btn btn-xs btn-outline-primary"><i class="fas fa-eye me-1"></i>View</a>
+                            <?php if (can('yarn_warping_sizing.delete')): ?>
+                                <a href="<?= site_url('production/yarn-warping-sizing/delete/'.$dc['id']) ?>" class="btn btn-xs btn-outline-danger" onclick="return confirm('Delete this DC?')"><i class="fas fa-trash me-1"></i>Delete</a>
+                            <?php endif; ?>
                         </div>
-                        <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
-                            <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
-                                <?= esc($dc['dc_number']) ?> &middot; <?= date('d/m/Y', strtotime($dc['dc_date'])) ?>
-                                <?php if(!empty($dc['design_pattern'])): ?> &middot; <?= esc($dc['design_pattern']) ?><?php endif; ?>
-                            </span>
-                            <span class="fw-semibold small text-dark" style="flex: 0 0 auto; white-space: nowrap;">
-                                <?= esc($dc['total_ends'] ?: '0') ?> Ends
-                            </span>
-                        </div>
-                    </a>
+                    </div>
                 <?php endforeach; ?>
             <?php else: ?>
                 <div class="text-center py-4 text-muted">No warping and sizing delivery challans found.</div>
@@ -164,13 +172,11 @@ if (!empty($dcs)) {
                             <td class="text-end">
                                 <div class="btn-group btn-group-sm">
                                     <a href="<?= site_url('production/yarn-warping-sizing/view/'.$dc['id']) ?>" class="btn btn-outline-primary" title="View"><i class="fas fa-eye"></i></a>
-                                    <?php if($dc['status'] === 'Open'): ?>
-                                        <?php if (can('yarn_warping_sizing.edit')): ?>
+                                    <?php if($dc['status'] === 'Open' && can('yarn_warping_sizing.edit')): ?>
                                         <a href="<?= site_url('production/yarn-warping-sizing/edit/'.$dc['id']) ?>" class="btn btn-outline-warning" title="Edit"><i class="fas fa-edit"></i></a>
-                                        <?php endif; ?>
-                                        <?php if (can('yarn_warping_sizing.delete')): ?>
+                                    <?php endif; ?>
+                                    <?php if (can('yarn_warping_sizing.delete')): ?>
                                         <a href="<?= site_url('production/yarn-warping-sizing/delete/'.$dc['id']) ?>" class="btn btn-outline-danger" onclick="return confirm('Delete this DC?')" title="Delete"><i class="fas fa-trash"></i></a>
-                                        <?php endif; ?>
                                     <?php endif; ?>
                                 </div>
                             </td>

@@ -301,6 +301,7 @@
                                             'transport_type'    => $mRaw['transport_type'] ?? '',
                                             'courier_transport' => $r['courier_transport'] ?? '-',
                                             'tracking_number'   => $r['tracking_number'] ?? '',
+                                            'waybill_image'     => $mRaw['waybill_image'] ?? '',
                                             'track_url'         => $mTrackUrl ?? '',
                                             'dispatch_date'     => $r['dispatch_date'] ?? '',
                                             'expected_date'     => $r['expected_date'] ?? '',
@@ -414,6 +415,7 @@
                                             'transport_type'    => $dRaw['transport_type'] ?? '',
                                             'courier_transport' => $r['courier_transport'] ?? '-',
                                             'tracking_number'   => $r['tracking_number'] ?? '',
+                                            'waybill_image'     => $dRaw['waybill_image'] ?? '',
                                             'track_url'         => $dTrackUrl ?? '',
                                             'dispatch_date'     => $r['dispatch_date'] ?? '',
                                             'expected_date'     => $r['expected_date'] ?? '',
@@ -474,7 +476,7 @@
 <div class="modal fade" id="updateCustomStatusModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
-            <form id="vcUpdateStatusForm" action="" method="post">
+            <form id="vcUpdateStatusForm" action="" method="post" enctype="multipart/form-data">
                 <?= csrf_field() ?>
                 <div class="modal-header bg-warning text-dark py-2">
                     <h6 class="modal-title mb-0 fw-bold"><i class="fas fa-sync-alt me-2"></i>Update Tracking Status</h6>
@@ -537,6 +539,19 @@
                             <div class="col-6">
                                 <label class="form-label fw-semibold small mb-1">Expected Date</label>
                                 <input type="date" name="expected_date" id="vcStatusExpectedDate" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small mb-1"><i class="fas fa-image text-primary me-1"></i> Waybill / LR Image</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="file" name="waybill_image" id="vcStatusWaybillImage" class="form-control" accept="image/*">
+                                    <button type="button" id="vcStatusCameraBtn" class="btn btn-outline-primary d-xl-none" title="Take Photo">
+                                        <i class="fas fa-camera me-1"></i> Camera
+                                    </button>
+                                </div>
+                                <input type="file" id="vcStatusCameraInput" class="d-none" accept="image/*" capture="environment">
+                                <div id="vcStatusWaybillPreview" class="mt-2 d-none text-center">
+                                    <img src="" alt="Waybill Preview" class="img-thumbnail" style="max-height: 110px;">
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -645,6 +660,18 @@ document.addEventListener('DOMContentLoaded', function() {
         if (waybillEl) waybillEl.value = data.tracking_number || '';
         if (dispDateEl) dispDateEl.value = data.dispatch_date || '<?= date('Y-m-d') ?>';
         if (expDateEl) expDateEl.value = data.expected_date || '';
+        var wbImgInp = document.getElementById('vcStatusWaybillImage');
+        var wbPrev   = document.getElementById('vcStatusWaybillPreview');
+        if (wbImgInp) wbImgInp.value = '';
+        if (wbPrev) {
+            if (data.waybill_image) {
+                wbPrev.querySelector('img').src = '<?= base_url('uploads/custom_trackings') ?>/' + encodeURIComponent(data.waybill_image);
+                wbPrev.classList.remove('d-none');
+            } else {
+                wbPrev.classList.add('d-none');
+            }
+        }
+        filterModalCouriers();
         toggleCustomDispatchFields();
 
         bootstrap.Modal.getOrCreateInstance(statusModalEl).show();
@@ -723,6 +750,7 @@ document.addEventListener('DOMContentLoaded', function() {
             + '      </table>'
             + '    </div>'
             + '  </div>'
+            + (data.waybill_image ? '<div class="col-12"><div class="border rounded p-2 text-center"><div class="small text-muted mb-1">Waybill / LR Image</div><a href="<?= base_url('uploads/custom_trackings') ?>/' + encodeURIComponent(data.waybill_image) + '" target="_blank"><img src="<?= base_url('uploads/custom_trackings') ?>/' + encodeURIComponent(data.waybill_image) + '" class="img-thumbnail" style="max-height:160px;"></a></div></div>' : '')
             + (data.notes ? '<div class="col-12"><div class="border rounded p-2 bg-light small"><strong>Notes:</strong> ' + escAt(data.notes) + '</div></div>' : '')
             + '</div>';
 
@@ -764,6 +792,61 @@ document.addEventListener('DOMContentLoaded', function() {
     if (stClear && stDate) {
         stClear.addEventListener('click', function() {
             stDate.value = '';
+        });
+    }
+
+    var mTypeSel = document.getElementById('vcStatusTransportType');
+    var mCourierSel = document.getElementById('vcStatusCourier');
+    var mCourierOpts = mCourierSel ? Array.from(mCourierSel.options).map(function(o) {
+        return { value: o.value, text: o.textContent, type: o.getAttribute('data-type') || '' };
+    }) : [];
+    function filterModalCouriers() {
+        if (!mTypeSel || !mCourierSel) return;
+        var chosen = mTypeSel.value;
+        var cur = mCourierSel.value;
+        mCourierSel.innerHTML = '';
+        mCourierOpts.forEach(function(o) {
+            if (o.value === '' || !chosen || !o.type || o.type === chosen) {
+                var opt = document.createElement('option');
+                opt.value = o.value;
+                opt.textContent = o.text;
+                if (o.type) opt.setAttribute('data-type', o.type);
+                if (o.value === cur) opt.selected = true;
+                mCourierSel.appendChild(opt);
+            }
+        });
+    }
+    if (mTypeSel) mTypeSel.addEventListener('change', filterModalCouriers);
+
+    var mWbInp = document.getElementById('vcStatusWaybillImage');
+    var mWbPrev = document.getElementById('vcStatusWaybillPreview');
+    var mCamBtn = document.getElementById('vcStatusCameraBtn');
+    var mCamInp = document.getElementById('vcStatusCameraInput');
+    function previewModalWb(file) {
+        if (!file || !mWbPrev) return;
+        var r = new FileReader();
+        r.onload = function(ev) {
+            mWbPrev.querySelector('img').src = ev.target.result;
+            mWbPrev.classList.remove('d-none');
+        };
+        r.readAsDataURL(file);
+    }
+    if (mWbInp) {
+        mWbInp.addEventListener('change', function() {
+            if (this.files && this.files[0]) previewModalWb(this.files[0]);
+        });
+    }
+    if (mCamBtn && mCamInp) {
+        mCamBtn.addEventListener('click', function() { mCamInp.value = ''; mCamInp.click(); });
+        mCamInp.addEventListener('change', function() {
+            if (!this.files || !this.files.length) return;
+            var file = this.files[0];
+            try {
+                var dt = new DataTransfer();
+                dt.items.add(file);
+                mWbInp.files = dt.files;
+            } catch (e) {}
+            previewModalWb(file);
         });
     }
 });

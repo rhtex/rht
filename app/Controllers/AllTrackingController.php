@@ -407,6 +407,25 @@ class AllTrackingController extends BaseController
             $update['tracking_number']   = $trackingNo !== '' ? $trackingNo : ($row['tracking_number'] ?? null);
             $update['dispatch_date']     = $dispatchDate !== '' ? $dispatchDate : ($row['dispatch_date'] ?? null);
             $update['expected_date']     = $expectedDate !== '' ? $expectedDate : ($row['expected_date'] ?? null);
+
+            $wbImg = $this->request->getFile('waybill_image');
+            if ($wbImg && $wbImg->getError() !== UPLOAD_ERR_NO_FILE) {
+                if (!$this->validate(['waybill_image' => 'max_size[waybill_image,5120]|is_image[waybill_image]'])) {
+                    return redirect()->back()->with('error', 'Waybill image must be a valid image file (max 5MB).');
+                }
+                if ($wbImg->isValid() && !$wbImg->hasMoved()) {
+                    $uploadDir = ROOTPATH . 'public/uploads/custom_trackings';
+                    if (!is_dir($uploadDir)) {
+                        mkdir($uploadDir, 0755, true);
+                    }
+                    $newName = $wbImg->getRandomName();
+                    $wbImg->move($uploadDir, $newName);
+                    if (!empty($row['waybill_image']) && is_file($uploadDir . '/' . $row['waybill_image'])) {
+                        @unlink($uploadDir . '/' . $row['waybill_image']);
+                    }
+                    $update['waybill_image'] = $newName;
+                }
+            }
         }
 
         if ($notes !== null) {

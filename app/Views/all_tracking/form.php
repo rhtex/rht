@@ -74,11 +74,11 @@
 
                 <div class="card shadow-sm border-0">
                     <div class="card-header bg-white py-3">
-                        <h6 class="mb-0 fw-bold"><i class="fas fa-truck text-info me-2"></i>Courier / Transport &amp; Tracking</h6>
+                        <h6 class="mb-0 fw-bold"><i class="fas fa-truck text-info me-2"></i><?= $isEdit ? 'Courier / Transport &amp; Tracking' : 'Remarks / Notes' ?></h6>
                     </div>
                     <div class="card-body">
                         <div class="row g-3">
-                            <div class="col-12 col-md-4">
+                            <div class="col-12 col-md-4 custom-dispatch-field <?= !$isEdit ? 'd-none' : '' ?>">
                                 <label class="form-label fw-semibold small">Transport Type</label>
                                 <select name="transport_type" id="customTransportType" class="form-select">
                                     <option value="">-- All Types --</option>
@@ -86,7 +86,7 @@
                                     <option value="Courier Service" <?= $selectedType === 'Courier Service' ? 'selected' : '' ?>>Courier Service</option>
                                 </select>
                             </div>
-                            <div class="col-12 col-md-4">
+                            <div class="col-12 col-md-4 custom-dispatch-field <?= !$isEdit ? 'd-none' : '' ?>">
                                 <label class="form-label fw-semibold small">Courier / Transport Name</label>
                                 <select name="courier_transport" id="customCourierSelect" class="form-select select2">
                                     <option value="">-- Select Transport / Courier --</option>
@@ -111,7 +111,7 @@
                                     <?php endif; ?>
                                 </select>
                             </div>
-                            <div class="col-12 col-md-4">
+                            <div class="col-12 col-md-4 custom-dispatch-field <?= !$isEdit ? 'd-none' : '' ?>">
                                 <label class="form-label fw-semibold small">
                                     Tracking / AWB / LR # <span class="text-danger d-none" id="lrReqStar">*</span>
                                     <span class="text-muted fw-normal" id="lrOptHint">(Optional while Pending)</span>
@@ -253,6 +253,11 @@ document.addEventListener('DOMContentLoaded', function() {
         if (lrStar) lrStar.classList.toggle('d-none', !needDispatch);
         if (dispStar) dispStar.classList.toggle('d-none', !needDispatch);
         if (lrHint) lrHint.classList.toggle('d-none', needDispatch);
+        <?php if (!$isEdit): ?>
+        document.querySelectorAll('.custom-dispatch-field').forEach(function(el) {
+            el.classList.toggle('d-none', st === 'Pending');
+        });
+        <?php endif; ?>
     }
 
     if (stSelect) {

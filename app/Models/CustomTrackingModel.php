@@ -20,6 +20,7 @@ class CustomTrackingModel extends Model
         'transport_type',
         'courier_transport',
         'tracking_number',
+        'waybill_image',
         'dispatch_date',
         'expected_date',
         'delivered_date',
@@ -45,6 +46,9 @@ class CustomTrackingModel extends Model
             if (!$db->fieldExists('transport_type', 'custom_trackings')) {
                 $db->query("ALTER TABLE `custom_trackings` ADD COLUMN `transport_type` VARCHAR(50) NULL DEFAULT NULL AFTER `party_address`");
             }
+            if (!$db->fieldExists('waybill_image', 'custom_trackings')) {
+                $db->query("ALTER TABLE `custom_trackings` ADD COLUMN `waybill_image` VARCHAR(255) NULL DEFAULT NULL AFTER `tracking_number`");
+            }
             return;
         }
 
@@ -58,6 +62,7 @@ class CustomTrackingModel extends Model
             `transport_type` VARCHAR(50) NULL DEFAULT NULL,
             `courier_transport` VARCHAR(120) NULL DEFAULT NULL,
             `tracking_number` VARCHAR(100) NULL DEFAULT NULL,
+            `waybill_image` VARCHAR(255) NULL DEFAULT NULL,
             `dispatch_date` DATE NULL DEFAULT NULL,
             `expected_date` DATE NULL DEFAULT NULL,
             `delivered_date` DATE NULL DEFAULT NULL,

@@ -158,6 +158,14 @@ $hasActiveFilters = !empty($filters['search']) || !empty($filters['yarn_type']) 
     </div>
 </div>
 
+<?php
+$colorPaletteMap = [];
+foreach ($colorsList ?? [] as $cl) {
+    if (!empty($cl['name']) && !empty($cl['color_palette'])) {
+        $colorPaletteMap[strtolower(trim((string) $cl['name']))] = (string) $cl['color_palette'];
+    }
+}
+?>
 <!-- Stock List -->
 <div class="card card-outline card-secondary shadow-sm">
     <div class="card-header py-2 bg-white">
@@ -191,7 +199,12 @@ $hasActiveFilters = !empty($filters['search']) || !empty($filters['yarn_type']) 
                         </div>
                         <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
                             <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
-                                <?= esc($item['yarn_count']) ?> &middot; <?= esc($item['warp_weft']) ?> &middot; <?= esc($item['color'] ?: 'Raw') ?>
+                                <?php $mClrPal = $colorPaletteMap[strtolower(trim((string) ($item['color'] ?? '')))] ?? ''; ?>
+                                <?= esc($item['yarn_count']) ?> &middot; <?= esc($item['warp_weft']) ?> &middot;
+                                <?php if ($mClrPal !== ''): ?>
+                                    <span style="display:inline-block;width:11px;height:11px;border-radius:2px;border:1px solid rgba(0,0,0,0.25);background-color:<?= esc($mClrPal) ?>;vertical-align:middle;margin-right:3px;"></span>
+                                <?php endif; ?>
+                                <?= esc($item['color'] ?: 'Raw') ?>
                                 <?php if(!empty($item['lot_number'])): ?> &middot; Lot <?= esc($item['lot_number']) ?><?php endif; ?>
                             </span>
                             <span class="fw-bold small text-primary" style="flex: 0 0 auto; white-space: nowrap;">
@@ -234,8 +247,12 @@ $hasActiveFilters = !empty($filters['search']) || !empty($filters['yarn_type']) 
                             <td><?= esc($item['csp'] ?: '-') ?></td>
                             <td><code class="text-dark"><?= esc($item['lot_number'] ?: '-') ?></code></td>
                             <td>
-                                <span class="badge bg-light text-dark border">
-                                    <?= esc($item['color'] ?: 'Raw') ?>
+                                <?php $dClrPal = $colorPaletteMap[strtolower(trim((string) ($item['color'] ?? '')))] ?? ''; ?>
+                                <span class="badge bg-light text-dark border d-inline-flex align-items-center gap-1">
+                                    <?php if ($dClrPal !== ''): ?>
+                                        <span style="display:inline-block;width:12px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,0.25);background-color:<?= esc($dClrPal) ?>;flex-shrink:0;"></span>
+                                    <?php endif; ?>
+                                    <span><?= esc($item['color'] ?: 'Raw') ?></span>
                                 </span>
                             </td>
                             <td class="text-center">

@@ -874,25 +874,40 @@
             });
         })();
 
-        // Navigate between line-item Qty inputs with ArrowUp / ArrowDown
+        // Navigate between line-item fields (same column across rows) with ArrowUp / ArrowDown
         document.addEventListener('keydown', function(e) {
             if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-            const qtySelector = 'input[name*="[quantity]"], input.item-qty, input.vc-qty';
-            const input = e.target.closest(qtySelector);
-            if (!input) return;
-            const tbody = input.closest('tbody');
+            if (document.querySelector('.select2-container--open')) return;
+
+            const el = e.target.closest('input, textarea, select');
+            if (!el || el.disabled || el.readOnly) return;
+            const tbody = el.closest('tbody');
             if (!tbody) return;
-            const qtyInputs = Array.from(tbody.querySelectorAll(qtySelector)).filter(function(el) {
-                return !el.disabled && el.offsetParent !== null;
+
+            const name = el.getAttribute('name') || '';
+            const m = name.match(/^items\[\d+\]\[([^\]]+)\]/);
+            let selector = '';
+            if (m) {
+                selector = '[name^="items["][name$="[' + CSS.escape(m[1]) + ']"]';
+            } else if (el.classList.contains('item-qty') || el.classList.contains('vc-qty')) {
+                selector = 'input.item-qty, input.vc-qty';
+            } else {
+                return;
+            }
+
+            const peers = Array.from(tbody.querySelectorAll(selector)).filter(function(node) {
+                return !node.disabled && !node.readOnly && node.offsetParent !== null;
             });
-            const idx = qtyInputs.indexOf(input);
+            const idx = peers.indexOf(el);
             if (idx === -1) return;
+
             const nextIdx = e.key === 'ArrowDown' ? idx + 1 : idx - 1;
             e.preventDefault();
-            if (nextIdx >= 0 && nextIdx < qtyInputs.length) {
-                qtyInputs[nextIdx].focus();
-                if (typeof qtyInputs[nextIdx].select === 'function') {
-                    qtyInputs[nextIdx].select();
+            if (nextIdx >= 0 && nextIdx < peers.length) {
+                const target = peers[nextIdx];
+                target.focus();
+                if (typeof target.select === 'function' && target.tagName !== 'SELECT') {
+                    target.select();
                 }
             }
         });

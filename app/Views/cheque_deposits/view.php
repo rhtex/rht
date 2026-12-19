@@ -360,14 +360,35 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
             <?php endif; ?>
 
-            <?php if (!empty($deposit['cheque_image'])): ?>
             <div class="col-12">
-                <div class="text-muted small mb-1">Cheque Image</div>
-                <a href="<?= base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) ?>" target="_blank" title="Click to view full image">
-                    <img src="<?= base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) ?>" alt="Cheque Image" class="img-thumbnail" style="max-height: 180px;">
-                </a>
+                <div class="text-muted small mb-1"><i class="fas fa-image text-primary me-1"></i> Cheque Image</div>
+                <?php if (!empty($deposit['cheque_image'])): ?>
+                    <div class="d-flex flex-wrap align-items-end gap-3">
+                        <a href="<?= base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) ?>" target="_blank" title="Click to view full image">
+                            <img src="<?= base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) ?>" alt="Cheque Image" class="img-thumbnail shadow-sm" style="max-height: 180px;">
+                        </a>
+                        <?php if (can('cheque_deposit.edit')): ?>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('chequeUploadWrap').classList.toggle('d-none')">
+                                <i class="fas fa-sync-alt me-1"></i> Replace Image
+                            </button>
+                        <?php endif; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="text-muted small mb-2">No cheque image uploaded yet.</div>
+                <?php endif; ?>
+
+                <?php if (can('cheque_deposit.edit')): ?>
+                    <div id="chequeUploadWrap" class="mt-2 p-2 bg-light border rounded-2 <?= !empty($deposit['cheque_image']) ? 'd-none' : '' ?>" style="max-width: 460px;">
+                        <form method="post" action="<?= site_url('cheque_deposits/upload-image/' . $deposit['id']) ?>" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+                            <?= csrf_field() ?>
+                            <input type="file" name="cheque_image" class="form-control form-control-sm flex-grow-1" accept="image/*" required style="min-width: 200px;">
+                            <button type="submit" class="btn btn-sm btn-primary">
+                                <i class="fas fa-upload me-1"></i> Upload Image
+                            </button>
+                        </form>
+                    </div>
+                <?php endif; ?>
             </div>
-            <?php endif; ?>
         </div>
     </div>
 </div>

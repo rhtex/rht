@@ -75,6 +75,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('cheque_deposits/view/(:num)', 'ChequeDepositController::view/$1', ['filter' => 'permission:cheque_deposit.view']);
     $routes->get('cheque_deposits/edit/(:num)', 'ChequeDepositController::edit/$1', ['filter' => 'permission:cheque_deposit.edit']);
     $routes->post('cheque_deposits/update/(:num)', 'ChequeDepositController::update/$1', ['filter' => 'permission:cheque_deposit.edit']);
+    $routes->post('cheque_deposits/upload-image/(:num)', 'ChequeDepositController::uploadImage/$1', ['filter' => 'permission:cheque_deposit.edit']);
     $routes->post('cheque_deposits/update-status/(:num)', 'ChequeDepositController::updateStatus/$1', ['filter' => 'permission:cheque_deposit.edit']);
     $routes->post('cheque_deposits/redeposit/(:num)', 'ChequeDepositController::redeposit/$1', ['filter' => 'permission:cheque_deposit.edit']);
     $routes->post('cheque_deposits/link-payment/(:num)', 'ChequeDepositController::linkPayment/$1', ['filter' => 'permission:cheque_deposit.edit']);

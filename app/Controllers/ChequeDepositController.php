@@ -538,6 +538,29 @@ class ChequeDepositController extends BaseController
         return redirect()->to(site_url('cheque_deposits'))->with('success', 'Cheque deposit deleted.');
     }
 
+    public function uploadImage($id)
+    {
+        $deposit = $this->chequeModel->find((int) $id);
+        if (!$deposit) {
+            return redirect()->to(site_url('cheque_deposits'))->with('error', 'Cheque deposit record not found.');
+        }
+
+        $rules = [
+            'cheque_image' => 'uploaded[cheque_image]|max_size[cheque_image,5120]|is_image[cheque_image]',
+        ];
+        if (!$this->validate($rules)) {
+            return redirect()->back()->with('error', 'Please select a valid image file (max 5MB).');
+        }
+
+        $newFilename = $this->handleChequeImageUpload($deposit['cheque_image'] ?? null);
+        $this->chequeModel->update((int) $id, [
+            'cheque_image' => $newFilename,
+            'updated_by'   => session()->get('user_id') ? (int) session()->get('user_id') : null,
+        ]);
+
+        return redirect()->to(site_url('cheque_deposits/view/' . $id))->with('success', 'Cheque image uploaded successfully.');
+    }
+
     private function handleChequeImageUpload(?string $existingFilename = null): ?string
     {
         $img = $this->request->getFile('cheque_image');

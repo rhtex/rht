@@ -80,7 +80,12 @@
                                     <?= esc($vYarnType === 'Dyed' ? 'Dyed Yarn' : 'Raw Yarn') ?>
                                 </span>
                                 <?php if ($vYarnType === 'Dyed' && !empty($purchase['color'])): ?>
-                                    <span class="ms-2 fw-semibold"><?= esc($purchase['color']) ?></span>
+                                    <span class="ms-2 fw-semibold d-inline-flex align-items-center gap-1 align-middle">
+                                        <?php if (!empty($colorPalette)): ?>
+                                            <span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,0.25);background-color:<?= esc($colorPalette) ?>;flex-shrink:0;"></span>
+                                        <?php endif; ?>
+                                        <span><?= esc($purchase['color']) ?></span>
+                                    </span>
                                 <?php endif; ?>
                             </td>
                         </tr>

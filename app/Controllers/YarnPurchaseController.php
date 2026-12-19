@@ -104,8 +104,16 @@ class YarnPurchaseController extends BaseController
 
     public function index()
     {
-        $data['purchases'] = $this->purchaseModel->orderBy('purchase_date', 'DESC')->findAll();
-        $data['title'] = 'Yarn Purchases';
+        $colorModel = new \App\Models\ColorModel();
+        $colorPaletteMap = [];
+        foreach ($colorModel->findAll() as $cl) {
+            if (!empty($cl['name']) && !empty($cl['color_palette'])) {
+                $colorPaletteMap[strtolower(trim((string) $cl['name']))] = (string) $cl['color_palette'];
+            }
+        }
+        $data['purchases']       = $this->purchaseModel->orderBy('purchase_date', 'DESC')->findAll();
+        $data['colorPaletteMap'] = $colorPaletteMap;
+        $data['title']           = 'Yarn Purchases';
         return view('production/yarn_purchases/index', $data);
     }
 
@@ -115,7 +123,15 @@ class YarnPurchaseController extends BaseController
         if (!$data['purchase']) {
             return redirect()->to('production/yarn-purchases')->with('error', 'Purchase record not found.');
         }
-        $data['title'] = 'Yarn Purchase Details';
+        $colorPalette = '';
+        $clrName = trim((string) ($data['purchase']['color'] ?? ''));
+        if ($clrName !== '' && strtolower($clrName) !== 'raw') {
+            $colorModel   = new \App\Models\ColorModel();
+            $colorRow     = $colorModel->where('name', $clrName)->first();
+            $colorPalette = (string) ($colorRow['color_palette'] ?? '');
+        }
+        $data['colorPalette'] = $colorPalette;
+        $data['title']        = 'Yarn Purchase Details';
         return view('production/yarn_purchases/view', $data);
     }
 

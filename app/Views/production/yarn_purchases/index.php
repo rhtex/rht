@@ -182,7 +182,13 @@ $avgLanded = ($totalWeight > 0) ? ($totalAmount / $totalWeight) : 0;
                                     <?= esc($pYarnType === 'Dyed' ? 'Dyed Yarn' : 'Raw Yarn') ?>
                                 </span>
                                 <?php if ($pYarnType === 'Dyed' && !empty($p['color'])): ?>
-                                    <div class="small text-muted mt-1"><?= esc($p['color']) ?></div>
+                                    <?php $pClrPal = $colorPaletteMap[strtolower(trim((string) $p['color']))] ?? ''; ?>
+                                    <div class="small text-muted mt-1 d-inline-flex align-items-center gap-1">
+                                        <?php if ($pClrPal !== ''): ?>
+                                            <span style="display:inline-block;width:11px;height:11px;border-radius:2px;border:1px solid rgba(0,0,0,0.25);background-color:<?= esc($pClrPal) ?>;flex-shrink:0;"></span>
+                                        <?php endif; ?>
+                                        <span><?= esc($p['color']) ?></span>
+                                    </div>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center text-nowrap"><span class="badge text-bg-secondary"><?= esc($p['yarn_count']) ?></span></td>

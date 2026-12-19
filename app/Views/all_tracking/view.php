@@ -89,13 +89,18 @@
                             <th class="text-muted">Waybill / LR / Tracking #</th>
                             <td>
                                 <?php if (!empty($tracking['tracking_number'])): ?>
-                                    <?php if (!empty($track_url)): ?>
-                                        <a href="<?= esc($track_url) ?>" target="_blank" rel="noopener noreferrer" class="fw-bold font-monospace text-decoration-none">
-                                            <?= esc($tracking['tracking_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i>
-                                        </a>
-                                    <?php else: ?>
-                                        <span class="fw-bold font-monospace"><?= esc($tracking['tracking_number']) ?></span>
-                                    <?php endif; ?>
+                                    <span class="d-inline-flex align-items-center gap-2 flex-wrap">
+                                        <?php if (!empty($track_url)): ?>
+                                            <a href="<?= esc($track_url) ?>" target="_blank" rel="noopener noreferrer" class="fw-bold font-monospace text-decoration-none">
+                                                <?= esc($tracking['tracking_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i>
+                                            </a>
+                                        <?php else: ?>
+                                            <span class="fw-bold font-monospace"><?= esc($tracking['tracking_number']) ?></span>
+                                        <?php endif; ?>
+                                        <button type="button" id="copyLrBtn" class="btn btn-sm btn-outline-secondary py-0 px-2" data-copy="<?= esc($tracking['tracking_number']) ?>" title="Copy LR / Tracking #">
+                                            <i class="far fa-copy me-1"></i><span>Copy</span>
+                                        </button>
+                                    </span>
                                 <?php else: ?>
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>
@@ -339,6 +344,50 @@ document.addEventListener('DOMContentLoaded', function() {
                 imgInp.files = dt.files;
             } catch (e) {}
             prevViewImg(file);
+        });
+    }
+
+    var copyLrBtn = document.getElementById('copyLrBtn');
+    if (copyLrBtn) {
+        copyLrBtn.addEventListener('click', function() {
+            var val = this.getAttribute('data-copy') || '';
+            if (!val) return;
+            var btn = this;
+            function showCopied() {
+                var icon = btn.querySelector('i');
+                var lbl  = btn.querySelector('span');
+                if (icon) icon.className = 'fas fa-check text-success me-1';
+                if (lbl) lbl.textContent = 'Copied';
+                btn.classList.remove('btn-outline-secondary');
+                btn.classList.add('btn-outline-success');
+                setTimeout(function() {
+                    if (icon) icon.className = 'far fa-copy me-1';
+                    if (lbl) lbl.textContent = 'Copy';
+                    btn.classList.remove('btn-outline-success');
+                    btn.classList.add('btn-outline-secondary');
+                }, 1500);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(val).then(showCopied).catch(function() {
+                    var ta = document.createElement('textarea');
+                    ta.value = val;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try { document.execCommand('copy'); showCopied(); } catch (e) {}
+                    document.body.removeChild(ta);
+                });
+            } else {
+                var ta = document.createElement('textarea');
+                ta.value = val;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); showCopied(); } catch (e) {}
+                document.body.removeChild(ta);
+            }
         });
     }
 });

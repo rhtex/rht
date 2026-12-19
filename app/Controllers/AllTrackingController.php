@@ -304,6 +304,22 @@ class AllTrackingController extends BaseController
         ]);
     }
 
+    public function viewCustom(int $id)
+    {
+        $row = $this->customModel->find($id);
+        if (!$row) {
+            return redirect()->to('all_tracking?tab=custom')->with('error', 'Custom tracking record not found.');
+        }
+
+        $trackUrl = \App\Models\TransportModel::resolveTrackingUrl($row['courier_transport'] ?? '', $row['tracking_number'] ?? '');
+
+        return view('all_tracking/view', [
+            'title'     => 'View Custom Tracking',
+            'tracking'  => $row,
+            'track_url' => $trackUrl,
+        ]);
+    }
+
     public function editCustom(int $id)
     {
         $row = $this->customModel->find($id);
@@ -372,9 +388,21 @@ class AllTrackingController extends BaseController
             return redirect()->to('all_tracking?tab=custom')->with('error', 'Custom tracking record not found.');
         }
 
+        $curStatus     = (string) ($row['status'] ?? 'Pending');
         $status        = trim((string) ($this->request->getPost('status') ?? 'Pending'));
         $deliveredDate = trim((string) ($this->request->getPost('delivered_date') ?? ''));
         $notes         = $this->request->getPost('notes');
+
+        if ($curStatus === 'Pending') {
+            if ($status !== 'Dispatched') {
+                return redirect()->back()->with('error', 'Pending tracking must be marked Dispatched first.');
+            }
+        } else {
+            $allowedAfterDispatch = ['Dispatched', 'In Transit', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled'];
+            if (!in_array($status, $allowedAfterDispatch, true)) {
+                return redirect()->back()->with('error', 'Invalid tracking status.');
+            }
+        }
 
         if ($status === 'Delivered' && $deliveredDate === '') {
             $deliveredDate = date('Y-m-d');
@@ -385,27 +413,22 @@ class AllTrackingController extends BaseController
             'delivered_date' => $deliveredDate !== '' ? $deliveredDate : null,
         ];
 
-        $hasDispatchFields = $this->request->getPost('tracking_number') !== null
-            || $this->request->getPost('dispatch_date') !== null
-            || $this->request->getPost('courier_transport') !== null;
-
-        if ($hasDispatchFields) {
+        // Dispatch & Waybill details can only be entered in modal when transitioning from Pending -> Dispatched
+        if ($curStatus === 'Pending') {
             $trackingNo   = trim((string) ($this->request->getPost('tracking_number') ?? ''));
             $dispatchDate = trim((string) ($this->request->getPost('dispatch_date') ?? ''));
             $expectedDate = trim((string) ($this->request->getPost('expected_date') ?? ''));
             $trType       = trim((string) ($this->request->getPost('transport_type') ?? ''));
             $courier      = trim((string) ($this->request->getPost('courier_transport') ?? ''));
 
-            if (!in_array($status, ['Pending', 'Cancelled'], true)) {
-                if ($trackingNo === '' || $dispatchDate === '') {
-                    return redirect()->back()->with('error', 'Waybill / Tracking # and Dispatch Date are required when changing status from Pending.');
-                }
+            if ($trackingNo === '' || $dispatchDate === '') {
+                return redirect()->back()->with('error', 'Waybill / Tracking # and Dispatch Date are required when dispatching.');
             }
 
             $update['transport_type']    = $trType !== '' ? $trType : ($row['transport_type'] ?? null);
             $update['courier_transport'] = $courier !== '' ? $courier : ($row['courier_transport'] ?? null);
-            $update['tracking_number']   = $trackingNo !== '' ? $trackingNo : ($row['tracking_number'] ?? null);
-            $update['dispatch_date']     = $dispatchDate !== '' ? $dispatchDate : ($row['dispatch_date'] ?? null);
+            $update['tracking_number']   = $trackingNo;
+            $update['dispatch_date']     = $dispatchDate;
             $update['expected_date']     = $expectedDate !== '' ? $expectedDate : ($row['expected_date'] ?? null);
 
             $wbImg = $this->request->getFile('waybill_image');

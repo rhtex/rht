@@ -971,6 +971,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->group('all_tracking', function ($routes) {
         $routes->get('', 'AllTrackingController::index');
         $routes->get('create-custom', 'AllTrackingController::createCustom');
+        $routes->get('view-custom/(:num)', 'AllTrackingController::viewCustom/$1');
         $routes->get('edit-custom/(:num)', 'AllTrackingController::editCustom/$1');
         $routes->post('save-custom', 'AllTrackingController::saveCustom');
         $routes->post('update-custom-status/(:num)', 'AllTrackingController::updateCustomStatus/$1');

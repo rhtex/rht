@@ -311,9 +311,15 @@
                                             'view_url'          => $r['view_url'] ?? '',
                                         ]), ENT_QUOTES, 'UTF-8');
                                     ?>
-                                    <button type="button" class="btn btn-sm btn-info text-white view-tracking-btn" data-track="<?= $mPayload ?>" title="View Tracking">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
+                                    <?php if ($r['source'] === 'custom'): ?>
+                                        <a href="<?= site_url('all_tracking/view-custom/' . $r['id']) ?>" class="btn btn-sm btn-info text-white" title="View Tracking">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    <?php else: ?>
+                                        <button type="button" class="btn btn-sm btn-info text-white view-tracking-btn" data-track="<?= $mPayload ?>" title="View Tracking">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    <?php endif; ?>
                                     <button type="button" class="btn btn-sm btn-warning text-dark status-tracking-btn" data-track="<?= $mPayload ?>" title="Update Status">
                                         <i class="fas fa-sync-alt"></i>
                                     </button>
@@ -425,9 +431,15 @@
                                             'view_url'          => $r['view_url'] ?? '',
                                         ]), ENT_QUOTES, 'UTF-8');
                                     ?>
-                                    <button type="button" class="btn btn-sm btn-info text-white view-tracking-btn" data-track="<?= $dPayload ?>" title="View Tracking">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
+                                    <?php if ($r['source'] === 'custom'): ?>
+                                        <a href="<?= site_url('all_tracking/view-custom/' . $r['id']) ?>" class="btn btn-sm btn-info text-white" title="View Tracking">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    <?php else: ?>
+                                        <button type="button" class="btn btn-sm btn-info text-white view-tracking-btn" data-track="<?= $dPayload ?>" title="View Tracking">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    <?php endif; ?>
                                     <button type="button" class="btn btn-sm btn-warning text-dark status-tracking-btn" data-track="<?= $dPayload ?>" title="Update Status">
                                         <i class="fas fa-sync-alt"></i>
                                     </button>
@@ -620,6 +632,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
         var sel = document.getElementById('vcStatusSelect');
         var opts = statusMap[src] || statusMap.custom;
+        if (src === 'custom') {
+            opts = ((data.status || 'Pending') === 'Pending')
+                ? ['Dispatched']
+                : ['Dispatched', 'In Transit', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled'];
+        }
         sel.innerHTML = '';
         opts.forEach(function(st) {
             var opt = document.createElement('option');
@@ -628,6 +645,9 @@ document.addEventListener('DOMContentLoaded', function() {
             if (st === (data.status || 'Pending')) opt.selected = true;
             sel.appendChild(opt);
         });
+        if (src === 'custom' && (data.status || 'Pending') === 'Pending') {
+            sel.value = 'Dispatched';
+        }
 
         var dateWrap = document.getElementById('vcStatusDeliveredDate').closest('.mb-3');
         if (dateWrap) {
@@ -682,16 +702,16 @@ document.addEventListener('DOMContentLoaded', function() {
         var sel  = document.getElementById('vcStatusSelect');
         if (!wrap || !sel) return;
         var src  = currentTrackData ? (currentTrackData.source || 'custom') : 'custom';
+        var curSt = currentTrackData ? (currentTrackData.status || 'Pending') : 'Pending';
         var st   = sel.value;
-        var show = (src === 'custom' && st !== 'Pending');
+        var show = (src === 'custom' && curSt === 'Pending' && st === 'Dispatched');
         wrap.classList.toggle('d-none', !show);
-        var needReq = show && st !== 'Cancelled';
         var wb = document.getElementById('vcStatusWaybill');
         var dd = document.getElementById('vcStatusDispatchDate');
-        if (wb) wb.required = needReq;
+        if (wb) wb.required = show;
         if (dd) {
-            dd.required = needReq;
-            if (needReq && !dd.value) dd.value = '<?= date('Y-m-d') ?>';
+            dd.required = show;
+            if (show && !dd.value) dd.value = '<?= date('Y-m-d') ?>';
         }
     }
 

@@ -455,14 +455,6 @@ class EwayBillController extends BaseController
     }
 
     /**
-     * Update Part-B (Conveyance / Vehicle Change)
-     */
-    public function updatePartB($id)
-    {
-        return redirect()->back()->with('error', 'E-Way Bill API integration has been removed.');
-    }
-
-    /**
      * Cancel e-Way Bill
      */
     public function cancel($id)

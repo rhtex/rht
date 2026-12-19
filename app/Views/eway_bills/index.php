@@ -279,14 +279,6 @@
                                                     </a>
                                                 <?php endif; ?>
 
-                                                <!-- Update Part B / Vehicle -->
-                                                <?php if (in_array($row['status'], ['generated', 'part_a_generated']) && can('eway_bill.edit')): ?>
-                                                    <button type="button" class="btn btn-outline-primary" title="Update Part-B / Vehicle" 
-                                                        onclick="openPartBModal(<?= htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') ?>)">
-                                                        <i class="fas fa-truck-moving"></i>
-                                                    </button>
-                                                <?php endif; ?>
-
                                                 <!-- Cancel e-Way Bill -->
                                                 <?php if (in_array($row['status'], ['generated', 'part_a_generated']) && can('eway_bill.delete')): ?>
                                                     <button type="button" class="btn btn-outline-danger" title="Cancel e-Way Bill"
@@ -334,79 +326,6 @@
                 </div>
             </div>
         </div>
-    </div>
-</div>
-
-<!-- Modal: Update Part-B / Vehicle Details -->
-<div class="modal fade" id="modalPartB" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <form method="post" id="formPartB" action="">
-            <?= csrf_field() ?>
-            <div class="modal-content shadow">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title"><i class="fas fa-truck-moving me-2"></i> Update Part-B / Conveyance Details</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <p class="text-muted small">Update conveyance details when goods shift to another vehicle, transshipment occurs, or when moving from Part-A to Full EWB.</p>
-                    
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Vehicle Number <span class="text-danger">*</span></label>
-                        <input type="text" name="vehicle_number" id="partb_vehicle_number" class="form-control text-uppercase" placeholder="e.g. TN01AB1234" required>
-                    </div>
-
-                    <div class="row g-2 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label">Vehicle Type</label>
-                            <select name="vehicle_type" id="partb_vehicle_type" class="form-select">
-                                <option value="Regular">Regular</option>
-                                <option value="Over Dimensional Cargo">Over Dimensional Cargo</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Transit Distance (Km)</label>
-                            <input type="number" name="distance_km" id="partb_distance_km" class="form-control" value="0">
-                        </div>
-                    </div>
-
-                    <div class="row g-2 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label">From Place</label>
-                            <input type="text" name="from_place" id="partb_from_place" class="form-control" placeholder="City / Town">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">From State Code</label>
-                            <input type="text" name="from_state_code" id="partb_from_state_code" class="form-control" placeholder="e.g. 33">
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Reason for Updating Conveyance</label>
-                        <select name="reason" class="form-select">
-                            <option value="Transshipment">Transshipment</option>
-                            <option value="Vehicle Breakdown">Vehicle Breakdown</option>
-                            <option value="First Transit">First Transit (Part-A Completion)</option>
-                            <option value="Others">Others</option>
-                        </select>
-                    </div>
-
-                    <div class="row g-2">
-                        <div class="col-md-6">
-                            <label class="form-label">Transporter Doc / LR No.</label>
-                            <input type="text" name="transporter_doc_number" id="partb_transporter_doc_number" class="form-control">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Transporter Doc Date</label>
-                            <input type="date" name="transporter_doc_date" id="partb_transporter_doc_date" class="form-control">
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Update Conveyance via API Sathi</button>
-                </div>
-            </div>
-        </form>
     </div>
 </div>
 
@@ -525,18 +444,6 @@
 </div>
 
 <script>
-function openPartBModal(row) {
-    document.getElementById('formPartB').action = '<?= site_url('eway_bills/update-part-b') ?>/' + row.id;
-    document.getElementById('partb_vehicle_number').value = row.vehicle_number || '';
-    document.getElementById('partb_vehicle_type').value = row.vehicle_type || 'Regular';
-    document.getElementById('partb_distance_km').value = row.distance_km || '0';
-    document.getElementById('partb_from_place').value = row.from_place || '';
-    document.getElementById('partb_from_state_code').value = row.from_state_code || '';
-    document.getElementById('partb_transporter_doc_number').value = row.transporter_doc_number || '';
-    document.getElementById('partb_transporter_doc_date').value = row.transporter_doc_date || '';
-    new bootstrap.Modal(document.getElementById('modalPartB')).show();
-}
-
 function openCancelModal(id, ewbNumber) {
     document.getElementById('formCancel').action = '<?= site_url('eway_bills/cancel') ?>/' + id;
     document.getElementById('cancel_ewb_display').innerText = '#' + ewbNumber;

@@ -959,8 +959,11 @@
                         <button type="button" id="globalImageRotateBtn" class="btn btn-sm btn-outline-light" title="Rotate Image">
                             <i class="fas fa-redo"></i>
                         </button>
+                        <button type="button" id="globalImageWhatsAppBtn" class="btn btn-sm btn-success" title="Share via WhatsApp">
+                            <i class="fab fa-whatsapp"></i>
+                        </button>
                         <?php if ($isMobileDevice): ?>
-                            <button type="button" id="globalImageShareBtn" class="btn btn-sm btn-success">
+                            <button type="button" id="globalImageShareBtn" class="btn btn-sm btn-outline-info" title="Share">
                                 <i class="fas fa-share-alt me-1"></i> Share
                             </button>
                         <?php endif; ?>
@@ -983,6 +986,7 @@
         var titleEl = document.getElementById('globalImageViewerTitle');
         var dlEl    = document.getElementById('globalImageDownloadBtn');
         var shareBtn = document.getElementById('globalImageShareBtn');
+        var waBtn    = document.getElementById('globalImageWhatsAppBtn');
         var rotateBtn = document.getElementById('globalImageRotateBtn');
         var currentImgUrl = '';
         var currentImgTitle = 'Image';
@@ -1030,6 +1034,30 @@
             rotateBtn.addEventListener('click', function() {
                 currentRotation = (currentRotation + 90) % 360;
                 applyRotation();
+            });
+        }
+
+        if (waBtn) {
+            waBtn.addEventListener('click', async function() {
+                if (!currentImgUrl) return;
+                var absUrl = currentImgUrl;
+                try { absUrl = new URL(currentImgUrl, window.location.origin).href; } catch (e) {}
+                if (navigator.share) {
+                    try {
+                        var resp = await fetch(absUrl);
+                        var blob = await resp.blob();
+                        var rawName = absUrl.split('/').pop().split('?')[0] || 'image.jpg';
+                        var file = new File([blob], rawName, { type: blob.type || 'image/jpeg' });
+                        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                            await navigator.share({ files: [file], title: currentImgTitle });
+                            return;
+                        }
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                    }
+                }
+                var waUrl = 'https://wa.me/?text=' + encodeURIComponent((currentImgTitle ? currentImgTitle + '\n' : '') + absUrl);
+                window.open(waUrl, '_blank', 'noopener,noreferrer');
             });
         }
 

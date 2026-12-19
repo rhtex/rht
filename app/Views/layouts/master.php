@@ -956,6 +956,9 @@
                         <i class="fas fa-image me-2 text-info"></i><span>Image Preview</span>
                     </h6>
                     <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button type="button" id="globalImageRotateBtn" class="btn btn-sm btn-outline-light" title="Rotate Image">
+                            <i class="fas fa-redo"></i>
+                        </button>
                         <?php if ($isMobileDevice): ?>
                             <button type="button" id="globalImageShareBtn" class="btn btn-sm btn-success">
                                 <i class="fas fa-share-alt me-1"></i> Share
@@ -967,8 +970,8 @@
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                 </div>
-                <div class="modal-body text-center p-2 p-md-3" style="background:#111; max-height: 82vh; overflow: auto;">
-                    <img id="globalImageViewerImg" src="" alt="Preview" class="img-fluid rounded shadow" style="max-height: 78vh; object-fit: contain;">
+                <div class="modal-body d-flex align-items-center justify-content-center p-2 p-md-3" style="background:#111; min-height: 55vh; max-height: 82vh; overflow: auto;">
+                    <img id="globalImageViewerImg" src="" alt="Preview" class="img-fluid rounded shadow" style="max-height: 75vh; object-fit: contain; transition: transform 0.2s ease;">
                 </div>
             </div>
         </div>
@@ -980,13 +983,22 @@
         var titleEl = document.getElementById('globalImageViewerTitle');
         var dlEl    = document.getElementById('globalImageDownloadBtn');
         var shareBtn = document.getElementById('globalImageShareBtn');
+        var rotateBtn = document.getElementById('globalImageRotateBtn');
         var currentImgUrl = '';
         var currentImgTitle = 'Image';
+        var currentRotation = 0;
+
+        function applyRotation() {
+            if (!imgEl) return;
+            imgEl.style.transform = currentRotation ? ('rotate(' + currentRotation + 'deg)') : '';
+        }
 
         window.openImageViewerModal = function(src, title) {
             if (!src || !modalEl || !imgEl) return;
             currentImgUrl = src;
             currentImgTitle = title || 'Image Preview';
+            currentRotation = 0;
+            applyRotation();
             imgEl.src = src;
             if (titleEl) {
                 var sp = titleEl.querySelector('span');
@@ -1008,7 +1020,16 @@
 
         if (modalEl) {
             modalEl.addEventListener('hidden.bs.modal', function() {
+                currentRotation = 0;
+                applyRotation();
                 if (imgEl) imgEl.src = '';
+            });
+        }
+
+        if (rotateBtn) {
+            rotateBtn.addEventListener('click', function() {
+                currentRotation = (currentRotation + 90) % 360;
+                applyRotation();
             });
         }
 

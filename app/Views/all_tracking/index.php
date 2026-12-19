@@ -802,7 +802,7 @@ document.addEventListener('DOMContentLoaded', function() {
             + '      </table>'
             + '    </div>'
             + '  </div>'
-            + (data.waybill_image ? '<div class="col-12"><div class="border rounded p-2 text-center"><div class="small text-muted mb-1">Waybill / LR Image</div><a href="<?= base_url('uploads/custom_trackings') ?>/' + encodeURIComponent(data.waybill_image) + '" target="_blank"><img src="<?= base_url('uploads/custom_trackings') ?>/' + encodeURIComponent(data.waybill_image) + '" class="img-thumbnail" style="max-height:160px;"></a></div></div>' : '')
+            + (data.waybill_image ? '<div class="col-12"><div class="border rounded p-2 text-center"><div class="small text-muted mb-1">Waybill / LR Image</div><a href="<?= base_url('uploads/custom_trackings') ?>/' + encodeURIComponent(data.waybill_image) + '" class="erp-img-view" data-img-title="Waybill / LR Image"><img src="<?= base_url('uploads/custom_trackings') ?>/' + encodeURIComponent(data.waybill_image) + '" class="img-thumbnail" style="max-height:160px;"></a></div></div>' : '')
             + (data.notes ? '<div class="col-12"><div class="border rounded p-2 bg-light small"><strong>Notes:</strong> ' + escAt(data.notes) + '</div></div>' : '')
             + '</div>';
 

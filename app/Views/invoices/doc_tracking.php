@@ -356,6 +356,9 @@ function openDocDetailsModal(data) {
     const existingLink = document.getElementById('docExistingImageLink');
     if (data.doc_image) {
         existingLink.href = '<?= base_url('uploads/doc_tracking') ?>/' + encodeURIComponent(data.doc_image);
+        existingLink.classList.add('erp-img-view');
+        existingLink.setAttribute('data-img-title', 'Document LR Image');
+        existingLink.removeAttribute('target');
         existingWrap.style.display = 'block';
     } else {
         existingWrap.style.display = 'none';
@@ -435,11 +438,11 @@ function openDocTrackingDetailModal(data) {
     document.getElementById('dtdPrintDispatchLink').href = '<?= site_url('invoices/print-dispatch') ?>/' + data.id;
 
     const waybillImgHtml = data.waybill_image
-        ? `<div class="mt-2"><a href="<?= base_url('uploads/waybills') ?>/${encodeURIComponent(data.waybill_image)}" target="_blank"><img src="<?= base_url('uploads/waybills') ?>/${encodeURIComponent(data.waybill_image)}" alt="Waybill LR Image" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
+        ? `<div class="mt-2"><a href="<?= base_url('uploads/waybills') ?>/${encodeURIComponent(data.waybill_image)}" class="erp-img-view" data-img-title="Waybill LR Image"><img src="<?= base_url('uploads/waybills') ?>/${encodeURIComponent(data.waybill_image)}" alt="Waybill LR Image" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
         : '<span class="text-muted">Not Uploaded</span>';
 
     const docImgHtml = data.doc_image
-        ? `<div class="mt-2"><a href="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" target="_blank"><img src="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" alt="Document LR Image" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
+        ? `<div class="mt-2"><a href="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" class="erp-img-view" data-img-title="Document LR Image"><img src="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" alt="Document LR Image" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
         : '<span class="text-muted">Not Uploaded</span>';
 
     document.getElementById('docTrackingDetailBody').innerHTML = `

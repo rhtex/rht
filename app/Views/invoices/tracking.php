@@ -391,11 +391,11 @@ function openTrackingDetailModal(data) {
     document.getElementById('tdViewInvoiceLink').href = '<?= site_url('invoices/view') ?>/' + data.id + '?mode=single';
 
     const waybillImgHtml = data.waybill_image
-        ? `<div class="mt-2"><a href="<?= base_url('uploads/waybills') ?>/${encodeURIComponent(data.waybill_image)}" target="_blank"><img src="<?= base_url('uploads/waybills') ?>/${encodeURIComponent(data.waybill_image)}" alt="Waybill" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
+        ? `<div class="mt-2"><a href="<?= base_url('uploads/waybills') ?>/${encodeURIComponent(data.waybill_image)}" class="erp-img-view" data-img-title="Waybill LR Image"><img src="<?= base_url('uploads/waybills') ?>/${encodeURIComponent(data.waybill_image)}" alt="Waybill" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
         : '<span class="text-muted">Not Uploaded</span>';
 
     const docImgHtml = data.doc_image
-        ? `<div class="mt-2"><a href="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" target="_blank"><img src="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" alt="Document LR Image" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
+        ? `<div class="mt-2"><a href="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" class="erp-img-view" data-img-title="Document LR Image"><img src="<?= base_url('uploads/doc_tracking') ?>/${encodeURIComponent(data.doc_image)}" alt="Document LR Image" class="img-fluid rounded border" style="max-height: 220px;"></a></div>`
         : '<span class="text-muted">Not Uploaded</span>';
 
     document.getElementById('trackingDetailBody').innerHTML = `

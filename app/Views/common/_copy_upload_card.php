@@ -14,9 +14,15 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
         <h6 class="card-title m-0 fw-bold"><i class="fas fa-paperclip text-primary me-1"></i> <?= esc($title) ?></h6>
         <?php if ($hasCopy): ?>
             <div class="d-flex gap-2">
-                <a href="<?= esc($copyUrl) ?>" target="_blank" class="btn btn-xs btn-outline-primary">
-                    <i class="fas fa-external-link-alt me-1"></i> View / Download
-                </a>
+                <?php if ($isImage): ?>
+                    <a href="<?= esc($copyUrl) ?>" class="btn btn-xs btn-outline-primary erp-img-view" data-img-title="<?= esc($title) ?>">
+                        <i class="fas fa-eye me-1"></i> View / Share
+                    </a>
+                <?php else: ?>
+                    <a href="<?= esc($copyUrl) ?>" target="_blank" class="btn btn-xs btn-outline-primary">
+                        <i class="fas fa-external-link-alt me-1"></i> View / Download
+                    </a>
+                <?php endif; ?>
                 <?php if ($canEdit): ?>
                 <form action="<?= $deleteUrl ?>" method="post" class="d-inline" onsubmit="return confirm('Remove this uploaded copy?')">
                     <?= csrf_field() ?>
@@ -31,7 +37,7 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                 <div class="d-flex align-items-center gap-2">
                     <?php if ($isImage): ?>
-                        <a href="<?= esc($copyUrl) ?>" target="_blank">
+                        <a href="<?= esc($copyUrl) ?>" class="erp-img-view" data-img-title="<?= esc($title) ?>">
                             <img src="<?= esc($copyUrl) ?>" alt="<?= esc($title) ?>" class="img-thumbnail" style="max-height: 70px;">
                         </a>
                     <?php else: ?>

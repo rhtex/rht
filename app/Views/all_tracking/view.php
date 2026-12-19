@@ -119,7 +119,7 @@
                     <?php if (!empty($tracking['waybill_image'])): ?>
                         <div class="mt-3 pt-3 border-top">
                             <div class="small text-muted fw-semibold mb-2"><i class="fas fa-image text-primary me-1"></i> Waybill / LR Image</div>
-                            <a href="<?= base_url('uploads/custom_trackings/' . rawurlencode($tracking['waybill_image'])) ?>" target="_blank" title="View full image">
+                            <a href="<?= base_url('uploads/custom_trackings/' . rawurlencode($tracking['waybill_image'])) ?>" class="erp-img-view" data-img-title="Waybill / LR Image" title="View full image">
                                 <img src="<?= base_url('uploads/custom_trackings/' . rawurlencode($tracking['waybill_image'])) ?>" alt="Waybill Image" class="img-thumbnail shadow-sm" style="max-height: 220px;">
                             </a>
                         </div>

@@ -945,5 +945,96 @@
             }
         });
     </script>
+
+    <?php $isMobileDevice = service('request')->getUserAgent()->isMobile(); ?>
+    <!-- Global Full-Size Image Viewer Modal -->
+    <div class="modal fade" id="globalImageViewerModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg bg-dark text-white">
+                <div class="modal-header border-secondary py-2">
+                    <h6 class="modal-title fw-bold mb-0 text-truncate" id="globalImageViewerTitle">
+                        <i class="fas fa-image me-2 text-info"></i><span>Image Preview</span>
+                    </h6>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <?php if ($isMobileDevice): ?>
+                            <button type="button" id="globalImageShareBtn" class="btn btn-sm btn-success">
+                                <i class="fas fa-share-alt me-1"></i> Share
+                            </button>
+                        <?php endif; ?>
+                        <a href="#" id="globalImageDownloadBtn" download class="btn btn-sm btn-outline-light" title="Download Image">
+                            <i class="fas fa-download me-1"></i> Download
+                        </a>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+                <div class="modal-body text-center p-2 p-md-3" style="background:#111; max-height: 82vh; overflow: auto;">
+                    <img id="globalImageViewerImg" src="" alt="Preview" class="img-fluid rounded shadow" style="max-height: 78vh; object-fit: contain;">
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+    (function() {
+        var modalEl = document.getElementById('globalImageViewerModal');
+        var imgEl   = document.getElementById('globalImageViewerImg');
+        var titleEl = document.getElementById('globalImageViewerTitle');
+        var dlEl    = document.getElementById('globalImageDownloadBtn');
+        var shareBtn = document.getElementById('globalImageShareBtn');
+        var currentImgUrl = '';
+        var currentImgTitle = 'Image';
+
+        window.openImageViewerModal = function(src, title) {
+            if (!src || !modalEl || !imgEl) return;
+            currentImgUrl = src;
+            currentImgTitle = title || 'Image Preview';
+            imgEl.src = src;
+            if (titleEl) {
+                var sp = titleEl.querySelector('span');
+                if (sp) sp.textContent = currentImgTitle;
+            }
+            if (dlEl) dlEl.href = src;
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        };
+
+        document.addEventListener('click', function(e) {
+            var trigger = e.target.closest('.erp-img-view');
+            if (!trigger) return;
+            var src = trigger.getAttribute('data-img-src') || trigger.getAttribute('href') || '';
+            if (!src || src === '#') return;
+            e.preventDefault();
+            var title = trigger.getAttribute('data-img-title') || trigger.getAttribute('title') || 'Image Preview';
+            window.openImageViewerModal(src, title);
+        });
+
+        if (modalEl) {
+            modalEl.addEventListener('hidden.bs.modal', function() {
+                if (imgEl) imgEl.src = '';
+            });
+        }
+
+        if (shareBtn) {
+            if (!navigator.share) {
+                shareBtn.classList.add('d-none');
+            } else {
+                shareBtn.addEventListener('click', async function() {
+                    if (!currentImgUrl) return;
+                    try {
+                        var resp = await fetch(currentImgUrl);
+                        var blob = await resp.blob();
+                        var rawName = currentImgUrl.split('/').pop().split('?')[0] || 'image.jpg';
+                        var file = new File([blob], rawName, { type: blob.type || 'image/jpeg' });
+                        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                            await navigator.share({ files: [file], title: currentImgTitle });
+                            return;
+                        }
+                    } catch (err) {}
+                    try {
+                        await navigator.share({ title: currentImgTitle, url: currentImgUrl });
+                    } catch (err) {}
+                });
+            }
+        }
+    })();
+    </script>
 </body>
 </html>

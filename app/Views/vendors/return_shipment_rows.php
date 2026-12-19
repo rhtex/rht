@@ -15,7 +15,7 @@
                     </div>
                 <?php endif; ?>
                 <?php if($shipment['waybill_image']): ?>
-                    <br><a href="<?= base_url('uploads/vendor_returns/' . $shipment['waybill_image']) ?>" target="_blank" class="badge bg-light text-primary border"><i class="fas fa-image"></i> View LR</a>
+                    <br><a href="<?= base_url('uploads/vendor_returns/' . $shipment['waybill_image']) ?>" class="badge bg-light text-primary border erp-img-view" data-img-title="Return Waybill LR Image"><i class="fas fa-image"></i> View LR</a>
                 <?php endif; ?>
             <?php else: ?>
                 <span class="badge bg-warning text-dark">Missing LR</span>

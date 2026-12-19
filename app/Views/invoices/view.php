@@ -262,7 +262,7 @@
                                     <tr>
                                         <th>Waybill Image:</th>
                                         <td>
-                                            <a href="<?= base_url('uploads/waybills/' . rawurlencode($invoice['waybill_image'])) ?>" target="_blank">
+                                            <a href="<?= base_url('uploads/waybills/' . rawurlencode($invoice['waybill_image'])) ?>" class="erp-img-view" data-img-title="Waybill Image">
                                                 <img src="<?= base_url('uploads/waybills/' . rawurlencode($invoice['waybill_image'])) ?>" alt="Waybill" style="max-width: 150px; cursor: pointer;" class="img-thumbnail">
                                             </a>
                                         </td>
@@ -321,7 +321,7 @@
                             <tr>
                                 <th>Doc LR Image:</th>
                                 <td>
-                                    <a href="<?= base_url('uploads/doc_tracking/' . rawurlencode($invoice['doc_image'])) ?>" target="_blank">
+                                    <a href="<?= base_url('uploads/doc_tracking/' . rawurlencode($invoice['doc_image'])) ?>" class="erp-img-view" data-img-title="Doc LR Image">
                                         <img src="<?= base_url('uploads/doc_tracking/' . rawurlencode($invoice['doc_image'])) ?>" alt="Doc LR Image" style="max-width: 150px; cursor: pointer;" class="img-thumbnail">
                                     </a>
                                 </td>

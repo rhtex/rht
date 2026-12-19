@@ -676,7 +676,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="text-muted small mb-1"><i class="fas fa-image text-primary me-1"></i> Cheque Image</div>
                 <?php if (!empty($deposit['cheque_image'])): ?>
                     <div class="d-flex flex-wrap align-items-end gap-3">
-                        <a href="<?= base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) ?>" target="_blank" title="Click to view full image">
+                        <a href="<?= base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) ?>" class="erp-img-view" data-img-title="Cheque Image" title="Click to view full image">
                             <img src="<?= base_url('uploads/cheque_deposits/' . $deposit['cheque_image']) ?>" alt="Cheque Image" class="img-thumbnail shadow-sm" style="max-height: 180px;">
                         </a>
                         <?php if (can('cheque_deposit.edit')): ?>
@@ -710,7 +710,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <?php if (!empty($deposit['challan_image'])): ?>
             <div class="col-12">
                 <div class="text-muted small mb-1"><i class="fas fa-receipt text-success me-1"></i> Deposit Challan</div>
-                <a href="<?= base_url('uploads/cheque_deposits/' . $deposit['challan_image']) ?>" target="_blank" title="Click to view full challan">
+                <a href="<?= base_url('uploads/cheque_deposits/' . $deposit['challan_image']) ?>" class="erp-img-view" data-img-title="Deposit Challan" title="Click to view full challan">
                     <img src="<?= base_url('uploads/cheque_deposits/' . $deposit['challan_image']) ?>" alt="Deposit Challan" class="img-thumbnail shadow-sm" style="max-height: 180px;">
                 </a>
             </div>
@@ -764,7 +764,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                             : (in_array($h['action'], ['Deposited', 'Redeposited'], true) && empty($h['challan_image']) && $h === reset($history) ? ($deposit['challan_image'] ?? '') : '');
                                     ?>
                                     <?php if (!empty($rowChallan)): ?>
-                                        <a href="<?= base_url('uploads/cheque_deposits/' . $rowChallan) ?>" target="_blank" class="d-inline-flex align-items-center gap-1 text-decoration-none" title="View Challan">
+                                        <a href="<?= base_url('uploads/cheque_deposits/' . $rowChallan) ?>" class="d-inline-flex align-items-center gap-1 text-decoration-none erp-img-view" data-img-title="Deposit Challan" title="View Challan">
                                             <img src="<?= base_url('uploads/cheque_deposits/' . $rowChallan) ?>" alt="Challan" class="img-thumbnail" style="max-height: 44px;">
                                             <span class="small text-primary"><i class="fas fa-external-link-alt fa-xs"></i></span>
                                         </a>

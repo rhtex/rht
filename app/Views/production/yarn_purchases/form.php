@@ -125,15 +125,15 @@
                         <a href="<?= site_url('production/colors/create') ?>" target="_blank" class="small text-decoration-none"><i class="fas fa-plus"></i> Add Color</a>
                     </div>
                     <?php $colorNames = array_column($colors ?? [], 'name'); ?>
-                    <select name="color" id="yarnColorInput" class="form-select select2" <?= $selYarnType === 'Dyed' ? 'required' : '' ?>>
+                    <select name="color" id="yarnColorInput" class="form-select" <?= $selYarnType === 'Dyed' ? 'required' : '' ?>>
                         <option value="">-- Select Color --</option>
                         <?php foreach ($colors ?? [] as $clr): ?>
-                            <option value="<?= esc($clr['name']) ?>" <?= $selColor === $clr['name'] ? 'selected' : '' ?>>
+                            <option value="<?= esc($clr['name']) ?>" data-palette="<?= esc($clr['color_palette'] ?? '') ?>" <?= $selColor === $clr['name'] ? 'selected' : '' ?>>
                                 <?= esc($clr['name']) ?><?= !empty($clr['code']) ? ' (' . esc($clr['code']) . ')' : '' ?>
                             </option>
                         <?php endforeach; ?>
                         <?php if ($selColor !== '' && !in_array($selColor, $colorNames, true)): ?>
-                            <option value="<?= esc($selColor) ?>" selected><?= esc($selColor) ?></option>
+                            <option value="<?= esc($selColor) ?>" data-palette="" selected><?= esc($selColor) ?></option>
                         <?php endif; ?>
                     </select>
                 </div>
@@ -273,6 +273,36 @@
 
         // Initial calculation
         calculateLandedCost();
+
+        function formatColorOption(state) {
+            if (!state.id) return state.text;
+            var palette = $(state.element).data('palette') || '';
+            var $wrap = $('<span class="d-inline-flex align-items-center gap-2"></span>');
+            if (palette) {
+                $wrap.append(
+                    $('<span></span>').css({
+                        display: 'inline-block',
+                        width: '14px',
+                        height: '14px',
+                        borderRadius: '3px',
+                        border: '1px solid rgba(0,0,0,0.25)',
+                        backgroundColor: palette,
+                        flexShrink: 0
+                    })
+                );
+            }
+            $wrap.append($('<span></span>').text(state.text));
+            return $wrap;
+        }
+
+        if ($.fn.select2) {
+            $('#yarnColorInput').select2({
+                theme: 'bootstrap-5',
+                width: '100%',
+                templateResult: formatColorOption,
+                templateSelection: formatColorOption
+            });
+        }
 
         function toggleYarnColorField() {
             var isDyed = ($('#yarnTypeSelect').val() === 'Dyed');

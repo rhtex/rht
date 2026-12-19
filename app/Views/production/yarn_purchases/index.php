@@ -101,9 +101,15 @@ $avgLanded = ($totalWeight > 0) ? ($totalAmount / $totalWeight) : 0;
                                 <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
                                     <?= esc($p['supplier']) ?>
                                 </div>
-                                <?php $pYarnType = ($p['yarn_type'] ?? 'Raw') === 'Dyed' ? 'Dyed' : 'Raw'; ?>
-                                <span class="badge text-bg-<?= $pYarnType === 'Dyed' ? 'info' : 'secondary' ?>" style="flex: 0 0 auto;">
-                                    <?= esc($pYarnType) ?><?= ($pYarnType === 'Dyed' && !empty($p['color'])) ? ' (' . esc($p['color']) . ')' : '' ?> &middot; <?= esc($p['yarn_count']) ?>
+                                <?php
+                                    $pYarnType = ($p['yarn_type'] ?? 'Raw') === 'Dyed' ? 'Dyed' : 'Raw';
+                                    $mClrPal   = ($pYarnType === 'Dyed' && !empty($p['color'])) ? ($colorPaletteMap[strtolower(trim((string) $p['color']))] ?? '') : '';
+                                ?>
+                                <span class="badge text-bg-<?= $pYarnType === 'Dyed' ? 'info' : 'secondary' ?> d-inline-flex align-items-center gap-1" style="flex: 0 0 auto;">
+                                    <?php if ($mClrPal !== ''): ?>
+                                        <span style="display:inline-block;width:10px;height:10px;border-radius:2px;border:1px solid rgba(0,0,0,0.3);background-color:<?= esc($mClrPal) ?>;flex-shrink:0;"></span>
+                                    <?php endif; ?>
+                                    <span><?= esc($pYarnType) ?><?= ($pYarnType === 'Dyed' && !empty($p['color'])) ? ' (' . esc($p['color']) . ')' : '' ?> &middot; <?= esc($p['yarn_count']) ?></span>
                                 </span>
                             </div>
                             <div class="d-flex justify-content-between align-items-start gap-2 mt-1">

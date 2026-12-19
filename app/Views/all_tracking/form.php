@@ -3,8 +3,17 @@
 <?= $this->section('content') ?>
 <?php
     $isEdit = !empty($tracking);
+    $selectedType    = old('transport_type', $tracking['transport_type'] ?? '');
     $selectedCourier = old('courier_transport', $tracking['courier_transport'] ?? '');
     $knownNames = array_column($transports ?? [], 'transport_name');
+    if ($selectedType === '' && $selectedCourier !== '') {
+        foreach ($transports ?? [] as $tr) {
+            if (($tr['transport_name'] ?? '') === $selectedCourier && !empty($tr['transport_type'])) {
+                $selectedType = (string) $tr['transport_type'];
+                break;
+            }
+        }
+    }
 ?>
 <div class="container-fluid px-2 px-md-3">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -69,18 +78,31 @@
                     </div>
                     <div class="card-body">
                         <div class="row g-3">
-                            <div class="col-12 col-md-6">
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold small">Transport Type</label>
+                                <select name="transport_type" id="customTransportType" class="form-select">
+                                    <option value="">-- All Types --</option>
+                                    <option value="Parcel Service" <?= $selectedType === 'Parcel Service' ? 'selected' : '' ?>>Parcel Service</option>
+                                    <option value="Courier Service" <?= $selectedType === 'Courier Service' ? 'selected' : '' ?>>Courier Service</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-4">
                                 <label class="form-label fw-semibold small">Courier / Transport Name</label>
-                                <select name="courier_transport" class="form-select select2">
+                                <select name="courier_transport" id="customCourierSelect" class="form-select select2">
                                     <option value="">-- Select Transport / Courier --</option>
                                     <?php foreach ($transports ?? [] as $tr): ?>
                                         <?php
-                                            $tName  = (string) ($tr['transport_name'] ?? '');
+                                            $tName   = (string) ($tr['transport_name'] ?? '');
+                                            $tBranch = trim((string) ($tr['branch'] ?? ''));
+                                            if (strcasecmp($tBranch, 'Main Branch') === 0) {
+                                                $tBranch = '';
+                                            }
+                                            $tType  = trim((string) ($tr['transport_type'] ?? ''));
                                             $tLabel = $tName
-                                                . (!empty($tr['branch']) ? ' (' . $tr['branch'] . ')' : '')
-                                                . (!empty($tr['transport_type']) ? ' - ' . $tr['transport_type'] : '');
+                                                . ($tBranch !== '' ? ' (' . $tBranch . ')' : '')
+                                                . ($tType !== '' ? ' - ' . $tType : '');
                                         ?>
-                                        <option value="<?= esc($tName) ?>" <?= $selectedCourier === $tName ? 'selected' : '' ?>>
+                                        <option value="<?= esc($tName) ?>" data-type="<?= esc($tType) ?>" <?= $selectedCourier === $tName ? 'selected' : '' ?>>
                                             <?= esc($tLabel) ?>
                                         </option>
                                     <?php endforeach; ?>
@@ -89,7 +111,7 @@
                                     <?php endif; ?>
                                 </select>
                             </div>
-                            <div class="col-12 col-md-6">
+                            <div class="col-12 col-md-4">
                                 <label class="form-label fw-semibold small">Tracking / AWB / LR #</label>
                                 <?php $customTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($selectedCourier, old('tracking_number', $tracking['tracking_number'] ?? '')); ?>
                                 <div class="input-group">
@@ -135,7 +157,13 @@
                         </div>
                         <div class="mb-0">
                             <label class="form-label fw-semibold small">Delivered Date</label>
-                            <input type="date" name="delivered_date" class="form-control" value="<?= esc(old('delivered_date', $tracking['delivered_date'] ?? '')) ?>">
+                            <div class="input-group">
+                                <input type="date" name="delivered_date" id="customDeliveredDate" class="form-control" value="<?= esc(old('delivered_date', $tracking['delivered_date'] ?? '')) ?>">
+                                <button type="button" class="btn btn-outline-danger" id="clearDeliveredDateBtn" title="Remove Delivered Date">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="form-text small text-muted">Click <i class="fas fa-times text-danger"></i> to clear if selected by mistake.</div>
                         </div>
                     </div>
                     <div class="card-footer bg-white d-grid gap-2">
@@ -149,4 +177,55 @@
         </div>
     </form>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var typeSel = document.getElementById('customTransportType');
+    var courierSel = document.getElementById('customCourierSelect');
+    if (typeSel && courierSel) {
+        var allOptions = Array.from(courierSel.querySelectorAll('option')).map(function(opt) {
+            return {
+                value: opt.value,
+                text: opt.textContent,
+                type: opt.getAttribute('data-type') || '',
+                selected: opt.selected
+            };
+        });
+
+        function filterCouriersByType() {
+            var chosenType = typeSel.value;
+            var curVal = courierSel.value;
+            courierSel.innerHTML = '';
+            allOptions.forEach(function(o) {
+                if (o.value === '' || !chosenType || !o.type || o.type === chosenType) {
+                    var opt = document.createElement('option');
+                    opt.value = o.value;
+                    opt.textContent = o.text;
+                    if (o.type) opt.setAttribute('data-type', o.type);
+                    if (o.value === curVal) opt.selected = true;
+                    courierSel.appendChild(opt);
+                }
+            });
+            if (window.jQuery && jQuery(courierSel).hasClass('select2-hidden-accessible')) {
+                jQuery(courierSel).trigger('change.select2');
+            }
+        }
+
+        typeSel.addEventListener('change', filterCouriersByType);
+        if (typeSel.value) {
+            filterCouriersByType();
+        }
+    }
+
+    var clearBtn = document.getElementById('clearDeliveredDateBtn');
+    var delInput = document.getElementById('customDeliveredDate');
+    if (clearBtn && delInput) {
+        clearBtn.addEventListener('click', function() {
+            if (delInput._flatpickr) {
+                delInput._flatpickr.clear();
+            }
+            delInput.value = '';
+        });
+    }
+});
+</script>
 <?= $this->endSection() ?>

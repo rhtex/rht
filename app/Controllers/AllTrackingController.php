@@ -327,6 +327,7 @@ class AllTrackingController extends BaseController
             'party_name'        => trim((string) ($post['party_name'] ?? '')) ?: null,
             'party_phone'       => trim((string) ($post['party_phone'] ?? '')) ?: null,
             'party_address'     => trim((string) ($post['party_address'] ?? '')) ?: null,
+            'transport_type'    => trim((string) ($post['transport_type'] ?? '')) ?: null,
             'courier_transport' => trim((string) ($post['courier_transport'] ?? '')) ?: null,
             'tracking_number'   => trim((string) ($post['tracking_number'] ?? '')) ?: null,
             'dispatch_date'     => !empty($post['dispatch_date']) ? $post['dispatch_date'] : null,

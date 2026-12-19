@@ -17,6 +17,7 @@ class CustomTrackingModel extends Model
         'party_name',
         'party_phone',
         'party_address',
+        'transport_type',
         'courier_transport',
         'tracking_number',
         'dispatch_date',
@@ -41,6 +42,9 @@ class CustomTrackingModel extends Model
             if (!$db->fieldExists('party_address', 'custom_trackings')) {
                 $db->query("ALTER TABLE `custom_trackings` ADD COLUMN `party_address` TEXT NULL DEFAULT NULL AFTER `party_phone`");
             }
+            if (!$db->fieldExists('transport_type', 'custom_trackings')) {
+                $db->query("ALTER TABLE `custom_trackings` ADD COLUMN `transport_type` VARCHAR(50) NULL DEFAULT NULL AFTER `party_address`");
+            }
             return;
         }
 
@@ -51,6 +55,7 @@ class CustomTrackingModel extends Model
             `party_name` VARCHAR(150) NULL DEFAULT NULL,
             `party_phone` VARCHAR(40) NULL DEFAULT NULL,
             `party_address` TEXT NULL DEFAULT NULL,
+            `transport_type` VARCHAR(50) NULL DEFAULT NULL,
             `courier_transport` VARCHAR(120) NULL DEFAULT NULL,
             `tracking_number` VARCHAR(100) NULL DEFAULT NULL,
             `dispatch_date` DATE NULL DEFAULT NULL,

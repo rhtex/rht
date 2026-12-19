@@ -180,4 +180,34 @@ class ChequeDepositModel extends Model
             ->get()
             ->getResultArray();
     }
+
+    /**
+     * Get cheques received on or before today that have not been deposited yet (status = 'Received').
+     */
+    public function getPendingNotifications(): array
+    {
+        static $cached = null;
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('cheque_deposits')) {
+            return $cached = [];
+        }
+
+        $cached = $db->table('cheque_deposits cd')
+            ->select('cd.*, c.name AS customer_name, i.invoice_number')
+            ->join('customers c', 'c.id = cd.customer_id', 'left')
+            ->join('invoice_payments ip', 'ip.id = cd.invoice_payment_id', 'left')
+            ->join('invoices i', 'i.id = ip.invoice_id', 'left')
+            ->where('cd.status', 'Received')
+            ->where('cd.cheque_date <=', date('Y-m-d'))
+            ->orderBy('cd.cheque_date', 'ASC')
+            ->orderBy('cd.id', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        return $cached;
+    }
 }

@@ -1,12 +1,12 @@
 <?= $this->extend('layouts/master') ?>
 
-<?= $this->section('title') ?>Task Notifications<?= $this->endSection() ?>
+<?= $this->section('title') ?>Notifications<?= $this->endSection() ?>
 
 <?= $this->section('header') ?>
 <div class="row mb-3 align-items-center">
     <div class="col-sm-7">
-        <h1 class="m-0"><i class="fas fa-bell text-warning me-2"></i>Task Notifications</h1>
-        <div class="text-muted small">Uncompleted tasks scheduled for today and past days</div>
+        <h1 class="m-0"><i class="fas fa-bell text-warning me-2"></i>Notifications</h1>
+        <div class="text-muted small">Uncompleted tasks &amp; undeposited cheques for today and past days</div>
     </div>
     <div class="col-sm-5 text-end d-flex gap-2 justify-content-sm-end mt-2 mt-sm-0">
         <a href="<?= site_url('calendar') ?>" class="btn btn-outline-secondary btn-sm">
@@ -23,11 +23,19 @@
 
 <?= $this->section('content') ?>
 <?php
-$cntTotal   = count($notifications);
+$chequeNotifications = $chequeNotifications ?? [];
+$cntTotal   = count($notifications) + count($chequeNotifications);
 $cntOverdue = 0;
 $cntToday   = 0;
 foreach ($notifications as $n) {
     if ((string) $n['reminder_date'] < $today) {
+        $cntOverdue++;
+    } else {
+        $cntToday++;
+    }
+}
+foreach ($chequeNotifications as $c) {
+    if ((string) $c['cheque_date'] < $today) {
         $cntOverdue++;
     } else {
         $cntToday++;
@@ -80,20 +88,67 @@ foreach ($notifications as $n) {
         </div>
         <div class="input-group input-group-sm" style="max-width: 280px;">
             <span class="input-group-text bg-light"><i class="fas fa-search text-muted"></i></span>
-            <input type="text" id="notifSearchInput" class="form-control" placeholder="Search task or employee...">
+            <input type="text" id="notifSearchInput" class="form-control" placeholder="Search task, cheque, party...">
         </div>
     </div>
 
     <div class="card-body p-0">
-        <?php if (empty($notifications)): ?>
+        <?php if (empty($notifications) && empty($chequeNotifications)): ?>
             <div class="text-center py-5 text-muted">
                 <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
                 <div class="fw-semibold">All caught up!</div>
-                <div class="small">No uncompleted tasks for today or past days.</div>
+                <div class="small">No pending tasks or undeposited cheques for today or past days.</div>
             </div>
         <?php else: ?>
             <div class="list-group list-group-flush" id="notifList">
+                <?php $rowNo = 0; ?>
+                <?php foreach ($chequeNotifications as $c): ?>
+                    <?php
+                        $rowNo++;
+                        $cOverdue = (string) $c['cheque_date'] < $today;
+                    ?>
+                    <div class="list-group-item notif-item <?= $cOverdue ? 'notif-overdue' : '' ?>"
+                         data-kind="<?= $cOverdue ? 'overdue' : 'today' ?>"
+                         data-search="<?= esc(strtolower('cheque ' . ($c['cheque_number'] ?? '') . ' ' . ($c['customer_name'] ?? '') . ' ' . ($c['cheque_bank_name'] ?? '') . ' ' . ($c['deposit_number'] ?? ''))) ?>">
+                        <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                            <div class="d-flex align-items-start gap-2" style="min-width: 0; flex: 1;">
+                                <span class="badge bg-light text-dark border mt-1">#<?= $rowNo ?></span>
+                                <div style="min-width: 0; flex: 1;">
+                                    <a href="<?= site_url('cheque_deposits/view/' . $c['id']) ?>" class="fw-bold text-dark text-decoration-none d-block text-truncate">
+                                        <i class="fas fa-money-check-alt text-info me-1"></i>
+                                        Cheque #<?= esc($c['cheque_number']) ?> &mdash; <?= esc($c['customer_name'] ?? 'Customer') ?>
+                                    </a>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-1 small">
+                                        <span class="<?= $cOverdue ? 'text-danger fw-semibold' : 'text-muted' ?>">
+                                            <i class="far fa-calendar-alt me-1"></i><?= date('d M, Y', strtotime($c['cheque_date'])) ?>
+                                        </span>
+                                        <span class="badge <?= $cOverdue ? 'bg-danger' : 'bg-warning text-dark' ?>">
+                                            <?= $cOverdue ? 'Not Deposited (Past)' : 'Cheque Due Today' ?>
+                                        </span>
+                                        <?php if (!empty($c['cheque_bank_name'])): ?>
+                                            <span class="text-muted"><i class="fas fa-university me-1"></i><?= esc($c['cheque_bank_name']) ?></span>
+                                        <?php endif; ?>
+                                        <span class="fw-semibold text-dark">&#8377;<?= number_format((float) $c['amount'], 2) ?></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                <span class="badge bg-info text-dark">Cheque</span>
+                                <span class="badge bg-secondary">Received</span>
+                                <a href="<?= site_url('cheque_deposits/view/' . $c['id']) ?>" class="btn btn-sm btn-outline-secondary py-0 px-2" title="View Cheque">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <?php if (can('cheque_deposit.edit')): ?>
+                                <a href="<?= site_url('cheque_deposits/edit/' . $c['id']) ?>" class="btn btn-sm btn-outline-primary py-0 px-2" title="Deposit / Edit Cheque">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
                 <?php foreach ($notifications as $idx => $t): ?>
+                    <?php $rowNo++; ?>
                     <?php
                         $isOverdue = (string) $t['reminder_date'] < $today;
                         $st = $t['status'] ?? 'new';
@@ -117,7 +172,7 @@ foreach ($notifications as $n) {
                          data-search="<?= esc(strtolower($t['title'] . ' ' . ($t['assigned_name'] ?? ''))) ?>">
                         <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
                             <div class="d-flex align-items-start gap-2" style="min-width: 0; flex: 1;">
-                                <span class="badge bg-light text-dark border mt-1">#<?= $idx + 1 ?></span>
+                                <span class="badge bg-light text-dark border mt-1">#<?= $rowNo ?></span>
                                 <div style="min-width: 0; flex: 1;">
                                     <a href="<?= site_url('calendar/view/' . $t['id']) ?>" class="fw-bold text-dark text-decoration-none d-block text-truncate">
                                         <?= esc($t['title']) ?>

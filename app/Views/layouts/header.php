@@ -15,21 +15,31 @@
 
         <!-- Start Navbar Links -->
         <ul class="navbar-nav ms-auto">
-            <?php if (can('calendar.view') || session('role') === 'admin'): ?>
+            <?php
+                $canCalNotif    = can('calendar.view') || session('role') === 'admin';
+                $canChequeNotif = can('cheque_deposit.view') || session('role') === 'admin';
+            ?>
+            <?php if ($canCalNotif || $canChequeNotif): ?>
                 <?php
-                    $hdrNotifications = (new \App\Models\CalendarReminderModel())->getPendingNotifications();
-                    $hdrNotifCount    = count($hdrNotifications);
-                    $hdrToday         = date('Y-m-d');
-                    $hdrOverdueCount  = 0;
+                    $hdrNotifications   = $canCalNotif ? (new \App\Models\CalendarReminderModel())->getPendingNotifications() : [];
+                    $hdrChequeNotifs    = $canChequeNotif ? (new \App\Models\ChequeDepositModel())->getPendingNotifications() : [];
+                    $hdrNotifCount      = count($hdrNotifications) + count($hdrChequeNotifs);
+                    $hdrToday           = date('Y-m-d');
+                    $hdrOverdueCount    = 0;
                     foreach ($hdrNotifications as $hn) {
                         if ((string) $hn['reminder_date'] < $hdrToday) {
                             $hdrOverdueCount++;
                         }
                     }
+                    foreach ($hdrChequeNotifs as $hc) {
+                        if ((string) $hc['cheque_date'] < $hdrToday) {
+                            $hdrOverdueCount++;
+                        }
+                    }
                 ?>
-                <!-- Task Notifications Dropdown -->
+                <!-- Notifications Dropdown -->
                 <li class="nav-item dropdown">
-                    <a class="nav-link position-relative" data-bs-toggle="dropdown" href="#" aria-label="Notifications" title="Task Notifications">
+                    <a class="nav-link position-relative" data-bs-toggle="dropdown" href="#" aria-label="Notifications" title="Notifications">
                         <i class="fas fa-bell"></i>
                         <?php if ($hdrNotifCount > 0): ?>
                             <span class="badge bg-<?= $hdrOverdueCount > 0 ? 'danger' : 'warning text-dark' ?> navbar-badge rounded-pill" style="font-size: 0.65rem;">
@@ -37,18 +47,40 @@
                             </span>
                         <?php endif; ?>
                     </a>
-                    <div class="dropdown-menu dropdown-menu-lg dropdown-menu-end p-0 shadow" data-bs-theme="light" style="width: 340px; max-width: 92vw;">
+                    <div class="dropdown-menu dropdown-menu-lg dropdown-menu-end p-0 shadow" data-bs-theme="light" style="width: 350px; max-width: 92vw;">
                         <div class="dropdown-header bg-light d-flex justify-content-between align-items-center py-2 px-3 border-bottom">
-                            <span class="fw-bold text-dark"><i class="fas fa-bell text-warning me-1"></i> Task Notifications</span>
+                            <span class="fw-bold text-dark"><i class="fas fa-bell text-warning me-1"></i> Notifications</span>
                             <span class="badge bg-<?= $hdrOverdueCount > 0 ? 'danger' : 'primary' ?> rounded-pill"><?= $hdrNotifCount ?></span>
                         </div>
                         <div style="max-height: 360px; overflow-y: auto;">
-                            <?php if (empty($hdrNotifications)): ?>
+                            <?php if ($hdrNotifCount === 0): ?>
                                 <div class="text-center text-muted py-4 px-3 small">
                                     <i class="fas fa-check-circle text-success fa-lg mb-1 d-block"></i>
-                                    No uncompleted tasks for today or past days.
+                                    No pending tasks or undeposited cheques for today or past days.
                                 </div>
                             <?php else: ?>
+                                <?php foreach ($hdrChequeNotifs as $hc): ?>
+                                    <?php $hcOverdue = (string) $hc['cheque_date'] < $hdrToday; ?>
+                                    <a href="<?= site_url('cheque_deposits/view/' . $hc['id']) ?>" class="dropdown-item py-2 px-3 border-bottom <?= $hcOverdue ? 'bg-danger-subtle bg-opacity-25' : '' ?>" style="white-space: normal;">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <span class="fw-semibold text-dark small text-truncate" style="max-width: 220px;">
+                                                <i class="fas fa-money-check-alt text-info me-1"></i>Cheque #<?= esc($hc['cheque_number']) ?> — <?= esc($hc['customer_name'] ?? 'Customer') ?>
+                                            </span>
+                                            <span class="badge <?= $hcOverdue ? 'bg-danger' : 'bg-warning text-dark' ?> flex-shrink-0" style="font-size: 0.65rem;">
+                                                <?= $hcOverdue ? 'Not Deposited' : 'Due Today' ?>
+                                            </span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mt-1" style="font-size: 0.72rem;">
+                                            <span class="<?= $hcOverdue ? 'text-danger fw-semibold' : 'text-muted' ?>">
+                                                <i class="far fa-calendar-alt me-1"></i><?= date('d M, Y', strtotime($hc['cheque_date'])) ?>
+                                                <?= !empty($hc['cheque_bank_name']) ? ' · ' . esc($hc['cheque_bank_name']) : '' ?>
+                                            </span>
+                                            <span class="fw-semibold text-dark">
+                                                &#8377;<?= number_format((float) $hc['amount'], 2) ?>
+                                            </span>
+                                        </div>
+                                    </a>
+                                <?php endforeach; ?>
                                 <?php foreach ($hdrNotifications as $hn): ?>
                                     <?php $hnOverdue = (string) $hn['reminder_date'] < $hdrToday; ?>
                                     <a href="<?= site_url('calendar/view/' . $hn['id']) ?>" class="dropdown-item py-2 px-3 border-bottom <?= $hnOverdue ? 'bg-danger-subtle bg-opacity-25' : '' ?>" style="white-space: normal;">

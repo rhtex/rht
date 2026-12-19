@@ -172,11 +172,18 @@ class CalendarController extends BaseController
      */
     public function notifications()
     {
-        $notifications = $this->reminderModel->getPendingNotifications();
+        $notifications = (can('calendar.view') || session('role') === 'admin')
+            ? $this->reminderModel->getPendingNotifications()
+            : [];
+        $chequeNotifications = (can('cheque_deposit.view') || session('role') === 'admin')
+            ? (new \App\Models\ChequeDepositModel())->getPendingNotifications()
+            : [];
+
         return view('calendar/notifications', [
-            'title'         => 'Task Notifications',
-            'notifications' => $notifications,
-            'today'         => date('Y-m-d'),
+            'title'               => 'Notifications',
+            'notifications'       => $notifications,
+            'chequeNotifications' => $chequeNotifications,
+            'today'               => date('Y-m-d'),
         ]);
     }
 

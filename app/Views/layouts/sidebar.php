@@ -51,14 +51,23 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                 </li>
 
 
-                <?php if(can('calendar.view') || session('role') === 'admin'): ?>
-                <?php $sbNotifCount = count((new \App\Models\CalendarReminderModel())->getPendingNotifications()); ?>
+                <?php
+                    $sbCanCal    = can('calendar.view') || session('role') === 'admin';
+                    $sbCanCheque = can('cheque_deposit.view') || session('role') === 'admin';
+                ?>
+                <?php if ($sbCanCal): ?>
                 <li class="nav-item">
                     <a href="<?= site_url('calendar') ?>" class="nav-link <?= ($segment1 == 'calendar' && ($segment2 ?? '') !== 'notifications') ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-calendar-alt text-success"></i>
                         <p><?= lang("App.calendar_tasks") ?></p>
                     </a>
                 </li>
+                <?php endif; ?>
+                <?php if ($sbCanCal || $sbCanCheque): ?>
+                <?php
+                    $sbNotifCount = ($sbCanCal ? count((new \App\Models\CalendarReminderModel())->getPendingNotifications()) : 0)
+                        + ($sbCanCheque ? count((new \App\Models\ChequeDepositModel())->getPendingNotifications()) : 0);
+                ?>
                 <li class="nav-item has-notif-badge">
                     <a href="<?= site_url('calendar/notifications') ?>" class="nav-link <?= ($segment1 == 'calendar' && ($segment2 ?? '') === 'notifications') ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-bell text-warning"></i>

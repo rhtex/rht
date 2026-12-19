@@ -333,6 +333,11 @@
                 <input type="number" id="plColGap" class="form-control form-control-sm" value="2" min="0" max="30" step="0.5">
             </div>
 
+            <div class="col-12 col-lg-4">
+                <label for="plCustomMessage" class="form-label fw-semibold small mb-1">Custom Message (Above "To:")</label>
+                <input type="text" id="plCustomMessage" class="form-control form-control-sm" placeholder="Optional, e.g. FRAGILE / HANDLE WITH CARE">
+            </div>
+
             <div class="col-12 col-lg-8 d-flex flex-wrap align-items-end gap-4 pb-1">
                 <div class="form-check form-switch">
                     <input class="form-check-input" type="checkbox" id="plShowToPrefix" checked>
@@ -389,6 +394,7 @@
     const rowGapInput       = document.getElementById('plRowGap');
     const colGapInput       = document.getElementById('plColGap');
     const copiesInput      = document.getElementById('plCopiesInput');
+    const customMsgInput   = document.getElementById('plCustomMessage');
     const showToPrefix     = document.getElementById('plShowToPrefix');
     const showPhone        = document.getElementById('plShowPhone');
     const showBorder       = document.getElementById('plShowBorder');
@@ -431,14 +437,17 @@
     }
     .pl-page .pl-label-card.no-border { border: 0; }
     .pl-page .pl-label-card.pl-empty-slot { border: 1px dashed #cbd5e1; background: #f8fafc; color: #94a3b8; align-items: center; font-size: 11px; }
+    .pl-page .pl-custom-msg { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: #0f172a; border-bottom: 1px dashed #94a3b8; padding-bottom: 2px; margin-bottom: 3px; }
     .pl-page .pl-to-prefix { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #334155; margin-bottom: 2px; }
     .pl-page .pl-to-name { font-size: 15px; font-weight: 800; margin-bottom: 3px; color: #000000; }
     .pl-page .pl-to-address { font-size: 12.5px; line-height: 1.35; color: #0f172a; }
     .pl-page .pl-to-address-line { display: block; }
     .pl-page .pl-to-phone { margin-top: 4px; font-size: 12.5px; font-weight: 700; color: #000000; }
+    .pl-page.size-sm .pl-custom-msg { font-size: 9.5px; }
     .pl-page.size-sm .pl-to-prefix { font-size: 10px; }
     .pl-page.size-sm .pl-to-name { font-size: 13px; }
     .pl-page.size-sm .pl-to-address, .pl-page.size-sm .pl-to-phone { font-size: 11px; }
+    .pl-page.size-lg .pl-custom-msg { font-size: 12.5px; }
     .pl-page.size-lg .pl-to-prefix { font-size: 12px; }
     .pl-page.size-lg .pl-to-name { font-size: 18px; }
     .pl-page.size-lg .pl-to-address, .pl-page.size-lg .pl-to-phone { font-size: 14px; }
@@ -450,7 +459,7 @@
         st.textContent = PAGE_CSS + ' #plPreviewContainer { overflow-x: auto; padding-bottom: 6px; } #plPreviewContainer .pl-page { box-shadow: 0 2px 10px rgba(15,23,42,.25); }';
         document.head.appendChild(st);
     })();
-    function buildLabelCardHtml(p, useTo, usePhone, useBorder, cardStyle) {
+    function buildLabelCardHtml(p, useTo, usePhone, useBorder, cardStyle, customMsg) {
         const lines = [];
         if (p.street) {
             lines.push('<span class="pl-to-address-line">' + escapeHtml(p.street) + '</span>');
@@ -469,9 +478,11 @@
         const phoneHtml = (usePhone && p.phone)
             ? '<div class="pl-to-phone">Ph: ' + escapeHtml(p.phone) + '</div>'
             : '';
+        const customHtml = customMsg ? '<div class="pl-custom-msg">' + escapeHtml(customMsg) + '</div>' : '';
         const toHtml = useTo ? '<div class="pl-to-prefix">To:</div>' : '';
 
         return '<div class="pl-label-card' + (useBorder ? '' : ' no-border') + '"' + (cardStyle ? ' style="' + cardStyle + '"' : '') + '>'
+            + customHtml
             + toHtml
             + '<div class="pl-to-name">' + escapeHtml(p.name) + '</div>'
             + '<div class="pl-to-address">' + addrHtml + '</div>'
@@ -574,13 +585,14 @@
             cards.push('<div class="pl-label-card pl-empty-slot"><span>Empty Slot #' + (e + 1) + '</span></div>');
         }
 
+        const customMsg = customMsgInput ? customMsgInput.value.trim() : '';
         let addressCount = 0;
         selectedKeys.forEach(function(key) {
             const p = partiesData[key];
             if (!p) return;
             for (let c = 0; c < copies; c++) {
                 addressCount++;
-                cards.push(buildLabelCardHtml(p, useTo, usePhone, useBorder, cardStyle));
+                cards.push(buildLabelCardHtml(p, useTo, usePhone, useBorder, cardStyle, customMsg));
             }
         });
 
@@ -717,7 +729,7 @@
             });
         });
 
-        [emptyBeforeInput, fontSelect, copiesInput, showToPrefix, showPhone, showBorder, marginTopInput, marginBottomInput, marginLeftInput, marginRightInput, rowGapInput, colGapInput].forEach(function(el) {
+        [emptyBeforeInput, fontSelect, copiesInput, customMsgInput, showToPrefix, showPhone, showBorder, marginTopInput, marginBottomInput, marginLeftInput, marginRightInput, rowGapInput, colGapInput].forEach(function(el) {
             if (!el) return;
             el.addEventListener('change', renderPreview);
             el.addEventListener('input', renderPreview);

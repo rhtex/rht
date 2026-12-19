@@ -1137,6 +1137,7 @@ class InvoiceController extends BaseController
         if ($img && $img->isValid() && !$img->hasMoved()) {
             $newName = $img->getRandomName();
             $img->move(ROOTPATH . 'public/uploads/waybills', $newName);
+            \App\Libraries\ImageCompressor::compress(ROOTPATH . 'public/uploads/waybills/' . $newName);
             $updateData['waybill_image'] = $newName;
         }
 
@@ -1453,6 +1454,7 @@ class InvoiceController extends BaseController
             }
             $newName = $img->getRandomName();
             $img->move($uploadDir, $newName);
+            \App\Libraries\ImageCompressor::compress($uploadDir . '/' . $newName);
             $updateData['doc_image'] = $newName;
         }
 

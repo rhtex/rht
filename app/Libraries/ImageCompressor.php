@@ -29,17 +29,21 @@ class ImageCompressor
         }
 
         // Fix EXIF orientation on JPEGs if available
+        $rotated = false;
         if ($type === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
             $exif = @exif_read_data($filePath);
             $ori  = (int) ($exif['Orientation'] ?? 1);
             if ($ori === 3) {
                 $src = imagerotate($src, 180, 0);
+                $rotated = true;
             } elseif ($ori === 6) {
                 $src = imagerotate($src, -90, 0);
                 [$w, $h] = [$h, $w];
+                $rotated = true;
             } elseif ($ori === 8) {
                 $src = imagerotate($src, 90, 0);
                 [$w, $h] = [$h, $w];
+                $rotated = true;
             }
         }
 
@@ -75,7 +79,7 @@ class ImageCompressor
         imagedestroy($dst);
 
         if ($ok && is_file($tmp)) {
-            if (filesize($tmp) < filesize($filePath) || $w > $maxDim || $h > $maxDim) {
+            if (filesize($tmp) < filesize($filePath) || $w > $maxDim || $h > $maxDim || $rotated) {
                 @rename($tmp, $filePath);
             } else {
                 @unlink($tmp);

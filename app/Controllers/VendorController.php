@@ -814,6 +814,7 @@ class VendorController extends BaseController
         if ($img && $img->isValid() && !$img->hasMoved()) {
             $newName = $img->getRandomName();
             $img->move(ROOTPATH . 'public/uploads/vendor_returns', $newName);
+            \App\Libraries\ImageCompressor::compress(ROOTPATH . 'public/uploads/vendor_returns/' . $newName);
             $data['waybill_image'] = $newName;
         }
 

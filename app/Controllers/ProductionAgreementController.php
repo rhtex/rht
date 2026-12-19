@@ -67,6 +67,7 @@ class ProductionAgreementController extends BaseController
         if ($file && $file->isValid() && !$file->hasMoved()) {
             $newName = $file->getRandomName();
             $file->move(FCPATH . 'uploads/agreements', $newName);
+            \App\Libraries\ImageCompressor::compress(FCPATH . 'uploads/agreements/' . $newName);
             $data['agreement_file'] = 'uploads/agreements/' . $newName;
         }
 
@@ -118,6 +119,7 @@ class ProductionAgreementController extends BaseController
             
             $newName = $file->getRandomName();
             $file->move(FCPATH . 'uploads/agreements', $newName);
+            \App\Libraries\ImageCompressor::compress(FCPATH . 'uploads/agreements/' . $newName);
             $data['agreement_file'] = 'uploads/agreements/' . $newName;
         }
 

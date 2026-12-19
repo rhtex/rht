@@ -598,6 +598,7 @@ class ChequeDepositController extends BaseController
 
         $newName = $img->getRandomName();
         $img->move($uploadDir, $newName);
+        \App\Libraries\ImageCompressor::compress($uploadDir . '/' . $newName);
 
         if ($existingFilename) {
             $oldPath = $uploadDir . '/' . $existingFilename;

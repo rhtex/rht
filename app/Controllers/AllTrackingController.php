@@ -351,6 +351,7 @@ class AllTrackingController extends BaseController
             }
             $newName = $wbImg->getRandomName();
             $wbImg->move($uploadDir, $newName);
+            \App\Libraries\ImageCompressor::compress($uploadDir . '/' . $newName);
             if (!empty($existingRow['waybill_image']) && is_file($uploadDir . '/' . $existingRow['waybill_image'])) {
                 @unlink($uploadDir . '/' . $existingRow['waybill_image']);
             }

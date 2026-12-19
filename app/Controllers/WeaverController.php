@@ -88,6 +88,7 @@ class WeaverController extends BaseController
         if ($file && $file->isValid() && !$file->hasMoved()) {
             $newName = $file->getRandomName();
             $file->move(FCPATH . 'uploads/weavers', $newName);
+            \App\Libraries\ImageCompressor::compress(FCPATH . 'uploads/weavers/' . $newName);
             $data['address_proof'] = 'uploads/weavers/' . $newName;
         }
 
@@ -131,6 +132,7 @@ class WeaverController extends BaseController
             
             $newName = $file->getRandomName();
             $file->move(FCPATH . 'uploads/weavers', $newName);
+            \App\Libraries\ImageCompressor::compress(FCPATH . 'uploads/weavers/' . $newName);
             $data['address_proof'] = 'uploads/weavers/' . $newName;
         }
 

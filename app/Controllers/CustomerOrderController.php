@@ -260,6 +260,7 @@ class CustomerOrderController extends BaseController
                 }
                 $newName = 'co_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $file->getExtension();
                 $file->move($dir, $newName);
+                \App\Libraries\ImageCompressor::compress($dir . $newName);
                 $imagePath = 'uploads/customer_orders/' . $newName;
             }
 

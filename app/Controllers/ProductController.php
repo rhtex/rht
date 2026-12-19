@@ -102,6 +102,7 @@ class ProductController extends BaseController
                 if ($file->isValid() && !$file->hasMoved()) {
                     $newName = $file->getRandomName();
                     $file->move('uploads/products', $newName);
+                    \App\Libraries\ImageCompressor::compress(FCPATH . 'uploads/products/' . $newName);
                     $this->imageModel->insert([
                         'product_id' => $productId,
                         'image_path' => 'uploads/products/' . $newName,
@@ -302,6 +303,7 @@ class ProductController extends BaseController
         if ($file && $file->isValid() && !$file->hasMoved()) {
             $newName = $file->getRandomName();
             $file->move('uploads/items', $newName);
+            \App\Libraries\ImageCompressor::compress(FCPATH . 'uploads/items/' . $newName);
             $receivedImage = 'uploads/items/' . $newName;
         }
 
@@ -383,6 +385,7 @@ class ProductController extends BaseController
         if ($file && $file->isValid() && !$file->hasMoved()) {
             $newName = $file->getRandomName();
             $file->move('uploads/items', $newName);
+            \App\Libraries\ImageCompressor::compress(FCPATH . 'uploads/items/' . $newName);
             $verifiedImage = 'uploads/items/' . $newName;
         } else {
             return redirect()->back()->with('error', 'Verification image is required for approval.');
@@ -413,6 +416,7 @@ class ProductController extends BaseController
         if ($file && $file->isValid() && !$file->hasMoved()) {
             $newName = $file->getRandomName();
             $file->move('uploads/items', $newName);
+            \App\Libraries\ImageCompressor::compress(FCPATH . 'uploads/items/' . $newName);
             $rejectionImage = 'uploads/items/' . $newName;
         }
 
@@ -441,6 +445,7 @@ class ProductController extends BaseController
         if ($file && $file->isValid() && !$file->hasMoved()) {
             $newName = $file->getRandomName();
             $file->move('uploads/items', $newName);
+            \App\Libraries\ImageCompressor::compress(FCPATH . 'uploads/items/' . $newName);
             $damageImage = 'uploads/items/' . $newName;
         }
 

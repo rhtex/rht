@@ -283,6 +283,7 @@ class ExpenseController extends BaseController
                 }
                 $newName = $file->getRandomName();
                 $file->move($uploadDir, $newName);
+                \App\Libraries\ImageCompressor::compress($uploadDir . $newName);
                 if (!empty($receiptFile) && file_exists($uploadDir . $receiptFile)) {
                     @unlink($uploadDir . $receiptFile);
                 }
@@ -370,6 +371,7 @@ class ExpenseController extends BaseController
 
         $newName = $file->getRandomName();
         $file->move($uploadDir, $newName);
+        \App\Libraries\ImageCompressor::compress($uploadDir . $newName);
 
         if (!empty($expense['receipt_file']) && file_exists($uploadDir . $expense['receipt_file'])) {
             @unlink($uploadDir . $expense['receipt_file']);

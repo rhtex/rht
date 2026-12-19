@@ -106,6 +106,7 @@ class SettingController extends BaseController
                     mkdir($uploadPath, 0755, true);
                 }
                 $logoFile->move($uploadPath, $newName);
+                \App\Libraries\ImageCompressor::compress($uploadPath . $newName);
                 $settings['company_logo_url'] = base_url('uploads/company/' . $newName);
             }
         }

@@ -80,6 +80,7 @@ class AgentController extends BaseController
             if ($file && $file->isValid() && !$file->hasMoved()) {
                 $newName = $file->getRandomName();
                 $file->move($uploadPath, $newName);
+                \App\Libraries\ImageCompressor::compress($uploadPath . $newName);
                 $data[$field] = $newName;
             }
         }
@@ -130,6 +131,7 @@ class AgentController extends BaseController
                 }
                 $newName = $file->getRandomName();
                 $file->move($uploadPath, $newName);
+                \App\Libraries\ImageCompressor::compress($uploadPath . $newName);
                 $data[$field] = $newName;
             }
         }

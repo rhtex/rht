@@ -198,15 +198,6 @@ class EwayBillController extends BaseController
 
 
     /**
-     * Cancel e-Way Bill
-     */
-    public function cancel($id)
-    {
-        return redirect()->back()->with('error', 'E-Way Bill API integration has been removed.');
-    }
-
-
-    /**
      * View Generated e-Way Bill Details
      */
     public function view($id)

@@ -259,14 +259,6 @@
                                                     </a>
                                                 <?php endif; ?>
 
-                                                <!-- Cancel e-Way Bill -->
-                                                <?php if (in_array($row['status'], ['generated', 'part_a_generated']) && can('eway_bill.delete')): ?>
-                                                    <button type="button" class="btn btn-outline-danger" title="Cancel e-Way Bill"
-                                                        onclick="openCancelModal(<?= $row['id'] ?>, '<?= esc($row['ewaybill_number'] ?? $row['document_number']) ?>')">
-                                                        <i class="fas fa-times-circle"></i>
-                                                    </button>
-                                                <?php endif; ?>
-
                                                 <!-- Pull e-Way Bill from Zoho Books -->
                                                 <?php if (($row['document_type'] ?? '') === 'invoice' && !empty($row['document_id']) && can('eway_bill.view')): ?>
                                                     <a href="<?= site_url('eway_bills/pull-zoho/' . $row['id']) ?>" class="btn btn-outline-secondary" title="Pull from Zoho Books">
@@ -290,47 +282,6 @@
                 </div>
             </div>
         </div>
-    </div>
-</div>
-
-<!-- Modal: Cancel e-Way Bill -->
-<div class="modal fade" id="modalCancel" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <form method="post" id="formCancel" action="">
-            <?= csrf_field() ?>
-            <div class="modal-content shadow">
-                <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title"><i class="fas fa-times-circle me-2"></i> Cancel e-Way Bill</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="alert alert-warning small">
-                        <i class="fas fa-exclamation-triangle me-1"></i> <strong>Note:</strong> Under GST regulations, an e-Way Bill can only be cancelled within <strong>24 hours</strong> of its generation, provided goods have not been intercepted in transit.
-                    </div>
-
-                    <p>Are you sure you want to cancel e-Way Bill <strong id="cancel_ewb_display"></strong>?</p>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Reason for Cancellation <span class="text-danger">*</span></label>
-                        <select name="cancel_reason_code" class="form-select" required>
-                            <option value="1">1 - Duplicate Generation</option>
-                            <option value="2">2 - Order Cancelled</option>
-                            <option value="3">3 - Data Entry Mistake</option>
-                            <option value="4">4 - Others</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Cancellation Remarks <span class="text-danger">*</span></label>
-                        <textarea name="cancel_remarks" class="form-control" rows="3" placeholder="Provide detailed reason for cancellation..." required></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-danger"><i class="fas fa-ban me-1"></i> Confirm Cancellation</button>
-                </div>
-            </div>
-        </form>
     </div>
 </div>
 
@@ -408,12 +359,6 @@
 </div>
 
 <script>
-function openCancelModal(id, ewbNumber) {
-    document.getElementById('formCancel').action = '<?= site_url('eway_bills/cancel') ?>/' + id;
-    document.getElementById('cancel_ewb_display').innerText = '#' + ewbNumber;
-    new bootstrap.Modal(document.getElementById('modalCancel')).show();
-}
-
 function openExtendModal(row) {
     document.getElementById('formExtend').action = '<?= site_url('eway_bills/extend-validity') ?>/' + row.id;
     document.getElementById('extend_ewb_display').innerText = '#' + (row.ewaybill_number || row.document_number);

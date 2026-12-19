@@ -89,19 +89,27 @@ if (!empty($receipts)) {
                             default      => 'secondary'
                         };
                     ?>
-                    <a href="<?= site_url('production/receipts/view/' . $receipt['id']) ?>" class="erp-mobile-card">
-                        <div class="d-flex justify-content-between align-items-start gap-2">
-                            <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
-                                <?= esc($receipt['weaver_name']) ?>
+                    <div class="erp-mobile-card">
+                        <a href="<?= site_url('production/receipts/view/' . $receipt['id']) ?>" class="text-decoration-none d-block">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
+                                    <?= esc($receipt['weaver_name']) ?>
+                                </div>
+                                <span class="badge text-bg-<?= $statusClass ?>" style="flex: 0 0 auto;"><?= esc($receipt['status']) ?></span>
                             </div>
-                            <span class="badge text-bg-<?= $statusClass ?>" style="flex: 0 0 auto;"><?= esc($receipt['status']) ?></span>
+                            <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
+                                <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
+                                    <?= esc($receipt['receipt_number']) ?> &middot; <?= date('d/m/Y', strtotime($receipt['receipt_date'])) ?> &middot; <?= esc($receipt['allocation_number']) ?>
+                                </span>
+                            </div>
+                        </a>
+                        <div class="d-flex justify-content-end gap-2 mt-2 pt-2 border-top">
+                            <a href="<?= site_url('production/receipts/view/' . $receipt['id']) ?>" class="btn btn-xs btn-outline-primary"><i class="fas fa-eye me-1"></i>View</a>
+                            <?php if (can('production_receipt.delete')): ?>
+                                <a href="<?= site_url('production/receipts/delete/' . $receipt['id']) ?>" class="btn btn-xs btn-outline-danger" onclick="return confirm('Delete this receipt?')"><i class="fas fa-trash me-1"></i>Delete</a>
+                            <?php endif; ?>
                         </div>
-                        <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
-                            <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
-                                <?= esc($receipt['receipt_number']) ?> &middot; <?= date('d/m/Y', strtotime($receipt['receipt_date'])) ?> &middot; <?= esc($receipt['allocation_number']) ?>
-                            </span>
-                        </div>
-                    </a>
+                    </div>
                 <?php endforeach; ?>
             <?php else: ?>
                 <div class="text-center py-4 text-muted">No fabric inward receipts recorded.</div>
@@ -168,6 +176,9 @@ if (!empty($receipts)) {
                                 <td class="text-end">
                                     <div class="btn-group btn-group-sm">
                                         <a href="<?= site_url('production/receipts/view/' . $receipt['id']) ?>" class="btn btn-outline-primary" title="View"><i class="fas fa-eye"></i></a>
+                                        <?php if (can('production_receipt.delete')): ?>
+                                            <a href="<?= site_url('production/receipts/delete/' . $receipt['id']) ?>" class="btn btn-outline-danger" title="Delete" onclick="return confirm('Delete this receipt?')"><i class="fas fa-trash"></i></a>
+                                        <?php endif; ?>
                                     </div>
                                 </td>
                             </tr>

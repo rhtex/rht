@@ -271,24 +271,33 @@
                 $loc       = $beam['location'];
                 $holder    = $beam['current_holder'] ?: 'In-House';
             ?>
-                <a href="<?= site_url('production/yarn-beams/ledger/' . $beam['id']) ?>" class="erp-mobile-card">
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                        <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
-                            Beam <?= esc($beam['beam_number']) ?>
+                <div class="erp-mobile-card">
+                    <a href="<?= site_url('production/yarn-beams/ledger/' . $beam['id']) ?>" class="text-decoration-none d-block">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
+                                Beam <?= esc($beam['beam_number']) ?>
+                            </div>
+                            <span class="badge text-bg-<?= $isDamaged ? 'danger' : ($isLoaded ? 'success' : 'secondary') ?>" style="flex: 0 0 auto;">
+                                <?= $isDamaged ? 'Damaged' : ($isLoaded ? 'Loaded' : 'Empty') ?>
+                            </span>
                         </div>
-                        <span class="badge text-bg-<?= $isDamaged ? 'danger' : ($isLoaded ? 'success' : 'secondary') ?>" style="flex: 0 0 auto;">
-                            <?= $isDamaged ? 'Damaged' : ($isLoaded ? 'Loaded' : 'Empty') ?>
-                        </span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
-                        <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
-                            <?= esc($loc) ?> &middot; <?= esc($holder) ?>
-                        </span>
-                        <span class="text-muted small" style="flex: 0 0 auto; white-space: nowrap;">
-                            <?= date('d M Y', strtotime($beam['updated_at'])) ?>
-                        </span>
-                    </div>
-                </a>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
+                            <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
+                                <?= esc($loc) ?> &middot; <?= esc($holder) ?>
+                            </span>
+                            <span class="text-muted small" style="flex: 0 0 auto; white-space: nowrap;">
+                                <?= date('d M Y', strtotime($beam['updated_at'])) ?>
+                            </span>
+                        </div>
+                    </a>
+                    <?php if (can('yarn_beam.delete')): ?>
+                        <div class="d-flex justify-content-end gap-2 mt-2 pt-2 border-top">
+                            <a href="<?= site_url('production/yarn-beams/delete/' . $beam['id']) ?>" class="btn btn-xs btn-outline-danger" onclick="return confirm('Delete beam <?= esc($beam['beam_number'], 'js') ?>?')">
+                                <i class="fas fa-trash me-1"></i>Delete
+                            </a>
+                        </div>
+                    <?php endif; ?>
+                </div>
             <?php endforeach; ?>
         </div>
 
@@ -378,6 +387,12 @@
                                     <?php endif; ?>
                                 </form>
                             <?php endif; ?>
+                            <?php if (can('yarn_beam.delete')): ?>
+                                <a href="<?= site_url('production/yarn-beams/delete/' . $beam['id']) ?>" class="btn btn-sm btn-outline-danger rounded-pill" title="Delete Beam"
+                                   onclick="return confirm('Delete beam <?= esc($beam['beam_number'], 'js') ?>?')">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>
@@ -421,9 +436,17 @@
                                 <div class="small text-muted mb-3 text-truncate" title="<?= esc($beam['remarks'] ?? '') ?>"><i class="fas fa-sticky-note me-1"></i><?= esc($beam['remarks'] ?: '—') ?></div>
                                 <div class="d-flex justify-content-between align-items-center">
                                     <span class="small text-muted"><i class="far fa-clock me-1"></i><?= date('d M Y', strtotime($beam['updated_at'])) ?></span>
-                                    <a href="<?= site_url('production/yarn-beams/ledger/' . $beam['id']) ?>" class="btn btn-sm btn-primary rounded-pill px-3">
-                                        <i class="fas fa-history me-1"></i>Ledger
-                                    </a>
+                                    <div class="d-flex gap-1">
+                                        <a href="<?= site_url('production/yarn-beams/ledger/' . $beam['id']) ?>" class="btn btn-sm btn-primary rounded-pill px-3">
+                                            <i class="fas fa-history me-1"></i>Ledger
+                                        </a>
+                                        <?php if (can('yarn_beam.delete')): ?>
+                                            <a href="<?= site_url('production/yarn-beams/delete/' . $beam['id']) ?>" class="btn btn-sm btn-outline-danger rounded-pill" title="Delete Beam"
+                                               onclick="return confirm('Delete beam <?= esc($beam['beam_number'], 'js') ?>?')">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
                             </div>
                         </div>

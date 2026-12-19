@@ -389,6 +389,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                 <?php endif; ?>
             </div>
+            <?php if (!empty($deposit['challan_image'])): ?>
+            <div class="col-12">
+                <div class="text-muted small mb-1"><i class="fas fa-receipt text-success me-1"></i> Deposit Challan</div>
+                <a href="<?= base_url('uploads/cheque_deposits/' . $deposit['challan_image']) ?>" target="_blank" title="Click to view full challan">
+                    <img src="<?= base_url('uploads/cheque_deposits/' . $deposit['challan_image']) ?>" alt="Deposit Challan" class="img-thumbnail shadow-sm" style="max-height: 180px;">
+                </a>
+            </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>
@@ -444,7 +452,7 @@ document.addEventListener('DOMContentLoaded', function() {
 <!-- Deposit Modal -->
 <div class="modal fade" id="depositModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <form method="post" action="<?= site_url('cheque_deposits/update-status/' . $deposit['id']) ?>">
+        <form method="post" action="<?= site_url('cheque_deposits/update-status/' . $deposit['id']) ?>" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <input type="hidden" name="status" value="Deposited">
             <div class="modal-content">
@@ -462,9 +470,14 @@ document.addEventListener('DOMContentLoaded', function() {
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="mb-2">
+                    <div class="mb-3">
                         <label class="form-label fw-semibold">Deposit Date <span class="text-danger">*</span></label>
                         <input type="date" name="deposit_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold"><i class="fas fa-receipt text-primary me-1"></i> Upload Deposit Challan (Optional)</label>
+                        <input type="file" name="challan_image" class="form-control form-control-sm" accept="image/*">
+                        <div class="form-text small text-muted">Upload photo/scan of the bank deposit challan (max 5MB).</div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -540,7 +553,7 @@ document.addEventListener('DOMContentLoaded', function() {
 <!-- Redeposit Modal -->
 <div class="modal fade" id="redepositModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <form method="post" action="<?= site_url('cheque_deposits/redeposit/' . $deposit['id']) ?>">
+        <form method="post" action="<?= site_url('cheque_deposits/redeposit/' . $deposit['id']) ?>" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <div class="modal-content">
                 <div class="modal-header bg-warning text-dark">

@@ -25,6 +25,7 @@ class ChequeDepositModel extends Model
         'status',
         'notes',
         'cheque_image',
+        'challan_image',
         'created_by',
         'updated_by',
     ];
@@ -181,6 +182,23 @@ class ChequeDepositModel extends Model
             ->orderBy('cdh.id', 'DESC')
             ->get()
             ->getResultArray();
+    }
+
+    /**
+     * Ensure challan_image column exists on cheque_deposits.
+     */
+    public static function ensureChallanColumn(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        $db = \Config\Database::connect();
+        if ($db->tableExists('cheque_deposits') && !$db->fieldExists('challan_image', 'cheque_deposits')) {
+            $db->query("ALTER TABLE `cheque_deposits` ADD COLUMN `challan_image` VARCHAR(255) NULL AFTER `cheque_image`");
+        }
     }
 
     /**

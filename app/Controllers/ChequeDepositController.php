@@ -16,6 +16,7 @@ class ChequeDepositController extends BaseController
 
     public function __construct()
     {
+        ChequeDepositModel::ensureChallanColumn();
         $this->chequeModel   = new ChequeDepositModel();
         $this->customerModel = new CustomerModel();
         $this->bankModel     = new BankAccountModel();
@@ -309,10 +310,19 @@ class ChequeDepositController extends BaseController
 
         $remarks = trim((string) ($this->request->getPost('remarks') ?? ''));
 
+        $challanFile = $this->request->getFile('challan_image');
+        if ($challanFile && $challanFile->getError() !== UPLOAD_ERR_NO_FILE) {
+            if (!$this->validate(['challan_image' => 'max_size[challan_image,5120]|is_image[challan_image]'])) {
+                return redirect()->back()->with('error', 'Challan must be a valid image file (max 5MB).');
+            }
+        }
+        $challanImage = $this->handleChequeImageUpload($deposit['challan_image'] ?? null, 'challan_image');
+
         $this->chequeModel->update((int) $id, [
             'status'          => $newStatus,
             'bank_account_id' => $bankAccountId > 0 ? $bankAccountId : null,
             'deposit_date'    => $depositDate !== '' ? $depositDate : null,
+            'challan_image'   => $challanImage,
             'updated_by'      => session()->get('user_id') ? (int) session()->get('user_id') : null,
         ]);
 
@@ -351,10 +361,19 @@ class ChequeDepositController extends BaseController
             $depositDate = date('Y-m-d');
         }
 
+        $challanFile = $this->request->getFile('challan_image');
+        if ($challanFile && $challanFile->getError() !== UPLOAD_ERR_NO_FILE) {
+            if (!$this->validate(['challan_image' => 'max_size[challan_image,5120]|is_image[challan_image]'])) {
+                return redirect()->back()->with('error', 'Challan must be a valid image file (max 5MB).');
+            }
+        }
+        $challanImage = $this->handleChequeImageUpload($deposit['challan_image'] ?? null, 'challan_image');
+
         $this->chequeModel->update((int) $id, [
             'status'          => 'Deposited',
             'bank_account_id' => $bankAccountId,
             'deposit_date'    => $depositDate,
+            'challan_image'   => $challanImage,
             'updated_by'      => session()->get('user_id') ? (int) session()->get('user_id') : null,
         ]);
 
@@ -561,9 +580,9 @@ class ChequeDepositController extends BaseController
         return redirect()->to(site_url('cheque_deposits/view/' . $id))->with('success', 'Cheque image uploaded successfully.');
     }
 
-    private function handleChequeImageUpload(?string $existingFilename = null): ?string
+    private function handleChequeImageUpload(?string $existingFilename = null, string $fieldName = 'cheque_image'): ?string
     {
-        $img = $this->request->getFile('cheque_image');
+        $img = $this->request->getFile($fieldName);
         if (!$img || !$img->isValid() || $img->hasMoved()) {
             return $existingFilename;
         }

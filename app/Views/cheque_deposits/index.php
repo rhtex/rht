@@ -253,7 +253,7 @@
 <!-- Quick Deposit Modal -->
 <div class="modal fade" id="depositModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <form method="post" id="depositForm" action="">
+        <form method="post" id="depositForm" action="" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <input type="hidden" name="status" value="Deposited">
             <div class="modal-content">
@@ -271,9 +271,14 @@
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="mb-2">
+                    <div class="mb-3">
                         <label class="form-label fw-semibold">Deposit Date <span class="text-danger">*</span></label>
                         <input type="date" name="deposit_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold"><i class="fas fa-receipt text-primary me-1"></i> Upload Deposit Challan (Optional)</label>
+                        <input type="file" name="challan_image" class="form-control form-control-sm" accept="image/*">
+                        <div class="form-text small text-muted">Upload photo/scan of the bank deposit challan (max 5MB).</div>
                     </div>
                 </div>
                 <div class="modal-footer">

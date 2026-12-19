@@ -874,26 +874,23 @@
             });
         })();
 
-        // Navigate between line-item fields with ArrowUp / ArrowDown (rows) and ArrowLeft / ArrowRight (columns)
+        // Navigate between line-item fields: ArrowUp/ArrowDown (same column), ArrowLeft/ArrowRight (next/prev focus)
         document.addEventListener('keydown', function(e) {
             const isVert = (e.key === 'ArrowUp' || e.key === 'ArrowDown');
             const isHorz = (e.key === 'ArrowLeft' || e.key === 'ArrowRight');
             if (!isVert && !isHorz) return;
             if (document.querySelector('.select2-container--open')) return;
 
-            const el = e.target.closest('input, textarea, select');
+            const el = e.target.closest('input, textarea, select, .select2-selection[tabindex]');
             if (!el || el.disabled || el.readOnly) return;
-            const tr = el.closest('tr');
             const tbody = el.closest('tbody');
-            if (!tr || !tbody) return;
-
-            const name = el.getAttribute('name') || '';
-            const m = name.match(/^items\[\d+\]\[([^\]]+)\]/);
-            const isLineItem = Boolean(m) || el.classList.contains('item-qty') || el.classList.contains('vc-qty');
-            if (!isLineItem) return;
+            if (!tbody) return;
 
             if (isHorz) {
-                if (el.tagName !== 'SELECT' && typeof el.selectionStart === 'number') {
+                const isInItemsTable = Boolean(tbody.querySelector('[name^="items["], input.item-qty, input.vc-qty'));
+                if (!isInItemsTable) return;
+
+                if (el.tagName !== 'SELECT' && !el.classList.contains('select2-selection') && typeof el.selectionStart === 'number') {
                     const valLen = (el.value || '').length;
                     const allSelected = (el.selectionStart === 0 && el.selectionEnd === valLen);
                     if (!allSelected) {
@@ -901,15 +898,20 @@
                         if (e.key === 'ArrowRight' && el.selectionEnd < valLen) return;
                     }
                 }
-                const rowFields = Array.from(tr.querySelectorAll('input[name^="items["], textarea[name^="items["], select[name^="items["], input.item-qty, input.vc-qty')).filter(function(node) {
-                    return !node.disabled && !node.readOnly && node.type !== 'hidden' && node.offsetParent !== null;
+
+                const focusables = Array.from(tbody.querySelectorAll(
+                    'input:not([type="hidden"]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly]), select:not([disabled]), .select2-selection[tabindex]'
+                )).filter(function(node) {
+                    if (node.tagName === 'SELECT' && node.classList.contains('select2-hidden-accessible')) return false;
+                    return node.offsetParent !== null;
                 });
-                const colIdx = rowFields.indexOf(el);
-                if (colIdx === -1) return;
-                const nextCol = e.key === 'ArrowRight' ? colIdx + 1 : colIdx - 1;
-                if (nextCol >= 0 && nextCol < rowFields.length) {
+
+                const idx = focusables.indexOf(el);
+                if (idx === -1) return;
+                const nextIdx = e.key === 'ArrowRight' ? idx + 1 : idx - 1;
+                if (nextIdx >= 0 && nextIdx < focusables.length) {
                     e.preventDefault();
-                    const target = rowFields[nextCol];
+                    const target = focusables[nextIdx];
                     target.focus();
                     if (typeof target.select === 'function' && target.tagName !== 'SELECT') {
                         target.select();
@@ -917,6 +919,10 @@
                 }
                 return;
             }
+
+            const name = el.getAttribute('name') || '';
+            const m = name.match(/^items\[\d+\]\[([^\]]+)\]/);
+            if (!m && !el.classList.contains('item-qty') && !el.classList.contains('vc-qty')) return;
 
             let selector = m
                 ? '[name^="items["][name$="[' + CSS.escape(m[1]) + ']"]'

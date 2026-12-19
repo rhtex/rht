@@ -464,29 +464,6 @@
                 window.hideGlobalLoader();
             });
         })();
-
-        // Navigate between line-item Qty inputs with ArrowUp / ArrowDown
-        document.addEventListener('keydown', function(e) {
-            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-            const qtySelector = 'input[name*="[quantity]"], input.item-qty, input.vc-qty';
-            const input = e.target.closest(qtySelector);
-            if (!input) return;
-            const tbody = input.closest('tbody');
-            if (!tbody) return;
-            const qtyInputs = Array.from(tbody.querySelectorAll(qtySelector)).filter(function(el) {
-                return !el.disabled && el.offsetParent !== null;
-            });
-            const idx = qtyInputs.indexOf(input);
-            if (idx === -1) return;
-            const nextIdx = e.key === 'ArrowDown' ? idx + 1 : idx - 1;
-            e.preventDefault();
-            if (nextIdx >= 0 && nextIdx < qtyInputs.length) {
-                qtyInputs[nextIdx].focus();
-                if (typeof qtyInputs[nextIdx].select === 'function') {
-                    qtyInputs[nextIdx].select();
-                }
-            }
-        });
     </script>
     <?= $this->renderSection('scripts') ?>
     <!-- Line Item Drag & Drop Reordering -->
@@ -809,29 +786,6 @@
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
             });
         })();
-
-        // Navigate between line-item Qty inputs with ArrowUp / ArrowDown
-        document.addEventListener('keydown', function(e) {
-            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-            const qtySelector = 'input[name*="[quantity]"], input.item-qty, input.vc-qty';
-            const input = e.target.closest(qtySelector);
-            if (!input) return;
-            const tbody = input.closest('tbody');
-            if (!tbody) return;
-            const qtyInputs = Array.from(tbody.querySelectorAll(qtySelector)).filter(function(el) {
-                return !el.disabled && el.offsetParent !== null;
-            });
-            const idx = qtyInputs.indexOf(input);
-            if (idx === -1) return;
-            const nextIdx = e.key === 'ArrowDown' ? idx + 1 : idx - 1;
-            e.preventDefault();
-            if (nextIdx >= 0 && nextIdx < qtyInputs.length) {
-                qtyInputs[nextIdx].focus();
-                if (typeof qtyInputs[nextIdx].select === 'function') {
-                    qtyInputs[nextIdx].select();
-                }
-            }
-        });
     </script>
 
     <!-- Global Association-Check Delete Confirmation Modal -->

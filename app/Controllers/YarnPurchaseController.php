@@ -42,6 +42,38 @@ class YarnPurchaseController extends BaseController
         return $vendorModel->orderBy('name', 'ASC')->findAll();
     }
 
+    protected function getActiveSpinningMills(): array
+    {
+        \App\Models\SpinningMillModel::ensureTableExists();
+        $millModel = new \App\Models\SpinningMillModel();
+        return $millModel->where('status', 'Active')->orderBy('name', 'ASC')->findAll();
+    }
+
+    protected function generateNextInvoiceNumber(): string
+    {
+        $prefix = 'YP-' . date('Y') . '-';
+        $last = $this->purchaseModel
+            ->like('invoice_number', $prefix, 'after')
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        $nextNum = 1;
+        if ($last && preg_match('/(\d+)$/', (string) $last['invoice_number'], $m)) {
+            $nextNum = ((int) $m[1]) + 1;
+        } else {
+            $maxRow = $this->purchaseModel->selectMax('id')->first();
+            $nextNum = ((int) ($maxRow['id'] ?? 0)) + 1;
+        }
+
+        $candidate = $prefix . str_pad((string) $nextNum, 4, '0', STR_PAD_LEFT);
+        while ($this->purchaseModel->where('invoice_number', $candidate)->countAllResults() > 0) {
+            $nextNum++;
+            $candidate = $prefix . str_pad((string) $nextNum, 4, '0', STR_PAD_LEFT);
+        }
+
+        return $candidate;
+    }
+
     public function index()
     {
         $data['purchases'] = $this->purchaseModel->orderBy('purchase_date', 'DESC')->findAll();
@@ -61,9 +93,11 @@ class YarnPurchaseController extends BaseController
 
     public function create()
     {
-        $data['title']     = 'Add Yarn Purchase';
-        $data['colors']    = $this->getActiveColors();
-        $data['suppliers'] = $this->getSuppliers();
+        $data['title']         = 'Add Yarn Purchase';
+        $data['colors']        = $this->getActiveColors();
+        $data['suppliers']     = $this->getSuppliers();
+        $data['mills']         = $this->getActiveSpinningMills();
+        $data['nextInvoiceNo'] = $this->generateNextInvoiceNumber();
         return view('production/yarn_purchases/form', $data);
     }
 
@@ -138,6 +172,7 @@ class YarnPurchaseController extends BaseController
         $data['title']     = 'Edit Yarn Purchase';
         $data['colors']    = $this->getActiveColors();
         $data['suppliers'] = $this->getSuppliers();
+        $data['mills']     = $this->getActiveSpinningMills();
         return view('production/yarn_purchases/form', $data);
     }
 

@@ -27,7 +27,7 @@ class YarnPurchaseModel extends Model
         'purchase_date'     => 'required|valid_date',
         'supplier'          => 'required|min_length[3]|max_length[255]',
         'invoice_number'    => 'required|max_length[100]',
-        'mill_name'         => 'required|min_length[3]|max_length[255]',
+        'mill_name'         => 'required|min_length[2]|max_length[255]',
         'yarn_count'        => 'required|max_length[50]',
         'material_type'     => 'required|max_length[100]',
         'yarn_type'         => 'required|in_list[Raw,Dyed]',

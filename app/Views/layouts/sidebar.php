@@ -411,6 +411,13 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                             <?= $quickAdd('production/colors/create', 'color.create', 'Add Color') ?>
                         </li>
                         <li class="nav-item has-quick-add">
+                            <a href="<?= site_url('production/spinning-mills') ?>" class="nav-link <?= $segment2 === 'spinning-mills' ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-city text-primary"></i>
+                                <p>Spinning Mills</p>
+                            </a>
+                            <a href="<?= site_url('production/spinning-mills/create') ?>" class="sidebar-quick-add" title="Add Spinning Mill"><i class="fas fa-plus"></i></a>
+                        </li>
+                        <li class="nav-item has-quick-add">
                             <a href="<?= site_url('production/yarn-purchases') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-shopping-cart text-info"></i>
                                 <p><?= lang("App.yarn_purchases") ?></p>

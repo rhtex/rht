@@ -623,6 +623,14 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('production/colors/update/(:num)', 'ColorController::update/$1', ['filter' => 'permission:color.edit']);
     $routes->get('production/colors/delete/(:num)', 'ColorController::delete/$1', ['filter' => 'permission:color.delete']);
 
+    // Production (Spinning Mills CRUD)
+    $routes->get('production/spinning-mills', 'SpinningMillController::index');
+    $routes->get('production/spinning-mills/create', 'SpinningMillController::create');
+    $routes->post('production/spinning-mills/store', 'SpinningMillController::store');
+    $routes->get('production/spinning-mills/edit/(:num)', 'SpinningMillController::edit/$1');
+    $routes->post('production/spinning-mills/update/(:num)', 'SpinningMillController::update/$1');
+    $routes->get('production/spinning-mills/delete/(:num)', 'SpinningMillController::delete/$1');
+
     // Production (Yarns)
     $routes->get('production/yarns', 'ProductionYarnController::index', ['filter' => 'permission:yarn.view']);
     $routes->get('production/yarns/view/(:num)', 'ProductionYarnController::view/$1', ['filter' => 'permission:yarn.view']);

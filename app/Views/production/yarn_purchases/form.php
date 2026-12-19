@@ -56,15 +56,32 @@
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Invoice Number <span class="text-danger">*</span></label>
-                    <input type="text" name="invoice_number" class="form-control" value="<?= old('invoice_number', $purchase['invoice_number'] ?? '') ?>" required placeholder="Invoice No">
+                    <input type="text" name="invoice_number" class="form-control font-monospace" value="<?= esc(old('invoice_number', $purchase['invoice_number'] ?? ($nextInvoiceNo ?? ''))) ?>" required placeholder="Invoice No">
                 </div>
 
                 <!-- Yarn Specifications -->
                 <div class="col-md-12 mt-3 mb-2"><h5 class="text-primary"><i class="fas fa-tags"></i> Yarn Specifications</h5><hr></div>
 
                 <div class="col-md-4 mb-3">
-                    <label class="form-label">Mill Name <span class="text-danger">*</span></label>
-                    <input type="text" name="mill_name" class="form-control" value="<?= old('mill_name', $purchase['mill_name'] ?? '') ?>" required placeholder="e.g. Birla, Raymond">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label class="form-label">Mill Name <span class="text-danger">*</span></label>
+                        <a href="<?= site_url('production/spinning-mills/create') ?>" target="_blank" class="small text-decoration-none"><i class="fas fa-plus"></i> Add Mill</a>
+                    </div>
+                    <?php
+                        $selMill   = old('mill_name', $purchase['mill_name'] ?? '');
+                        $millNames = array_column($mills ?? [], 'name');
+                    ?>
+                    <select name="mill_name" class="form-select select2" required>
+                        <option value="">-- Select Spinning Mill --</option>
+                        <?php foreach ($mills ?? [] as $m): ?>
+                            <option value="<?= esc($m['name']) ?>" <?= $selMill === $m['name'] ? 'selected' : '' ?>>
+                                <?= esc($m['name']) ?><?= !empty($m['location']) ? ' (' . esc($m['location']) . ')' : '' ?>
+                            </option>
+                        <?php endforeach; ?>
+                        <?php if ($selMill !== '' && !in_array($selMill, $millNames, true)): ?>
+                            <option value="<?= esc($selMill) ?>" selected><?= esc($selMill) ?></option>
+                        <?php endif; ?>
+                    </select>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Yarn Count <span class="text-danger">*</span></label>

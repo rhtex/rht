@@ -97,8 +97,8 @@
                                         <?php else: ?>
                                             <span class="fw-bold font-monospace"><?= esc($tracking['tracking_number']) ?></span>
                                         <?php endif; ?>
-                                        <button type="button" id="copyLrBtn" class="btn btn-sm btn-outline-secondary py-0 px-2" data-copy="<?= esc($tracking['tracking_number']) ?>" title="Copy LR / Tracking #">
-                                            <i class="far fa-copy me-1"></i><span>Copy</span>
+                                        <button type="button" id="copyLrBtn" class="btn btn-sm btn-link text-secondary p-0" data-copy="<?= esc($tracking['tracking_number']) ?>" title="Copy LR / Tracking #">
+                                            <i class="far fa-copy"></i>
                                         </button>
                                     </span>
                                 <?php else: ?>
@@ -355,16 +355,9 @@ document.addEventListener('DOMContentLoaded', function() {
             var btn = this;
             function showCopied() {
                 var icon = btn.querySelector('i');
-                var lbl  = btn.querySelector('span');
-                if (icon) icon.className = 'fas fa-check text-success me-1';
-                if (lbl) lbl.textContent = 'Copied';
-                btn.classList.remove('btn-outline-secondary');
-                btn.classList.add('btn-outline-success');
+                if (icon) icon.className = 'fas fa-check text-success';
                 setTimeout(function() {
-                    if (icon) icon.className = 'far fa-copy me-1';
-                    if (lbl) lbl.textContent = 'Copy';
-                    btn.classList.remove('btn-outline-success');
-                    btn.classList.add('btn-outline-secondary');
+                    if (icon) icon.className = 'far fa-copy';
                 }, 1500);
             }
             if (navigator.clipboard && navigator.clipboard.writeText) {

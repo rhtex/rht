@@ -78,12 +78,13 @@ class AllTrackingController extends BaseController
         }
 
         return view('all_tracking/index', [
-            'title'     => 'All Tracking',
-            'activeTab' => $activeTab,
-            'tabCounts' => $tabCounts,
-            'rows'      => $rows,
-            'stats'     => $stats,
-            'filters'   => $filters,
+            'title'      => 'All Tracking',
+            'activeTab'  => $activeTab,
+            'tabCounts'  => $tabCounts,
+            'rows'       => $rows,
+            'stats'      => $stats,
+            'filters'    => $filters,
+            'transports' => $this->getTransportsList(),
         ]);
     }
 
@@ -383,6 +384,31 @@ class AllTrackingController extends BaseController
             'status'         => $status,
             'delivered_date' => $deliveredDate !== '' ? $deliveredDate : null,
         ];
+
+        $hasDispatchFields = $this->request->getPost('tracking_number') !== null
+            || $this->request->getPost('dispatch_date') !== null
+            || $this->request->getPost('courier_transport') !== null;
+
+        if ($hasDispatchFields) {
+            $trackingNo   = trim((string) ($this->request->getPost('tracking_number') ?? ''));
+            $dispatchDate = trim((string) ($this->request->getPost('dispatch_date') ?? ''));
+            $expectedDate = trim((string) ($this->request->getPost('expected_date') ?? ''));
+            $trType       = trim((string) ($this->request->getPost('transport_type') ?? ''));
+            $courier      = trim((string) ($this->request->getPost('courier_transport') ?? ''));
+
+            if (!in_array($status, ['Pending', 'Cancelled'], true)) {
+                if ($trackingNo === '' || $dispatchDate === '') {
+                    return redirect()->back()->with('error', 'Waybill / Tracking # and Dispatch Date are required when changing status from Pending.');
+                }
+            }
+
+            $update['transport_type']    = $trType !== '' ? $trType : ($row['transport_type'] ?? null);
+            $update['courier_transport'] = $courier !== '' ? $courier : ($row['courier_transport'] ?? null);
+            $update['tracking_number']   = $trackingNo !== '' ? $trackingNo : ($row['tracking_number'] ?? null);
+            $update['dispatch_date']     = $dispatchDate !== '' ? $dispatchDate : ($row['dispatch_date'] ?? null);
+            $update['expected_date']     = $expectedDate !== '' ? $expectedDate : ($row['expected_date'] ?? null);
+        }
+
         if ($notes !== null) {
             $update['notes'] = trim((string) $notes) ?: null;
         }

@@ -497,6 +497,49 @@
                             <option value="Cancelled">Cancelled</option>
                         </select>
                     </div>
+                    <div id="vcDispatchFieldsWrap" class="d-none border rounded p-2 mb-3 bg-light">
+                        <div class="small fw-bold text-primary mb-2"><i class="fas fa-truck me-1"></i> Dispatch &amp; Waybill Details</div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small mb-1">Transport Type</label>
+                                <select name="transport_type" id="vcStatusTransportType" class="form-select form-select-sm">
+                                    <option value="">-- Select Type --</option>
+                                    <option value="Parcel Service">Parcel Service</option>
+                                    <option value="Courier Service">Courier Service</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small mb-1">Courier / Transport</label>
+                                <select name="courier_transport" id="vcStatusCourier" class="form-select form-select-sm">
+                                    <option value="">-- Select --</option>
+                                    <?php foreach ($transports ?? [] as $tr): ?>
+                                        <?php
+                                            $tName   = (string) ($tr['transport_name'] ?? '');
+                                            $tBranch = trim((string) ($tr['branch'] ?? ''));
+                                            if (strcasecmp($tBranch, 'Main Branch') === 0) {
+                                                $tBranch = '';
+                                            }
+                                            $tType  = trim((string) ($tr['transport_type'] ?? ''));
+                                            $tLabel = $tName . ($tBranch !== '' ? ' (' . $tBranch . ')' : '');
+                                        ?>
+                                        <option value="<?= esc($tName) ?>" data-type="<?= esc($tType) ?>"><?= esc($tLabel) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small mb-1">Waybill / Tracking # <span class="text-danger vc-req-star">*</span></label>
+                                <input type="text" name="tracking_number" id="vcStatusWaybill" class="form-control form-control-sm font-monospace" placeholder="Enter Waybill / LR / AWB number">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small mb-1">Dispatch Date <span class="text-danger vc-req-star">*</span></label>
+                                <input type="date" name="dispatch_date" id="vcStatusDispatchDate" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small mb-1">Expected Date</label>
+                                <input type="date" name="expected_date" id="vcStatusExpectedDate" class="form-control form-control-sm">
+                            </div>
+                        </div>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold small">Delivered Date</label>
                         <div class="input-group">
@@ -582,7 +625,47 @@ document.addEventListener('DOMContentLoaded', function() {
             notesWrap.classList.toggle('d-none', src === 'parcel' || src === 'doc');
         }
         document.getElementById('vcStatusNotes').value = data.notes || '';
+
+        var trTypeEl   = document.getElementById('vcStatusTransportType');
+        var courierEl  = document.getElementById('vcStatusCourier');
+        var waybillEl  = document.getElementById('vcStatusWaybill');
+        var dispDateEl = document.getElementById('vcStatusDispatchDate');
+        var expDateEl  = document.getElementById('vcStatusExpectedDate');
+        if (trTypeEl) trTypeEl.value = data.transport_type || '';
+        if (courierEl) {
+            var curCourier = (data.courier_transport && data.courier_transport !== '-') ? data.courier_transport : '';
+            if (curCourier && !Array.from(courierEl.options).some(function(o) { return o.value === curCourier; })) {
+                var extra = document.createElement('option');
+                extra.value = curCourier;
+                extra.textContent = curCourier;
+                courierEl.appendChild(extra);
+            }
+            courierEl.value = curCourier;
+        }
+        if (waybillEl) waybillEl.value = data.tracking_number || '';
+        if (dispDateEl) dispDateEl.value = data.dispatch_date || '<?= date('Y-m-d') ?>';
+        if (expDateEl) expDateEl.value = data.expected_date || '';
+        toggleCustomDispatchFields();
+
         bootstrap.Modal.getOrCreateInstance(statusModalEl).show();
+    }
+
+    function toggleCustomDispatchFields() {
+        var wrap = document.getElementById('vcDispatchFieldsWrap');
+        var sel  = document.getElementById('vcStatusSelect');
+        if (!wrap || !sel) return;
+        var src  = currentTrackData ? (currentTrackData.source || 'custom') : 'custom';
+        var st   = sel.value;
+        var show = (src === 'custom' && st !== 'Pending');
+        wrap.classList.toggle('d-none', !show);
+        var needReq = show && st !== 'Cancelled';
+        var wb = document.getElementById('vcStatusWaybill');
+        var dd = document.getElementById('vcStatusDispatchDate');
+        if (wb) wb.required = needReq;
+        if (dd) {
+            dd.required = needReq;
+            if (needReq && !dd.value) dd.value = '<?= date('Y-m-d') ?>';
+        }
     }
 
     function openViewModal(data) {
@@ -675,6 +758,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 var d = new Date();
                 stDate.value = d.toISOString().slice(0, 10);
             }
+            toggleCustomDispatchFields();
         });
     }
     if (stClear && stDate) {

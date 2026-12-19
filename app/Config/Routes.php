@@ -643,6 +643,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('production/yarn-purchases/edit/(:num)', 'YarnPurchaseController::edit/$1', ['filter' => 'permission:yarn_purchase.edit']);
     $routes->post('production/yarn-purchases/update/(:num)', 'YarnPurchaseController::update/$1', ['filter' => 'permission:yarn_purchase.edit']);
     $routes->get('production/yarn-purchases/delete/(:num)', 'YarnPurchaseController::delete/$1', ['filter' => 'permission:yarn_purchase.delete']);
+    $routes->get('production/yarn-purchases/supplier-bills/(:num)', 'YarnPurchaseController::supplierBills/$1');
 
     // Production (Yarn Inventory)
     $routes->get('production/yarn-inventory', 'YarnInventoryController::index', ['filter' => 'permission:yarn_inventory.view']);

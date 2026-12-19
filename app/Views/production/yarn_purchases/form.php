@@ -36,27 +36,41 @@
                     <label class="form-label">Purchase Date <span class="text-danger">*</span></label>
                     <input type="date" name="purchase_date" class="form-control" value="<?= old('purchase_date', $purchase['purchase_date'] ?? date('Y-m-d')) ?>" required>
                 </div>
+                <?php
+                    $rawSupplier   = (string) old('supplier', $purchase['supplier'] ?? '');
+                    $supplierNames = array_column($suppliers ?? [], 'name');
+                    $isOtherSup    = ($rawSupplier === '__other__') || ($rawSupplier !== '' && !in_array($rawSupplier, $supplierNames, true));
+                    $customSupVal  = (string) old('custom_supplier', ($rawSupplier !== '__other__' && $isOtherSup) ? $rawSupplier : '');
+
+                    $rawInvoice    = (string) old('invoice_number', $purchase['invoice_number'] ?? '');
+                    $customInvVal  = (string) old('custom_invoice_number', $rawInvoice !== '__other__' ? $rawInvoice : '');
+                ?>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Supplier / Vendor <span class="text-danger">*</span></label>
-                    <?php
-                        $selSupplier   = old('supplier', $purchase['supplier'] ?? '');
-                        $supplierNames = array_column($suppliers ?? [], 'name');
-                    ?>
-                    <select name="supplier" class="form-select select2" required>
+                    <select name="supplier" id="supplierSelect" class="form-select select2" required>
                         <option value="">-- Select Supplier --</option>
                         <?php foreach ($suppliers ?? [] as $sup): ?>
-                            <option value="<?= esc($sup['name']) ?>" <?= $selSupplier === $sup['name'] ? 'selected' : '' ?>>
+                            <option value="<?= esc($sup['name']) ?>" data-vendor-id="<?= (int) $sup['id'] ?>" <?= (!$isOtherSup && $rawSupplier === $sup['name']) ? 'selected' : '' ?>>
                                 <?= esc($sup['name']) ?>
                             </option>
                         <?php endforeach; ?>
-                        <?php if ($selSupplier !== '' && !in_array($selSupplier, $supplierNames, true)): ?>
-                            <option value="<?= esc($selSupplier) ?>" selected><?= esc($selSupplier) ?></option>
-                        <?php endif; ?>
+                        <option value="__other__" <?= $isOtherSup ? 'selected' : '' ?>>Others</option>
                     </select>
+                </div>
+                <div class="col-md-4 mb-3 <?= $isOtherSup ? '' : 'd-none' ?>" id="customSupplierWrap">
+                    <label class="form-label">Supplier Name (Others) <span class="text-danger">*</span></label>
+                    <input type="text" name="custom_supplier" id="customSupplierInput" class="form-control" value="<?= esc($customSupVal) ?>" placeholder="Enter Supplier Name" <?= $isOtherSup ? 'required' : '' ?>>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Invoice Number <span class="text-danger">*</span></label>
-                    <input type="text" name="invoice_number" class="form-control font-monospace" value="<?= esc(old('invoice_number', $purchase['invoice_number'] ?? ($nextInvoiceNo ?? ''))) ?>" required placeholder="Invoice No">
+                    <select name="invoice_number" id="invoiceSelect" class="form-select select2" required>
+                        <option value="">-- Select Supplier First --</option>
+                        <option value="__other__" <?= ($rawInvoice === '__other__' || $isOtherSup) ? 'selected' : '' ?>>Others</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3 <?= ($rawInvoice === '__other__' || $isOtherSup) ? '' : 'd-none' ?>" id="customInvoiceWrap">
+                    <label class="form-label">Invoice Number (Others) <span class="text-danger">*</span></label>
+                    <input type="text" name="custom_invoice_number" id="customInvoiceInput" class="form-control font-monospace" value="<?= esc($customInvVal) ?>" placeholder="Enter Invoice Number" <?= ($rawInvoice === '__other__' || $isOtherSup) ? 'required' : '' ?>>
                 </div>
 
                 <!-- Yarn Specifications -->
@@ -261,6 +275,111 @@
         }
         $('#yarnTypeSelect').on('change', toggleYarnColorField);
         toggleYarnColorField();
+
+        // Supplier -> Invoice Number cascading + Others handling
+        var $supSel     = $('#supplierSelect');
+        var $supWrap    = $('#customSupplierWrap');
+        var $supInput   = $('#customSupplierInput');
+        var $invSel     = $('#invoiceSelect');
+        var $invWrap    = $('#customInvoiceWrap');
+        var $invInput   = $('#customInvoiceInput');
+        var initialInv  = <?= json_encode($rawInvoice) ?>;
+        var billsUrl    = '<?= site_url('production/yarn-purchases/supplier-bills') ?>/';
+
+        function toggleCustomInvoice() {
+            var isOther = ($invSel.val() === '__other__');
+            $invWrap.toggleClass('d-none', !isOther);
+            $invInput.prop('required', isOther);
+            if (!isOther) {
+                $invInput.val('');
+            }
+        }
+
+        function setInvoiceOptions(optionsHtml, selectedVal) {
+            $invSel.html(optionsHtml);
+            if (selectedVal !== undefined && selectedVal !== null) {
+                $invSel.val(selectedVal);
+            }
+            $invSel.trigger('change.select2');
+            toggleCustomInvoice();
+        }
+
+        function onSupplierChanged(preselectInvoice) {
+            var val = $supSel.val();
+            var isOtherSup = (val === '__other__');
+            $supWrap.toggleClass('d-none', !isOtherSup);
+            $supInput.prop('required', isOtherSup);
+            if (!isOtherSup) {
+                $supInput.val('');
+            }
+
+            if (!val) {
+                setInvoiceOptions('<option value="">-- Select Supplier First --</option><option value="__other__">Others</option>', '');
+                return;
+            }
+
+            if (isOtherSup) {
+                setInvoiceOptions('<option value="__other__">Others</option>', '__other__');
+                if (preselectInvoice && preselectInvoice !== '__other__') {
+                    $invInput.val(preselectInvoice);
+                }
+                return;
+            }
+
+            var opt = $supSel.find('option:selected');
+            var vendorId = opt.data('vendor-id');
+            if (!vendorId) {
+                setInvoiceOptions('<option value="">-- Select Invoice --</option><option value="__other__">Others</option>', '');
+                return;
+            }
+
+            setInvoiceOptions('<option value="">Loading invoices...</option>', '');
+            fetch(billsUrl + encodeURIComponent(vendorId))
+                .then(function(r) { return r.json(); })
+                .then(function(bills) {
+                    var html = '<option value="">-- Select Invoice --</option>';
+                    var foundPre = false;
+                    (bills || []).forEach(function(b) {
+                        var bNo = b.bill_number || '';
+                        if (!bNo) return;
+                        var bDate = b.bill_date ? b.bill_date.split('-').reverse().join('/') : '';
+                        var label = bNo + (bDate ? ' (' + bDate + ')' : '');
+                        var escVal = $('<div>').text(bNo).html();
+                        var escLbl = $('<div>').text(label).html();
+                        html += '<option value="' + escVal + '">' + escLbl + '</option>';
+                        if (preselectInvoice && preselectInvoice === bNo) {
+                            foundPre = true;
+                        }
+                    });
+                    html += '<option value="__other__">Others</option>';
+
+                    if (preselectInvoice && preselectInvoice !== '') {
+                        if (foundPre) {
+                            setInvoiceOptions(html, preselectInvoice);
+                        } else {
+                            setInvoiceOptions(html, '__other__');
+                            if (preselectInvoice !== '__other__') {
+                                $invInput.val(preselectInvoice);
+                            }
+                        }
+                    } else {
+                        setInvoiceOptions(html, '');
+                    }
+                })
+                .catch(function() {
+                    setInvoiceOptions('<option value="">-- Select Invoice --</option><option value="__other__">Others</option>', '');
+                });
+        }
+
+        $supSel.on('change', function() { onSupplierChanged(''); });
+        $invSel.on('change', toggleCustomInvoice);
+
+        // Initialize on load (for Edit / validation retry)
+        if ($supSel.val()) {
+            onSupplierChanged(initialInv);
+        } else {
+            toggleCustomInvoice();
+        }
     });
 </script>
 <?= $this->endSection() ?>

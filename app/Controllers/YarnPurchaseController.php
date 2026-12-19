@@ -91,23 +91,45 @@ class YarnPurchaseController extends BaseController
         return view('production/yarn_purchases/view', $data);
     }
 
+    public function supplierBills(int $vendorId)
+    {
+        $db = \Config\Database::connect();
+        $bills = $db->table('bills')
+            ->select('id, bill_number, bill_date, total_amount')
+            ->where('vendor_id', $vendorId)
+            ->where('bill_number IS NOT NULL', null, false)
+            ->where('bill_number !=', '')
+            ->orderBy('bill_date', 'DESC')
+            ->orderBy('id', 'DESC')
+            ->limit(200)
+            ->get()
+            ->getResultArray();
+
+        return $this->response->setJSON($bills);
+    }
+
     public function create()
     {
-        $data['title']         = 'Add Yarn Purchase';
-        $data['colors']        = $this->getActiveColors();
-        $data['suppliers']     = $this->getSuppliers();
-        $data['mills']         = $this->getActiveSpinningMills();
-        $data['nextInvoiceNo'] = $this->generateNextInvoiceNumber();
+        $data['title']     = 'Add Yarn Purchase';
+        $data['colors']    = $this->getActiveColors();
+        $data['suppliers'] = $this->getSuppliers();
+        $data['mills']     = $this->getActiveSpinningMills();
         return view('production/yarn_purchases/form', $data);
     }
 
     public function store()
     {
-        if (!$this->validate($this->purchaseModel->getValidationRules())) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        $data = $this->request->getPost();
+        if (($data['supplier'] ?? '') === '__other__') {
+            $data['supplier'] = trim((string) ($data['custom_supplier'] ?? ''));
+        }
+        if (($data['invoice_number'] ?? '') === '__other__') {
+            $data['invoice_number'] = trim((string) ($data['custom_invoice_number'] ?? ''));
         }
 
-        $data = $this->request->getPost();
+        if (!$this->validateData($data, $this->purchaseModel->getValidationRules())) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
         $yarnType = ($data['yarn_type'] ?? 'Raw') === 'Dyed' ? 'Dyed' : 'Raw';
         $color    = $yarnType === 'Dyed' ? trim((string) ($data['color'] ?? '')) : 'Raw';
         if ($yarnType === 'Dyed' && $color === '') {
@@ -178,11 +200,17 @@ class YarnPurchaseController extends BaseController
 
     public function update($id)
     {
-        if (!$this->validate($this->purchaseModel->getValidationRules())) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        $data = $this->request->getPost();
+        if (($data['supplier'] ?? '') === '__other__') {
+            $data['supplier'] = trim((string) ($data['custom_supplier'] ?? ''));
+        }
+        if (($data['invoice_number'] ?? '') === '__other__') {
+            $data['invoice_number'] = trim((string) ($data['custom_invoice_number'] ?? ''));
         }
 
-        $data = $this->request->getPost();
+        if (!$this->validateData($data, $this->purchaseModel->getValidationRules())) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
         $yarnType = ($data['yarn_type'] ?? 'Raw') === 'Dyed' ? 'Dyed' : 'Raw';
         $color    = $yarnType === 'Dyed' ? trim((string) ($data['color'] ?? '')) : 'Raw';
         if ($yarnType === 'Dyed' && $color === '') {

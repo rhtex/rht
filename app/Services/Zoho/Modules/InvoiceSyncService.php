@@ -480,6 +480,7 @@ class InvoiceSyncService extends AbstractModuleSyncService
 
             // Synchronize e-Way Bill record if eway bill details exist in Zoho
             if (!empty($ewbNumber)) {
+                $ewbData = $this->fetchFullEwayBillDetail($localId, $zohoInv, $ewbData);
                 $this->syncEwayBillDetails($localId, $updated, $ewbData);
             }
 
@@ -744,25 +745,7 @@ class InvoiceSyncService extends AbstractModuleSyncService
         }
 
         // Fetch full e-Way Bill details (Part-A & Part-B) from Zoho if ewaybill_id is available
-        if (!empty($ewbData['ewaybill_id'])) {
-            try {
-                $ewbDetailRes = $this->client->get("/ewaybills/{$ewbData['ewaybill_id']}", [], [
-                    'module'          => 'invoices',
-                    'local_record_id' => $localId,
-                    'zoho_record_id'  => (string) $ewbData['ewaybill_id'],
-                    'direction'       => 'FROM_ZOHO',
-                    'operation'       => 'PULL_EWAYBILL_DETAIL',
-                ]);
-                if (!empty($ewbDetailRes['success'])) {
-                    $zohoEwbDetail = $ewbDetailRes['data']['ewaybill'] ?? ($ewbDetailRes['data']['eway_bill'] ?? []);
-                    if (is_array($zohoEwbDetail) && !empty($zohoEwbDetail)) {
-                        $ewbData = $this->extractEwayBillData($zohoInv, $zohoEwbDetail);
-                    }
-                }
-            } catch (\Throwable $e) {
-                log_message('warning', 'Zoho e-Way Bill detail fetch fallback: ' . $e->getMessage());
-            }
-        }
+        $ewbData = $this->fetchFullEwayBillDetail($localId, $zohoInv, $ewbData);
 
         $this->invoiceModel->skipValidation(true)->update($localId, [
             'ewaybill_number' => $ewbData['ewaybill_number'],
@@ -944,6 +927,65 @@ class InvoiceSyncService extends AbstractModuleSyncService
         ];
     }
 
+    protected function firstNonEmpty(...$values): ?string
+    {
+        foreach ($values as $val) {
+            if ($val === null || is_array($val) || is_object($val)) {
+                continue;
+            }
+            $s = trim((string) $val);
+            if ($s !== '') {
+                return $s;
+            }
+        }
+        return null;
+    }
+
+    protected function fetchFullEwayBillDetail(int $localId, array $zohoInv, array $ewbData): array
+    {
+        $ewbId = $ewbData['ewaybill_id'] ?? null;
+        if (empty($ewbId) && !empty($ewbData['ewaybill_number'])) {
+            try {
+                $listRes = $this->client->get('/ewaybills', ['ewaybill_number' => $ewbData['ewaybill_number']], [
+                    'module'          => 'invoices',
+                    'local_record_id' => $localId,
+                    'direction'       => 'FROM_ZOHO',
+                    'operation'       => 'LIST_EWAYBILL_LOOKUP',
+                ]);
+                if (!empty($listRes['success'])) {
+                    $list = $listRes['data']['ewaybills'] ?? ($listRes['data']['eway_bills'] ?? []);
+                    if (is_array($list) && !empty($list[0]['ewaybill_id'])) {
+                        $ewbId = $list[0]['ewaybill_id'];
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Ignore lookup failure
+            }
+        }
+
+        if (!empty($ewbId)) {
+            try {
+                $ewbDetailRes = $this->client->get("/ewaybills/{$ewbId}", [], [
+                    'module'          => 'invoices',
+                    'local_record_id' => $localId,
+                    'zoho_record_id'  => (string) $ewbId,
+                    'direction'       => 'FROM_ZOHO',
+                    'operation'       => 'PULL_EWAYBILL_DETAIL',
+                ]);
+                if (!empty($ewbDetailRes['success'])) {
+                    $zohoEwbDetail = $ewbDetailRes['data']['ewaybill'] ?? ($ewbDetailRes['data']['eway_bill'] ?? []);
+                    if (is_array($zohoEwbDetail) && !empty($zohoEwbDetail)) {
+                        return $this->extractEwayBillData($zohoInv, $zohoEwbDetail);
+                    }
+                }
+            } catch (\Throwable $e) {
+                log_message('warning', "Failed fetching full e-Way Bill detail {$ewbId}: " . $e->getMessage());
+            }
+        }
+
+        return $ewbData;
+    }
+
     protected function extractEwayBillData(array $zohoInv, array $zohoEwbDetail = []): array
     {
         $zohoEwaybillNumber = !empty($zohoInv['ewaybill_number']) ? trim((string) $zohoInv['ewaybill_number']) : null;
@@ -961,16 +1003,21 @@ class InvoiceSyncService extends AbstractModuleSyncService
         // Merge sources in priority order: invoice list item < invoice eway_bill_details < dedicated ewaybill detail
         $merged = array_merge($firstListEwb, $zohoEwbDetails, $zohoEwbDetail);
 
-        $ewbNumber = $zohoEwaybillNumber ?: ($merged['ewaybill_number'] ?? null);
-        $ewbId     = $merged['ewaybill_id'] ?? null;
-        $ewbExpiry = $merged['ewaybill_expiry_date'] ?? ($merged['valid_until'] ?? ($merged['expiry_date'] ?? null));
-        $ewbDate   = $merged['ewaybill_date'] ?? ($merged['generated_date'] ?? null);
-        $ewbStatus = $merged['ewaybill_status'] ?? ($merged['status'] ?? null);
+        $ewbNumber = $this->firstNonEmpty($zohoEwaybillNumber, $merged['ewaybill_number'] ?? null);
+        $ewbId     = $this->firstNonEmpty($merged['ewaybill_id'] ?? null, $zohoInv['ewaybill_id'] ?? null);
+        $ewbExpiry = $this->firstNonEmpty($merged['ewaybill_expiry_date'] ?? null, $merged['valid_until'] ?? null, $merged['expiry_date'] ?? null);
+        $ewbDate   = $this->firstNonEmpty($merged['ewaybill_date'] ?? null, $merged['generated_date'] ?? null);
+        $ewbStatus = $this->firstNonEmpty($merged['ewaybill_status'] ?? null, $merged['status'] ?? null);
 
-        $dispatchAddr = is_array($merged['dispatch_from_address'] ?? null) ? $merged['dispatch_from_address'] : [];
-        $shipAddr     = is_array($merged['shipping_address'] ?? null) ? $merged['shipping_address'] : (is_array($zohoInv['shipping_address'] ?? null) ? $zohoInv['shipping_address'] : []);
-        $billAddr     = is_array($zohoInv['billing_address'] ?? null) ? $zohoInv['billing_address'] : [];
-        $destAddr     = !empty($shipAddr) ? $shipAddr : $billAddr;
+        $dispatchAddr     = is_array($merged['dispatch_from_address'] ?? null) ? $merged['dispatch_from_address'] : [];
+        $shipAddr         = is_array($merged['shipping_address'] ?? null) ? $merged['shipping_address'] : (is_array($zohoInv['shipping_address'] ?? null) ? $zohoInv['shipping_address'] : []);
+        $billAddr         = is_array($zohoInv['billing_address'] ?? null) ? $zohoInv['billing_address'] : [];
+        $destAddr         = !empty($shipAddr) ? $shipAddr : $billAddr;
+        $transportDetails = is_array($merged['transport_details'] ?? null) ? $merged['transport_details'] : [];
+
+        $vehList  = !empty($merged['vehicle_details']) && is_array($merged['vehicle_details']) ? $merged['vehicle_details'] : [];
+        $firstVeh = is_array($vehList[0] ?? null) ? $vehList[0] : [];
+        $lastVeh  = !empty($vehList) && is_array(end($vehList)) ? end($vehList) : $firstVeh;
 
         $modeMap = [
             '1' => 'Road', 'road' => 'Road',
@@ -978,38 +1025,80 @@ class InvoiceSyncService extends AbstractModuleSyncService
             '3' => 'Air',  'air' => 'Air',
             '4' => 'Ship', 'ship' => 'Ship',
         ];
-        $rawMode = strtolower(trim((string) ($merged['transportation_mode'] ?? ($merged['transport_mode'] ?? ''))));
+        $rawMode = strtolower((string) ($this->firstNonEmpty(
+            $merged['transportation_mode'] ?? null,
+            $merged['transport_mode'] ?? null,
+            $lastVeh['transportation_mode'] ?? null,
+            $lastVeh['transport_mode'] ?? null,
+            $transportDetails['transportation_mode'] ?? null,
+            $transportDetails['transport_mode'] ?? null
+        ) ?? ''));
         $transportMode = $modeMap[$rawMode] ?? ($rawMode !== '' ? ucfirst($rawMode) : null);
 
-        $firstVeh     = is_array($merged['vehicle_details'][0] ?? null) ? $merged['vehicle_details'][0] : [];
-        $fromStateRaw = $merged['from_state_code'] ?? ($firstVeh['from_state'] ?? ($dispatchAddr['state_code'] ?? ($dispatchAddr['state'] ?? get_setting('company_state_code', '33'))));
-        $toStateRaw   = $merged['ship_to_state_code'] ?? ($merged['to_state_code'] ?? ($destAddr['state_code'] ?? ($destAddr['state'] ?? ($zohoInv['place_of_supply'] ?? null))));
+        $fromStateRaw = $this->firstNonEmpty(
+            $merged['from_state_code'] ?? null,
+            $lastVeh['from_state'] ?? null,
+            $firstVeh['from_state'] ?? null,
+            $dispatchAddr['state_code'] ?? null,
+            $dispatchAddr['state'] ?? null,
+            get_setting('company_state_code', '33')
+        );
+        $toStateRaw = $this->firstNonEmpty(
+            $merged['ship_to_state_code'] ?? null,
+            $merged['to_state_code'] ?? null,
+            $destAddr['state_code'] ?? null,
+            $destAddr['state'] ?? null,
+            $zohoInv['place_of_supply'] ?? null
+        );
 
         return [
-            'ewaybill_number'             => $ewbNumber ? trim((string) $ewbNumber) : null,
+            'ewaybill_number'             => $ewbNumber,
             'ewaybill_id'                 => $ewbId,
             'expiry'                      => $ewbExpiry,
             'date'                        => $ewbDate,
             'status'                      => $ewbStatus,
             // Part-A
-            'supply_type'                 => ucfirst(trim((string) ($merged['supply_type'] ?? 'Outward'))),
-            'sub_supply_type'             => ucfirst(trim((string) ($merged['sub_supply_type'] ?? 'Supply'))),
-            'transaction_type'            => $merged['transaction_type'] ?? null,
-            'distance_km'                 => $merged['distance'] ?? ($merged['distance_km'] ?? null),
-            'from_place'                  => $merged['from_place'] ?? ($firstVeh['from_place'] ?? ($dispatchAddr['city'] ?? get_setting('company_city', ''))),
+            'supply_type'                 => ucfirst((string) ($this->firstNonEmpty($merged['supply_type'] ?? null) ?? 'Outward')),
+            'sub_supply_type'             => ucfirst((string) ($this->firstNonEmpty($merged['sub_supply_type'] ?? null) ?? 'Supply')),
+            'transaction_type'            => $this->firstNonEmpty($merged['transaction_type'] ?? null),
+            'distance_km'                 => $this->firstNonEmpty($merged['distance'] ?? null, $merged['distance_km'] ?? null),
+            'from_place'                  => $this->firstNonEmpty(
+                $merged['from_place'] ?? null,
+                $lastVeh['from_place'] ?? null,
+                $firstVeh['from_place'] ?? null,
+                $dispatchAddr['city'] ?? null,
+                $dispatchAddr['place'] ?? null,
+                get_setting('company_city', '')
+            ),
             'from_state_code'             => $this->resolveGstStateCode($fromStateRaw),
-            'from_pincode'                => $merged['from_pincode'] ?? ($dispatchAddr['zip'] ?? get_setting('company_pincode', '')),
-            'to_place'                    => $merged['to_place'] ?? ($destAddr['city'] ?? null),
+            'from_pincode'                => $this->firstNonEmpty($merged['from_pincode'] ?? null, $dispatchAddr['zip'] ?? null, get_setting('company_pincode', '')),
+            'to_place'                    => $this->firstNonEmpty($merged['to_place'] ?? null, $destAddr['city'] ?? null),
             'to_state_code'               => $this->resolveGstStateCode($toStateRaw),
-            'to_pincode'                  => $merged['to_pincode'] ?? ($destAddr['zip'] ?? null),
+            'to_pincode'                  => $this->firstNonEmpty($merged['to_pincode'] ?? null, $destAddr['zip'] ?? null),
             // Part-B
             'transport_mode'              => $transportMode,
-            'vehicle_number'              => $merged['vehicle_number'] ?? ($firstVeh['vehicle_number'] ?? null),
-            'vehicle_type'                => $merged['vehicle_type'] ?? ($firstVeh['vehicle_type'] ?? null),
-            'transporter_name'            => $merged['transporter_name'] ?? null,
-            'transporter_registration_id' => $merged['transporter_registration_id'] ?? ($merged['transporter_gstin'] ?? null),
-            'transporter_doc_number'      => $merged['transporter_document_number'] ?? ($merged['transporter_doc_number'] ?? ($firstVeh['transporter_document_number'] ?? ($merged['document_number'] ?? ($merged['lr_number'] ?? null)))),
-            'transporter_doc_date'        => $merged['transporter_document_date'] ?? ($merged['transporter_doc_date'] ?? ($firstVeh['transporter_document_date'] ?? ($merged['document_date'] ?? null))),
+            'vehicle_number'              => $this->firstNonEmpty($merged['vehicle_number'] ?? null, $lastVeh['vehicle_number'] ?? null, $firstVeh['vehicle_number'] ?? null, $transportDetails['vehicle_number'] ?? null),
+            'vehicle_type'                => $this->firstNonEmpty($merged['vehicle_type'] ?? null, $lastVeh['vehicle_type'] ?? null, $firstVeh['vehicle_type'] ?? null),
+            'transporter_id'              => $this->firstNonEmpty($merged['transporter_id'] ?? null, $transportDetails['transporter_id'] ?? null),
+            'transporter_name'            => $this->firstNonEmpty($merged['transporter_name'] ?? null, $lastVeh['transporter_name'] ?? null, $transportDetails['transporter_name'] ?? null),
+            'transporter_registration_id' => $this->firstNonEmpty($merged['transporter_registration_id'] ?? null, $merged['transporter_gstin'] ?? null, $lastVeh['transporter_registration_id'] ?? null, $transportDetails['transporter_registration_id'] ?? null),
+            'transporter_doc_number'      => $this->firstNonEmpty(
+                $merged['transporter_document_number'] ?? null,
+                $merged['transporter_doc_number'] ?? null,
+                $lastVeh['transporter_document_number'] ?? null,
+                $firstVeh['transporter_document_number'] ?? null,
+                $transportDetails['transporter_document_number'] ?? null,
+                $merged['document_number'] ?? null,
+                $merged['lr_number'] ?? null
+            ),
+            'transporter_doc_date'        => $this->firstNonEmpty(
+                $merged['transporter_document_date'] ?? null,
+                $merged['transporter_doc_date'] ?? null,
+                $lastVeh['transporter_document_date'] ?? null,
+                $firstVeh['transporter_document_date'] ?? null,
+                $transportDetails['transporter_document_date'] ?? null,
+                $merged['document_date'] ?? null
+            ),
         ];
     }
 
@@ -1103,7 +1192,7 @@ class InvoiceSyncService extends AbstractModuleSyncService
                 'from_place', 'from_state_code', 'from_pincode',
                 'to_place', 'to_state_code', 'to_pincode',
                 'transport_mode', 'vehicle_number', 'vehicle_type',
-                'transporter_name', 'transporter_registration_id',
+                'transporter_id', 'transporter_name', 'transporter_registration_id',
                 'transporter_doc_number',
             ];
             foreach ($partFields as $field) {

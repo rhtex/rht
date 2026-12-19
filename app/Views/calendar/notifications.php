@@ -43,44 +43,38 @@ foreach ($chequeNotifications as $c) {
 }
 ?>
 
-<div class="row g-2 mb-3">
-    <div class="col-4">
-        <div class="card border-0 shadow-sm h-100 notif-kpi-card" data-filter="all" style="cursor:pointer;">
-            <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="text-muted small">All Pending</div>
-                    <div class="fs-5 fw-bold text-primary"><?= $cntTotal ?></div>
-                </div>
-                <i class="fas fa-bell text-primary opacity-50 fa-lg"></i>
+<div class="row g-3 mb-3">
+    <div class="col-12 col-sm-4">
+        <div class="notif-kpi-card notif-kpi-primary h-100" data-filter="all">
+            <div>
+                <div class="notif-kpi-label">All Pending</div>
+                <div class="notif-kpi-value"><?= $cntTotal ?></div>
             </div>
+            <div class="notif-kpi-icon"><i class="fas fa-bell"></i></div>
         </div>
     </div>
-    <div class="col-4">
-        <div class="card border-0 shadow-sm h-100 notif-kpi-card" data-filter="overdue" style="cursor:pointer;">
-            <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="text-muted small">Overdue (Past)</div>
-                    <div class="fs-5 fw-bold text-danger"><?= $cntOverdue ?></div>
-                </div>
-                <i class="fas fa-exclamation-circle text-danger opacity-50 fa-lg"></i>
+    <div class="col-6 col-sm-4">
+        <div class="notif-kpi-card notif-kpi-danger h-100" data-filter="overdue">
+            <div>
+                <div class="notif-kpi-label">Overdue (Past)</div>
+                <div class="notif-kpi-value"><?= $cntOverdue ?></div>
             </div>
+            <div class="notif-kpi-icon"><i class="fas fa-exclamation-triangle"></i></div>
         </div>
     </div>
-    <div class="col-4">
-        <div class="card border-0 shadow-sm h-100 notif-kpi-card" data-filter="today" style="cursor:pointer;">
-            <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="text-muted small">Due Today</div>
-                    <div class="fs-5 fw-bold text-warning"><?= $cntToday ?></div>
-                </div>
-                <i class="fas fa-calendar-day text-warning opacity-50 fa-lg"></i>
+    <div class="col-6 col-sm-4">
+        <div class="notif-kpi-card notif-kpi-warning h-100" data-filter="today">
+            <div>
+                <div class="notif-kpi-label">Due Today</div>
+                <div class="notif-kpi-value"><?= $cntToday ?></div>
             </div>
+            <div class="notif-kpi-icon"><i class="fas fa-calendar-day"></i></div>
         </div>
     </div>
 </div>
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+<div class="card border-0 shadow-sm notif-main-card">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div class="d-flex flex-wrap align-items-center gap-2">
             <div class="btn-group btn-group-sm" role="group" aria-label="Category filter">
                 <button type="button" class="btn btn-dark notif-cat-btn active" data-cat="all">
@@ -99,7 +93,7 @@ foreach ($chequeNotifications as $c) {
                 <button type="button" class="btn btn-outline-warning notif-filter-btn" data-filter="today">Today (<?= $cntToday ?>)</button>
             </div>
         </div>
-        <div class="input-group input-group-sm" style="max-width: 280px;">
+        <div class="input-group input-group-sm notif-search-wrap">
             <span class="input-group-text bg-light"><i class="fas fa-search text-muted"></i></span>
             <input type="text" id="notifSearchInput" class="form-control" placeholder="Search task, cheque, party...">
         </div>
@@ -151,14 +145,14 @@ foreach ($chequeNotifications as $c) {
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                        <div class="d-flex align-items-center gap-2 flex-shrink-0 notif-actions">
                                             <span class="badge bg-info text-dark">Cheque</span>
                                             <span class="badge bg-secondary">Received</span>
-                                            <a href="<?= site_url('cheque_deposits/view/' . $c['id']) ?>" class="btn btn-sm btn-outline-secondary py-0 px-2" title="View Cheque">
+                                            <a href="<?= site_url('cheque_deposits/view/' . $c['id']) ?>" class="btn btn-sm btn-info text-white py-0 px-2" title="View Cheque">
                                                 <i class="fas fa-eye"></i>
                                             </a>
                                             <?php if (can('cheque_deposit.edit')): ?>
-                                            <a href="<?= site_url('cheque_deposits/edit/' . $c['id']) ?>" class="btn btn-sm btn-outline-primary py-0 px-2" title="Deposit / Edit Cheque">
+                                            <a href="<?= site_url('cheque_deposits/edit/' . $c['id']) ?>" class="btn btn-sm btn-primary py-0 px-2" title="Deposit / Edit Cheque">
                                                 <i class="fas fa-edit"></i>
                                             </a>
                                             <?php endif; ?>
@@ -231,14 +225,14 @@ foreach ($chequeNotifications as $c) {
                                     </div>
                                 </div>
                             </div>
-                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            <div class="d-flex align-items-center gap-2 flex-shrink-0 notif-actions">
                                 <span class="badge bg-<?= $prioBadge ?>"><?= ucfirst($t['priority']) ?></span>
                                 <span class="badge bg-<?= $stBadge ?>"><?= esc($stLabel) ?></span>
-                                <a href="<?= site_url('calendar/view/' . $t['id']) ?>" class="btn btn-sm btn-outline-secondary py-0 px-2" title="View Task">
+                                <a href="<?= site_url('calendar/view/' . $t['id']) ?>" class="btn btn-sm btn-info text-white py-0 px-2" title="View Task">
                                     <i class="fas fa-eye"></i>
                                 </a>
                                 <?php if (can('calendar.edit')): ?>
-                                <a href="<?= site_url('calendar/edit/' . $t['id']) ?>" class="btn btn-sm btn-outline-primary py-0 px-2" title="Edit Task">
+                                <a href="<?= site_url('calendar/edit/' . $t['id']) ?>" class="btn btn-sm btn-primary py-0 px-2" title="Edit Task">
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 <?php endif; ?>
@@ -258,6 +252,72 @@ foreach ($chequeNotifications as $c) {
 </div>
 
 <style>
+    .notif-kpi-card {
+        border-radius: 14px;
+        padding: 1rem 1.2rem;
+        color: #ffffff;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+        transition: transform 0.16s ease, box-shadow 0.16s ease;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+    }
+    .notif-kpi-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.18);
+    }
+    .notif-kpi-primary { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); }
+    .notif-kpi-danger  { background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%); }
+    .notif-kpi-warning { background: linear-gradient(135deg, #b45309 0%, #f59e0b 100%); }
+    .notif-kpi-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: rgba(255, 255, 255, 0.85);
+        margin-bottom: 0.2rem;
+    }
+    .notif-kpi-value {
+        font-size: 1.65rem;
+        font-weight: 800;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+    }
+    .notif-kpi-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.18);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+    }
+    .notif-main-card {
+        border-radius: 14px;
+        overflow: hidden;
+    }
+    .notif-search-wrap {
+        width: 100%;
+        max-width: 280px;
+    }
+    @media (max-width: 767.98px) {
+        .notif-search-wrap {
+            max-width: 100%;
+        }
+        .notif-actions {
+            width: 100%;
+            justify-content: flex-end;
+            padding-top: 0.35rem;
+            border-top: 1px dashed #e2e8f0;
+        }
+    }
+    .notif-item {
+        padding: 0.85rem 1rem;
+        transition: background-color 0.15s ease;
+    }
     .notif-item.notif-overdue {
         border-left: 4px solid #dc3545;
         background-color: #fff5f5;

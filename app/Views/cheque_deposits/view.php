@@ -265,7 +265,23 @@
                         </tr>
                     <?php else: ?>
                         <?php foreach ($history as $h): ?>
-                            <tr>
+                            <?php
+                                $rowChallan = !empty($h['challan_image'])
+                                    ? $h['challan_image']
+                                    : (in_array($h['action'], ['Deposited', 'Redeposited'], true) && empty($h['challan_image']) && $h === reset($history) ? ($deposit['challan_image'] ?? '') : '');
+                                $hPayload = htmlspecialchars(json_encode([
+                                    'created_at'   => !empty($h['created_at']) ? date('d M Y, h:i A', strtotime($h['created_at'])) : '-',
+                                    'action'       => (string) ($h['action'] ?? '-'),
+                                    'status_from'  => (string) ($h['status_from'] ?? ''),
+                                    'status_to'    => (string) ($h['status_to'] ?? ''),
+                                    'bank'         => !empty($h['bank_name']) ? ($h['bank_name'] . (!empty($h['account_number']) ? ' (' . $h['account_number'] . ')' : '')) : '-',
+                                    'deposit_date' => !empty($h['deposit_date']) ? date('d M Y', strtotime($h['deposit_date'])) : '-',
+                                    'remarks'      => (string) ($h['remarks'] ?? ''),
+                                    'user_name'    => (string) ($h['user_name'] ?? 'System'),
+                                    'challan_url'  => !empty($rowChallan) ? base_url('uploads/cheque_deposits/' . $rowChallan) : '',
+                                ]), ENT_QUOTES, 'UTF-8');
+                            ?>
+                            <tr class="cheque-history-row" data-history="<?= $hPayload ?>" style="cursor: pointer;" title="Click to view full history details">
                                 <td class="small text-muted"><?= !empty($h['created_at']) ? date('d M Y, h:i A', strtotime($h['created_at'])) : '-' ?></td>
                                 <td class="fw-semibold"><?= esc($h['action']) ?></td>
                                 <td>
@@ -277,11 +293,6 @@
                                 <td><?= !empty($h['bank_name']) ? esc($h['bank_name'] . (!empty($h['account_number']) ? ' (' . $h['account_number'] . ')' : '')) : '-' ?></td>
                                 <td><?= !empty($h['deposit_date']) ? date('d M Y', strtotime($h['deposit_date'])) : '-' ?></td>
                                 <td>
-                                    <?php
-                                        $rowChallan = !empty($h['challan_image'])
-                                            ? $h['challan_image']
-                                            : (in_array($h['action'], ['Deposited', 'Redeposited'], true) && empty($h['challan_image']) && $h === reset($history) ? ($deposit['challan_image'] ?? '') : '');
-                                    ?>
                                     <?php if (!empty($rowChallan)): ?>
                                         <a href="<?= base_url('uploads/cheque_deposits/' . $rowChallan) ?>" class="d-inline-flex align-items-center gap-1 text-decoration-none erp-img-view" data-img-title="Deposit Challan" title="View Challan">
                                             <img src="<?= base_url('uploads/cheque_deposits/' . $rowChallan) ?>" alt="Challan" class="img-thumbnail" style="max-height: 44px;">
@@ -298,6 +309,22 @@
                     <?php endif; ?>
                 </tbody>
             </table>
+        </div>
+    </div>
+</div>
+
+<!-- Cheque History Detail Modal -->
+<div class="modal fade" id="chequeHistoryDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white py-2">
+                <h6 class="modal-title fw-bold mb-0"><i class="fas fa-history me-2"></i>Cheque History Details</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="chequeHistoryDetailBody"></div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
         </div>
     </div>
 </div>
@@ -954,6 +981,39 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!isOther) vGenOtherInp.value = '';
         });
     }
+
+    function escHist(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('a, button')) return;
+        const row = e.target.closest('.cheque-history-row');
+        if (!row) return;
+        try {
+            const d = JSON.parse(row.getAttribute('data-history') || '{}');
+            const stText = (d.status_from ? (escHist(d.status_from) + ' &rarr; ') : '') + '<strong>' + escHist(d.status_to || '-') + '</strong>';
+            let html = '<table class="table table-sm table-borderless mb-0">'
+                + '<tr><th class="text-muted" width="36%">Action</th><td><span class="badge bg-primary">' + escHist(d.action) + '</span></td></tr>'
+                + '<tr><th class="text-muted">Date / Time</th><td>' + escHist(d.created_at) + '</td></tr>'
+                + '<tr><th class="text-muted">Status</th><td>' + stText + '</td></tr>'
+                + '<tr><th class="text-muted">Bank Account</th><td>' + escHist(d.bank) + '</td></tr>'
+                + '<tr><th class="text-muted">Deposit Date</th><td>' + escHist(d.deposit_date) + '</td></tr>'
+                + '<tr><th class="text-muted">Updated By</th><td>' + escHist(d.user_name) + '</td></tr>'
+                + '</table>'
+                + '<div class="mt-2 pt-2 border-top"><div class="small text-muted fw-semibold mb-1">Remarks / Details</div>'
+                + '<div class="p-2 bg-light rounded small" style="white-space: pre-wrap;">' + escHist(d.remarks || '-') + '</div></div>';
+            if (d.challan_url) {
+                html += '<div class="mt-3 pt-2 border-top text-center">'
+                    + '<div class="small text-muted fw-semibold mb-1">Challan Image</div>'
+                    + '<a href="' + escHist(d.challan_url) + '" class="erp-img-view" data-img-title="Deposit Challan">'
+                    + '<img src="' + escHist(d.challan_url) + '" alt="Challan" class="img-thumbnail" style="max-height: 200px;">'
+                    + '</a></div>';
+            }
+            document.getElementById('chequeHistoryDetailBody').innerHTML = html;
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('chequeHistoryDetailModal')).show();
+        } catch (err) {}
+    });
 });
 </script>
 <?= $this->endSection() ?>

@@ -211,7 +211,7 @@
                                                     onclick="openGeneralRescheduleModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['deposit_date'] ?? '') ?>')">
                                                     <i class="fas fa-calendar-alt"></i>
                                                 </button>
-                                                <button type="button" class="btn btn-outline-warning text-dark" title="Balance Failed / Reschedule Deposit Date"
+                                                <button type="button" class="btn btn-outline-warning text-dark" title="Balance Failed"
                                                     onclick="openRescheduleModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['deposit_date'] ?? '') ?>')">
                                                     <i class="fas fa-calendar-times"></i>
                                                 </button>
@@ -224,7 +224,7 @@
                                                     onclick="openGeneralRescheduleModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['deposit_date'] ?? '') ?>')">
                                                     <i class="fas fa-calendar-alt"></i>
                                                 </button>
-                                                <button type="button" class="btn btn-outline-warning text-dark" title="Balance Failed / Reschedule Deposit Date"
+                                                <button type="button" class="btn btn-outline-warning text-dark" title="Balance Failed"
                                                     onclick="openRescheduleModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['deposit_date'] ?? '') ?>')">
                                                     <i class="fas fa-calendar-times"></i>
                                                 </button>
@@ -506,7 +506,7 @@ document.addEventListener('click', function(e) {
             <input type="hidden" name="reschedule_type" value="balance_failed">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header bg-warning text-dark">
-                    <h5 class="modal-title fw-bold"><i class="fas fa-calendar-times me-2"></i> Balance Failed / Reschedule <span id="rescheduleChequeNo"></span></h5>
+                    <h5 class="modal-title fw-bold"><i class="fas fa-calendar-times me-2"></i> Balance Failed <span id="rescheduleChequeNo"></span></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">

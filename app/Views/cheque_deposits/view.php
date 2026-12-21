@@ -30,7 +30,7 @@
                     <i class="fas fa-calendar-alt me-1"></i> Reschedule
                 </button>
                 <button type="button" class="btn btn-sm btn-warning text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#rescheduleModal">
-                    <i class="fas fa-calendar-times me-1"></i> Balance Failed / Reschedule
+                    <i class="fas fa-calendar-times me-1"></i> Balance Failed
                 </button>
             <?php elseif ($deposit['status'] === 'Deposited'): ?>
                 <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#clearModal">
@@ -40,7 +40,7 @@
                     <i class="fas fa-calendar-alt me-1"></i> Reschedule
                 </button>
                 <button type="button" class="btn btn-sm btn-warning text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#rescheduleModal">
-                    <i class="fas fa-calendar-times me-1"></i> Balance Failed / Reschedule
+                    <i class="fas fa-calendar-times me-1"></i> Balance Failed
                 </button>
                 <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#bounceModal">
                     <i class="fas fa-times me-1"></i> Mark Bounced
@@ -441,7 +441,7 @@
             <input type="hidden" name="reschedule_type" value="balance_failed">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header bg-warning text-dark">
-                    <h5 class="modal-title fw-bold"><i class="fas fa-calendar-times me-2"></i> Balance Failed / Reschedule #<?= esc($deposit['cheque_number']) ?></h5>
+                    <h5 class="modal-title fw-bold"><i class="fas fa-calendar-times me-2"></i> Balance Failed #<?= esc($deposit['cheque_number']) ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">

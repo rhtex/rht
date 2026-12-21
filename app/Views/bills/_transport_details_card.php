@@ -1,0 +1,55 @@
+<?php
+$trType = trim((string) ($bill['transport_type'] ?? ''));
+$trName = trim((string) ($bill['transport_name'] ?? ''));
+$trCost = (float) ($bill['transport_cost'] ?? 0);
+$trGst  = (float) ($bill['transport_gst'] ?? 0);
+$trDel  = (float) ($bill['transport_delivery_charges'] ?? 0);
+$trLr   = trim((string) ($bill['transport_lr_image'] ?? ''));
+$hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel > 0 || $trLr !== '');
+?>
+<?php if ($hasTransportInfo): ?>
+<div class="card card-outline card-info shadow-sm mb-3">
+    <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
+        <h6 class="card-title m-0 fw-bold"><i class="fas fa-truck text-info me-1"></i> Transport &amp; Delivery Details</h6>
+        <?php if ($trType !== ''): ?>
+            <span class="badge bg-info text-dark"><?= esc($trType) ?></span>
+        <?php endif; ?>
+    </div>
+    <div class="card-body py-2">
+        <div class="row g-2 align-items-center small">
+            <div class="col-6 col-md-3">
+                <div class="text-muted">Transport Type</div>
+                <div class="fw-semibold"><?= esc($trType ?: '-') ?></div>
+            </div>
+            <?php if ($trType === 'Transport'): ?>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted">Transport Name</div>
+                    <div class="fw-semibold"><?= esc($trName ?: '-') ?></div>
+                </div>
+            <?php endif; ?>
+            <div class="col-6 col-md-2">
+                <div class="text-muted">Transport Cost</div>
+                <div class="fw-semibold">₹<?= number_format($trCost, 2) ?></div>
+            </div>
+            <?php if ($trType === 'Transport'): ?>
+                <div class="col-6 col-md-2">
+                    <div class="text-muted">Transport GST</div>
+                    <div class="fw-semibold"><?= rtrim(rtrim(number_format($trGst, 2), '0'), '.') ?>%</div>
+                </div>
+                <div class="col-6 col-md-2">
+                    <div class="text-muted">Delivery Charges</div>
+                    <div class="fw-semibold">₹<?= number_format($trDel, 2) ?></div>
+                </div>
+                <?php if ($trLr !== ''): ?>
+                    <div class="col-12 mt-2 pt-2 border-top">
+                        <div class="text-muted mb-1"><i class="fas fa-image text-primary me-1"></i> Transport LR Image</div>
+                        <a href="<?= base_url(ltrim($trLr, '/')) ?>" class="erp-img-view" data-img-title="Transport LR Image">
+                            <img src="<?= base_url(ltrim($trLr, '/')) ?>" alt="Transport LR Image" class="img-thumbnail" style="max-height: 110px;">
+                        </a>
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+<?php endif; ?>

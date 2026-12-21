@@ -17,7 +17,7 @@
 
     <form id="billForm"
         action="<?= ($bill && empty($is_clone)) ? site_url('bills/update/' . $bill['id']) : site_url('bills/store') ?>"
-        method="post">
+        method="post" enctype="multipart/form-data">
         <?= csrf_field() ?>
         <input type="hidden" name="is_inter_state" id="isInterStateField"
             value="<?= $bill['is_inter_state'] ?? 0 ?>">
@@ -569,8 +569,89 @@
 
         <!-- BOTTOM ROW: Notes/Terms & Summary Totals -->
         <div class="row g-0 border-top">
-            <!-- Left: Notes & Terms -->
+            <!-- Left: Transport Details, Notes & Terms -->
             <div class="col-lg-7 p-3 border-bottom border-bottom-lg-0 border-end-lg">
+                <?php
+                    $selTrType  = old('transport_type', $bill['transport_type'] ?? 'Vendor Delivery');
+                    $selTrName  = old('transport_name', $bill['transport_name'] ?? '');
+                    $selTrCost  = old('transport_cost', $bill['transport_cost'] ?? 0);
+                    $selTrGst   = old('transport_gst', $bill['transport_gst'] ?? 0);
+                    $selTrDel   = old('transport_delivery_charges', $bill['transport_delivery_charges'] ?? 0);
+                    $existingLr = empty($is_clone) ? ($bill['transport_lr_image'] ?? '') : '';
+                    $knownTrNames = array_column($transports ?? [], 'transport_name');
+                    $isTrMode   = ($selTrType === 'Transport');
+                ?>
+                <div class="border rounded p-3 mb-3 bg-light">
+                    <div class="fw-bold text-primary small text-uppercase mb-2">
+                        <i class="fas fa-truck me-1"></i> Transport &amp; Delivery Details
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-12 col-sm-6 col-md-4">
+                            <label class="form-label">Transport Type</label>
+                            <select name="transport_type" id="billTransportType" class="form-select form-select-sm no-select2">
+                                <option value="Transport" <?= $selTrType === 'Transport' ? 'selected' : '' ?>>Transport</option>
+                                <option value="Self Pickup" <?= $selTrType === 'Self Pickup' ? 'selected' : '' ?>>Self Pickup</option>
+                                <option value="Vendor Delivery" <?= $selTrType === 'Vendor Delivery' ? 'selected' : '' ?>>Vendor Delivery</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-md-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                            <label class="form-label">Transport Name</label>
+                            <select name="transport_name" id="billTransportName" class="form-select form-select-sm select2">
+                                <option value="">-- Select Transport --</option>
+                                <?php foreach ($transports ?? [] as $tr): ?>
+                                    <?php
+                                        $tName   = (string) ($tr['transport_name'] ?? '');
+                                        $tBranch = trim((string) ($tr['branch'] ?? ''));
+                                        if (strcasecmp($tBranch, 'Main Branch') === 0) {
+                                            $tBranch = '';
+                                        }
+                                        $tLabel = $tName . ($tBranch !== '' ? ' (' . $tBranch . ')' : '');
+                                    ?>
+                                    <option value="<?= esc($tName) ?>" <?= $selTrName === $tName ? 'selected' : '' ?>><?= esc($tLabel) ?></option>
+                                <?php endforeach; ?>
+                                <?php if ($selTrName !== '' && !in_array($selTrName, $knownTrNames, true)): ?>
+                                    <option value="<?= esc($selTrName) ?>" selected><?= esc($selTrName) ?></option>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-md-4">
+                            <label class="form-label">Transport Cost (₹)</label>
+                            <input type="number" step="0.01" min="0" name="transport_cost" id="billTransportCost" class="form-control form-control-sm text-end" value="<?= esc($selTrCost) ?>">
+                        </div>
+                        <div class="col-6 col-md-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                            <label class="form-label">Transport GST (%)</label>
+                            <select name="transport_gst" id="billTransportGst" class="form-select form-select-sm no-select2">
+                                <?php foreach ([0, 5, 12, 18, 28] as $gp): ?>
+                                    <option value="<?= $gp ?>" <?= ((float) $selTrGst === (float) $gp) ? 'selected' : '' ?>><?= $gp ?>%</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                            <label class="form-label">Delivery Charges (₹)</label>
+                            <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="billTransportDelivery" class="form-control form-control-sm text-end" value="<?= esc($selTrDel) ?>">
+                        </div>
+                        <div class="col-12 col-md-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                            <label class="form-label">Transport LR Image</label>
+                            <div class="input-group input-group-sm">
+                                <input type="file" name="transport_lr_image" id="billTransportLrImage" class="form-control" accept="image/*">
+                                <button type="button" id="billTransportCameraBtn" class="btn btn-outline-primary d-xl-none" title="Take Photo">
+                                    <i class="fas fa-camera"></i>
+                                </button>
+                            </div>
+                            <input type="file" id="billTransportCameraInput" class="d-none" accept="image/*" capture="environment">
+                            <div id="billTransportLrPreview" class="mt-2 <?= empty($existingLr) ? 'd-none' : '' ?>">
+                                <?php if (!empty($existingLr)): ?>
+                                    <a href="<?= base_url($existingLr) ?>" class="erp-img-view" data-img-title="Transport LR Image">
+                                        <img src="<?= base_url($existingLr) ?>" alt="Transport LR" class="img-thumbnail" style="max-height: 80px;">
+                                    </a>
+                                <?php else: ?>
+                                    <img src="" alt="Transport LR Preview" class="img-thumbnail" style="max-height: 80px;">
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="mb-3">
                     <label class="form-label"><i class="fas fa-sticky-note me-1"></i> Vendor / Purchase Notes</label>
                     <textarea name="notes" class="form-control" rows="2" placeholder="Internal purchase notes..."><?= esc($bill['notes'] ?? '') ?></textarea>
@@ -1320,6 +1401,56 @@ document.addEventListener('DOMContentLoaded', function() {
             modal.show();
         }
     });
+
+    // Transport Type toggle
+    function toggleBillTransportFields() {
+        const isTransport = ($('#billTransportType').val() === 'Transport');
+        $('.bill-transport-only').toggleClass('d-none', !isTransport);
+        if (!isTransport) {
+            $('#billTransportGst').val('0');
+            $('#billTransportDelivery').val('0');
+        }
+    }
+    $('#billTransportType').on('change', toggleBillTransportFields);
+    toggleBillTransportFields();
+
+    // Transport LR Image preview + mobile camera capture
+    const lrInp  = document.getElementById('billTransportLrImage');
+    const lrPrev = document.getElementById('billTransportLrPreview');
+    const lrCamBtn = document.getElementById('billTransportCameraBtn');
+    const lrCamInp = document.getElementById('billTransportCameraInput');
+    function previewBillLr(file) {
+        if (!file || !lrPrev) return;
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            let img = lrPrev.querySelector('img');
+            if (!img) {
+                lrPrev.innerHTML = '<img src="" alt="Transport LR Preview" class="img-thumbnail" style="max-height: 80px;">';
+                img = lrPrev.querySelector('img');
+            }
+            img.src = ev.target.result;
+            lrPrev.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+    }
+    if (lrInp) {
+        lrInp.addEventListener('change', function() {
+            if (this.files && this.files[0]) previewBillLr(this.files[0]);
+        });
+    }
+    if (lrCamBtn && lrCamInp) {
+        lrCamBtn.addEventListener('click', function() { lrCamInp.value = ''; lrCamInp.click(); });
+        lrCamInp.addEventListener('change', function() {
+            if (!this.files || !this.files.length) return;
+            const file = this.files[0];
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                lrInp.files = dt.files;
+            } catch (e) {}
+            previewBillLr(file);
+        });
+    }
 });
 </script>
 <?= $this->endSection() ?>

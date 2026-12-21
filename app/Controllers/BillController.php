@@ -30,6 +30,102 @@ class BillController extends BaseController
         $this->bankAccountModel = new BankAccountModel();
         $this->taxModel = new \App\Models\TaxModel();
         $this->accountingModel = new \App\Models\AccountingModel();
+        $this->ensureBillTransportColumns();
+    }
+
+    private function ensureBillTransportColumns(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('bills')) {
+            return;
+        }
+        if (!$db->fieldExists('transport_type', 'bills')) {
+            $db->query("ALTER TABLE `bills` ADD COLUMN `transport_type` VARCHAR(40) NULL DEFAULT 'Vendor Delivery' AFTER `shipping_charge`");
+        }
+        if (!$db->fieldExists('transport_name', 'bills')) {
+            $db->query("ALTER TABLE `bills` ADD COLUMN `transport_name` VARCHAR(150) NULL DEFAULT NULL AFTER `transport_type`");
+        }
+        if (!$db->fieldExists('transport_cost', 'bills')) {
+            $db->query("ALTER TABLE `bills` ADD COLUMN `transport_cost` DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER `transport_name`");
+        }
+        if (!$db->fieldExists('transport_gst', 'bills')) {
+            $db->query("ALTER TABLE `bills` ADD COLUMN `transport_gst` DECIMAL(5,2) NOT NULL DEFAULT 0.00 AFTER `transport_cost`");
+        }
+        if (!$db->fieldExists('transport_delivery_charges', 'bills')) {
+            $db->query("ALTER TABLE `bills` ADD COLUMN `transport_delivery_charges` DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER `transport_gst`");
+        }
+        if (!$db->fieldExists('transport_lr_image', 'bills')) {
+            $db->query("ALTER TABLE `bills` ADD COLUMN `transport_lr_image` VARCHAR(255) NULL DEFAULT NULL AFTER `transport_delivery_charges`");
+        }
+    }
+
+    private function getTransportsList(): array
+    {
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('transports')) {
+            return [];
+        }
+        return $db->table('transports')
+            ->select('id, transport_name, branch, transport_type')
+            ->orderBy('transport_name', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+
+    private function extractTransportData(?array $existingBill = null): array
+    {
+        $allowedTypes = ['Transport', 'Self Pickup', 'Vendor Delivery'];
+        $tType = trim((string) ($this->request->getPost('transport_type') ?? 'Vendor Delivery'));
+        if (!in_array($tType, $allowedTypes, true)) {
+            $tType = 'Vendor Delivery';
+        }
+
+        $tCost = max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0));
+        $data = [
+            'transport_type'             => $tType,
+            'transport_name'             => null,
+            'transport_cost'             => round($tCost, 2),
+            'transport_gst'              => 0.00,
+            'transport_delivery_charges' => 0.00,
+            'transport_lr_image'         => null,
+        ];
+
+        if ($tType === 'Transport') {
+            $data['transport_name']             = trim((string) ($this->request->getPost('transport_name') ?? '')) ?: null;
+            $data['transport_gst']              = round(max(0.0, (float) ($this->request->getPost('transport_gst') ?? 0)), 2);
+            $data['transport_delivery_charges'] = round(max(0.0, (float) ($this->request->getPost('transport_delivery_charges') ?? 0)), 2);
+            $data['transport_lr_image']         = $existingBill['transport_lr_image'] ?? null;
+
+            $lrFile = $this->request->getFile('transport_lr_image');
+            if ($lrFile && $lrFile->isValid() && !$lrFile->hasMoved()) {
+                $ext = strtolower($lrFile->getExtension());
+                if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) && $lrFile->getSizeByUnit('mb') <= 15) {
+                    $uploadDir = FCPATH . 'uploads/bill_transport';
+                    if (!is_dir($uploadDir)) {
+                        mkdir($uploadDir, 0775, true);
+                    }
+                    $newName = $lrFile->getRandomName();
+                    $lrFile->move($uploadDir, $newName);
+                    \App\Libraries\ImageCompressor::compress($uploadDir . '/' . $newName);
+
+                    if (!empty($existingBill['transport_lr_image'])) {
+                        $oldPath = FCPATH . ltrim((string) $existingBill['transport_lr_image'], '/');
+                        if (is_file($oldPath)) {
+                            @unlink($oldPath);
+                        }
+                    }
+                    $data['transport_lr_image'] = 'uploads/bill_transport/' . $newName;
+                }
+            }
+        }
+
+        return $data;
     }
 
     public function index()
@@ -192,6 +288,7 @@ class BillController extends BaseController
         $data['products'] = $this->productModel->getProductsWithCategory();
         $data['taxes'] = $this->taxModel->where('status', 'Active')->findAll();
         $data['expense_categories'] = (new \App\Models\ExpenseCategoryModel())->where('status', 'active')->orderBy('category_name', 'ASC')->findAll();
+        $data['transports'] = $this->getTransportsList();
         $data['title'] = 'Create Purchase Bill';
         $data['bill'] = null;
         $data['is_clone'] = false;
@@ -246,6 +343,7 @@ class BillController extends BaseController
             'products'   => $this->productModel->getProductsWithCategory(),
             'taxes'               => $this->taxModel->where('status', 'Active')->findAll(),
             'expense_categories' => (new \App\Models\ExpenseCategoryModel())->where('status', 'active')->orderBy('category_name', 'ASC')->findAll(),
+            'transports'         => $this->getTransportsList(),
             'title'      => 'Clone Purchase Bill',
             'bill'       => $src,
             'is_clone'   => true,
@@ -284,7 +382,7 @@ class BillController extends BaseController
             'status' => 'Draft',
             'created_by' => session('user_id'),
             'updated_by' => session('user_id'),
-        ];
+        ] + $this->extractTransportData(null);
 
         if (!$this->billModel->insert($billData)) {
             $db->transRollback();
@@ -444,6 +542,7 @@ class BillController extends BaseController
         $data['products'] = $this->productModel->getProductsWithCategory();
         $data['taxes'] = $this->taxModel->where('status', 'Active')->findAll();
         $data['expense_categories'] = (new \App\Models\ExpenseCategoryModel())->where('status', 'active')->orderBy('category_name', 'ASC')->findAll();
+        $data['transports'] = $this->getTransportsList();
         $data['title'] = 'Edit Bill #' . $data['bill']['bill_number'];
         $data['vendor_pos'] = $this->vendorPurchaseOrdersList((int) ($data['bill']['vendor_id'] ?? 0));
 
@@ -477,7 +576,7 @@ class BillController extends BaseController
             'adjustment_amount' => (float) ($this->request->getPost('adjustment_amount') ?? 0),
             'is_inter_state' => $this->request->getPost('is_inter_state') ?? 0,
             'updated_by' => session('user_id'),
-        ];
+        ] + $this->extractTransportData($bill);
 
         if (!$this->billModel->update($id, $billData)) {
             log_message('error', 'Bill update failed: ' . json_encode($this->billModel->errors()));

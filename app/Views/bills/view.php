@@ -182,6 +182,7 @@ $color = $statusColors[$bill['status']] ?? 'secondary';
     </div>
 
     <?= view('bills/_bill_copy_card', ['bill' => $bill]) ?>
+    <?= view('bills/_transport_details_card', ['bill' => $bill]) ?>
 
     <!-- Line Items Table -->
     <?php

@@ -27,7 +27,7 @@ class ChequeDepositController extends BaseController
     public function index()
     {
         $filters = [
-            'status'          => $this->request->getGet('status') ?: 'all',
+            'status'          => $this->request->getGet('status') ?: 'active',
             'customer_id'     => $this->request->getGet('customer_id') ?: '',
             'bank_account_id' => $this->request->getGet('bank_account_id') ?: '',
             'search'          => $this->request->getGet('search') ?: '',

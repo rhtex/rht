@@ -70,8 +70,11 @@ class ChequeDepositModel extends Model
             ->join('invoice_payments', 'invoice_payments.id = cheque_deposits.invoice_payment_id', 'left')
             ->join('invoices', 'invoices.id = invoice_payments.invoice_id', 'left');
 
-        if (!empty($filters['status']) && $filters['status'] !== 'all') {
-            $builder->where('cheque_deposits.status', $filters['status']);
+        $statusFilter = $filters['status'] ?? 'active';
+        if ($statusFilter === '' || $statusFilter === 'active') {
+            $builder->where('cheque_deposits.status !=', 'Cleared');
+        } elseif ($statusFilter !== 'all') {
+            $builder->where('cheque_deposits.status', $statusFilter);
         }
         if (!empty($filters['customer_id'])) {
             $builder->where('cheque_deposits.customer_id', (int) $filters['customer_id']);
@@ -101,16 +104,18 @@ class ChequeDepositModel extends Model
             ->findAll();
 
         $stats = [
-            'total_count'     => 0,
-            'total_amount'    => 0.0,
-            'received_count'  => 0,
-            'received_amount' => 0.0,
-            'deposited_count' => 0,
-            'deposited_amount'=> 0.0,
-            'cleared_count'   => 0,
-            'cleared_amount'  => 0.0,
-            'bounced_count'   => 0,
-            'bounced_amount'  => 0.0,
+            'total_count'        => 0,
+            'total_amount'       => 0.0,
+            'received_count'     => 0,
+            'received_amount'    => 0.0,
+            'rescheduled_count'  => 0,
+            'rescheduled_amount' => 0.0,
+            'deposited_count'    => 0,
+            'deposited_amount'   => 0.0,
+            'cleared_count'      => 0,
+            'cleared_amount'     => 0.0,
+            'bounced_count'      => 0,
+            'bounced_amount'     => 0.0,
         ];
 
         foreach ($rows as $r) {

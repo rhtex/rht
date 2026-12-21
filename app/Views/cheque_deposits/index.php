@@ -38,10 +38,10 @@
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="bt-stat bt-g-green">
-            <div class="bt-stat-label">Cleared</div>
-            <div class="bt-stat-value"><?= (int) ($stats['cleared_count'] ?? 0) ?></div>
-            <div class="small opacity-75">₹<?= format_inr((float) ($stats['cleared_amount'] ?? 0)) ?></div>
+        <div class="bt-stat bt-g-teal">
+            <div class="bt-stat-label">Rescheduled</div>
+            <div class="bt-stat-value"><?= (int) ($stats['rescheduled_count'] ?? 0) ?></div>
+            <div class="small opacity-75">₹<?= format_inr((float) ($stats['rescheduled_amount'] ?? 0)) ?></div>
         </div>
     </div>
 </div>
@@ -52,7 +52,7 @@
         <span><i class="fas fa-filter me-1"></i> Filters</span>
         <i class="fas fa-plus filter-toggle-icon"></i>
     </div>
-    <div id="filterCollapse" class="collapse <?= (!empty($filters['search']) || ($filters['status'] ?? 'all') !== 'all' || !empty($filters['customer_id']) || !empty($filters['bank_account_id'])) ? 'show' : '' ?>">
+    <div id="filterCollapse" class="collapse <?= (!empty($filters['search']) || !in_array(($filters['status'] ?? 'active'), ['active', ''], true) || !empty($filters['customer_id']) || !empty($filters['bank_account_id'])) ? 'show' : '' ?>">
         <div class="card-body py-2">
             <form method="get" action="<?= site_url('cheque_deposits') ?>" class="row g-2 align-items-end">
                 <div class="col-md-3">
@@ -62,7 +62,8 @@
                 <div class="col-md-2">
                     <label class="form-label mb-1">Status</label>
                     <select name="status" class="form-select form-select-sm">
-                        <option value="all" <?= ($filters['status'] ?? 'all') === 'all' ? 'selected' : '' ?>>All Statuses</option>
+                        <option value="active" <?= ($filters['status'] ?? 'active') === 'active' ? 'selected' : '' ?>>Without Cleared</option>
+                        <option value="all" <?= ($filters['status'] ?? 'active') === 'all' ? 'selected' : '' ?>>All Statuses</option>
                         <?php foreach (['Received', 'Rescheduled', 'Deposited', 'Cleared', 'Bounced'] as $st): ?>
                             <option value="<?= $st ?>" <?= ($filters['status'] ?? '') === $st ? 'selected' : '' ?>><?= $st ?></option>
                         <?php endforeach; ?>

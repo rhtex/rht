@@ -207,7 +207,7 @@ class ChequeDepositModel extends Model
     }
 
     /**
-     * Get cheques received on or before today that have not been deposited yet (status = 'Received').
+     * Get undeposited cheques (Received or Rescheduled) whose deposit date (or cheque date if deposit date is empty) is on or before today.
      */
     public function getPendingNotifications(): array
     {
@@ -227,8 +227,8 @@ class ChequeDepositModel extends Model
             ->join('invoice_payments ip', 'ip.id = cd.invoice_payment_id', 'left')
             ->join('invoices i', 'i.id = ip.invoice_id', 'left')
             ->whereIn('cd.status', ['Received', 'Rescheduled'])
-            ->where('cd.cheque_date <=', date('Y-m-d'))
-            ->orderBy('cd.cheque_date', 'ASC')
+            ->where('COALESCE(cd.deposit_date, cd.cheque_date) <=', date('Y-m-d'))
+            ->orderBy('COALESCE(cd.deposit_date, cd.cheque_date)', 'ASC', false)
             ->orderBy('cd.id', 'ASC')
             ->get()
             ->getResultArray();

@@ -32,7 +32,8 @@
                         }
                     }
                     foreach ($hdrChequeNotifs as $hc) {
-                        if ((string) $hc['cheque_date'] < $hdrToday) {
+                        $hcDueDate = !empty($hc['deposit_date']) ? (string) $hc['deposit_date'] : (string) $hc['cheque_date'];
+                        if ($hcDueDate < $hdrToday) {
                             $hdrOverdueCount++;
                         }
                     }
@@ -60,19 +61,28 @@
                                 </div>
                             <?php else: ?>
                                 <?php foreach ($hdrChequeNotifs as $hc): ?>
-                                    <?php $hcOverdue = (string) $hc['cheque_date'] < $hdrToday; ?>
+                                    <?php
+                                        $hcDueDate      = !empty($hc['deposit_date']) ? (string) $hc['deposit_date'] : (string) $hc['cheque_date'];
+                                        $hcOverdue      = $hcDueDate < $hdrToday;
+                                        $hcRescheduled  = (($hc['status'] ?? '') === 'Rescheduled');
+                                    ?>
                                     <a href="<?= site_url('cheque_deposits/view/' . $hc['id']) ?>" class="dropdown-item py-2 px-3 border-bottom <?= $hcOverdue ? 'bg-danger-subtle bg-opacity-25' : '' ?>" style="white-space: normal;">
                                         <div class="d-flex justify-content-between align-items-start gap-2">
-                                            <span class="fw-semibold text-dark small text-truncate" style="max-width: 220px;">
+                                            <span class="fw-semibold text-dark small text-truncate" style="max-width: 210px;">
                                                 <i class="fas fa-money-check-alt text-info me-1"></i>Cheque #<?= esc($hc['cheque_number']) ?> — <?= esc($hc['customer_name'] ?? 'Customer') ?>
                                             </span>
-                                            <span class="badge <?= $hcOverdue ? 'bg-danger' : 'bg-warning text-dark' ?> flex-shrink-0" style="font-size: 0.65rem;">
-                                                <?= $hcOverdue ? 'Not Deposited' : 'Due Today' ?>
+                                            <span class="d-inline-flex gap-1 flex-shrink-0">
+                                                <?php if ($hcRescheduled): ?>
+                                                    <span class="badge bg-info text-dark" style="font-size: 0.65rem;">Rescheduled</span>
+                                                <?php endif; ?>
+                                                <span class="badge <?= $hcOverdue ? 'bg-danger' : 'bg-warning text-dark' ?>" style="font-size: 0.65rem;">
+                                                    <?= $hcOverdue ? 'Not Deposited' : 'Due Today' ?>
+                                                </span>
                                             </span>
                                         </div>
                                         <div class="d-flex justify-content-between align-items-center mt-1" style="font-size: 0.72rem;">
                                             <span class="<?= $hcOverdue ? 'text-danger fw-semibold' : 'text-muted' ?>">
-                                                <i class="far fa-calendar-alt me-1"></i><?= date('d M, Y', strtotime($hc['cheque_date'])) ?>
+                                                <i class="far fa-calendar-alt me-1"></i><?= date('d M, Y', strtotime($hcDueDate)) ?>
                                                 <?= !empty($hc['cheque_bank_name']) ? ' · ' . esc($hc['cheque_bank_name']) : '' ?>
                                             </span>
                                             <span class="fw-semibold text-dark">

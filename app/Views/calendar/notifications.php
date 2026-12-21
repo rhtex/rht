@@ -35,7 +35,8 @@ foreach ($notifications as $n) {
     }
 }
 foreach ($chequeNotifications as $c) {
-    if ((string) $c['cheque_date'] < $today) {
+    $cDueDate = !empty($c['deposit_date']) ? (string) $c['deposit_date'] : (string) $c['cheque_date'];
+    if ($cDueDate < $today) {
         $cntOverdue++;
     } else {
         $cntToday++;
@@ -118,11 +119,15 @@ foreach ($chequeNotifications as $c) {
                         </div>
                         <div class="list-group list-group-flush">
                             <?php foreach ($chequeNotifications as $cIdx => $c): ?>
-                                <?php $cOverdue = (string) $c['cheque_date'] < $today; ?>
+                                <?php
+                                    $cDueDate      = !empty($c['deposit_date']) ? (string) $c['deposit_date'] : (string) $c['cheque_date'];
+                                    $cOverdue      = $cDueDate < $today;
+                                    $cRescheduled  = (($c['status'] ?? '') === 'Rescheduled');
+                                ?>
                                 <div class="list-group-item notif-item <?= $cOverdue ? 'notif-overdue' : '' ?>"
                                      data-cat="cheques"
                                      data-kind="<?= $cOverdue ? 'overdue' : 'today' ?>"
-                                     data-search="<?= esc(strtolower('cheque ' . ($c['cheque_number'] ?? '') . ' ' . ($c['customer_name'] ?? '') . ' ' . ($c['cheque_bank_name'] ?? '') . ' ' . ($c['deposit_number'] ?? ''))) ?>">
+                                     data-search="<?= esc(strtolower('cheque ' . ($c['cheque_number'] ?? '') . ' ' . ($c['customer_name'] ?? '') . ' ' . ($c['cheque_bank_name'] ?? '') . ' ' . ($c['deposit_number'] ?? '') . ' ' . ($c['status'] ?? ''))) ?>">
                                     <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
                                         <div class="d-flex align-items-start gap-2" style="min-width: 0; flex: 1;">
                                             <span class="badge bg-light text-dark border mt-1">#<?= $cIdx + 1 ?></span>
@@ -133,7 +138,7 @@ foreach ($chequeNotifications as $c) {
                                                 </a>
                                                 <div class="d-flex flex-wrap align-items-center gap-2 mt-1 small">
                                                     <span class="<?= $cOverdue ? 'text-danger fw-semibold' : 'text-muted' ?>">
-                                                        <i class="far fa-calendar-alt me-1"></i><?= date('d M, Y', strtotime($c['cheque_date'])) ?>
+                                                        <i class="far fa-calendar-alt me-1"></i><?= $cRescheduled ? 'Rescheduled Deposit: ' : 'Deposit Date: ' ?><?= date('d M, Y', strtotime($cDueDate)) ?>
                                                     </span>
                                                     <span class="badge <?= $cOverdue ? 'bg-danger' : 'bg-warning text-dark' ?>">
                                                         <?= $cOverdue ? 'Not Deposited (Past)' : 'Cheque Due Today' ?>
@@ -147,7 +152,9 @@ foreach ($chequeNotifications as $c) {
                                         </div>
                                         <div class="d-flex align-items-center gap-2 flex-shrink-0 notif-actions">
                                             <span class="badge bg-info text-dark">Cheque</span>
-                                            <span class="badge bg-secondary">Received</span>
+                                            <span class="badge <?= $cRescheduled ? 'bg-warning text-dark' : 'bg-secondary' ?>">
+                                                <?= esc($c['status'] ?: 'Received') ?>
+                                            </span>
                                             <a href="<?= site_url('cheque_deposits/view/' . $c['id']) ?>" class="btn btn-sm btn-info text-white py-0 px-2" title="View Cheque">
                                                 <i class="fas fa-eye"></i>
                                             </a>

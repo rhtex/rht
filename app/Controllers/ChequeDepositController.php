@@ -515,7 +515,57 @@ class ChequeDepositController extends BaseController
             $historyRemarks
         );
 
-        return redirect()->back()->with('success', 'Cheque ' . $deposit['cheque_number'] . ' rescheduled to ' . $newDateFmt . ' (Balance check failed).');
+        // Auto-create a high-priority task to contact the concerned customer
+        $customerName  = 'Customer';
+        $customerPhone = '';
+        if (!empty($deposit['customer_id'])) {
+            $cust = $this->customerModel->find((int) $deposit['customer_id']);
+            if ($cust) {
+                $customerName  = (string) ($cust['name'] ?? 'Customer');
+                $customerPhone = trim((string) ($cust['phone'] ?? ($cust['whatsapp_number'] ?? '')));
+            }
+        }
+
+        \App\Models\CalendarReminderModel::ensureSchema();
+        $reminderModel = new \App\Models\CalendarReminderModel();
+        $taskTitle = 'Contact ' . $customerName . ' - Cheque #' . $deposit['cheque_number'] . ' Balance Failed';
+        $taskDesc  = 'Balance check failed before bounce for Cheque #' . $deposit['cheque_number']
+            . ' (' . $deposit['deposit_number'] . '), Amount: ₹' . number_format((float) $deposit['amount'], 2) . '.'
+            . ($customerPhone !== '' ? ' Phone: ' . $customerPhone . '.' : '')
+            . ' Deposit rescheduled from ' . $oldDate . ' to ' . $newDateFmt . '.'
+            . ($remarks !== '' ? ' Remarks: ' . $remarks : '');
+
+        $taskData = [
+            'title'         => mb_substr($taskTitle, 0, 150),
+            'description'   => $taskDesc,
+            'reminder_date' => date('Y-m-d'),
+            'reminder_time' => null,
+            'priority'      => 'high',
+            'assigned_to'   => null,
+            'status'        => 'yet_to_assign',
+            'is_notified'   => 0,
+        ];
+        $reminderModel->insert($taskData);
+        $taskId = (int) $reminderModel->getInsertID();
+
+        if ($taskId > 0) {
+            $db = \Config\Database::connect();
+            if ($db->tableExists('calendar_reminder_history')) {
+                $db->table('calendar_reminder_history')->insert([
+                    'reminder_id'     => $taskId,
+                    'reminder_title'  => $taskData['title'],
+                    'action'          => 'created',
+                    'summary'         => 'Auto-created from Cheque Deposit #' . $deposit['deposit_number'] . ' (Balance Check Failed)',
+                    'old_values'      => null,
+                    'new_values'      => json_encode($taskData),
+                    'changed_by'      => session()->get('user_id') ? (int) session()->get('user_id') : null,
+                    'changed_by_name' => (string) (session()->get('name') ?? session()->get('username') ?? 'System'),
+                    'created_at'      => date('Y-m-d H:i:s'),
+                ]);
+            }
+        }
+
+        return redirect()->back()->with('success', 'Cheque ' . $deposit['cheque_number'] . ' rescheduled to ' . $newDateFmt . ' and a follow-up task was created to contact ' . $customerName . '.');
     }
 
     public function linkPayment($id)

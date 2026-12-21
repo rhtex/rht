@@ -440,7 +440,7 @@ document.addEventListener('click', function(e) {
 <!-- Redeposit Modal -->
 <div class="modal fade" id="redepositModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <form method="post" id="redepositForm" action="">
+        <form method="post" id="redepositForm" action="" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <div class="modal-content">
                 <div class="modal-header bg-warning text-dark">

@@ -1,269 +1,6 @@
 <?= $this->extend('layouts/master') ?>
 
-<?= $this->section('title') ?><?= esc($title) ?><!-- Link Invoice / Payment Modal (after Cleared) -->
-<div class="modal fade" id="linkPaymentModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title"><i class="fas fa-link me-2"></i> Link Invoice / Payment for Cheque #<?= esc($deposit['cheque_number']) ?></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <ul class="nav nav-tabs mb-3" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabCreateInvPayment" type="button" role="tab">
-                            <i class="fas fa-file-invoice-dollar me-1"></i> Apply to Invoice (Create Payment)
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabExistingPayment" type="button" role="tab">
-                            <i class="fas fa-receipt me-1"></i> Link Existing Payment
-                        </button>
-                    </li>
-                </ul>
-
-                <div class="tab-content">
-                    <div class="tab-pane fade show active" id="tabCreateInvPayment" role="tabpanel">
-                        <form method="post" action="<?= site_url('cheque_deposits/link-payment/' . $deposit['id']) ?>">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="link_mode" value="invoice">
-                            <?php if (empty($open_invoices)): ?>
-                                <div class="alert alert-info mb-0">No unpaid invoices found for <?= esc($deposit['customer_name'] ?? 'this customer') ?>. You can link an existing payment from the second tab.</div>
-                            <?php else: ?>
-                                <div class="mb-3">
-                                    <label class="form-label fw-semibold">Select Open Invoice <span class="text-danger">*</span></label>
-                                    <select name="invoice_id" id="linkInvoiceSelect" class="form-select" required>
-                                        <option value="">-- Select Invoice --</option>
-                                        <?php foreach ($open_invoices as $inv): ?>
-                                            <option value="<?= (int) $inv['id'] ?>" data-balance="<?= (float) $inv['balance'] ?>">
-                                                <?= esc($inv['invoice_number']) ?> | <?= date('d M Y', strtotime($inv['invoice_date'])) ?> | Total: ₹<?= number_format((float) $inv['total_amount'], 2) ?> | Balance: ₹<?= number_format((float) $inv['balance'], 2) ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="row g-3 mb-3">
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Payment Amount (₹) <span class="text-danger">*</span></label>
-                                        <input type="number" step="0.01" min="0.01" name="amount" id="linkPaymentAmount" class="form-control fw-bold text-end" value="<?= esc($deposit['amount']) ?>" required>
-                                        <div class="form-text">Cheque amount: ₹<?= format_inr((float) $deposit['amount']) ?></div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Payment Date <span class="text-danger">*</span></label>
-                                        <input type="date" name="payment_date" class="form-control" value="<?= esc(!empty($deposit['deposit_date']) ? $deposit['deposit_date'] : date('Y-m-d')) ?>" required>
-                                    </div>
-                                </div>
-                                <div class="text-end">
-                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-check me-1"></i> Create Payment &amp; Link</button>
-                                </div>
-                            <?php endif; ?>
-                        </form>
-                    </div>
-
-                    <div class="tab-pane fade" id="tabExistingPayment" role="tabpanel">
-                        <form method="post" action="<?= site_url('cheque_deposits/link-payment/' . $deposit['id']) ?>">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="link_mode" value="existing">
-                            <?php if (empty($customer_payments)): ?>
-                                <div class="alert alert-info mb-0">No existing payments found for <?= esc($deposit['customer_name'] ?? 'this customer') ?>.</div>
-                            <?php else: ?>
-                                <div class="mb-3">
-                                    <label class="form-label fw-semibold">Select Customer Payment <span class="text-danger">*</span></label>
-                                    <select name="invoice_payment_id" class="form-select" required>
-                                        <option value="">-- Select Payment --</option>
-                                        <?php foreach ($customer_payments as $cp): ?>
-                                            <option value="<?= (int) $cp['id'] ?>">
-                                                <?= esc($cp['payment_number']) ?> | <?= date('d M Y', strtotime($cp['payment_date'])) ?> | <?= esc($cp['payment_mode']) ?> | ₹<?= number_format((float) $cp['amount'], 2) ?><?= !empty($cp['invoice_number']) ? ' (' . esc($cp['invoice_number']) . ')' : '' ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="text-end">
-                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-link me-1"></i> Link Selected Payment</button>
-                                </div>
-                            <?php endif; ?>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Confirm Cheque Image Upload Modal -->
-<div class="modal fade" id="chequePhotoConfirmModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-primary text-white py-2">
-                <h6 class="modal-title mb-0"><i class="fas fa-camera me-2"></i>Confirm Cheque Photo Upload</h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body text-center">
-                <p class="small text-muted mb-2">Please review the captured cheque image before uploading:</p>
-                <img id="chequeConfirmPreviewImg" src="" alt="Cheque Preview" class="img-fluid img-thumbnail mb-2" style="max-height: 260px;">
-                <div class="small text-secondary fw-semibold" id="chequeConfirmFileName"></div>
-            </div>
-            <div class="modal-footer bg-light py-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="chequeConfirmRetakeBtn" data-bs-dismiss="modal">
-                    <i class="fas fa-redo me-1"></i> Retake / Cancel
-                </button>
-                <button type="button" class="btn btn-sm btn-success fw-semibold" id="chequeConfirmSubmitBtn">
-                    <i class="fas fa-check-circle me-1"></i> Confirm &amp; Upload
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-<input type="file" id="sharedChallanCameraInput" class="d-none" accept="image/*" capture="environment">
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const invSel = document.getElementById('linkInvoiceSelect');
-    const amtInp = document.getElementById('linkPaymentAmount');
-    const chequeAmt = <?= (float) $deposit['amount'] ?>;
-    if (invSel && amtInp) {
-        invSel.addEventListener('change', function() {
-            const opt = this.options[this.selectedIndex];
-            const bal = opt ? parseFloat(opt.getAttribute('data-balance') || '0') : 0;
-            if (bal > 0) {
-                amtInp.value = Math.min(chequeAmt, bal).toFixed(2);
-            }
-        });
-    }
-
-    // Cheque Image Camera + Confirmation before Upload
-    const chequeUploadForm = document.getElementById('chequeUploadForm');
-    const chequeFileInput  = document.getElementById('viewChequeImageInput');
-    const chequeCamBtn     = document.getElementById('btnViewChequeCamera');
-    const chequeCamInput   = document.getElementById('viewChequeCameraInput');
-    const confirmModalEl   = document.getElementById('chequePhotoConfirmModal');
-    const confirmImg       = document.getElementById('chequeConfirmPreviewImg');
-    const confirmName      = document.getElementById('chequeConfirmFileName');
-    const confirmSubmitBtn = document.getElementById('chequeConfirmSubmitBtn');
-    const confirmRetakeBtn = document.getElementById('chequeConfirmRetakeBtn');
-    let confirmedUpload = false;
-
-    function openChequeConfirm(file) {
-        if (!file || !confirmModalEl) return;
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            confirmImg.src = e.target.result;
-            confirmName.textContent = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
-            bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
-        };
-        reader.readAsDataURL(file);
-    }
-
-    if (chequeCamBtn && chequeCamInput) {
-        chequeCamBtn.addEventListener('click', function() {
-            chequeCamInput.value = '';
-            chequeCamInput.click();
-        });
-        chequeCamInput.addEventListener('change', function() {
-            if (!this.files || !this.files.length) return;
-            const file = this.files[0];
-            try {
-                const dt = new DataTransfer();
-                dt.items.add(file);
-                chequeFileInput.files = dt.files;
-            } catch (e) {
-                chequeFileInput.removeAttribute('name');
-                this.setAttribute('name', 'cheque_image');
-            }
-            openChequeConfirm(file);
-        });
-    }
-
-    if (chequeUploadForm && chequeFileInput) {
-        chequeUploadForm.addEventListener('submit', function(e) {
-            if (confirmedUpload) {
-                confirmedUpload = false;
-                return true;
-            }
-            const activeFile = (chequeFileInput.files && chequeFileInput.files[0])
-                || (chequeCamInput && chequeCamInput.files && chequeCamInput.files[0]);
-            if (activeFile) {
-                e.preventDefault();
-                openChequeConfirm(activeFile);
-            }
-        });
-    }
-
-    if (confirmSubmitBtn && chequeUploadForm) {
-        confirmSubmitBtn.addEventListener('click', function() {
-            confirmedUpload = true;
-            bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
-            chequeUploadForm.submit();
-        });
-    }
-
-    if (confirmRetakeBtn) {
-        confirmRetakeBtn.addEventListener('click', function() {
-            if (chequeFileInput) chequeFileInput.value = '';
-            if (chequeCamInput) chequeCamInput.value = '';
-        });
-    }
-
-    // Deposit Challan Camera capture + inline preview
-    const sharedCam = document.getElementById('sharedChallanCameraInput');
-    let activeTargetId = null;
-    let activePreviewId = null;
-
-    function previewChallan(file, previewId) {
-        const wrap = document.getElementById(previewId);
-        if (!wrap || !file) return;
-        const img = wrap.querySelector('img');
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            img.src = e.target.result;
-            wrap.classList.remove('d-none');
-        };
-        reader.readAsDataURL(file);
-    }
-
-    document.querySelectorAll('.btn-challan-camera').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            activeTargetId = this.getAttribute('data-target');
-            activePreviewId = this.getAttribute('data-preview');
-            if (sharedCam) {
-                sharedCam.value = '';
-                sharedCam.click();
-            }
-        });
-    });
-
-    if (sharedCam) {
-        sharedCam.addEventListener('change', function() {
-            if (!this.files || !this.files.length || !activeTargetId) return;
-            const file = this.files[0];
-            const targetInp = document.getElementById(activeTargetId);
-            if (targetInp) {
-                try {
-                    const dt = new DataTransfer();
-                    dt.items.add(file);
-                    targetInp.files = dt.files;
-                } catch (e) {}
-            }
-            if (activePreviewId) previewChallan(file, activePreviewId);
-        });
-    }
-
-    const depChallanInp = document.getElementById('depositChallanInput');
-    if (depChallanInp) {
-        depChallanInp.addEventListener('change', function() {
-            if (this.files && this.files[0]) previewChallan(this.files[0], 'depositChallanPreview');
-        });
-    }
-    const redepChallanInp = document.getElementById('redepositChallanInput');
-    if (redepChallanInp) {
-        redepChallanInp.addEventListener('change', function() {
-            if (this.files && this.files[0]) previewChallan(this.files[0], 'redepositChallanPreview');
-        });
-    }
-});
-</script>
-<?= $this->endSection() ?>
+<?= $this->section('title') ?><?= esc($title) ?><?= $this->endSection() ?>
 
 <?= $this->section('header') ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -325,268 +62,6 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
 </div>
 <!-- Link Invoice / Payment Modal (after Cleared) -->
-<div class="modal fade" id="linkPaymentModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title"><i class="fas fa-link me-2"></i> Link Invoice / Payment for Cheque #<?= esc($deposit['cheque_number']) ?></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <ul class="nav nav-tabs mb-3" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabCreateInvPayment" type="button" role="tab">
-                            <i class="fas fa-file-invoice-dollar me-1"></i> Apply to Invoice (Create Payment)
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabExistingPayment" type="button" role="tab">
-                            <i class="fas fa-receipt me-1"></i> Link Existing Payment
-                        </button>
-                    </li>
-                </ul>
-
-                <div class="tab-content">
-                    <div class="tab-pane fade show active" id="tabCreateInvPayment" role="tabpanel">
-                        <form method="post" action="<?= site_url('cheque_deposits/link-payment/' . $deposit['id']) ?>">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="link_mode" value="invoice">
-                            <?php if (empty($open_invoices)): ?>
-                                <div class="alert alert-info mb-0">No unpaid invoices found for <?= esc($deposit['customer_name'] ?? 'this customer') ?>. You can link an existing payment from the second tab.</div>
-                            <?php else: ?>
-                                <div class="mb-3">
-                                    <label class="form-label fw-semibold">Select Open Invoice <span class="text-danger">*</span></label>
-                                    <select name="invoice_id" id="linkInvoiceSelect" class="form-select" required>
-                                        <option value="">-- Select Invoice --</option>
-                                        <?php foreach ($open_invoices as $inv): ?>
-                                            <option value="<?= (int) $inv['id'] ?>" data-balance="<?= (float) $inv['balance'] ?>">
-                                                <?= esc($inv['invoice_number']) ?> | <?= date('d M Y', strtotime($inv['invoice_date'])) ?> | Total: ₹<?= number_format((float) $inv['total_amount'], 2) ?> | Balance: ₹<?= number_format((float) $inv['balance'], 2) ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="row g-3 mb-3">
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Payment Amount (₹) <span class="text-danger">*</span></label>
-                                        <input type="number" step="0.01" min="0.01" name="amount" id="linkPaymentAmount" class="form-control fw-bold text-end" value="<?= esc($deposit['amount']) ?>" required>
-                                        <div class="form-text">Cheque amount: ₹<?= format_inr((float) $deposit['amount']) ?></div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Payment Date <span class="text-danger">*</span></label>
-                                        <input type="date" name="payment_date" class="form-control" value="<?= esc(!empty($deposit['deposit_date']) ? $deposit['deposit_date'] : date('Y-m-d')) ?>" required>
-                                    </div>
-                                </div>
-                                <div class="text-end">
-                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-check me-1"></i> Create Payment &amp; Link</button>
-                                </div>
-                            <?php endif; ?>
-                        </form>
-                    </div>
-
-                    <div class="tab-pane fade" id="tabExistingPayment" role="tabpanel">
-                        <form method="post" action="<?= site_url('cheque_deposits/link-payment/' . $deposit['id']) ?>">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="link_mode" value="existing">
-                            <?php if (empty($customer_payments)): ?>
-                                <div class="alert alert-info mb-0">No existing payments found for <?= esc($deposit['customer_name'] ?? 'this customer') ?>.</div>
-                            <?php else: ?>
-                                <div class="mb-3">
-                                    <label class="form-label fw-semibold">Select Customer Payment <span class="text-danger">*</span></label>
-                                    <select name="invoice_payment_id" class="form-select" required>
-                                        <option value="">-- Select Payment --</option>
-                                        <?php foreach ($customer_payments as $cp): ?>
-                                            <option value="<?= (int) $cp['id'] ?>">
-                                                <?= esc($cp['payment_number']) ?> | <?= date('d M Y', strtotime($cp['payment_date'])) ?> | <?= esc($cp['payment_mode']) ?> | ₹<?= number_format((float) $cp['amount'], 2) ?><?= !empty($cp['invoice_number']) ? ' (' . esc($cp['invoice_number']) . ')' : '' ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="text-end">
-                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-link me-1"></i> Link Selected Payment</button>
-                                </div>
-                            <?php endif; ?>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Confirm Cheque Image Upload Modal -->
-<div class="modal fade" id="chequePhotoConfirmModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-primary text-white py-2">
-                <h6 class="modal-title mb-0"><i class="fas fa-camera me-2"></i>Confirm Cheque Photo Upload</h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body text-center">
-                <p class="small text-muted mb-2">Please review the captured cheque image before uploading:</p>
-                <img id="chequeConfirmPreviewImg" src="" alt="Cheque Preview" class="img-fluid img-thumbnail mb-2" style="max-height: 260px;">
-                <div class="small text-secondary fw-semibold" id="chequeConfirmFileName"></div>
-            </div>
-            <div class="modal-footer bg-light py-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="chequeConfirmRetakeBtn" data-bs-dismiss="modal">
-                    <i class="fas fa-redo me-1"></i> Retake / Cancel
-                </button>
-                <button type="button" class="btn btn-sm btn-success fw-semibold" id="chequeConfirmSubmitBtn">
-                    <i class="fas fa-check-circle me-1"></i> Confirm &amp; Upload
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-<input type="file" id="sharedChallanCameraInput" class="d-none" accept="image/*" capture="environment">
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const invSel = document.getElementById('linkInvoiceSelect');
-    const amtInp = document.getElementById('linkPaymentAmount');
-    const chequeAmt = <?= (float) $deposit['amount'] ?>;
-    if (invSel && amtInp) {
-        invSel.addEventListener('change', function() {
-            const opt = this.options[this.selectedIndex];
-            const bal = opt ? parseFloat(opt.getAttribute('data-balance') || '0') : 0;
-            if (bal > 0) {
-                amtInp.value = Math.min(chequeAmt, bal).toFixed(2);
-            }
-        });
-    }
-
-    // Cheque Image Camera + Confirmation before Upload
-    const chequeUploadForm = document.getElementById('chequeUploadForm');
-    const chequeFileInput  = document.getElementById('viewChequeImageInput');
-    const chequeCamBtn     = document.getElementById('btnViewChequeCamera');
-    const chequeCamInput   = document.getElementById('viewChequeCameraInput');
-    const confirmModalEl   = document.getElementById('chequePhotoConfirmModal');
-    const confirmImg       = document.getElementById('chequeConfirmPreviewImg');
-    const confirmName      = document.getElementById('chequeConfirmFileName');
-    const confirmSubmitBtn = document.getElementById('chequeConfirmSubmitBtn');
-    const confirmRetakeBtn = document.getElementById('chequeConfirmRetakeBtn');
-    let confirmedUpload = false;
-
-    function openChequeConfirm(file) {
-        if (!file || !confirmModalEl) return;
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            confirmImg.src = e.target.result;
-            confirmName.textContent = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
-            bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
-        };
-        reader.readAsDataURL(file);
-    }
-
-    if (chequeCamBtn && chequeCamInput) {
-        chequeCamBtn.addEventListener('click', function() {
-            chequeCamInput.value = '';
-            chequeCamInput.click();
-        });
-        chequeCamInput.addEventListener('change', function() {
-            if (!this.files || !this.files.length) return;
-            const file = this.files[0];
-            try {
-                const dt = new DataTransfer();
-                dt.items.add(file);
-                chequeFileInput.files = dt.files;
-            } catch (e) {
-                chequeFileInput.removeAttribute('name');
-                this.setAttribute('name', 'cheque_image');
-            }
-            openChequeConfirm(file);
-        });
-    }
-
-    if (chequeUploadForm && chequeFileInput) {
-        chequeUploadForm.addEventListener('submit', function(e) {
-            if (confirmedUpload) {
-                confirmedUpload = false;
-                return true;
-            }
-            const activeFile = (chequeFileInput.files && chequeFileInput.files[0])
-                || (chequeCamInput && chequeCamInput.files && chequeCamInput.files[0]);
-            if (activeFile) {
-                e.preventDefault();
-                openChequeConfirm(activeFile);
-            }
-        });
-    }
-
-    if (confirmSubmitBtn && chequeUploadForm) {
-        confirmSubmitBtn.addEventListener('click', function() {
-            confirmedUpload = true;
-            bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
-            chequeUploadForm.submit();
-        });
-    }
-
-    if (confirmRetakeBtn) {
-        confirmRetakeBtn.addEventListener('click', function() {
-            if (chequeFileInput) chequeFileInput.value = '';
-            if (chequeCamInput) chequeCamInput.value = '';
-        });
-    }
-
-    // Deposit Challan Camera capture + inline preview
-    const sharedCam = document.getElementById('sharedChallanCameraInput');
-    let activeTargetId = null;
-    let activePreviewId = null;
-
-    function previewChallan(file, previewId) {
-        const wrap = document.getElementById(previewId);
-        if (!wrap || !file) return;
-        const img = wrap.querySelector('img');
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            img.src = e.target.result;
-            wrap.classList.remove('d-none');
-        };
-        reader.readAsDataURL(file);
-    }
-
-    document.querySelectorAll('.btn-challan-camera').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            activeTargetId = this.getAttribute('data-target');
-            activePreviewId = this.getAttribute('data-preview');
-            if (sharedCam) {
-                sharedCam.value = '';
-                sharedCam.click();
-            }
-        });
-    });
-
-    if (sharedCam) {
-        sharedCam.addEventListener('change', function() {
-            if (!this.files || !this.files.length || !activeTargetId) return;
-            const file = this.files[0];
-            const targetInp = document.getElementById(activeTargetId);
-            if (targetInp) {
-                try {
-                    const dt = new DataTransfer();
-                    dt.items.add(file);
-                    targetInp.files = dt.files;
-                } catch (e) {}
-            }
-            if (activePreviewId) previewChallan(file, activePreviewId);
-        });
-    }
-
-    const depChallanInp = document.getElementById('depositChallanInput');
-    if (depChallanInp) {
-        depChallanInp.addEventListener('change', function() {
-            if (this.files && this.files[0]) previewChallan(this.files[0], 'depositChallanPreview');
-        });
-    }
-    const redepChallanInp = document.getElementById('redepositChallanInput');
-    if (redepChallanInp) {
-        redepChallanInp.addEventListener('change', function() {
-            if (this.files && this.files[0]) previewChallan(this.files[0], 'redepositChallanPreview');
-        });
-    }
-});
-</script>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -1075,6 +550,65 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // Client-side image compression for mobile camera photos (avoids PHP upload_max_filesize / 5MB limits)
+    function compressMobileImage(file, maxDim, quality) {
+        maxDim = maxDim || 1600;
+        quality = quality || 0.80;
+        return new Promise(function(resolve) {
+            if (!file || !file.type || !file.type.startsWith('image/')) {
+                resolve(file);
+                return;
+            }
+            const img = new Image();
+            const url = URL.createObjectURL(file);
+            img.onload = function() {
+                URL.revokeObjectURL(url);
+                let w = img.naturalWidth || img.width;
+                let h = img.naturalHeight || img.height;
+                if (!w || !h) { resolve(file); return; }
+                if (w > maxDim || h > maxDim) {
+                    if (w >= h) {
+                        h = Math.max(1, Math.round(h * maxDim / w));
+                        w = maxDim;
+                    } else {
+                        w = Math.max(1, Math.round(w * maxDim / h));
+                        h = maxDim;
+                    }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                canvas.toBlob(function(blob) {
+                    if (!blob) { resolve(file); return; }
+                    const baseName = (file.name || 'photo').replace(/\.[^.]+$/, '');
+                    const outFile = new File([blob], baseName + '.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+                    resolve(outFile.size < file.size || w < (img.naturalWidth || w) ? outFile : file);
+                }, 'image/jpeg', quality);
+            };
+            img.onerror = function() {
+                URL.revokeObjectURL(url);
+                resolve(file);
+            };
+            img.src = url;
+        });
+    }
+
+    function setInputFile(inputEl, file) {
+        if (!inputEl || !file) return false;
+        try {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            inputEl.files = dt.files;
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
     // Cheque Image Camera + Confirmation before Upload
     const chequeUploadForm = document.getElementById('chequeUploadForm');
     const chequeFileInput  = document.getElementById('viewChequeImageInput');
@@ -1105,16 +639,26 @@ document.addEventListener('DOMContentLoaded', function() {
         });
         chequeCamInput.addEventListener('change', function() {
             if (!this.files || !this.files.length) return;
-            const file = this.files[0];
-            try {
-                const dt = new DataTransfer();
-                dt.items.add(file);
-                chequeFileInput.files = dt.files;
-            } catch (e) {
-                chequeFileInput.removeAttribute('name');
-                this.setAttribute('name', 'cheque_image');
+            const rawFile = this.files[0];
+            compressMobileImage(rawFile).then(function(file) {
+                if (!setInputFile(chequeFileInput, file)) {
+                    chequeFileInput.removeAttribute('name');
+                    chequeCamInput.setAttribute('name', 'cheque_image');
+                }
+                openChequeConfirm(file);
+            });
+        });
+    }
+
+    if (chequeFileInput) {
+        chequeFileInput.addEventListener('change', function() {
+            if (!this.files || !this.files.length) return;
+            const rawFile = this.files[0];
+            if (rawFile.size > 1024 * 1024) {
+                compressMobileImage(rawFile).then(function(file) {
+                    setInputFile(chequeFileInput, file);
+                });
             }
-            openChequeConfirm(file);
         });
     }
 
@@ -1148,7 +692,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Deposit Challan Camera capture + inline preview
+    // Deposit Challan Camera capture + inline preview + compression
     const sharedCam = document.getElementById('sharedChallanCameraInput');
     let activeTargetId = null;
     let activePreviewId = null;
@@ -1179,29 +723,38 @@ document.addEventListener('DOMContentLoaded', function() {
     if (sharedCam) {
         sharedCam.addEventListener('change', function() {
             if (!this.files || !this.files.length || !activeTargetId) return;
-            const file = this.files[0];
+            const rawFile = this.files[0];
             const targetInp = document.getElementById(activeTargetId);
-            if (targetInp) {
-                try {
-                    const dt = new DataTransfer();
-                    dt.items.add(file);
-                    targetInp.files = dt.files;
-                } catch (e) {}
-            }
-            if (activePreviewId) previewChallan(file, activePreviewId);
+            const prevId = activePreviewId;
+            compressMobileImage(rawFile).then(function(file) {
+                if (targetInp) setInputFile(targetInp, file);
+                if (prevId) previewChallan(file, prevId);
+            });
         });
     }
 
     const depChallanInp = document.getElementById('depositChallanInput');
     if (depChallanInp) {
         depChallanInp.addEventListener('change', function() {
-            if (this.files && this.files[0]) previewChallan(this.files[0], 'depositChallanPreview');
+            if (this.files && this.files[0]) {
+                const rawFile = this.files[0];
+                compressMobileImage(rawFile).then(function(file) {
+                    setInputFile(depChallanInp, file);
+                    previewChallan(file, 'depositChallanPreview');
+                });
+            }
         });
     }
     const redepChallanInp = document.getElementById('redepositChallanInput');
     if (redepChallanInp) {
         redepChallanInp.addEventListener('change', function() {
-            if (this.files && this.files[0]) previewChallan(this.files[0], 'redepositChallanPreview');
+            if (this.files && this.files[0]) {
+                const rawFile = this.files[0];
+                compressMobileImage(rawFile).then(function(file) {
+                    setInputFile(redepChallanInp, file);
+                    previewChallan(file, 'redepositChallanPreview');
+                });
+            }
         });
     }
 });

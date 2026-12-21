@@ -301,7 +301,7 @@ class ChequeDepositController extends BaseController
         $bankAccountId = (int) ($this->request->getPost('bank_account_id') ?? ($deposit['bank_account_id'] ?? 0));
         $depositDate = trim((string) ($this->request->getPost('deposit_date') ?? ($deposit['deposit_date'] ?? '')));
 
-        if (in_array($newStatus, ['Deposited', 'Cleared'], true) && $bankAccountId <= 0) {
+        if ($newStatus === 'Deposited' && $bankAccountId <= 0) {
             return redirect()->back()->with('error', 'Please select a Bank Account to deposit this cheque.');
         }
         if (in_array($newStatus, ['Deposited', 'Cleared'], true) && $depositDate === '') {
@@ -312,8 +312,9 @@ class ChequeDepositController extends BaseController
 
         $challanFile = $this->request->getFile('challan_image');
         if ($challanFile && $challanFile->getError() !== UPLOAD_ERR_NO_FILE) {
-            if (!$this->validate(['challan_image' => 'max_size[challan_image,5120]|is_image[challan_image]'])) {
-                return redirect()->back()->with('error', 'Challan must be a valid image file (max 5MB).');
+            if (!$this->validate(['challan_image' => 'max_size[challan_image,15360]|is_image[challan_image]'])) {
+                $errMsg = implode(' ', $this->validator->getErrors());
+                return redirect()->back()->with('error', $errMsg ?: 'Challan must be a valid image file (max 15MB).');
             }
         }
         $uploadedChallan = $this->handleChequeImageUpload(null, 'challan_image');
@@ -365,8 +366,9 @@ class ChequeDepositController extends BaseController
 
         $challanFile = $this->request->getFile('challan_image');
         if ($challanFile && $challanFile->getError() !== UPLOAD_ERR_NO_FILE) {
-            if (!$this->validate(['challan_image' => 'max_size[challan_image,5120]|is_image[challan_image]'])) {
-                return redirect()->back()->with('error', 'Challan must be a valid image file (max 5MB).');
+            if (!$this->validate(['challan_image' => 'max_size[challan_image,15360]|is_image[challan_image]'])) {
+                $errMsg = implode(' ', $this->validator->getErrors());
+                return redirect()->back()->with('error', $errMsg ?: 'Challan must be a valid image file (max 15MB).');
             }
         }
         $uploadedChallan = $this->handleChequeImageUpload(null, 'challan_image');
@@ -569,10 +571,11 @@ class ChequeDepositController extends BaseController
         }
 
         $rules = [
-            'cheque_image' => 'uploaded[cheque_image]|max_size[cheque_image,5120]|is_image[cheque_image]',
+            'cheque_image' => 'uploaded[cheque_image]|max_size[cheque_image,15360]|is_image[cheque_image]',
         ];
         if (!$this->validate($rules)) {
-            return redirect()->back()->with('error', 'Please select a valid image file (max 5MB).');
+            $errMsg = implode(' ', $this->validator->getErrors());
+            return redirect()->back()->with('error', $errMsg ?: 'Please select a valid image file (max 15MB).');
         }
 
         $newFilename = $this->handleChequeImageUpload($deposit['cheque_image'] ?? null);

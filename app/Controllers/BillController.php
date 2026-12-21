@@ -128,6 +128,97 @@ class BillController extends BaseController
         return $data;
     }
 
+    private function syncBillTransportExpense(int $billId, string $billNumber, string $billDate, array $tr): void
+    {
+        $tType = (string) ($tr['transport_type'] ?? 'Vendor Delivery');
+        $tName = trim((string) ($tr['transport_name'] ?? ''));
+        $tCost = max(0.0, (float) ($tr['transport_cost'] ?? 0));
+        $tGst  = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_gst'] ?? 0)) : 0.0;
+        $tDel  = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_delivery_charges'] ?? 0)) : 0.0;
+
+        $gstAmt   = ($tGst > 0 && $tCost > 0) ? round($tCost * $tGst / 100, 2) : 0.0;
+        $subtotal = round($tCost + $tDel, 2);
+        $totalAmt = round($subtotal + $gstAmt, 2);
+
+        $refKey       = 'BILL-TR-' . $billId;
+        $expenseModel = new \App\Models\ExpenseModel();
+        $existing     = $expenseModel
+            ->where('reference_number', $refKey)
+            ->where('category', 'Transport Cost')
+            ->first();
+
+        if ($totalAmt <= 0) {
+            if ($existing) {
+                $expenseModel->delete((int) $existing['id']);
+            }
+            return;
+        }
+
+        $catModel = new \App\Models\ExpenseCategoryModel();
+        $catRow   = $catModel->where('category_name', 'Transport Cost')->first();
+        if ($catRow) {
+            $catId = (int) $catRow['id'];
+        } else {
+            $catModel->skipValidation(true)->insert([
+                'category_name' => 'Transport Cost',
+                'description'   => 'Transport cost, GST, and delivery charges for purchase bills',
+                'status'        => 'active',
+            ]);
+            $catId = (int) $catModel->getInsertID();
+        }
+
+        $isGstBill = $gstAmt > 0 ? 1 : 0;
+        $cgstAmt   = $isGstBill ? round($gstAmt / 2, 2) : 0.0;
+        $sgstAmt   = $isGstBill ? round($gstAmt - $cgstAmt, 2) : 0.0;
+        $userId    = session('user_id') ? (int) session('user_id') : null;
+        $paidTo    = $tName !== '' ? $tName : $tType;
+
+        $desc = 'Transport Cost for Purchase Bill #' . $billNumber . ' (' . $tType
+            . ($tName !== '' ? ' - ' . $tName : '') . ')';
+        if ($tDel > 0 || $gstAmt > 0) {
+            $parts = ['Transport: ₹' . number_format($tCost, 2)];
+            if ($gstAmt > 0) {
+                $parts[] = 'GST ' . rtrim(rtrim(number_format($tGst, 2), '0'), '.') . '%: ₹' . number_format($gstAmt, 2);
+            }
+            if ($tDel > 0) {
+                $parts[] = 'Delivery: ₹' . number_format($tDel, 2);
+            }
+            $desc .= ' [' . implode(', ', $parts) . ']';
+        }
+
+        $expData = [
+            'expense_date'     => $billDate ?: date('Y-m-d'),
+            'category_id'      => $catId,
+            'category'         => 'Transport Cost',
+            'vendor_id'        => null,
+            'paid_to'          => $paidTo,
+            'is_gst_bill'      => $isGstBill,
+            'is_inter_state'   => 0,
+            'vendor_gstin'     => null,
+            'subtotal'         => $subtotal,
+            'tax_percentage'   => $tGst,
+            'tax_amount'       => $gstAmt,
+            'cgst_amount'      => $cgstAmt,
+            'sgst_amount'      => $sgstAmt,
+            'igst_amount'      => 0.0,
+            'is_gst_inclusive' => 0,
+            'roundoff_amount'  => 0.0,
+            'amount'           => $totalAmt,
+            'description'      => $desc,
+            'payment_mode'     => 'Cash',
+            'bank_account_id'  => null,
+            'reference_number' => $refKey,
+            'updated_by'       => $userId,
+        ];
+
+        if ($existing) {
+            $expenseModel->skipValidation(true)->update((int) $existing['id'], $expData);
+        } else {
+            $expData['created_by'] = $userId;
+            $expenseModel->skipValidation(true)->insert($expData);
+        }
+    }
+
     public function index()
     {
         $filters = [
@@ -500,6 +591,8 @@ class BillController extends BaseController
         $this->accountingModel->postEntry('Accounts Payable', $billDate, 0, $finalBill['total_amount'], $billRef, 'bill', $billId);
         // ------------------------
 
+        $this->syncBillTransportExpense((int) $billId, (string) $billNumber, (string) $billDate, $billData);
+
         if (function_exists('zoho_auto_sync')) {
             zoho_auto_sync('bills', (int) $billId, 'CREATE');
         }
@@ -638,6 +731,8 @@ class BillController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Failed to update bill.');
         }
 
+        $this->syncBillTransportExpense((int) $id, (string) $billData['bill_number'], (string) $billData['bill_date'], $billData);
+
         if (function_exists('zoho_auto_sync')) {
             zoho_auto_sync('bills', (int) $id, 'UPDATE');
         }
@@ -657,6 +752,12 @@ class BillController extends BaseController
             'status' => 'Void',
             'updated_by' => session('user_id')
         ]);
+
+        // Remove linked Transport Cost expense when bill is voided
+        (new \App\Models\ExpenseModel())
+            ->where('reference_number', 'BILL-TR-' . (int) $id)
+            ->where('category', 'Transport Cost')
+            ->delete();
 
         if (function_exists('zoho_auto_sync')) {
             zoho_auto_sync('bills', (int) $id, 'VOID');

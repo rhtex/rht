@@ -649,6 +649,12 @@
                                 <?php endif; ?>
                             </div>
                         </div>
+                        <div class="col-12 mt-2 pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span class="small text-muted" id="billTransportBreakdown"></span>
+                            <span class="fw-bold text-primary small">
+                                Total Transport Cost: <span id="billTransportTotalDisplay" class="fs-6">₹0.00</span>
+                            </span>
+                        </div>
                     </div>
                 </div>
 
@@ -1402,7 +1408,26 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Transport Type toggle
+    // Transport Type toggle & live total calculation
+    function updateBillTransportTotal() {
+        const isTransport = ($('#billTransportType').val() === 'Transport');
+        const cost = Math.max(0, parseFloat($('#billTransportCost').val()) || 0);
+        const gst  = isTransport ? Math.max(0, parseFloat($('#billTransportGst').val()) || 0) : 0;
+        const del  = isTransport ? Math.max(0, parseFloat($('#billTransportDelivery').val()) || 0) : 0;
+        const gstAmt = (gst > 0 && cost > 0) ? +(cost * gst / 100).toFixed(2) : 0;
+        const total  = +(cost + gstAmt + del).toFixed(2);
+
+        $('#billTransportTotalDisplay').text('₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        if (isTransport && (gstAmt > 0 || del > 0)) {
+            const parts = ['Transport: ₹' + cost.toFixed(2)];
+            if (gstAmt > 0) parts.push('GST (' + gst + '%): ₹' + gstAmt.toFixed(2));
+            if (del > 0) parts.push('Delivery: ₹' + del.toFixed(2));
+            $('#billTransportBreakdown').text(parts.join(' + '));
+        } else {
+            $('#billTransportBreakdown').text('');
+        }
+    }
+
     function toggleBillTransportFields() {
         const isTransport = ($('#billTransportType').val() === 'Transport');
         $('.bill-transport-only').toggleClass('d-none', !isTransport);
@@ -1410,8 +1435,11 @@ document.addEventListener('DOMContentLoaded', function() {
             $('#billTransportGst').val('0');
             $('#billTransportDelivery').val('0');
         }
+        updateBillTransportTotal();
     }
     $('#billTransportType').on('change', toggleBillTransportFields);
+    $('#billTransportCost, #billTransportDelivery').on('input', updateBillTransportTotal);
+    $('#billTransportGst').on('change', updateBillTransportTotal);
     toggleBillTransportFields();
 
     // Transport LR Image preview + mobile camera capture

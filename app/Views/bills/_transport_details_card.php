@@ -5,6 +5,8 @@ $trCost = (float) ($bill['transport_cost'] ?? 0);
 $trGst  = (float) ($bill['transport_gst'] ?? 0);
 $trDel  = (float) ($bill['transport_delivery_charges'] ?? 0);
 $trLr   = trim((string) ($bill['transport_lr_image'] ?? ''));
+$trGstAmt = ($trType === 'Transport' && $trGst > 0 && $trCost > 0) ? round($trCost * $trGst / 100, 2) : 0.0;
+$trTotal  = round($trCost + ($trType === 'Transport' ? ($trGstAmt + $trDel) : 0.0), 2);
 $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel > 0 || $trLr !== '');
 ?>
 <?php if ($hasTransportInfo): ?>
@@ -34,20 +36,29 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
             <?php if ($trType === 'Transport'): ?>
                 <div class="col-6 col-md-2">
                     <div class="text-muted">Transport GST</div>
-                    <div class="fw-semibold"><?= rtrim(rtrim(number_format($trGst, 2), '0'), '.') ?>%</div>
+                    <div class="fw-semibold">
+                        <?= rtrim(rtrim(number_format($trGst, 2), '0'), '.') ?>%
+                        <?php if ($trGstAmt > 0): ?>
+                            <span class="text-muted">(₹<?= number_format($trGstAmt, 2) ?>)</span>
+                        <?php endif; ?>
+                    </div>
                 </div>
                 <div class="col-6 col-md-2">
                     <div class="text-muted">Delivery Charges</div>
                     <div class="fw-semibold">₹<?= number_format($trDel, 2) ?></div>
                 </div>
-                <?php if ($trLr !== ''): ?>
-                    <div class="col-12 mt-2 pt-2 border-top">
-                        <div class="text-muted mb-1"><i class="fas fa-image text-primary me-1"></i> Transport LR Image</div>
-                        <a href="<?= base_url(ltrim($trLr, '/')) ?>" class="erp-img-view" data-img-title="Transport LR Image">
-                            <img src="<?= base_url(ltrim($trLr, '/')) ?>" alt="Transport LR Image" class="img-thumbnail" style="max-height: 110px;">
-                        </a>
-                    </div>
-                <?php endif; ?>
+            <?php endif; ?>
+            <div class="col-6 col-md-2">
+                <div class="text-muted">Total Cost</div>
+                <div class="fw-bold text-primary">₹<?= number_format($trTotal, 2) ?></div>
+            </div>
+            <?php if ($trType === 'Transport' && $trLr !== ''): ?>
+                <div class="col-12 mt-2 pt-2 border-top">
+                    <div class="text-muted mb-1"><i class="fas fa-image text-primary me-1"></i> Transport LR Image</div>
+                    <a href="<?= base_url(ltrim($trLr, '/')) ?>" class="erp-img-view" data-img-title="Transport LR Image">
+                        <img src="<?= base_url(ltrim($trLr, '/')) ?>" alt="Transport LR Image" class="img-thumbnail" style="max-height: 110px;">
+                    </a>
+                </div>
             <?php endif; ?>
         </div>
     </div>

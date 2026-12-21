@@ -328,6 +328,84 @@ class ChequeDepositController extends BaseController
             'updated_by'      => session()->get('user_id') ? (int) session()->get('user_id') : null,
         ]);
 
+        $bounceExpenseNote = '';
+        if ($newStatus === 'Bounced') {
+            $bankFees   = max(0.0, (float) ($this->request->getPost('bank_fees') ?? 0));
+            $gstPercent = max(0.0, (float) ($this->request->getPost('gst_percent') ?? 0));
+            $bounceDate = trim((string) ($this->request->getPost('bounce_date') ?? ''));
+            if ($bounceDate === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $bounceDate)) {
+                $bounceDate = date('Y-m-d');
+            }
+
+            if ($bankFees > 0) {
+                $catModel = new \App\Models\ExpenseCategoryModel();
+                $catRow   = $catModel->where('category_name', 'Cheque Bounce Charges')->first();
+                if ($catRow) {
+                    $catId = (int) $catRow['id'];
+                } else {
+                    $catModel->skipValidation(true)->insert([
+                        'category_name' => 'Cheque Bounce Charges',
+                        'description'   => 'Bank fees and GST charged for bounced cheques',
+                        'status'        => 'active',
+                    ]);
+                    $catId = (int) $catModel->getInsertID();
+                }
+
+                $subtotal  = round($bankFees, 2);
+                $isGstBill = $gstPercent > 0 ? 1 : 0;
+                $taxAmt    = $isGstBill ? round($subtotal * $gstPercent / 100, 2) : 0.0;
+                $cgstAmt   = $isGstBill ? round($taxAmt / 2, 2) : 0.0;
+                $sgstAmt   = $isGstBill ? round($taxAmt - $cgstAmt, 2) : 0.0;
+                $totalAmt  = round($subtotal + $taxAmt, 2);
+
+                $paidTo = 'Bank';
+                if ($bankAccountId > 0) {
+                    $ba = $this->bankAccountModel->find($bankAccountId);
+                    if ($ba && !empty($ba['bank_name'])) {
+                        $paidTo = (string) $ba['bank_name'];
+                    }
+                }
+
+                $userId = session()->get('user_id') ? (int) session()->get('user_id') : null;
+                $expDesc = 'Cheque Bounce Charges for Cheque #' . $deposit['cheque_number']
+                    . ' (' . $deposit['deposit_number'] . ')'
+                    . ($remarks !== '' ? ' - ' . $remarks : '');
+
+                $expenseModel = new \App\Models\ExpenseModel();
+                $expenseModel->skipValidation(true)->insert([
+                    'expense_date'     => $bounceDate,
+                    'category_id'      => $catId,
+                    'category'         => 'Cheque Bounce Charges',
+                    'vendor_id'        => null,
+                    'paid_to'          => $paidTo,
+                    'is_gst_bill'      => $isGstBill,
+                    'is_inter_state'   => 0,
+                    'vendor_gstin'     => null,
+                    'subtotal'         => $subtotal,
+                    'tax_percentage'   => $gstPercent,
+                    'tax_amount'       => $taxAmt,
+                    'cgst_amount'      => $cgstAmt,
+                    'sgst_amount'      => $sgstAmt,
+                    'igst_amount'      => 0.0,
+                    'is_gst_inclusive' => 0,
+                    'roundoff_amount'  => 0.0,
+                    'amount'           => $totalAmt,
+                    'description'      => $expDesc,
+                    'payment_mode'     => 'Bank Transfer',
+                    'bank_account_id'  => $bankAccountId > 0 ? $bankAccountId : null,
+                    'reference_number' => $deposit['cheque_number'],
+                    'created_by'       => $userId,
+                    'updated_by'       => $userId,
+                ]);
+
+                $bounceExpenseNote = 'Bank Fees: ₹' . number_format($subtotal, 2)
+                    . ($isGstBill ? ' + GST ' . rtrim(rtrim(number_format($gstPercent, 2), '0'), '.') . '% (₹' . number_format($taxAmt, 2) . ')' : '')
+                    . ' = ₹' . number_format($totalAmt, 2) . ' recorded in Expenses (Cheque Bounce Charges).';
+            }
+        }
+
+        $historyRemarks = trim($remarks . ($bounceExpenseNote !== '' ? ($remarks !== '' ? ' | ' : '') . $bounceExpenseNote : ''));
+
         $this->chequeModel->logHistory(
             (int) $id,
             $newStatus,
@@ -335,11 +413,13 @@ class ChequeDepositController extends BaseController
             $newStatus,
             $bankAccountId > 0 ? $bankAccountId : null,
             $depositDate !== '' ? $depositDate : null,
-            $remarks !== '' ? $remarks : null,
+            $historyRemarks !== '' ? $historyRemarks : null,
             $uploadedChallan
         );
 
-        return redirect()->to(site_url('cheque_deposits'))->with('success', 'Cheque ' . $deposit['cheque_number'] . ' marked as ' . $newStatus . '.');
+        $successMsg = 'Cheque ' . $deposit['cheque_number'] . ' marked as ' . $newStatus . '.'
+            . ($bounceExpenseNote !== '' ? ' ' . $bounceExpenseNote : '');
+        return redirect()->to(site_url('cheque_deposits'))->with('success', $successMsg);
     }
 
     public function redeposit($id)

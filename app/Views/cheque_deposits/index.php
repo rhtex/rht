@@ -309,7 +309,32 @@ function openBounceModal(id, chequeNo) {
     document.getElementById('bounceForm').action = '<?= site_url('cheque_deposits/update-status') ?>/' + id;
     document.getElementById('bounceChequeNo').textContent = '#' + chequeNo;
     document.getElementById('bounceRemarks').value = '';
+    const bf = document.getElementById('idxBounceBankFees');
+    const bg = document.getElementById('idxBounceGstPct');
+    const bs = document.getElementById('idxBounceChargeSummary');
+    if (bf) bf.value = '';
+    if (bg) bg.value = '18';
+    if (bs) bs.classList.add('d-none');
     new bootstrap.Modal(document.getElementById('bounceModal')).show();
+}
+
+function updateIdxBounceSummary() {
+    const bf = document.getElementById('idxBounceBankFees');
+    const bg = document.getElementById('idxBounceGstPct');
+    const bs = document.getElementById('idxBounceChargeSummary');
+    if (!bf || !bg || !bs) return;
+    const fees = parseFloat(bf.value) || 0;
+    const gst  = parseFloat(bg.value) || 0;
+    if (fees > 0) {
+        const tax = +(fees * gst / 100).toFixed(2);
+        const tot = +(fees + tax).toFixed(2);
+        bs.innerHTML = 'Will record in Expenses as <strong>Cheque Bounce Charges</strong>: ₹' + fees.toFixed(2)
+            + (gst > 0 ? ' + GST (' + gst + '%) ₹' + tax.toFixed(2) : '')
+            + ' = <strong class="text-danger">₹' + tot.toFixed(2) + '</strong>';
+        bs.classList.remove('d-none');
+    } else {
+        bs.classList.add('d-none');
+    }
 }
 
 function openRedepositModal(id, chequeNo, bankId) {
@@ -475,9 +500,33 @@ document.addEventListener('click', function(e) {
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="mb-2">
+                    <div class="mb-3">
                         <label class="form-label fw-semibold">Bounce Reason / Remarks</label>
                         <textarea name="remarks" id="bounceRemarks" rows="2" class="form-control" placeholder="e.g. Insufficient funds, signature mismatch..."></textarea>
+                    </div>
+                    <div class="border rounded p-2 bg-light">
+                        <div class="small fw-bold text-danger mb-2"><i class="fas fa-receipt me-1"></i> Bank Bounce Charges (Optional &mdash; Recorded in Expenses)</div>
+                        <div class="row g-2">
+                            <div class="col-12 col-sm-5">
+                                <label class="form-label fw-semibold small mb-1">Bank Fees (₹)</label>
+                                <input type="number" step="0.01" min="0" name="bank_fees" id="idxBounceBankFees" class="form-control form-control-sm" placeholder="0.00" oninput="updateIdxBounceSummary()">
+                            </div>
+                            <div class="col-6 col-sm-3">
+                                <label class="form-label fw-semibold small mb-1">GST %</label>
+                                <select name="gst_percent" id="idxBounceGstPct" class="form-select form-select-sm" onchange="updateIdxBounceSummary()">
+                                    <option value="0">0%</option>
+                                    <option value="5">5%</option>
+                                    <option value="12">12%</option>
+                                    <option value="18" selected>18%</option>
+                                    <option value="28">28%</option>
+                                </select>
+                            </div>
+                            <div class="col-6 col-sm-4">
+                                <label class="form-label fw-semibold small mb-1">Charge Date</label>
+                                <input type="date" name="bounce_date" class="form-control form-control-sm" value="<?= date('Y-m-d') ?>">
+                            </div>
+                        </div>
+                        <div id="idxBounceChargeSummary" class="small text-muted mt-2 d-none"></div>
                     </div>
                 </div>
                 <div class="modal-footer">

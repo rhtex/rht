@@ -134,6 +134,7 @@ class Home extends BaseController
         [$catStart, $catEnd] = $this->resolveCategoryDateRange('current_month');
         $data['categorySales']     = $this->fetchCategorySales($catStart, $catEnd);
         $data['categoryPurchases'] = $this->fetchCategoryPurchases($catStart, $catEnd);
+        $data['categoryExpenses']  = $this->fetchCategoryExpenses($catStart, $catEnd);
 
         // 8. Top Products (Default: Current Financial Year)
         $data['topProducts'] = $this->fetchTopProducts($fyStartDate, $fyEndDate);
@@ -429,9 +430,11 @@ class Home extends BaseController
         $period = (string) ($this->request->getGet('period') ?: 'current_month');
 
         [$startDate, $endDate] = $this->resolveCategoryDateRange($period);
-        $rows = ($type === 'purchase')
-            ? $this->fetchCategoryPurchases($startDate, $endDate)
-            : $this->fetchCategorySales($startDate, $endDate);
+        $rows = match ($type) {
+            'purchase' => $this->fetchCategoryPurchases($startDate, $endDate),
+            'expense'  => $this->fetchCategoryExpenses($startDate, $endDate),
+            default    => $this->fetchCategorySales($startDate, $endDate),
+        };
 
         return $this->response->setJSON([
             'labels' => array_column($rows, 'label'),
@@ -495,6 +498,23 @@ class Home extends BaseController
             ->groupBy('bill_items.expense_category_id')
             ->orderBy('value', 'DESC')
             ->limit(6)
+            ->get()->getResultArray();
+    }
+
+    private function fetchCategoryExpenses(string $startDate, string $endDate): array
+    {
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('expenses')) {
+            return [];
+        }
+        return $db->table('expenses')
+            ->select("COALESCE(expense_categories.category_name, expenses.category, 'Uncategorized') as label, SUM(expenses.amount) as value", false)
+            ->join('expense_categories', 'expense_categories.id = expenses.category_id', 'left')
+            ->where('expenses.expense_date >=', $startDate)
+            ->where('expenses.expense_date <=', $endDate)
+            ->groupBy('label')
+            ->orderBy('value', 'DESC')
+            ->limit(8)
             ->get()->getResultArray();
     }
 }

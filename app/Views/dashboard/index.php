@@ -291,7 +291,7 @@
 
     <!-- Main Analytics Row -->
     <div class="row compact-row mb-3">
-        <div class="col-xl-6">
+        <div class="col-12">
             <div class="card chart-card card-primary">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <span id="chartTitle"><?= lang("App.financial_velocity") ?></span>
@@ -320,7 +320,11 @@
                 </div>
             </div>
         </div>
-        <div class="col-xl-3 col-md-6">
+    </div>
+
+    <!-- Category Breakdown Row -->
+    <div class="row compact-row mb-3">
+        <div class="col-xl-4 col-md-6">
             <div class="card chart-card card-info">
                 <div class="card-header d-flex justify-content-between align-items-center gap-1">
                     <span class="text-truncate"><?= lang("App.revenue_by_category") ?></span>
@@ -336,7 +340,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-xl-3 col-md-6">
+        <div class="col-xl-4 col-md-6">
             <div class="card chart-card card-warning">
                 <div class="card-header d-flex justify-content-between align-items-center gap-1">
                     <span class="text-truncate">Purchase by Category</span>
@@ -349,6 +353,22 @@
                 </div>
                 <div class="card-body chart-body-wrap" style="display: flex; align-items: center; justify-content: center;">
                     <canvas id="purchaseCategoryDoughnutChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4 col-md-12">
+            <div class="card chart-card card-danger">
+                <div class="card-header d-flex justify-content-between align-items-center gap-1">
+                    <span class="text-truncate">Expense</span>
+                    <select id="expenseCategoryFilter" class="form-select form-select-sm border-0 fw-semibold text-white" style="background-color: rgba(255,255,255,0.18); width: auto; font-size: 0.72rem; padding: 2px 22px 2px 8px; cursor: pointer; border-radius: 6px;">
+                        <option value="current_month" style="color:#000;" selected>Current Month</option>
+                        <option value="last_month" style="color:#000;">Last Month</option>
+                        <option value="current_fy" style="color:#000;">Current FY</option>
+                        <option value="last_fy" style="color:#000;">Last FY</option>
+                    </select>
+                </div>
+                <div class="card-body chart-body-wrap" style="display: flex; align-items: center; justify-content: center;">
+                    <canvas id="expenseCategoryDoughnutChart"></canvas>
                 </div>
             </div>
         </div>
@@ -632,6 +652,29 @@
             });
         }
 
+        // Expense Doughnut Chart
+        const expCatEl = document.getElementById('expenseCategoryDoughnutChart');
+        if (expCatEl) {
+            window.expCatChart = new Chart(expCatEl.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: <?= json_encode(array_column($categoryExpenses ?? [], 'label')) ?>,
+                    datasets: [{
+                        data: <?= json_encode(array_map('floatval', array_column($categoryExpenses ?? [], 'value'))) ?>,
+                        backgroundColor: ['#dc2626', '#ea580c', '#d97706', '#0d9488', '#2563eb', '#7c3aed', '#db2777', '#64748b'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '70%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true, font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
         function bindCategoryFilter(selectId, type, chartGetter) {
             const sel = document.getElementById(selectId);
             if (!sel) return;
@@ -650,6 +693,7 @@
         }
         bindCategoryFilter('revenueCategoryFilter', 'revenue', () => window.revCatChart);
         bindCategoryFilter('purchaseCategoryFilter', 'purchase', () => window.purchCatChart);
+        bindCategoryFilter('expenseCategoryFilter', 'expense', () => window.expCatChart);
 
         // Top Products Filter
         const topProductsFilter = document.getElementById('topProductsFilter');

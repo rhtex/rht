@@ -41,7 +41,8 @@ class EmployeeModel extends Model
         'status',
         'basic_salary',
         'daily_working_hours',
-        'employment_type'
+        'employment_type',
+        'employee_role'
     ];
 
     // Dates
@@ -63,6 +64,7 @@ class EmployeeModel extends Model
         'basic_salary' => 'required|numeric',
         'daily_working_hours' => 'required|numeric',
         'employment_type' => 'required|in_list[Permanent,Temporary]',
+        'employee_role' => 'permit_empty|in_list[Owner,Manager,Staff,Driver,Folder]',
     ];
 
     /**

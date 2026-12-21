@@ -77,6 +77,15 @@
                     </select>
                 </div>
                 <div class="col-md-4 mb-3">
+                    <label class="form-label">Employee Role <span class="text-danger">*</span></label>
+                    <?php $selEmpRole = old('employee_role', $employee['employee_role'] ?? 'Staff'); ?>
+                    <select name="employee_role" class="form-select" required>
+                        <?php foreach (['Owner', 'Manager', 'Staff', 'Driver', 'Folder'] as $roleOpt): ?>
+                            <option value="<?= esc($roleOpt) ?>" <?= $selEmpRole === $roleOpt ? 'selected' : '' ?>><?= esc($roleOpt) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
                     <label class="form-label">Basic Salary <span class="text-danger">*</span></label>
                     <input type="number" step="any" class="form-control" name="basic_salary" value="<?= old('basic_salary', $employee['basic_salary'] ?? '') ?>" required>
                 </div>

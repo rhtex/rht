@@ -31,7 +31,12 @@
                 </div>
 
                 <h3 class="profile-username text-center"><?= $employee['first_name'] . ' ' . $employee['last_name'] ?></h3>
-                <p class="text-muted text-center"><?= $employee['employment_type'] ?></p>
+                <p class="text-muted text-center">
+                    <?= esc($employee['employment_type']) ?>
+                    <?php if (!empty($employee['employee_role'])): ?>
+                        &middot; <span class="badge bg-info text-dark"><?= esc($employee['employee_role']) ?></span>
+                    <?php endif; ?>
+                </p>
 
                 <ul class="list-group list-group-unbordered mb-3">
                     <li class="list-group-item">

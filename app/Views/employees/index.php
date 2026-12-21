@@ -120,6 +120,7 @@
                         <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
                             <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
                                 <?= esc($employee['employment_type'] ?? 'Permanent') ?>
+                                <?php if (!empty($employee['employee_role'])): ?> &middot; <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle"><?= esc($employee['employee_role']) ?></span><?php endif; ?>
                                 <?php if (!empty($employee['mobile_number'])): ?> &middot; <?= esc($employee['mobile_number']) ?><?php endif; ?>
                                 <?php if (!empty($employee['city'])): ?> &middot; <?= esc($employee['city']) ?><?php endif; ?>
                             </span>
@@ -188,6 +189,11 @@
                                     <span class="badge <?= $type === 'Permanent' ? 'text-bg-primary' : 'text-bg-warning' ?> px-2 py-1">
                                         <?= esc($type) ?>
                                     </span>
+                                    <?php if (!empty($employee['employee_role'])): ?>
+                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-1 ms-1">
+                                            <?= esc($employee['employee_role']) ?>
+                                        </span>
+                                    <?php endif; ?>
                                 </td>
                                 <td><?= !empty($employee['joining_date']) ? date('d/m/Y', strtotime($employee['joining_date'])) : '-' ?></td>
                                 <td class="text-center">

@@ -20,6 +20,11 @@ class EmployeeController extends BaseController
         $this->employeeModel = new EmployeeModel();
         $this->uploadService = new ImageUploadService();
         $this->incrementModel = new SalaryIncrementModel();
+
+        $db = \Config\Database::connect();
+        if ($db->tableExists('employees') && !$db->fieldExists('employee_role', 'employees')) {
+            $db->query("ALTER TABLE `employees` ADD COLUMN `employee_role` VARCHAR(30) NULL DEFAULT 'Staff' AFTER `employment_type`");
+        }
     }
 
     public function index()

@@ -63,7 +63,7 @@
                     <label class="form-label mb-1">Status</label>
                     <select name="status" class="form-select form-select-sm">
                         <option value="all" <?= ($filters['status'] ?? 'all') === 'all' ? 'selected' : '' ?>>All Statuses</option>
-                        <?php foreach (['Received', 'Deposited', 'Cleared', 'Bounced'] as $st): ?>
+                        <?php foreach (['Received', 'Rescheduled', 'Deposited', 'Cleared', 'Bounced'] as $st): ?>
                             <option value="<?= $st ?>" <?= ($filters['status'] ?? '') === $st ? 'selected' : '' ?>><?= $st ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -109,9 +109,10 @@
                             <span class="fw-bold text-dark"><?= esc($row['deposit_number']) ?> &middot; Chq #<?= esc($row['cheque_number']) ?></span>
                             <?php
                             $badgeClass = match ($row['status']) {
-                                'Cleared'   => 'bg-success',
-                                'Deposited' => 'bg-primary',
-                                'Bounced'   => 'bg-danger',
+                                'Cleared'     => 'bg-success',
+                                'Deposited'   => 'bg-primary',
+                                'Rescheduled' => 'bg-info text-dark',
+                                'Bounced'     => 'bg-danger',
                                 default     => 'bg-warning text-dark',
                             };
                             ?>
@@ -186,9 +187,10 @@
                                 <td class="text-center">
                                     <?php
                                     $badgeClass = match ($row['status']) {
-                                        'Cleared'   => 'bg-success',
-                                        'Deposited' => 'bg-primary',
-                                        'Bounced'   => 'bg-danger',
+                                        'Cleared'     => 'bg-success',
+                                        'Deposited'   => 'bg-primary',
+                                        'Rescheduled' => 'bg-info text-dark',
+                                        'Bounced'     => 'bg-danger',
                                         default     => 'bg-warning text-dark',
                                     };
                                     ?>
@@ -200,7 +202,7 @@
                                 <td class="text-end">
                                     <div class="btn-group btn-group-sm">
                                         <?php if (can('cheque_deposit.edit')): ?>
-                                            <?php if ($row['status'] === 'Received'): ?>
+                                            <?php if (in_array($row['status'], ['Received', 'Rescheduled'], true)): ?>
                                                 <button type="button" class="btn btn-outline-primary" title="Deposit to Bank"
                                                     onclick="openDepositModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>')">
                                                     <i class="fas fa-university"></i>

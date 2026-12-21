@@ -83,7 +83,7 @@ class ChequeDepositController extends BaseController
             'cheque_number' => 'required|max_length[100]',
             'cheque_date'   => 'required|valid_date',
             'amount'        => 'required|decimal|greater_than[0]',
-            'status'        => 'required|in_list[Received,Deposited,Cleared,Bounced]',
+            'status'        => 'required|in_list[Received,Rescheduled,Deposited,Cleared,Bounced]',
             'cheque_image'  => 'permit_empty|max_size[cheque_image,5120]|is_image[cheque_image]',
         ];
 
@@ -221,7 +221,7 @@ class ChequeDepositController extends BaseController
             'cheque_number' => 'required|max_length[100]',
             'cheque_date'   => 'required|valid_date',
             'amount'        => 'required|decimal|greater_than[0]',
-            'status'        => 'required|in_list[Received,Deposited,Cleared,Bounced]',
+            'status'        => 'required|in_list[Received,Rescheduled,Deposited,Cleared,Bounced]',
             'cheque_image'  => 'permit_empty|max_size[cheque_image,5120]|is_image[cheque_image]',
         ];
 
@@ -294,7 +294,7 @@ class ChequeDepositController extends BaseController
         }
 
         $newStatus = trim((string) ($this->request->getPost('status') ?? ''));
-        if (!in_array($newStatus, ['Received', 'Deposited', 'Cleared', 'Bounced'], true)) {
+        if (!in_array($newStatus, ['Received', 'Rescheduled', 'Deposited', 'Cleared', 'Bounced'], true)) {
             return redirect()->back()->with('error', 'Invalid status.');
         }
 
@@ -483,8 +483,8 @@ class ChequeDepositController extends BaseController
             return redirect()->to(site_url('cheque_deposits'))->with('error', 'Cheque deposit record not found.');
         }
 
-        if (!in_array($deposit['status'], ['Received', 'Deposited'], true)) {
-            return redirect()->back()->with('error', 'Only Received or Deposited cheques can be rescheduled for balance check failure.');
+        if (!in_array($deposit['status'], ['Received', 'Rescheduled', 'Deposited'], true)) {
+            return redirect()->back()->with('error', 'Only Received, Rescheduled, or Deposited cheques can be rescheduled for balance check failure.');
         }
 
         $newDate = trim((string) ($this->request->getPost('deposit_date') ?? ''));
@@ -494,13 +494,20 @@ class ChequeDepositController extends BaseController
             return redirect()->back()->with('error', 'Please select a valid new deposit date.');
         }
 
+        // Ensure Rescheduled exists in ENUM on deployed servers even if migration hasn't run yet
+        $dbEnum = \Config\Database::connect();
+        $colInfo = $dbEnum->query("SHOW COLUMNS FROM `cheque_deposits` LIKE 'status'")->getRowArray();
+        if ($colInfo && !str_contains((string) ($colInfo['Type'] ?? ''), 'Rescheduled')) {
+            $dbEnum->query("ALTER TABLE `cheque_deposits` MODIFY COLUMN `status` ENUM('Received','Rescheduled','Deposited','Cleared','Bounced') NOT NULL DEFAULT 'Received'");
+        }
+
         $oldDate = !empty($deposit['deposit_date']) ? date('d M Y', strtotime($deposit['deposit_date'])) : 'Not set';
         $newDateFmt = date('d M Y', strtotime($newDate));
         $historyRemarks = 'Balance check failed before bounce — rescheduled from ' . $oldDate . ' to ' . $newDateFmt
             . ($remarks !== '' ? '. ' . $remarks : '');
 
         $this->chequeModel->update((int) $id, [
-            'status'       => 'Received',
+            'status'       => 'Rescheduled',
             'deposit_date' => $newDate,
             'updated_by'   => session()->get('user_id') ? (int) session()->get('user_id') : null,
         ]);
@@ -509,7 +516,7 @@ class ChequeDepositController extends BaseController
             (int) $id,
             'Balance Failed / Rescheduled',
             $deposit['status'],
-            'Received',
+            'Rescheduled',
             !empty($deposit['bank_account_id']) ? (int) $deposit['bank_account_id'] : null,
             $newDate,
             $historyRemarks

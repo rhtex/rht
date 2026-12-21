@@ -86,7 +86,7 @@ $notes             = old('notes', $src['notes'] ?? ($prefill_payment['notes'] ??
                 <div class="col-md-4">
                     <label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
                     <select name="status" id="statusSelect" class="form-select" required>
-                        <?php foreach (['Received', 'Deposited', 'Cleared', 'Bounced'] as $st): ?>
+                        <?php foreach (['Received', 'Rescheduled', 'Deposited', 'Cleared', 'Bounced'] as $st): ?>
                             <option value="<?= $st ?>" <?= ($status === $st) ? 'selected' : '' ?>><?= $st ?></option>
                         <?php endforeach; ?>
                     </select>

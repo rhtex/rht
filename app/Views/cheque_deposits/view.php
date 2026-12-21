@@ -8,10 +8,11 @@
         <h1 class="m-0"><i class="fas fa-money-check-alt text-primary me-2"></i><?= esc($deposit['deposit_number']) ?></h1>
         <?php
         $badgeClass = match ($deposit['status']) {
-            'Cleared'   => 'bg-success',
-            'Deposited' => 'bg-primary',
-            'Bounced'   => 'bg-danger',
-            default     => 'bg-warning text-dark',
+            'Cleared'     => 'bg-success',
+            'Deposited'   => 'bg-primary',
+            'Rescheduled' => 'bg-info text-dark',
+            'Bounced'     => 'bg-danger',
+            default       => 'bg-warning text-dark',
         };
         ?>
         <span class="badge <?= $badgeClass ?>"><?= esc($deposit['status']) ?></span>
@@ -21,7 +22,7 @@
     </div>
     <div class="d-flex align-items-center gap-2 flex-wrap">
         <?php if (can('cheque_deposit.edit')): ?>
-            <?php if ($deposit['status'] === 'Received'): ?>
+            <?php if (in_array($deposit['status'], ['Received', 'Rescheduled'], true)): ?>
                 <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#depositModal">
                     <i class="fas fa-university me-1"></i> Deposit to Bank
                 </button>
@@ -390,7 +391,7 @@
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-warning bg-warning-subtle border-warning-subtle text-dark py-2 px-3 small mb-3">
-                        Use this when customer balance check fails before bouncing the cheque. The cheque stays <strong>Received</strong> and its deposit date is rescheduled.
+                        Use this when customer balance check fails before bouncing the cheque. The cheque status will be updated to <strong>Rescheduled</strong> with the new deposit date.
                         <div class="mt-1">Current Deposit Date: <strong><?= !empty($deposit['deposit_date']) ? date('d M Y', strtotime($deposit['deposit_date'])) : 'Not set' ?></strong></div>
                     </div>
                     <div class="mb-3">

@@ -226,7 +226,7 @@ class ChequeDepositModel extends Model
             ->join('customers c', 'c.id = cd.customer_id', 'left')
             ->join('invoice_payments ip', 'ip.id = cd.invoice_payment_id', 'left')
             ->join('invoices i', 'i.id = ip.invoice_id', 'left')
-            ->where('cd.status', 'Received')
+            ->whereIn('cd.status', ['Received', 'Rescheduled'])
             ->where('cd.cheque_date <=', date('Y-m-d'))
             ->orderBy('cd.cheque_date', 'ASC')
             ->orderBy('cd.id', 'ASC')

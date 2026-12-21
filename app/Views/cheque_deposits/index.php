@@ -207,6 +207,10 @@
                                                     onclick="openDepositModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>')">
                                                     <i class="fas fa-university"></i>
                                                 </button>
+                                                <button type="button" class="btn btn-outline-info text-dark" title="Reschedule Cheque"
+                                                    onclick="openGeneralRescheduleModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['deposit_date'] ?? '') ?>')">
+                                                    <i class="fas fa-calendar-alt"></i>
+                                                </button>
                                                 <button type="button" class="btn btn-outline-warning text-dark" title="Balance Failed / Reschedule Deposit Date"
                                                     onclick="openRescheduleModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['deposit_date'] ?? '') ?>')">
                                                     <i class="fas fa-calendar-times"></i>
@@ -215,6 +219,10 @@
                                                 <button type="button" class="btn btn-outline-success" title="Mark Cleared"
                                                     onclick="openClearModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['customer_name'] ?? 'Customer') ?>', '<?= number_format((float) $row['amount'], 2) ?>')">
                                                     <i class="fas fa-check"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-outline-info text-dark" title="Reschedule Cheque"
+                                                    onclick="openGeneralRescheduleModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['deposit_date'] ?? '') ?>')">
+                                                    <i class="fas fa-calendar-alt"></i>
                                                 </button>
                                                 <button type="button" class="btn btn-outline-warning text-dark" title="Balance Failed / Reschedule Deposit Date"
                                                     onclick="openRescheduleModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['deposit_date'] ?? '') ?>')">
@@ -409,6 +417,28 @@ function openRescheduleModal(id, chequeNo, currentDate) {
     new bootstrap.Modal(document.getElementById('rescheduleModal')).show();
 }
 
+function openGeneralRescheduleModal(id, chequeNo, currentDate) {
+    document.getElementById('generalRescheduleForm').action = '<?= site_url('cheque_deposits/reschedule') ?>/' + id;
+    document.getElementById('genRescheduleChequeNo').textContent = '#' + chequeNo;
+    document.getElementById('genRescheduleCurrentDate').textContent = currentDate || 'Not set';
+    document.getElementById('genRescheduleReason').value = '';
+    document.getElementById('genOtherReasonWrap').classList.add('d-none');
+    const oi = document.getElementById('genOtherReasonInput');
+    oi.value = '';
+    oi.required = false;
+    document.getElementById('genRescheduleNewDate').value = '<?= date('Y-m-d', strtotime('+1 day')) ?>';
+    document.getElementById('genRescheduleRemarks').value = '';
+    new bootstrap.Modal(document.getElementById('generalRescheduleModal')).show();
+}
+
+function toggleIdxGenOtherReason(sel) {
+    const isOther = (sel.value === 'Others');
+    document.getElementById('genOtherReasonWrap').classList.toggle('d-none', !isOther);
+    const oi = document.getElementById('genOtherReasonInput');
+    oi.required = isOther;
+    if (!isOther) oi.value = '';
+}
+
 document.addEventListener('click', function(e) {
     const row = e.target.closest('tr.cheque-row[data-href]');
     if (!row) return;
@@ -420,11 +450,60 @@ document.addEventListener('click', function(e) {
 });
 </script>
 
+<!-- General Reschedule Cheque Modal -->
+<div class="modal fade" id="generalRescheduleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="generalRescheduleForm" method="post" action="">
+            <?= csrf_field() ?>
+            <input type="hidden" name="reschedule_type" value="general">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-info text-dark">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-calendar-alt me-2"></i> Reschedule Cheque <span id="genRescheduleChequeNo"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="small text-muted mb-3">
+                        Current Deposit Date: <strong id="genRescheduleCurrentDate"></strong>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Reason <span class="text-danger">*</span></label>
+                        <select name="reason" id="genRescheduleReason" class="form-select" onchange="toggleIdxGenOtherReason(this)" required>
+                            <option value="">-- Select Reason --</option>
+                            <option value="On Customer Request">On Customer Request</option>
+                            <option value="Missed the Schedule">Missed the Schedule</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+                    <div class="mb-3 d-none" id="genOtherReasonWrap">
+                        <label class="form-label fw-semibold">Other Reason / Comments <span class="text-danger">*</span></label>
+                        <input type="text" name="other_reason" id="genOtherReasonInput" class="form-control" placeholder="Enter specific reason / comments...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">New Deposit Date <span class="text-danger">*</span></label>
+                        <input type="date" name="deposit_date" id="genRescheduleNewDate" class="form-control" min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d', strtotime('+1 day')) ?>" required>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold">Remarks (Optional)</label>
+                        <textarea name="remarks" id="genRescheduleRemarks" rows="2" class="form-control" placeholder="Additional remarks..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-info text-dark btn-sm fw-semibold">
+                        <i class="fas fa-calendar-check me-1"></i> Reschedule Cheque
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Balance Failed / Reschedule Deposit Date Modal -->
 <div class="modal fade" id="rescheduleModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form id="rescheduleForm" method="post" action="">
             <?= csrf_field() ?>
+            <input type="hidden" name="reschedule_type" value="balance_failed">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header bg-warning text-dark">
                     <h5 class="modal-title fw-bold"><i class="fas fa-calendar-times me-2"></i> Balance Failed / Reschedule <span id="rescheduleChequeNo"></span></h5>

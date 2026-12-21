@@ -26,12 +26,18 @@
                 <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#depositModal">
                     <i class="fas fa-university me-1"></i> Deposit to Bank
                 </button>
+                <button type="button" class="btn btn-sm btn-info text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#generalRescheduleModal">
+                    <i class="fas fa-calendar-alt me-1"></i> Reschedule
+                </button>
                 <button type="button" class="btn btn-sm btn-warning text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#rescheduleModal">
                     <i class="fas fa-calendar-times me-1"></i> Balance Failed / Reschedule
                 </button>
             <?php elseif ($deposit['status'] === 'Deposited'): ?>
                 <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#clearModal">
                     <i class="fas fa-check me-1"></i> Mark Cleared
+                </button>
+                <button type="button" class="btn btn-sm btn-info text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#generalRescheduleModal">
+                    <i class="fas fa-calendar-alt me-1"></i> Reschedule
                 </button>
                 <button type="button" class="btn btn-sm btn-warning text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#rescheduleModal">
                     <i class="fas fa-calendar-times me-1"></i> Balance Failed / Reschedule
@@ -379,11 +385,60 @@
     </div>
 </div>
 
+<!-- General Reschedule Cheque Modal -->
+<div class="modal fade" id="generalRescheduleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" action="<?= site_url('cheque_deposits/reschedule/' . $deposit['id']) ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="reschedule_type" value="general">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-info text-dark">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-calendar-alt me-2"></i> Reschedule Cheque #<?= esc($deposit['cheque_number']) ?></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="small text-muted mb-3">
+                        Current Deposit Date: <strong><?= !empty($deposit['deposit_date']) ? date('d M Y', strtotime($deposit['deposit_date'])) : 'Not set' ?></strong>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Reason <span class="text-danger">*</span></label>
+                        <select name="reason" id="viewGenRescheduleReason" class="form-select" required>
+                            <option value="">-- Select Reason --</option>
+                            <option value="On Customer Request">On Customer Request</option>
+                            <option value="Missed the Schedule">Missed the Schedule</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+                    <div class="mb-3 d-none" id="viewGenOtherReasonWrap">
+                        <label class="form-label fw-semibold">Other Reason / Comments <span class="text-danger">*</span></label>
+                        <input type="text" name="other_reason" id="viewGenOtherReasonInput" class="form-control" placeholder="Enter specific reason / comments...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">New Deposit Date <span class="text-danger">*</span></label>
+                        <input type="date" name="deposit_date" class="form-control" min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d', strtotime('+1 day')) ?>" required>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold">Remarks (Optional)</label>
+                        <textarea name="remarks" rows="2" class="form-control" placeholder="Additional remarks..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-info text-dark btn-sm fw-semibold">
+                        <i class="fas fa-calendar-check me-1"></i> Reschedule Cheque
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Balance Failed / Reschedule Deposit Date Modal -->
 <div class="modal fade" id="rescheduleModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form method="post" action="<?= site_url('cheque_deposits/reschedule/' . $deposit['id']) ?>">
             <?= csrf_field() ?>
+            <input type="hidden" name="reschedule_type" value="balance_failed">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header bg-warning text-dark">
                     <h5 class="modal-title fw-bold"><i class="fas fa-calendar-times me-2"></i> Balance Failed / Reschedule #<?= esc($deposit['cheque_number']) ?></h5>
@@ -887,6 +942,18 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     if (vBFees) vBFees.addEventListener('input', updateViewBounceSummary);
     if (vBGst) vBGst.addEventListener('change', updateViewBounceSummary);
+
+    const vGenReason = document.getElementById('viewGenRescheduleReason');
+    const vGenOtherWrap = document.getElementById('viewGenOtherReasonWrap');
+    const vGenOtherInp  = document.getElementById('viewGenOtherReasonInput');
+    if (vGenReason && vGenOtherWrap && vGenOtherInp) {
+        vGenReason.addEventListener('change', function() {
+            const isOther = (this.value === 'Others');
+            vGenOtherWrap.classList.toggle('d-none', !isOther);
+            vGenOtherInp.required = isOther;
+            if (!isOther) vGenOtherInp.value = '';
+        });
+    }
 });
 </script>
 <?= $this->endSection() ?>

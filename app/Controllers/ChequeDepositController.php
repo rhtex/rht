@@ -487,11 +487,24 @@ class ChequeDepositController extends BaseController
             return redirect()->back()->with('error', 'Only Received, Rescheduled, or Deposited cheques can be rescheduled for balance check failure.');
         }
 
-        $newDate = trim((string) ($this->request->getPost('deposit_date') ?? ''));
-        $remarks = trim((string) ($this->request->getPost('remarks') ?? ''));
+        $newDate        = trim((string) ($this->request->getPost('deposit_date') ?? ''));
+        $remarks        = trim((string) ($this->request->getPost('remarks') ?? ''));
+        $rescheduleType = trim((string) ($this->request->getPost('reschedule_type') ?? 'balance_failed'));
+        $reason         = trim((string) ($this->request->getPost('reason') ?? ''));
+        $otherReason    = trim((string) ($this->request->getPost('other_reason') ?? ''));
 
         if ($newDate === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $newDate)) {
             return redirect()->back()->with('error', 'Please select a valid new deposit date.');
+        }
+
+        if ($rescheduleType === 'general') {
+            $allowedReasons = ['On Customer Request', 'Missed the Schedule', 'Others'];
+            if (!in_array($reason, $allowedReasons, true)) {
+                return redirect()->back()->with('error', 'Please select a valid reschedule reason.');
+            }
+            if ($reason === 'Others' && $otherReason === '') {
+                return redirect()->back()->with('error', 'Please enter comments for the Other reason.');
+            }
         }
 
         // Ensure Rescheduled exists in ENUM on deployed servers even if migration hasn't run yet
@@ -501,10 +514,20 @@ class ChequeDepositController extends BaseController
             $dbEnum->query("ALTER TABLE `cheque_deposits` MODIFY COLUMN `status` ENUM('Received','Rescheduled','Deposited','Cleared','Bounced') NOT NULL DEFAULT 'Received'");
         }
 
-        $oldDate = !empty($deposit['deposit_date']) ? date('d M Y', strtotime($deposit['deposit_date'])) : 'Not set';
+        $oldDate    = !empty($deposit['deposit_date']) ? date('d M Y', strtotime($deposit['deposit_date'])) : 'Not set';
         $newDateFmt = date('d M Y', strtotime($newDate));
-        $historyRemarks = 'Balance check failed before bounce — rescheduled from ' . $oldDate . ' to ' . $newDateFmt
-            . ($remarks !== '' ? '. ' . $remarks : '');
+
+        if ($rescheduleType === 'general') {
+            $reasonText = $reason === 'Others' ? ('Others: ' . $otherReason) : $reason;
+            $historyAction  = 'Cheque Rescheduled';
+            $historyRemarks = 'Rescheduled from ' . $oldDate . ' to ' . $newDateFmt
+                . ' | Reason: ' . $reasonText
+                . ($remarks !== '' ? ' | Remarks: ' . $remarks : '');
+        } else {
+            $historyAction  = 'Balance Failed / Rescheduled';
+            $historyRemarks = 'Balance check failed before bounce — rescheduled from ' . $oldDate . ' to ' . $newDateFmt
+                . ($remarks !== '' ? '. ' . $remarks : '');
+        }
 
         $this->chequeModel->update((int) $id, [
             'status'       => 'Rescheduled',
@@ -514,13 +537,17 @@ class ChequeDepositController extends BaseController
 
         $this->chequeModel->logHistory(
             (int) $id,
-            'Balance Failed / Rescheduled',
+            $historyAction,
             $deposit['status'],
             'Rescheduled',
             !empty($deposit['bank_account_id']) ? (int) $deposit['bank_account_id'] : null,
             $newDate,
             $historyRemarks
         );
+
+        if ($rescheduleType === 'general') {
+            return redirect()->back()->with('success', 'Cheque ' . $deposit['cheque_number'] . ' rescheduled to ' . $newDateFmt . ' (' . $reasonText . ').');
+        }
 
         // Auto-create a high-priority task to contact the concerned customer
         $customerName  = 'Customer';

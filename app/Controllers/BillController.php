@@ -80,11 +80,7 @@ class BillController extends BaseController
 
     private function extractTransportData(?array $existingBill = null): array
     {
-        $allowedTypes = ['Transport', 'Self Pickup', 'Vendor Delivery'];
-        $tType = trim((string) ($this->request->getPost('transport_type') ?? 'Vendor Delivery'));
-        if (!in_array($tType, $allowedTypes, true)) {
-            $tType = 'Vendor Delivery';
-        }
+        $tType = trim((string) ($this->request->getPost('transport_type') ?? ''));
 
         $tCost = max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0));
         $data = [
@@ -454,6 +450,12 @@ class BillController extends BaseController
 
         $billNumber = $customNumber;
 
+        $transportData = $this->extractTransportData(null);
+        if (!in_array($transportData['transport_type'], ['Transport', 'Self Pickup', 'Vendor Delivery'], true)) {
+            $db->transRollback();
+            return redirect()->back()->withInput()->with('error', 'Please select a Transport Type.');
+        }
+
         // Create bill
         $billData = [
             'vendor_id' => $this->request->getPost('vendor_id'),
@@ -473,7 +475,7 @@ class BillController extends BaseController
             'status' => 'Draft',
             'created_by' => session('user_id'),
             'updated_by' => session('user_id'),
-        ] + $this->extractTransportData(null);
+        ] + $transportData;
 
         if (!$this->billModel->insert($billData)) {
             $db->transRollback();
@@ -652,6 +654,12 @@ class BillController extends BaseController
         $db = \Config\Database::connect();
         $db->transStart();
 
+        $transportData = $this->extractTransportData($bill);
+        if (!in_array($transportData['transport_type'], ['Transport', 'Self Pickup', 'Vendor Delivery'], true)) {
+            $db->transRollback();
+            return redirect()->back()->withInput()->with('error', 'Please select a Transport Type.');
+        }
+
         // Update bill
         $billData = [
             'vendor_id' => $this->request->getPost('vendor_id'),
@@ -669,7 +677,7 @@ class BillController extends BaseController
             'adjustment_amount' => (float) ($this->request->getPost('adjustment_amount') ?? 0),
             'is_inter_state' => $this->request->getPost('is_inter_state') ?? 0,
             'updated_by' => session('user_id'),
-        ] + $this->extractTransportData($bill);
+        ] + $transportData;
 
         if (!$this->billModel->update($id, $billData)) {
             log_message('error', 'Bill update failed: ' . json_encode($this->billModel->errors()));

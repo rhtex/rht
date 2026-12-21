@@ -53,9 +53,10 @@ class BillModel extends Model
     protected $updatedField = 'updated_at';
 
     protected $validationRules = [
-        'vendor_id' => 'required|integer',
-        'bill_date' => 'required|valid_date',
-        'due_date' => 'required|valid_date',
+        'vendor_id'      => 'required|integer',
+        'bill_date'      => 'required|valid_date',
+        'due_date'       => 'required|valid_date',
+        'transport_type' => 'permit_empty|in_list[Transport,Self Pickup,Vendor Delivery]',
     ];
 
     /**

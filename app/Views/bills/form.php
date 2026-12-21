@@ -572,7 +572,7 @@
             <!-- Left: Transport Details, Notes & Terms -->
             <div class="col-lg-7 p-3 border-bottom border-bottom-lg-0 border-end-lg">
                 <?php
-                    $selTrType  = old('transport_type', $bill['transport_type'] ?? 'Vendor Delivery');
+                    $selTrType  = old('transport_type', $bill['transport_type'] ?? '');
                     $selTrName  = old('transport_name', $bill['transport_name'] ?? '');
                     $selTrCost  = old('transport_cost', $bill['transport_cost'] ?? 0);
                     $selTrGst   = old('transport_gst', $bill['transport_gst'] ?? 0);
@@ -587,8 +587,9 @@
                     </div>
                     <div class="row g-2">
                         <div class="col-12 col-sm-6 col-md-4">
-                            <label class="form-label">Transport Type</label>
-                            <select name="transport_type" id="billTransportType" class="form-select form-select-sm no-select2">
+                            <label class="form-label">Transport Type <span class="text-danger">*</span></label>
+                            <select name="transport_type" id="billTransportType" class="form-select form-select-sm no-select2" required>
+                                <option value="">-- Select Transport Type --</option>
                                 <option value="Transport" <?= $selTrType === 'Transport' ? 'selected' : '' ?>>Transport</option>
                                 <option value="Self Pickup" <?= $selTrType === 'Self Pickup' ? 'selected' : '' ?>>Self Pickup</option>
                                 <option value="Vendor Delivery" <?= $selTrType === 'Vendor Delivery' ? 'selected' : '' ?>>Vendor Delivery</option>

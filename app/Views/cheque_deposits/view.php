@@ -182,12 +182,43 @@
                     </div>
                 <?php endif; ?>
             </div>
-            <?php if (!empty($deposit['challan_image'])): ?>
+            <?php if (!empty($deposit['challan_image']) || in_array($deposit['status'], ['Deposited', 'Cleared', 'Bounced'], true)): ?>
             <div class="col-12">
                 <div class="text-muted small mb-1"><i class="fas fa-receipt text-success me-1"></i> Deposit Challan</div>
-                <a href="<?= base_url('uploads/cheque_deposits/' . $deposit['challan_image']) ?>" class="erp-img-view" data-img-title="Deposit Challan" title="Click to view full challan">
-                    <img src="<?= base_url('uploads/cheque_deposits/' . $deposit['challan_image']) ?>" alt="Deposit Challan" class="img-thumbnail shadow-sm" style="max-height: 180px;">
-                </a>
+                <?php if (!empty($deposit['challan_image'])): ?>
+                    <div class="d-flex flex-wrap align-items-end gap-3">
+                        <a href="<?= base_url('uploads/cheque_deposits/' . $deposit['challan_image']) ?>" class="erp-img-view" data-img-title="Deposit Challan" title="Click to view full challan">
+                            <img src="<?= base_url('uploads/cheque_deposits/' . $deposit['challan_image']) ?>" alt="Deposit Challan" class="img-thumbnail shadow-sm" style="max-height: 180px;">
+                        </a>
+                        <?php if (can('cheque_deposit.edit')): ?>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('challanUploadWrap').classList.toggle('d-none')">
+                                <i class="fas fa-sync-alt me-1"></i> Replace Challan
+                            </button>
+                        <?php endif; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="text-muted small mb-2">No deposit challan uploaded yet.</div>
+                <?php endif; ?>
+
+                <?php if (can('cheque_deposit.edit')): ?>
+                    <div id="challanUploadWrap" class="mt-2 p-2 bg-light border rounded-2 <?= !empty($deposit['challan_image']) ? 'd-none' : '' ?>" style="max-width: 520px;">
+                        <form id="challanUploadForm" method="post" action="<?= site_url('cheque_deposits/upload-challan/' . $deposit['id']) ?>" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+                            <?= csrf_field() ?>
+                            <div class="input-group input-group-sm flex-grow-1" style="min-width: 220px;">
+                                <input type="file" name="challan_image" id="viewChallanImageInput" class="form-control" accept="image/*" required>
+                                <button type="button" class="btn btn-outline-primary d-xl-none btn-challan-camera" data-target="viewChallanImageInput" data-preview="viewChallanPreview" title="Take Photo with Camera">
+                                    <i class="fas fa-camera me-1"></i> Camera
+                                </button>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-success">
+                                <i class="fas fa-upload me-1"></i> <?= !empty($deposit['challan_image']) ? 'Reupload Challan' : 'Upload Challan' ?>
+                            </button>
+                        </form>
+                        <div id="viewChallanPreview" class="mt-2 d-none text-center">
+                            <img src="" alt="Challan Preview" class="img-thumbnail" style="max-height: 120px;">
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
             <?php endif; ?>
         </div>
@@ -753,6 +784,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 compressMobileImage(rawFile).then(function(file) {
                     setInputFile(redepChallanInp, file);
                     previewChallan(file, 'redepositChallanPreview');
+                });
+            }
+        });
+    }
+    const viewChallanInp = document.getElementById('viewChallanImageInput');
+    if (viewChallanInp) {
+        viewChallanInp.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const rawFile = this.files[0];
+                compressMobileImage(rawFile).then(function(file) {
+                    setInputFile(viewChallanInp, file);
+                    previewChallan(file, 'viewChallanPreview');
                 });
             }
         });

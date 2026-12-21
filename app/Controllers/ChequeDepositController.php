@@ -587,6 +587,41 @@ class ChequeDepositController extends BaseController
         return redirect()->to(site_url('cheque_deposits/view/' . $id))->with('success', 'Cheque image uploaded successfully.');
     }
 
+    public function uploadChallan($id)
+    {
+        $deposit = $this->chequeModel->find((int) $id);
+        if (!$deposit) {
+            return redirect()->to(site_url('cheque_deposits'))->with('error', 'Cheque deposit record not found.');
+        }
+
+        $rules = [
+            'challan_image' => 'uploaded[challan_image]|max_size[challan_image,15360]|is_image[challan_image]',
+        ];
+        if (!$this->validate($rules)) {
+            $errMsg = implode(' ', $this->validator->getErrors());
+            return redirect()->back()->with('error', $errMsg ?: 'Please select a valid challan image file (max 15MB).');
+        }
+
+        $newFilename = $this->handleChequeImageUpload($deposit['challan_image'] ?? null, 'challan_image');
+        $this->chequeModel->update((int) $id, [
+            'challan_image' => $newFilename,
+            'updated_by'    => session()->get('user_id') ? (int) session()->get('user_id') : null,
+        ]);
+
+        $this->chequeModel->logHistory(
+            (int) $id,
+            'Challan Uploaded',
+            $deposit['status'],
+            $deposit['status'],
+            !empty($deposit['bank_account_id']) ? (int) $deposit['bank_account_id'] : null,
+            !empty($deposit['deposit_date']) ? $deposit['deposit_date'] : null,
+            'Deposit challan image uploaded / updated',
+            $newFilename
+        );
+
+        return redirect()->to(site_url('cheque_deposits/view/' . $id))->with('success', 'Deposit challan image uploaded successfully.');
+    }
+
     private function handleChequeImageUpload(?string $existingFilename = null, string $fieldName = 'cheque_image'): ?string
     {
         $img = $this->request->getFile($fieldName);

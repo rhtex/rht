@@ -396,6 +396,48 @@ class ChequeDepositController extends BaseController
         return redirect()->to(site_url('cheque_deposits'))->with('success', 'Cheque ' . $deposit['cheque_number'] . ' redeposited successfully.');
     }
 
+    public function reschedule($id)
+    {
+        $deposit = $this->chequeModel->find((int) $id);
+        if (!$deposit) {
+            return redirect()->to(site_url('cheque_deposits'))->with('error', 'Cheque deposit record not found.');
+        }
+
+        if (!in_array($deposit['status'], ['Received', 'Deposited'], true)) {
+            return redirect()->back()->with('error', 'Only Received or Deposited cheques can be rescheduled for balance check failure.');
+        }
+
+        $newDate = trim((string) ($this->request->getPost('deposit_date') ?? ''));
+        $remarks = trim((string) ($this->request->getPost('remarks') ?? ''));
+
+        if ($newDate === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $newDate)) {
+            return redirect()->back()->with('error', 'Please select a valid new deposit date.');
+        }
+
+        $oldDate = !empty($deposit['deposit_date']) ? date('d M Y', strtotime($deposit['deposit_date'])) : 'Not set';
+        $newDateFmt = date('d M Y', strtotime($newDate));
+        $historyRemarks = 'Balance check failed before bounce — rescheduled from ' . $oldDate . ' to ' . $newDateFmt
+            . ($remarks !== '' ? '. ' . $remarks : '');
+
+        $this->chequeModel->update((int) $id, [
+            'status'       => 'Received',
+            'deposit_date' => $newDate,
+            'updated_by'   => session()->get('user_id') ? (int) session()->get('user_id') : null,
+        ]);
+
+        $this->chequeModel->logHistory(
+            (int) $id,
+            'Balance Failed / Rescheduled',
+            $deposit['status'],
+            'Received',
+            !empty($deposit['bank_account_id']) ? (int) $deposit['bank_account_id'] : null,
+            $newDate,
+            $historyRemarks
+        );
+
+        return redirect()->back()->with('success', 'Cheque ' . $deposit['cheque_number'] . ' rescheduled to ' . $newDateFmt . ' (Balance check failed).');
+    }
+
     public function linkPayment($id)
     {
         $deposit = $this->chequeModel->find((int) $id);

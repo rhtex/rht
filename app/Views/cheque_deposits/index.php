@@ -205,10 +205,18 @@
                                                     onclick="openDepositModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>')">
                                                     <i class="fas fa-university"></i>
                                                 </button>
+                                                <button type="button" class="btn btn-outline-warning text-dark" title="Balance Failed / Reschedule Deposit Date"
+                                                    onclick="openRescheduleModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['deposit_date'] ?? '') ?>')">
+                                                    <i class="fas fa-calendar-times"></i>
+                                                </button>
                                             <?php elseif ($row['status'] === 'Deposited'): ?>
                                                 <button type="button" class="btn btn-outline-success" title="Mark Cleared"
                                                     onclick="openClearModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['customer_name'] ?? 'Customer') ?>', '<?= number_format((float) $row['amount'], 2) ?>')">
                                                     <i class="fas fa-check"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-outline-warning text-dark" title="Balance Failed / Reschedule Deposit Date"
+                                                    onclick="openRescheduleModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>', '<?= esc($row['deposit_date'] ?? '') ?>')">
+                                                    <i class="fas fa-calendar-times"></i>
                                                 </button>
                                                 <button type="button" class="btn btn-outline-danger" title="Mark Bounced"
                                                     onclick="openBounceModal(<?= (int) $row['id'] ?>, '<?= esc($row['cheque_number']) ?>')">
@@ -365,6 +373,15 @@ function openClearModal(id, chequeNo, customerName, amount) {
     new bootstrap.Modal(document.getElementById('clearModal')).show();
 }
 
+function openRescheduleModal(id, chequeNo, currentDate) {
+    document.getElementById('rescheduleForm').action = '<?= site_url('cheque_deposits/reschedule') ?>/' + id;
+    document.getElementById('rescheduleChequeNo').textContent = '#' + chequeNo;
+    document.getElementById('rescheduleCurrentDate').textContent = currentDate || 'Not set';
+    document.getElementById('rescheduleNewDate').value = '<?= date('Y-m-d', strtotime('+1 day')) ?>';
+    document.getElementById('rescheduleRemarks').value = '';
+    new bootstrap.Modal(document.getElementById('rescheduleModal')).show();
+}
+
 document.addEventListener('click', function(e) {
     const row = e.target.closest('tr.cheque-row[data-href]');
     if (!row) return;
@@ -375,6 +392,41 @@ document.addEventListener('click', function(e) {
     }
 });
 </script>
+
+<!-- Balance Failed / Reschedule Deposit Date Modal -->
+<div class="modal fade" id="rescheduleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="rescheduleForm" method="post" action="">
+            <?= csrf_field() ?>
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-calendar-times me-2"></i> Balance Failed / Reschedule <span id="rescheduleChequeNo"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning bg-warning-subtle border-warning-subtle text-dark py-2 px-3 small mb-3">
+                        Balance check failed before bounce. Reschedule the deposit date without bouncing the cheque.
+                        <div class="mt-1">Current Deposit Date: <strong id="rescheduleCurrentDate"></strong></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">New Deposit Date <span class="text-danger">*</span></label>
+                        <input type="date" name="deposit_date" id="rescheduleNewDate" class="form-control" min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d', strtotime('+1 day')) ?>" required>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold">Remarks (Optional)</label>
+                        <textarea name="remarks" id="rescheduleRemarks" rows="2" class="form-control" placeholder="e.g. Customer requested to hold due to insufficient balance..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning text-dark btn-sm fw-semibold">
+                        <i class="fas fa-calendar-check me-1"></i> Reschedule Deposit
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
 
 <!-- Mark Cleared Confirmation Modal -->
 <div class="modal fade" id="clearModal" tabindex="-1" aria-hidden="true">

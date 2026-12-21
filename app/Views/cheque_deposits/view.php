@@ -25,9 +25,15 @@
                 <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#depositModal">
                     <i class="fas fa-university me-1"></i> Deposit to Bank
                 </button>
+                <button type="button" class="btn btn-sm btn-warning text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#rescheduleModal">
+                    <i class="fas fa-calendar-times me-1"></i> Balance Failed / Reschedule
+                </button>
             <?php elseif ($deposit['status'] === 'Deposited'): ?>
                 <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#clearModal">
                     <i class="fas fa-check me-1"></i> Mark Cleared
+                </button>
+                <button type="button" class="btn btn-sm btn-warning text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#rescheduleModal">
+                    <i class="fas fa-calendar-times me-1"></i> Balance Failed / Reschedule
                 </button>
                 <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#bounceModal">
                     <i class="fas fa-times me-1"></i> Mark Bounced
@@ -365,6 +371,41 @@
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-success btn-sm fw-semibold">
                         <i class="fas fa-check me-1"></i> Yes, Mark Cleared
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Balance Failed / Reschedule Deposit Date Modal -->
+<div class="modal fade" id="rescheduleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" action="<?= site_url('cheque_deposits/reschedule/' . $deposit['id']) ?>">
+            <?= csrf_field() ?>
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-calendar-times me-2"></i> Balance Failed / Reschedule #<?= esc($deposit['cheque_number']) ?></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning bg-warning-subtle border-warning-subtle text-dark py-2 px-3 small mb-3">
+                        Use this when customer balance check fails before bouncing the cheque. The cheque stays <strong>Received</strong> and its deposit date is rescheduled.
+                        <div class="mt-1">Current Deposit Date: <strong><?= !empty($deposit['deposit_date']) ? date('d M Y', strtotime($deposit['deposit_date'])) : 'Not set' ?></strong></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">New Deposit Date <span class="text-danger">*</span></label>
+                        <input type="date" name="deposit_date" class="form-control" min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d', strtotime('+1 day')) ?>" required>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold">Remarks (Optional)</label>
+                        <textarea name="remarks" rows="2" class="form-control" placeholder="e.g. Customer requested to hold due to insufficient balance..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning text-dark btn-sm fw-semibold">
+                        <i class="fas fa-calendar-check me-1"></i> Reschedule Deposit
                     </button>
                 </div>
             </div>

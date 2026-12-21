@@ -572,14 +572,15 @@
             <!-- Left: Transport Details, Notes & Terms -->
             <div class="col-lg-7 p-3 border-bottom border-bottom-lg-0 border-end-lg">
                 <?php
-                    $selTrType  = old('transport_type', $bill['transport_type'] ?? '');
-                    $selTrName  = old('transport_name', $bill['transport_name'] ?? '');
-                    $selTrCost  = old('transport_cost', $bill['transport_cost'] ?? 0);
-                    $selTrGst   = old('transport_gst', $bill['transport_gst'] ?? 0);
-                    $selTrDel   = old('transport_delivery_charges', $bill['transport_delivery_charges'] ?? 0);
-                    $existingLr = empty($is_clone) ? ($bill['transport_lr_image'] ?? '') : '';
-                    $knownTrNames = array_column($transports ?? [], 'transport_name');
-                    $isTrMode   = ($selTrType === 'Transport');
+                    $selTrType     = old('transport_type', $bill['transport_type'] ?? '');
+                    $selTrPaidType = old('transport_paid_type', $bill['transport_paid_type'] ?? '');
+                    $selTrName     = old('transport_name', $bill['transport_name'] ?? '');
+                    $selTrCost     = old('transport_cost', $bill['transport_cost'] ?? 0);
+                    $selTrGst      = old('transport_gst', $bill['transport_gst'] ?? 0);
+                    $selTrDel      = old('transport_delivery_charges', $bill['transport_delivery_charges'] ?? 0);
+                    $existingLr    = empty($is_clone) ? ($bill['transport_lr_image'] ?? '') : '';
+                    $knownTrNames  = array_column($transports ?? [], 'transport_name');
+                    $isTrMode      = ($selTrType === 'Transport');
                 ?>
                 <div class="border rounded p-3 mb-3 bg-light">
                     <div class="fw-bold text-primary small text-uppercase mb-2">
@@ -593,6 +594,15 @@
                                 <option value="Transport" <?= $selTrType === 'Transport' ? 'selected' : '' ?>>Transport</option>
                                 <option value="Self Pickup" <?= $selTrType === 'Self Pickup' ? 'selected' : '' ?>>Self Pickup</option>
                                 <option value="Vendor Delivery" <?= $selTrType === 'Vendor Delivery' ? 'selected' : '' ?>>Vendor Delivery</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-md-4">
+                            <label class="form-label">Paid Type</label>
+                            <select name="transport_paid_type" id="billTransportPaidType" class="form-select form-select-sm no-select2">
+                                <option value="">-- Select Paid Type --</option>
+                                <option value="Topay" <?= $selTrPaidType === 'Topay' ? 'selected' : '' ?>>Topay</option>
+                                <option value="Paid" <?= $selTrPaidType === 'Paid' ? 'selected' : '' ?>>Paid</option>
+                                <option value="Credit" <?= $selTrPaidType === 'Credit' ? 'selected' : '' ?>>Credit</option>
                             </select>
                         </div>
                         <div class="col-12 col-sm-6 col-md-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">

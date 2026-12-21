@@ -48,6 +48,9 @@ class BillController extends BaseController
         if (!$db->fieldExists('transport_type', 'bills')) {
             $db->query("ALTER TABLE `bills` ADD COLUMN `transport_type` VARCHAR(40) NULL DEFAULT 'Vendor Delivery' AFTER `shipping_charge`");
         }
+        if (!$db->fieldExists('transport_paid_type', 'bills')) {
+            $db->query("ALTER TABLE `bills` ADD COLUMN `transport_paid_type` VARCHAR(20) NULL DEFAULT NULL AFTER `transport_type`");
+        }
         if (!$db->fieldExists('transport_name', 'bills')) {
             $db->query("ALTER TABLE `bills` ADD COLUMN `transport_name` VARCHAR(150) NULL DEFAULT NULL AFTER `transport_type`");
         }
@@ -80,11 +83,16 @@ class BillController extends BaseController
 
     private function extractTransportData(?array $existingBill = null): array
     {
-        $tType = trim((string) ($this->request->getPost('transport_type') ?? ''));
+        $tType     = trim((string) ($this->request->getPost('transport_type') ?? ''));
+        $tPaidType = trim((string) ($this->request->getPost('transport_paid_type') ?? ''));
+        if (!in_array($tPaidType, ['Topay', 'Paid', 'Credit'], true)) {
+            $tPaidType = null;
+        }
 
         $tCost = max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0));
         $data = [
             'transport_type'             => $tType,
+            'transport_paid_type'        => $tPaidType,
             'transport_name'             => null,
             'transport_cost'             => round($tCost, 2),
             'transport_gst'              => 0.00,
@@ -126,11 +134,12 @@ class BillController extends BaseController
 
     private function syncBillTransportExpense(int $billId, string $billNumber, string $billDate, array $tr): void
     {
-        $tType = (string) ($tr['transport_type'] ?? 'Vendor Delivery');
-        $tName = trim((string) ($tr['transport_name'] ?? ''));
-        $tCost = max(0.0, (float) ($tr['transport_cost'] ?? 0));
-        $tGst  = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_gst'] ?? 0)) : 0.0;
-        $tDel  = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_delivery_charges'] ?? 0)) : 0.0;
+        $tType     = (string) ($tr['transport_type'] ?? 'Vendor Delivery');
+        $tPaidType = (string) ($tr['transport_paid_type'] ?? '');
+        $tName     = trim((string) ($tr['transport_name'] ?? ''));
+        $tCost     = max(0.0, (float) ($tr['transport_cost'] ?? 0));
+        $tGst      = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_gst'] ?? 0)) : 0.0;
+        $tDel      = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_delivery_charges'] ?? 0)) : 0.0;
 
         $gstAmt   = ($tGst > 0 && $tCost > 0) ? round($tCost * $tGst / 100, 2) : 0.0;
         $subtotal = round($tCost + $tDel, 2);
@@ -143,7 +152,8 @@ class BillController extends BaseController
             ->where('category', 'Transport Cost')
             ->first();
 
-        if ($totalAmt <= 0) {
+        // Only Paid and Credit transport charges are recorded as Expense
+        if ($totalAmt <= 0 || !in_array($tPaidType, ['Paid', 'Credit'], true)) {
             if ($existing) {
                 $expenseModel->delete((int) $existing['id']);
             }
@@ -170,7 +180,7 @@ class BillController extends BaseController
         $paidTo    = $tName !== '' ? $tName : $tType;
 
         $desc = 'Transport Cost for Purchase Bill #' . $billNumber . ' (' . $tType
-            . ($tName !== '' ? ' - ' . $tName : '') . ')';
+            . ($tName !== '' ? ' - ' . $tName : '') . ' | ' . $tPaidType . ')';
         if ($tDel > 0 || $gstAmt > 0) {
             $parts = ['Transport: ₹' . number_format($tCost, 2)];
             if ($gstAmt > 0) {
@@ -201,7 +211,7 @@ class BillController extends BaseController
             'roundoff_amount'  => 0.0,
             'amount'           => $totalAmt,
             'description'      => $desc,
-            'payment_mode'     => 'Cash',
+            'payment_mode'     => $tPaidType === 'Credit' ? 'Credit' : 'Cash',
             'bank_account_id'  => null,
             'reference_number' => $refKey,
             'updated_by'       => $userId,

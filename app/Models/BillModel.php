@@ -26,6 +26,7 @@ class BillModel extends Model
         'discount_type',
         'shipping_charge',
         'transport_type',
+        'transport_paid_type',
         'transport_name',
         'transport_cost',
         'transport_gst',

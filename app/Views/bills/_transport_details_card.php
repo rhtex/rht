@@ -1,6 +1,7 @@
 <?php
-$trType = trim((string) ($bill['transport_type'] ?? ''));
-$trName = trim((string) ($bill['transport_name'] ?? ''));
+$trType     = trim((string) ($bill['transport_type'] ?? ''));
+$trPaidType = trim((string) ($bill['transport_paid_type'] ?? ''));
+$trName     = trim((string) ($bill['transport_name'] ?? ''));
 $trCost = (float) ($bill['transport_cost'] ?? 0);
 $trGst  = (float) ($bill['transport_gst'] ?? 0);
 $trDel  = (float) ($bill['transport_delivery_charges'] ?? 0);
@@ -19,10 +20,18 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
     </div>
     <div class="card-body py-2">
         <div class="row g-2 align-items-center small">
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-2">
                 <div class="text-muted">Transport Type</div>
                 <div class="fw-semibold"><?= esc($trType ?: '-') ?></div>
             </div>
+            <?php if ($trPaidType !== ''): ?>
+                <div class="col-6 col-md-2">
+                    <div class="text-muted">Paid Type</div>
+                    <div class="fw-semibold">
+                        <span class="badge <?= in_array($trPaidType, ['Paid', 'Credit'], true) ? 'bg-success' : 'bg-secondary' ?>"><?= esc($trPaidType) ?></span>
+                    </div>
+                </div>
+            <?php endif; ?>
             <?php if ($trType === 'Transport'): ?>
                 <div class="col-6 col-md-3">
                     <div class="text-muted">Transport Name</div>

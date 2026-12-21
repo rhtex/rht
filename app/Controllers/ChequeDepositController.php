@@ -724,7 +724,31 @@ class ChequeDepositController extends BaseController
             return redirect()->back()->with('error', $errMsg ?: 'Please select a valid challan image file (max 15MB).');
         }
 
-        $newFilename = $this->handleChequeImageUpload($deposit['challan_image'] ?? null, 'challan_image');
+        $oldChallan  = !empty($deposit['challan_image']) ? (string) $deposit['challan_image'] : null;
+        // Pass null so the old challan file is preserved on disk for history display
+        $newFilename = $this->handleChequeImageUpload(null, 'challan_image');
+
+        // If an old challan existed on the deposit but wasn't recorded on any history row yet, preserve it in history
+        if ($oldChallan !== null) {
+            $db = \Config\Database::connect();
+            $existsInHistory = $db->table('cheque_deposit_history')
+                ->where('cheque_deposit_id', (int) $id)
+                ->where('challan_image', $oldChallan)
+                ->countAllResults();
+            if ($existsInHistory === 0) {
+                $this->chequeModel->logHistory(
+                    (int) $id,
+                    'Previous Challan',
+                    $deposit['status'],
+                    $deposit['status'],
+                    !empty($deposit['bank_account_id']) ? (int) $deposit['bank_account_id'] : null,
+                    !empty($deposit['deposit_date']) ? $deposit['deposit_date'] : null,
+                    'Previous deposit challan archived before reupload',
+                    $oldChallan
+                );
+            }
+        }
+
         $this->chequeModel->update((int) $id, [
             'challan_image' => $newFilename,
             'updated_by'    => session()->get('user_id') ? (int) session()->get('user_id') : null,
@@ -732,12 +756,12 @@ class ChequeDepositController extends BaseController
 
         $this->chequeModel->logHistory(
             (int) $id,
-            'Challan Uploaded',
+            $oldChallan !== null ? 'Challan Reuploaded' : 'Challan Uploaded',
             $deposit['status'],
             $deposit['status'],
             !empty($deposit['bank_account_id']) ? (int) $deposit['bank_account_id'] : null,
             !empty($deposit['deposit_date']) ? $deposit['deposit_date'] : null,
-            'Deposit challan image uploaded / updated',
+            $oldChallan !== null ? 'Deposit challan image reuploaded' : 'Deposit challan image uploaded',
             $newFilename
         );
 

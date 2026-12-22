@@ -351,8 +351,11 @@
                         <option value="last_fy" style="color:#000;">Last FY</option>
                     </select>
                 </div>
-                <div class="card-body chart-body-wrap" style="display: flex; align-items: center; justify-content: center;">
-                    <canvas id="categoryDoughnutChart"></canvas>
+                <div class="card-body d-flex flex-column justify-content-between p-3">
+                    <div style="position: relative; height: 190px; width: 100%;">
+                        <canvas id="categoryDoughnutChart"></canvas>
+                    </div>
+                    <div id="revCatLegend" class="d-flex flex-wrap justify-content-center gap-2 mt-2"></div>
                 </div>
             </div>
         </div>
@@ -367,8 +370,11 @@
                         <option value="last_fy" style="color:#000;">Last FY</option>
                     </select>
                 </div>
-                <div class="card-body chart-body-wrap" style="display: flex; align-items: center; justify-content: center;">
-                    <canvas id="purchaseCategoryDoughnutChart"></canvas>
+                <div class="card-body d-flex flex-column justify-content-between p-3">
+                    <div style="position: relative; height: 190px; width: 100%;">
+                        <canvas id="purchaseCategoryDoughnutChart"></canvas>
+                    </div>
+                    <div id="purCatLegend" class="d-flex flex-wrap justify-content-center gap-2 mt-2"></div>
                 </div>
             </div>
         </div>
@@ -383,8 +389,11 @@
                         <option value="last_fy" style="color:#000;">Last FY</option>
                     </select>
                 </div>
-                <div class="card-body chart-body-wrap" style="display: flex; align-items: center; justify-content: center;">
-                    <canvas id="expenseCategoryDoughnutChart"></canvas>
+                <div class="card-body d-flex flex-column justify-content-between p-3">
+                    <div style="position: relative; height: 190px; width: 100%;">
+                        <canvas id="expenseCategoryDoughnutChart"></canvas>
+                    </div>
+                    <div id="expCatLegend" class="d-flex flex-wrap justify-content-center gap-2 mt-2"></div>
                 </div>
             </div>
         </div>
@@ -624,35 +633,59 @@
                 .catch(err => console.error("Error fetching chart data:", err));
         });
 
-        function makeCategoryLegendOptions() {
-            return {
-                position: 'bottom',
-                labels: {
-                    boxWidth: 10,
-                    usePointStyle: true,
-                    padding: 10,
-                    font: { size: 10 },
-                    generateLabels: function(chart) {
-                        const data = chart.data;
-                        const labels = data.labels || [];
-                        const dataset = (data.datasets && data.datasets[0]) || {};
-                        const values = dataset.data || [];
-                        const colors = dataset.backgroundColor || [];
-                        return labels.map((label, i) => {
-                            const num = parseFloat(values[i] || 0);
-                            const formatted = '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-                            return {
-                                text: label + ': ' + formatted,
-                                fillStyle: colors[i] || '#64748b',
-                                strokeStyle: colors[i] || '#64748b',
-                                lineWidth: 0,
-                                hidden: !chart.getDataVisibility(i),
-                                index: i
-                            };
-                        });
-                    }
-                }
-            };
+        function renderCategoryHtmlLegend(chart, containerId) {
+            const container = document.getElementById(containerId);
+            if (!container || !chart) return;
+            const labels = chart.data.labels || [];
+            const dataset = (chart.data.datasets && chart.data.datasets[0]) || {};
+            const values = dataset.data || [];
+            const colors = dataset.backgroundColor || [];
+            container.innerHTML = '';
+
+            if (!labels.length) {
+                container.innerHTML = '<span class="text-muted small">No data</span>';
+                return;
+            }
+
+            labels.forEach((label, i) => {
+                const num = parseFloat(values[i] || 0);
+                const formatted = '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+                const isVisible = chart.getDataVisibility(i);
+                const color = colors[i] || '#64748b';
+
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'btn btn-light btn-sm border px-2 py-1 text-center';
+                item.style.cssText = 'line-height: 1.2; border-radius: 8px; opacity: ' + (isVisible ? '1' : '0.45') + ';';
+
+                const top = document.createElement('div');
+                top.className = 'd-flex align-items-center justify-content-center gap-1';
+                top.style.cssText = 'font-size: 0.7rem; color: #475569;' + (isVisible ? '' : 'text-decoration: line-through;');
+
+                const dot = document.createElement('span');
+                dot.style.cssText = 'width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; background-color: ' + color + ';';
+
+                const lbl = document.createElement('span');
+                lbl.textContent = label;
+
+                const val = document.createElement('div');
+                val.className = 'fw-bold text-dark';
+                val.style.cssText = 'font-size: 0.74rem; margin-top: 2px;' + (isVisible ? '' : 'text-decoration: line-through;');
+                val.textContent = formatted;
+
+                top.appendChild(dot);
+                top.appendChild(lbl);
+                item.appendChild(top);
+                item.appendChild(val);
+
+                item.addEventListener('click', function() {
+                    chart.toggleDataVisibility(i);
+                    chart.update();
+                    renderCategoryHtmlLegend(chart, containerId);
+                });
+
+                container.appendChild(item);
+            });
         }
 
         // Category Doughnut Chart
@@ -671,10 +704,11 @@
             options: {
                 responsive: true, maintainAspectRatio: false, cutout: '70%',
                 plugins: {
-                    legend: makeCategoryLegendOptions()
+                    legend: { display: false }
                 }
             }
         });
+        renderCategoryHtmlLegend(window.revCatChart, 'revCatLegend');
 
         // Purchase by Category Doughnut Chart
         const purchCatEl = document.getElementById('purchaseCategoryDoughnutChart');
@@ -693,10 +727,11 @@
                 options: {
                     responsive: true, maintainAspectRatio: false, cutout: '70%',
                     plugins: {
-                        legend: makeCategoryLegendOptions()
+                        legend: { display: false }
                     }
                 }
             });
+            renderCategoryHtmlLegend(window.purchCatChart, 'purCatLegend');
         }
 
         // Expense Doughnut Chart
@@ -716,13 +751,14 @@
                 options: {
                     responsive: true, maintainAspectRatio: false, cutout: '70%',
                     plugins: {
-                        legend: makeCategoryLegendOptions()
+                        legend: { display: false }
                     }
                 }
             });
+            renderCategoryHtmlLegend(window.expCatChart, 'expCatLegend');
         }
 
-        function bindCategoryFilter(selectId, type, chartGetter) {
+        function bindCategoryFilter(selectId, type, chartGetter, legendId) {
             const sel = document.getElementById(selectId);
             if (!sel) return;
             sel.addEventListener('change', function() {
@@ -734,13 +770,14 @@
                         chart.data.labels = data.labels || [];
                         chart.data.datasets[0].data = data.values || [];
                         chart.update();
+                        renderCategoryHtmlLegend(chart, legendId);
                     })
                     .catch(err => console.error('Error updating category chart:', err));
             });
         }
-        bindCategoryFilter('revenueCategoryFilter', 'revenue', () => window.revCatChart);
-        bindCategoryFilter('purchaseCategoryFilter', 'purchase', () => window.purchCatChart);
-        bindCategoryFilter('expenseCategoryFilter', 'expense', () => window.expCatChart);
+        bindCategoryFilter('revenueCategoryFilter', 'revenue', () => window.revCatChart, 'revCatLegend');
+        bindCategoryFilter('purchaseCategoryFilter', 'purchase', () => window.purchCatChart, 'purCatLegend');
+        bindCategoryFilter('expenseCategoryFilter', 'expense', () => window.expCatChart, 'expCatLegend');
 
         // Top Products Filter
         const topProductsFilter = document.getElementById('topProductsFilter');

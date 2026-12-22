@@ -131,12 +131,12 @@
 
 <!-- Waybill Update Modal -->
 <div class="modal fade" id="updateWaybillModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <form id="updateWaybillForm" action="" method="post" enctype="multipart/form-data">
                 <?= csrf_field() ?>
                 <div class="modal-header">
-                    <h5 class="modal-title">Waybill Details: <span id="waybillInvoiceNumber"></span></h5>
+                    <h5 class="modal-title">Waybill &amp; Transport Details: <span id="waybillInvoiceNumber"></span></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -150,29 +150,6 @@
                             <input type="date" name="waybill_date" id="modalWaybillDate" class="form-control" required>
                         </div>
                     </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Transport Amount</label>
-                            <div class="input-group">
-                                <span class="input-group-text">₹</span>
-                                <input type="number" step="any" name="transport_amount" id="modalTransportAmount" class="form-control" placeholder="0.00">
-                            </div>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Payment Type</label>
-                            <select name="transport_pay_type" id="modalTransportPayType" class="form-select no-select2">
-                                <option value="To Pay">To Pay</option>
-                                <option value="Paid">Paid</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Shipping Charge (Booking/Extra)</label>
-                        <div class="input-group">
-                            <span class="input-group-text">₹</span>
-                            <input type="number" step="any" name="waybill_shipping_charge" id="modalWaybillShippingCharge" class="form-control" placeholder="0.00">
-                        </div>
-                    </div>
                     <div class="mb-3">
                         <label class="form-label">Waybill Image / Photo</label>
                         <div class="input-group">
@@ -184,6 +161,81 @@
                         <input type="file" id="modalWaybillCameraInput" accept="image/*" capture="environment" class="d-none">
                         <small class="text-muted" id="waybillImageHelp">Accepted formats: JPG, PNG. Max size: 2MB</small>
                     </div>
+
+                    <!-- Transport & Delivery Details -->
+                    <div class="card border shadow-none mb-3 bg-light-subtle">
+                        <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
+                            <span class="fw-bold small text-uppercase"><i class="fas fa-truck text-primary me-1"></i> Transport &amp; Delivery Details</span>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="modalTrTotalBadge">Total: ₹0.00</span>
+                        </div>
+                        <div class="card-body py-2">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold mb-1">Transport Type <span class="text-danger">*</span></label>
+                                    <select name="transport_type" id="modalTrType" class="form-select form-select-sm no-select2" required>
+                                        <option value="">-- Select Transport Type --</option>
+                                        <option value="Transport">Transport</option>
+                                        <option value="Self Pickup">Self Pickup</option>
+                                        <option value="Vendor Delivery">Vendor Delivery</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold mb-1">Paid Type</label>
+                                    <select name="transport_paid_type" id="modalTrPaidType" class="form-select form-select-sm no-select2">
+                                        <option value="">-- Select Paid Type --</option>
+                                        <option value="Topay (Company Paid)">Topay (Company Paid)</option>
+                                        <option value="Paid (Vendor Paid)">Paid (Vendor Paid)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 modal-tr-only-field d-none">
+                                    <label class="form-label small fw-semibold mb-1">Transport Name</label>
+                                    <select name="transport_name" id="modalTrName" class="form-select form-select-sm no-select2">
+                                        <option value="">-- Select Transport --</option>
+                                        <?php foreach ($transports ?? [] as $tr): ?>
+                                            <option value="<?= esc($tr['transport_name']) ?>">
+                                                <?= esc($tr['transport_name']) ?><?= !empty($tr['branch']) ? ' (' . esc($tr['branch']) . ')' : '' ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold mb-1">Transport Cost (₹)</label>
+                                    <input type="number" step="0.01" min="0" name="transport_cost" id="modalTrCost" class="form-control form-control-sm text-end" value="0">
+                                </div>
+                                <div class="col-md-3 modal-tr-only-field d-none">
+                                    <label class="form-label small fw-semibold mb-1">Transport GST (%)</label>
+                                    <select name="transport_gst" id="modalTrGst" class="form-select form-select-sm no-select2">
+                                        <?php foreach ([0, 5, 12, 18, 28] as $g): ?>
+                                            <option value="<?= $g ?>"><?= $g ?>%</option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 modal-tr-only-field d-none">
+                                    <label class="form-label small fw-semibold mb-1">Delivery Charges (₹)</label>
+                                    <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="modalTrDelivery" class="form-control form-control-sm text-end" value="0">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold mb-1">Unloading Cost (₹)</label>
+                                    <input type="number" step="0.01" min="0" name="transport_unloading_cost" id="modalTrUnloading" class="form-control form-control-sm text-end" value="0">
+                                </div>
+                                <div class="col-md-3 modal-tr-only-field d-none">
+                                    <label class="form-label small fw-semibold mb-1">Door Delivery (₹)</label>
+                                    <input type="number" step="0.01" min="0" name="transport_door_delivery_charges" id="modalTrDoorDelivery" class="form-control form-control-sm text-end" value="0">
+                                </div>
+                                <div class="col-md-9 modal-tr-only-field d-none">
+                                    <label class="form-label small fw-semibold mb-1">Transport LR Image</label>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <input type="file" name="transport_lr_image" id="modalTrLrInput" class="form-control form-control-sm" accept="image/*">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm d-md-none" id="modalTrLrCameraBtn" title="Take Photo"><i class="fas fa-camera"></i></button>
+                                    </div>
+                                    <div id="modalTrLrPreviewWrap" class="mt-1 d-none">
+                                        <img id="modalTrLrPreview" src="" alt="LR Preview" class="img-thumbnail" style="max-height: 60px;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div id="waybillAutoSentNotice" class="alert alert-info py-2 px-3 small mb-0" style="display: none;">
                         <i class="fas fa-info-circle me-1"></i> This invoice is currently <strong>Draft</strong>. Updating waybill will set delivery status to <strong>Booked</strong> and automatically mark the invoice as <strong>Sent (Open)</strong>.
                     </div>
@@ -441,8 +493,16 @@ function openTrackingDetailModal(data) {
                         <table class="table table-sm table-borderless mb-0">
                             <tr><th class="text-muted" width="44%">Waybill / LR #</th><td class="fw-bold">${data.waybill_tracking_url ? `<a href="${escTrackingHtml(data.waybill_tracking_url)}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">${escTrackingHtml(data.waybill_number || '-')} <i class="fas fa-external-link-alt fa-xs ms-1"></i></a>` : escTrackingHtml(data.waybill_number || '-')} ${data.waybill_number ? `<button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="${escTrackingHtml(data.waybill_number)}" title="Copy Waybill / LR #"><i class="far fa-copy"></i></button>` : ''}</td></tr>
                             <tr><th class="text-muted">Waybill Date</th><td>${fmtTrackingDate(data.waybill_date)}</td></tr>
-                            <tr><th class="text-muted">Transport Amt</th><td>₹${parseFloat(data.transport_amount || 0).toFixed(2)} (${escTrackingHtml(data.transport_pay_type || 'To Pay')})</td></tr>
-                            <tr><th class="text-muted">Shipping Charge</th><td>₹${parseFloat(data.waybill_shipping_charge || 0).toFixed(2)}</td></tr>
+                            <tr><th class="text-muted">Transport Type</th><td>${escTrackingHtml(data.transport_type || '-')}</td></tr>
+                            ${data.transport_paid_type ? `<tr><th class="text-muted">Paid Type</th><td><span class="badge ${data.transport_paid_type === 'Topay (Company Paid)' ? 'bg-success' : 'bg-secondary'}">${escTrackingHtml(data.transport_paid_type)}</span></td></tr>` : ''}
+                            <tr><th class="text-muted">Transport Cost</th><td>₹${parseFloat(data.transport_cost || 0).toFixed(2)}</td></tr>
+                            ${data.transport_type === 'Transport' ? `<tr><th class="text-muted">GST / Delivery / Door</th><td>${parseFloat(data.transport_gst || 0)}% / ₹${parseFloat(data.transport_delivery_charges || 0).toFixed(2)} / ₹${parseFloat(data.transport_door_delivery_charges || 0).toFixed(2)}</td></tr>` : ''}
+                            ${parseFloat(data.transport_unloading_cost || 0) > 0 ? `<tr><th class="text-muted">Unloading Cost</th><td>₹${parseFloat(data.transport_unloading_cost || 0).toFixed(2)}</td></tr>` : ''}
+                            <tr><th class="text-muted">Total Transport</th><td class="fw-bold text-primary">₹${(
+                                (parseFloat(data.transport_cost || 0)) +
+                                (data.transport_type === 'Transport' ? ((parseFloat(data.transport_cost || 0) * parseFloat(data.transport_gst || 0) / 100) + parseFloat(data.transport_delivery_charges || 0) + parseFloat(data.transport_door_delivery_charges || 0)) : 0) +
+                                (parseFloat(data.transport_unloading_cost || 0))
+                            ).toFixed(2)}</td></tr>
                             <tr><th class="text-muted">Delivery Status</th><td><span class="badge bg-info text-dark">${escTrackingHtml(data.delivery_status || 'Pending')}</span></td></tr>
                             <tr><th class="text-muted">Delivered Date</th><td>${fmtTrackingDate(data.delivered_date)}</td></tr>
                         </table>
@@ -494,6 +554,59 @@ function openTrackingDetailModal(data) {
     modal.show();
 }
 
+function initModalTrSelect2IfVisible() {
+    if ($('#modalTrType').val() === 'Transport' && $.fn.select2 && !$('#modalTrName').hasClass('select2-hidden-accessible')) {
+        $('#modalTrName').select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            allowClear: true,
+            placeholder: '-- Select Transport --',
+            dropdownParent: $('#updateWaybillModal')
+        });
+    }
+}
+
+function calcModalTrTotal() {
+    const tType = $('#modalTrType').val();
+    const cost = parseFloat($('#modalTrCost').val()) || 0;
+    const gst = (tType === 'Transport') ? (parseFloat($('#modalTrGst').val()) || 0) : 0;
+    const del = (tType === 'Transport') ? (parseFloat($('#modalTrDelivery').val()) || 0) : 0;
+    const unload = parseFloat($('#modalTrUnloading').val()) || 0;
+    const doorDel = (tType === 'Transport') ? (parseFloat($('#modalTrDoorDelivery').val()) || 0) : 0;
+    const gstAmt = (gst > 0 && cost > 0) ? (cost * gst / 100) : 0;
+    const total = cost + gstAmt + del + unload + doorDel;
+    $('#modalTrTotalBadge').text('Total: ₹' + total.toFixed(2));
+}
+
+function toggleModalTrDetails() {
+    const tType = $('#modalTrType').val();
+    if (tType === 'Transport') {
+        $('.modal-tr-only-field').removeClass('d-none');
+        initModalTrSelect2IfVisible();
+    } else {
+        $('.modal-tr-only-field').addClass('d-none');
+    }
+    calcModalTrTotal();
+}
+
+$('#modalTrType').on('change', toggleModalTrDetails);
+$('#modalTrCost, #modalTrGst, #modalTrDelivery, #modalTrUnloading, #modalTrDoorDelivery').on('input change', calcModalTrTotal);
+
+$('#modalTrLrCameraBtn').on('click', function () {
+    $('#modalTrLrInput').attr('capture', 'environment').click();
+});
+$('#modalTrLrInput').on('change', function () {
+    const file = this.files && this.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+            $('#modalTrLrPreview').attr('src', ev.target.result);
+            $('#modalTrLrPreviewWrap').removeClass('d-none');
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
 function openWaybillModal(data) {
     const modal = new bootstrap.Modal(document.getElementById('updateWaybillModal'));
     document.getElementById('waybillInvoiceNumber').textContent = data.invoice_number;
@@ -503,9 +616,30 @@ function openWaybillModal(data) {
     if (waybillDateEl._flatpickr) {
         waybillDateEl._flatpickr.setDate(data.waybill_date || '', false);
     }
-    document.getElementById('modalTransportAmount').value = data.transport_amount || '';
-    document.getElementById('modalTransportPayType').value = data.transport_pay_type || 'To Pay';
-    document.getElementById('modalWaybillShippingCharge').value = data.waybill_shipping_charge || '';
+
+    $('#modalTrType').val(data.transport_type || '');
+    $('#modalTrPaidType').val(data.transport_paid_type || '');
+    const trName = data.transport_name || '';
+    if (trName && $('#modalTrName option[value="' + trName.replace(/"/g, '\\"') + '"]').length === 0) {
+        $('#modalTrName').append(new Option(trName, trName, true, true));
+    }
+    $('#modalTrName').val(trName).trigger('change');
+    $('#modalTrCost').val(data.transport_cost !== undefined && data.transport_cost !== null ? data.transport_cost : '0');
+    $('#modalTrGst').val(data.transport_gst !== undefined && data.transport_gst !== null ? String(parseFloat(data.transport_gst) || 0) : '0');
+    $('#modalTrDelivery').val(data.transport_delivery_charges !== undefined && data.transport_delivery_charges !== null ? data.transport_delivery_charges : '0');
+    $('#modalTrUnloading').val(data.transport_unloading_cost !== undefined && data.transport_unloading_cost !== null ? data.transport_unloading_cost : '0');
+    $('#modalTrDoorDelivery').val(data.transport_door_delivery_charges !== undefined && data.transport_door_delivery_charges !== null ? data.transport_door_delivery_charges : '0');
+
+    $('#modalTrLrInput').val('');
+    if (data.transport_lr_image) {
+        $('#modalTrLrPreview').attr('src', '<?= base_url() ?>' + String(data.transport_lr_image).replace(/^\/+/, ''));
+        $('#modalTrLrPreviewWrap').removeClass('d-none');
+    } else {
+        $('#modalTrLrPreview').attr('src', '');
+        $('#modalTrLrPreviewWrap').addClass('d-none');
+    }
+    toggleModalTrDetails();
+
     const mainImgInput = document.getElementById('modalWaybillImage');
     const camImgInput = document.getElementById('modalWaybillCameraInput');
     if (mainImgInput) {

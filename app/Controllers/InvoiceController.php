@@ -391,12 +391,6 @@ class InvoiceController extends BaseController
 
     public function store()
     {
-        $tType = trim((string) ($this->request->getPost('transport_type') ?? ''));
-        if (!in_array($tType, ['Transport', 'Self Pickup', 'Vendor Delivery'], true)) {
-            return redirect()->back()->withInput()->with('error', 'Please select a Transport Type.');
-        }
-        $transportData = $this->extractTransportData(null);
-
         $db = \Config\Database::connect();
         $db->transStart();
 
@@ -412,15 +406,7 @@ class InvoiceController extends BaseController
             'so_number' => $this->request->getPost('so_number') ?: null,
             'so_date' => $this->request->getPost('so_date') ?: null,
             'selection_type' => $this->request->getPost('selection_type') ?: null,
-            'transport_name' => $transportData['transport_name'],
-            'transport_type' => $transportData['transport_type'],
-            'transport_paid_type' => $transportData['transport_paid_type'],
-            'transport_cost' => $transportData['transport_cost'],
-            'transport_gst' => $transportData['transport_gst'],
-            'transport_delivery_charges' => $transportData['transport_delivery_charges'],
-            'transport_unloading_cost' => $transportData['transport_unloading_cost'],
-            'transport_door_delivery_charges' => $transportData['transport_door_delivery_charges'],
-            'transport_lr_image' => $transportData['transport_lr_image'],
+            'transport_name' => $this->request->getPost('transport_name'),
             'waybill_number' => $this->request->getPost('waybill_number'),
             'waybill_date' => $this->request->getPost('waybill_date') ?: null,
             'ewaybill_number' => $this->request->getPost('ewaybill_number'),
@@ -537,13 +523,6 @@ class InvoiceController extends BaseController
         $this->syncAccountingLedger($invoiceId);
         // ------------------------
 
-        $this->syncTransportExpense(
-            (int) $invoiceId,
-            (string) ($invoiceData['invoice_number'] ?? ('#' . $invoiceId)),
-            (string) ($invoiceData['invoice_date'] ?? date('Y-m-d')),
-            $transportData
-        );
-
         // --- MARK SALES ORDER AS CONVERTED ---
         $soId = $this->request->getPost('sales_order_id');
         if ($soId) {
@@ -648,16 +627,6 @@ class InvoiceController extends BaseController
 
     public function update($id)
     {
-        $existingInvoice = $this->invoiceModel->find($id);
-        if (!$existingInvoice) {
-            return redirect()->to('invoices')->with('error', 'Invoice not found.');
-        }
-        $tType = trim((string) ($this->request->getPost('transport_type') ?? ''));
-        if (!in_array($tType, ['Transport', 'Self Pickup', 'Vendor Delivery'], true)) {
-            return redirect()->back()->withInput()->with('error', 'Please select a Transport Type.');
-        }
-        $transportData = $this->extractTransportData($existingInvoice);
-
         $db = \Config\Database::connect();
         $db->transStart();
 
@@ -672,15 +641,7 @@ class InvoiceController extends BaseController
             'so_number' => $this->request->getPost('so_number') ?: null,
             'so_date' => $this->request->getPost('so_date') ?: null,
             'selection_type' => $this->request->getPost('selection_type') ?: null,
-            'transport_name' => $transportData['transport_name'],
-            'transport_type' => $transportData['transport_type'],
-            'transport_paid_type' => $transportData['transport_paid_type'],
-            'transport_cost' => $transportData['transport_cost'],
-            'transport_gst' => $transportData['transport_gst'],
-            'transport_delivery_charges' => $transportData['transport_delivery_charges'],
-            'transport_unloading_cost' => $transportData['transport_unloading_cost'],
-            'transport_door_delivery_charges' => $transportData['transport_door_delivery_charges'],
-            'transport_lr_image' => $transportData['transport_lr_image'],
+            'transport_name' => $this->request->getPost('transport_name'),
             'waybill_number' => $this->request->getPost('waybill_number'),
             'waybill_date' => $this->request->getPost('waybill_date') ?: null,
             'ewaybill_number' => $this->request->getPost('ewaybill_number'),
@@ -795,13 +756,6 @@ class InvoiceController extends BaseController
         // --- ACCOUNTING LEDGER ---
         $this->syncAccountingLedger($id);
         // ------------------------
-
-        $this->syncTransportExpense(
-            (int) $id,
-            (string) ($existingInvoice['invoice_number'] ?? ('#' . $id)),
-            (string) ($invoiceData['invoice_date'] ?? date('Y-m-d')),
-            $transportData
-        );
 
         if (function_exists('zoho_auto_sync')) {
             zoho_auto_sync('invoices', (int) $id, 'UPDATE');
@@ -1311,6 +1265,7 @@ class InvoiceController extends BaseController
             'title' => 'Invoice Tracking',
             'invoices' => $invoices,
             'customers' => $this->customerModel->where('status', 'active')->findAll(),
+            'transports' => $this->transportModel->orderBy('transport_name', 'ASC')->findAll(),
             'total_count' => $totalResults,
             'tab_counts' => $this->getTrackingTabPendingCounts(),
             'filters' => [
@@ -1368,26 +1323,31 @@ class InvoiceController extends BaseController
             'waybill_number' => 'required',
             'waybill_date' => 'required|valid_date',
             'waybill_image' => 'permit_empty|max_size[waybill_image,2048]|is_image[waybill_image]',
-            'transport_amount' => 'permit_empty|numeric',
-            'waybill_shipping_charge' => 'permit_empty|numeric'
+            'transport_type' => 'required|in_list[Transport,Self Pickup,Vendor Delivery]',
         ];
 
         if (!$this->validate($validationRules)) {
             return redirect()->back()->with('error', 'Validation failed: ' . implode(', ', $this->validator->getErrors()));
         }
 
-        $transport_amount = $this->request->getPost('transport_amount') ?: 0;
-        $transport_pay_type = $this->request->getPost('transport_pay_type') ?: 'To Pay';
-        $waybill_shipping_charge = $this->request->getPost('waybill_shipping_charge') ?: 0;
+        $transportData = $this->extractTransportData($invoice);
 
         $updateData = [
-            'waybill_number' => $this->request->getPost('waybill_number'),
-            'waybill_date' => $this->request->getPost('waybill_date'),
-            'transport_amount' => $transport_amount,
-            'transport_pay_type' => $transport_pay_type,
-            'waybill_shipping_charge' => $waybill_shipping_charge,
-            'delivery_status' => 'Booked'
+            'waybill_number'                  => $this->request->getPost('waybill_number'),
+            'waybill_date'                    => $this->request->getPost('waybill_date'),
+            'transport_type'                  => $transportData['transport_type'],
+            'transport_paid_type'             => $transportData['transport_paid_type'],
+            'transport_cost'                  => $transportData['transport_cost'],
+            'transport_gst'                   => $transportData['transport_gst'],
+            'transport_delivery_charges'      => $transportData['transport_delivery_charges'],
+            'transport_unloading_cost'        => $transportData['transport_unloading_cost'],
+            'transport_door_delivery_charges' => $transportData['transport_door_delivery_charges'],
+            'transport_lr_image'              => $transportData['transport_lr_image'],
+            'delivery_status'                 => 'Booked'
         ];
+        if ($transportData['transport_type'] === 'Transport' && !empty($transportData['transport_name'])) {
+            $updateData['transport_name'] = $transportData['transport_name'];
+        }
 
         $autoMarkedSent = false;
         if ($invoice['status'] === 'Draft') {
@@ -1407,57 +1367,20 @@ class InvoiceController extends BaseController
             $waybill_number = $updateData['waybill_number'];
             $invoice_no = $invoice['invoice_number'];
 
-            // 1. Handle Transport Expense (if Paid)
-            if ($transport_pay_type === 'Paid' && $transport_amount > 0) {
-                $desc = "Transport for INV: $invoice_no (Waybill: $waybill_number)";
-                // Check if already recorded to avoid duplicates
-                $existing = $this->expenseModel->where('description', $desc)->first();
-                if (!$existing) {
-                    $expenseData = [
-                        'expense_date' => $updateData['waybill_date'],
-                        'category_id' => 7, // SENDING PARCEL
-                        'amount' => $transport_amount,
-                        'description' => $desc,
-                        'payment_mode' => 'Cash',
-                        'reference_number' => $waybill_number
-                    ];
-                    if ($this->expenseModel->insert($expenseData)) {
-                        $expId = $this->expenseModel->getInsertID();
-                        // Post to Ledger
-                        $this->accountingModel->postEntry('SENDING PARCEL', $expenseData['expense_date'], $transport_amount, 0, $desc, 'expense', $expId);
-                        $this->accountingModel->postEntry('Cash', $expenseData['expense_date'], 0, $transport_amount, "Expense: $desc", 'expense', $expId);
-                    }
-                }
-            }
+            $this->syncTransportExpense(
+                (int) $id,
+                (string) $invoice_no,
+                (string) ($updateData['waybill_date'] ?: date('Y-m-d')),
+                $transportData
+            );
 
-            // 2. Handle Shipping Charge Expense
-            if ($waybill_shipping_charge > 0) {
-                $desc = "Shipping/Booking Charge for INV: $invoice_no (Waybill: $waybill_number)";
-                // Check if already recorded
-                $existing = $this->expenseModel->where('description', $desc)->first();
-                if (!$existing) {
-                    $expenseData = [
-                        'expense_date' => $updateData['waybill_date'],
-                        'category_id' => 7, // SENDING PARCEL
-                        'amount' => $waybill_shipping_charge,
-                        'description' => $desc,
-                        'payment_mode' => 'Cash',
-                        'reference_number' => $waybill_number
-                    ];
-                    if ($this->expenseModel->insert($expenseData)) {
-                        $expId = $this->expenseModel->getInsertID();
-                        // Post to Ledger
-                        $this->accountingModel->postEntry('SENDING PARCEL', $expenseData['expense_date'], $waybill_shipping_charge, 0, $desc, 'expense', $expId);
-                        $this->accountingModel->postEntry('Cash', $expenseData['expense_date'], 0, $waybill_shipping_charge, "Expense: $desc", 'expense', $expId);
-                    }
-                }
-            }
+            $payLabel = $transportData['transport_paid_type'] ?: ($transportData['transport_type'] ?: 'N/A');
 
             // Log history
             $this->historyModel->insert([
                 'invoice_id' => $id,
                 'status' => 'Booked',
-                'description' => "Waybill updated: " . $waybill_number . " (Transport: $transport_pay_type)",
+                'description' => "Waybill updated: " . $waybill_number . " (Transport: $payLabel)",
                 'created_by' => session('user_id')
             ]);
 

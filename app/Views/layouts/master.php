@@ -326,17 +326,22 @@
             });
 
             // Initialize Flatpickr for all date inputs (respecting min/max attributes)
-            document.querySelectorAll("input[type=date]").forEach(function(el) {
-                const fpOpts = {
-                    dateFormat: "Y-m-d", // Format for the backend
-                    altInput: true,      // Create a visually distinct text input
-                    altFormat: "d-m-Y",  // Display format (dd-mm-yyyy) for the user
-                    allowInput: true
-                };
-                if (el.getAttribute('min')) fpOpts.minDate = el.getAttribute('min');
-                if (el.getAttribute('max')) fpOpts.maxDate = el.getAttribute('max');
-                flatpickr(el, fpOpts);
-            });
+            window.initDatePickers = function(root) {
+                if (typeof flatpickr !== 'function') return;
+                (root || document).querySelectorAll("input[type=date]").forEach(function(el) {
+                    if (el._flatpickr) return;
+                    const fpOpts = {
+                        dateFormat: "Y-m-d", // Format for the backend
+                        altInput: true,      // Create a visually distinct text input
+                        altFormat: "d-m-Y",  // Display format (dd-mm-yyyy) for the user
+                        allowInput: true
+                    };
+                    if (el.getAttribute('min')) fpOpts.minDate = el.getAttribute('min');
+                    if (el.getAttribute('max')) fpOpts.maxDate = el.getAttribute('max');
+                    flatpickr(el, fpOpts);
+                });
+            };
+            window.initDatePickers(document);
         });
 
         // Global Back button behavior: go back to previous screen when navigated within the app
@@ -1191,6 +1196,7 @@
         }
 
         document.addEventListener('shown.bs.modal', function(e) {
+            if (e.target && window.initDatePickers) window.initDatePickers(e.target);
             if (e.target && e.target.classList.contains('inv-transport-modal')) syncInvTransportModal(e.target);
             if (e.target && e.target.classList.contains('bill-transport-modal')) syncBillTransportModal(e.target);
         });

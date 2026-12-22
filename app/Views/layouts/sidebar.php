@@ -269,12 +269,6 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                             <?= $quickAdd('vendors/create', 'vendor.create', 'Add Vendor') ?>
                         </li>
                         <li class="nav-item">
-                            <a href="<?= site_url('vendors/returns/create') ?>" class="nav-link">
-                                <i class="nav-icon fas fa-shipping-fast text-warning"></i>
-                                <p><?= lang("App.new_return_shipment") ?></p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
                             <a href="<?= site_url('vendors/returns/shipments') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-truck-loading text-success"></i>
                                 <p><?= lang("App.return_tracking") ?></p>

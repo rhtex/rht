@@ -293,9 +293,6 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
 
     // Purchase (Vendors) Management
     $routes->get('vendors', 'VendorController::index', ['filter' => 'permission:vendor.view']);
-    $routes->get('vendors/returns/create', 'VendorController::createReturnBatch', ['filter' => 'permission:vendor.edit']);
-    $routes->post('vendors/returns/scan', 'VendorController::scanReturnItem', ['filter' => 'permission:vendor.edit']);
-    $routes->post('vendors/returns/process', 'VendorController::processReturnBatch', ['filter' => 'permission:vendor.edit']);
     $routes->get('vendors/create', 'VendorController::create', ['filter' => 'permission:vendor.create']);
     $routes->post('vendors/store', 'VendorController::store', ['filter' => 'permission:vendor.create']);
     $routes->get('vendors/details/(:num)', 'VendorController::getDetails/$1', ['filter' => 'permission:vendor.view']);
@@ -541,9 +538,6 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     // Purchase (Vendors) Management
     $routes->get('vendors', 'VendorController::index', ['filter' => 'permission:vendor.view']);
     $routes->get('vendors/returns', 'VendorController::pendingReturns', ['filter' => 'permission:vendor.view']);
-    $routes->get('vendors/returns/create', 'VendorController::createReturnBatch', ['filter' => 'permission:vendor.edit']);
-    $routes->post('vendors/returns/scan', 'VendorController::scanReturnItem', ['filter' => 'permission:vendor.edit']);
-    $routes->post('vendors/returns/process', 'VendorController::processReturnBatch', ['filter' => 'permission:vendor.edit']);
     $routes->get('vendors/create', 'VendorController::create', ['filter' => 'permission:vendor.create']);
     $routes->post('vendors/store', 'VendorController::store', ['filter' => 'permission:vendor.create']);
     $routes->get('vendors/details/(:num)', 'VendorController::getDetails/$1', ['filter' => 'permission:vendor.view']);

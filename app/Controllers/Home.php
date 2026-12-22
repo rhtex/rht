@@ -97,7 +97,13 @@ class Home extends BaseController
         $data['pendingWeavingJobs'] = 0;
         try {
             $data['totalWeavers'] = $weaverModel->where('status', 'active')->countAllResults();
-            $data['totalYarnStock'] = $productionYarnModel->selectSum('stock_kg')->get()->getRow()->stock_kg ?? 0;
+            $yarnStockMovementModel = new \App\Models\YarnStockMovementModel();
+            $yarnStockRows = $yarnStockMovementModel->getInventory();
+            $totalYarnStockKg = 0.0;
+            foreach ($yarnStockRows as $ysRow) {
+                $totalYarnStockKg += (float) ($ysRow['quantity_available'] ?? 0);
+            }
+            $data['totalYarnStock'] = $totalYarnStockKg;
             $data['yarnPurchasedYTD'] = $yarnPurchaseModel->selectSum('total_weight_kg')
                 ->where('YEAR(purchase_date)', $currentYear)
                 ->get()->getRow()->total_weight_kg ?? 0;

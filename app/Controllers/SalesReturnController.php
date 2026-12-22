@@ -451,7 +451,7 @@ class SalesReturnController extends BaseController
         }
 
         $tType = trim((string) ($this->request->getPost('transport_type') ?? ''));
-        if (!in_array($tType, ['Transport', 'Self Pickup', 'Vendor Delivery'], true)) {
+        if (!in_array($tType, ['Transport', 'Customer Pickup', 'Company Delivery'], true)) {
             return redirect()->back()->withInput()->with('error', 'Please select a Transport Type.');
         }
         $transportData = $this->extractTransportData(null);

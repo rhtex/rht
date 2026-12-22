@@ -218,7 +218,7 @@
                             <label class="form-label small fw-semibold mb-1">Transport Type <span class="text-danger">*</span></label>
                             <select name="transport_type" id="srTransportType" class="form-select form-select-sm no-select2" required>
                                 <option value="">-- Select Transport Type --</option>
-                                <?php foreach (['Transport', 'Self Pickup', 'Vendor Delivery'] as $opt): ?>
+                                <?php foreach (['Transport', 'Customer Pickup', 'Company Delivery'] as $opt): ?>
                                     <option value="<?= $opt ?>" <?= $trType === $opt ? 'selected' : '' ?>><?= $opt ?></option>
                                 <?php endforeach; ?>
                             </select>

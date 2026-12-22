@@ -1323,7 +1323,7 @@ class InvoiceController extends BaseController
             'waybill_number' => 'required',
             'waybill_date' => 'required|valid_date',
             'waybill_image' => 'permit_empty|max_size[waybill_image,2048]|is_image[waybill_image]',
-            'transport_type' => 'required|in_list[Transport,Self Pickup,Vendor Delivery]',
+            'transport_type' => 'required|in_list[Transport,Customer Pickup,Company Delivery]',
         ];
 
         if (!$this->validate($validationRules)) {

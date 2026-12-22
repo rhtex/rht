@@ -153,8 +153,8 @@
                                     <select name="transport_type" id="modalTrType" class="form-select form-select-sm no-select2" required>
                                         <option value="">-- Select Transport Type --</option>
                                         <option value="Transport">Transport</option>
-                                        <option value="Self Pickup">Self Pickup</option>
-                                        <option value="Vendor Delivery">Vendor Delivery</option>
+                                        <option value="Customer Pickup">Customer Pickup</option>
+                                        <option value="Company Delivery">Company Delivery</option>
                                     </select>
                                 </div>
                                 <div class="col-md-4">

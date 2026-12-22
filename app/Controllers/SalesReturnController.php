@@ -74,7 +74,7 @@ class SalesReturnController extends BaseController
     {
         $tType     = trim((string) ($this->request->getPost('transport_type') ?? ''));
         $tPaidType = trim((string) ($this->request->getPost('transport_paid_type') ?? ''));
-        if (!in_array($tPaidType, ['Topay (Customer Paid)', 'Paid (Company Paid)'], true)) {
+        if (!in_array($tPaidType, ['Customer Paid', 'Company Paid'], true)) {
             $tPaidType = null;
         }
 
@@ -157,7 +157,7 @@ class SalesReturnController extends BaseController
             ->where('category', 'Transport Cost')
             ->first();
 
-        if ($totalAmt <= 0 || $tPaidType !== 'Paid (Company Paid)') {
+        if ($totalAmt <= 0 || $tPaidType !== 'Company Paid') {
             if ($existing) {
                 $expenseModel->delete((int) $existing['id']);
             }
@@ -476,9 +476,9 @@ class SalesReturnController extends BaseController
             $transportData['transport_cost'] + $trGstAmt + $transportData['transport_delivery_charges'] + $transportData['transport_movement_cost'] + $transportData['transport_door_delivery_charges'],
             2
         );
-        $derivedPaidBy = ($transportData['transport_paid_type'] === 'Paid (Company Paid)')
+        $derivedPaidBy = ($transportData['transport_paid_type'] === 'Company Paid')
             ? 'Company'
-            : (($transportData['transport_paid_type'] === 'Topay (Customer Paid)') ? 'Customer' : null);
+            : (($transportData['transport_paid_type'] === 'Customer Paid') ? 'Customer' : null);
 
         // Auto-resolve Agent & Commission % from linked invoice or customer (no manual entry required)
         $linkedInvoice = $invoiceId ? $this->invoiceModel->find($invoiceId) : null;

@@ -21,7 +21,7 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                 <span class="badge bg-info text-dark"><?= esc($trType) ?></span>
             <?php endif; ?>
             <?php if ($trPaidType !== ''): ?>
-                <span class="badge <?= $trPaidType === 'Paid (Company Paid)' ? 'bg-success' : 'bg-secondary' ?>"><?= esc($trPaidType) ?></span>
+                <span class="badge <?= $trPaidType === 'Company Paid' ? 'bg-success' : 'bg-secondary' ?>"><?= esc($trPaidType) ?></span>
             <?php endif; ?>
             <span class="badge bg-primary">Total: ₹<?= number_format($trTotal, 2) ?></span>
         </div>

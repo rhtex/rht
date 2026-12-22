@@ -434,6 +434,8 @@
                             <option value="">-- None --</option>
                             <option value="Personal Selection" <?= ($selectionType == 'Personal Selection') ? 'selected' : '' ?>>Personal Selection</option>
                             <option value="Company Selection" <?= ($selectionType == 'Company Selection') ? 'selected' : '' ?>>Company Selection</option>
+                            <option value="Whatsapp Selection" <?= ($selectionType == 'Whatsapp Selection') ? 'selected' : '' ?>>Whatsapp Selection</option>
+                            <option value="Online Selection" <?= ($selectionType == 'Online Selection') ? 'selected' : '' ?>>Online Selection</option>
                         </select>
                     </div>
                 </div>

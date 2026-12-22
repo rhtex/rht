@@ -340,8 +340,8 @@
 
     <!-- Category Breakdown Row -->
     <div class="row compact-row mb-3">
-        <div class="col-xl-4 col-md-6">
-            <div class="card chart-card card-info">
+        <div class="col-xl-4 col-md-6 mb-3 mb-xl-0">
+            <div class="card chart-card card-info h-100 mb-0">
                 <div class="card-header d-flex justify-content-between align-items-center gap-1">
                     <span class="text-truncate"><?= lang("App.revenue_by_category") ?></span>
                     <select id="revenueCategoryFilter" class="form-select form-select-sm border-0 fw-semibold text-white" style="background-color: rgba(255,255,255,0.18); width: auto; font-size: 0.72rem; padding: 2px 22px 2px 8px; cursor: pointer; border-radius: 6px;">
@@ -351,16 +351,16 @@
                         <option value="last_fy" style="color:#000;">Last FY</option>
                     </select>
                 </div>
-                <div class="card-body d-flex flex-column justify-content-between p-3">
-                    <div style="position: relative; height: 190px; width: 100%;">
+                <div class="card-body d-flex flex-column p-3">
+                    <div style="position: relative; height: 185px; width: 100%; flex: 0 0 auto;">
                         <canvas id="categoryDoughnutChart"></canvas>
                     </div>
-                    <div id="revCatLegend" class="d-flex flex-wrap justify-content-center gap-2 mt-2"></div>
+                    <div id="revCatLegend" class="mt-3" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 6px; width: 100%;"></div>
                 </div>
             </div>
         </div>
-        <div class="col-xl-4 col-md-6">
-            <div class="card chart-card card-warning">
+        <div class="col-xl-4 col-md-6 mb-3 mb-xl-0">
+            <div class="card chart-card card-warning h-100 mb-0">
                 <div class="card-header d-flex justify-content-between align-items-center gap-1">
                     <span class="text-truncate">Purchase by Category</span>
                     <select id="purchaseCategoryFilter" class="form-select form-select-sm border-0 fw-semibold text-dark" style="background-color: rgba(255,255,255,0.55); width: auto; font-size: 0.72rem; padding: 2px 22px 2px 8px; cursor: pointer; border-radius: 6px;">
@@ -370,16 +370,16 @@
                         <option value="last_fy" style="color:#000;">Last FY</option>
                     </select>
                 </div>
-                <div class="card-body d-flex flex-column justify-content-between p-3">
-                    <div style="position: relative; height: 190px; width: 100%;">
+                <div class="card-body d-flex flex-column p-3">
+                    <div style="position: relative; height: 185px; width: 100%; flex: 0 0 auto;">
                         <canvas id="purchaseCategoryDoughnutChart"></canvas>
                     </div>
-                    <div id="purCatLegend" class="d-flex flex-wrap justify-content-center gap-2 mt-2"></div>
+                    <div id="purCatLegend" class="mt-3" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 6px; width: 100%;"></div>
                 </div>
             </div>
         </div>
         <div class="col-xl-4 col-md-12">
-            <div class="card chart-card card-danger">
+            <div class="card chart-card card-danger h-100 mb-0">
                 <div class="card-header d-flex justify-content-between align-items-center gap-1">
                     <span class="text-truncate">Expense</span>
                     <select id="expenseCategoryFilter" class="form-select form-select-sm border-0 fw-semibold text-white" style="background-color: rgba(255,255,255,0.18); width: auto; font-size: 0.72rem; padding: 2px 22px 2px 8px; cursor: pointer; border-radius: 6px;">
@@ -389,11 +389,11 @@
                         <option value="last_fy" style="color:#000;">Last FY</option>
                     </select>
                 </div>
-                <div class="card-body d-flex flex-column justify-content-between p-3">
-                    <div style="position: relative; height: 190px; width: 100%;">
+                <div class="card-body d-flex flex-column p-3">
+                    <div style="position: relative; height: 185px; width: 100%; flex: 0 0 auto;">
                         <canvas id="expenseCategoryDoughnutChart"></canvas>
                     </div>
-                    <div id="expCatLegend" class="d-flex flex-wrap justify-content-center gap-2 mt-2"></div>
+                    <div id="expCatLegend" class="mt-3" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 6px; width: 100%;"></div>
                 </div>
             </div>
         </div>
@@ -655,8 +655,8 @@
 
                 const item = document.createElement('button');
                 item.type = 'button';
-                item.className = 'btn btn-light btn-sm border px-2 py-1 text-center';
-                item.style.cssText = 'line-height: 1.2; border-radius: 8px; opacity: ' + (isVisible ? '1' : '0.45') + ';';
+                item.className = 'btn btn-light btn-sm border px-2 py-1 text-center w-100';
+                item.style.cssText = 'line-height: 1.25; border-radius: 8px; white-space: normal; word-break: break-word; opacity: ' + (isVisible ? '1' : '0.45') + ';';
 
                 const top = document.createElement('div');
                 top.className = 'd-flex align-items-center justify-content-center gap-1';

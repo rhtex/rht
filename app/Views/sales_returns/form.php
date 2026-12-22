@@ -227,7 +227,7 @@
                             <label class="form-label small fw-semibold mb-1">Paid Type</label>
                             <select name="transport_paid_type" id="srTransportPaidType" class="form-select form-select-sm no-select2">
                                 <option value="">-- Select Paid Type --</option>
-                                <?php foreach (['Topay (Company Paid)', 'Paid (Vendor Paid)'] as $pOpt): ?>
+                                <?php foreach (['Topay (Customer Paid)', 'Paid (Company Paid)'] as $pOpt): ?>
                                     <option value="<?= $pOpt ?>" <?= $trPaidType === $pOpt ? 'selected' : '' ?>><?= $pOpt ?></option>
                                 <?php endforeach; ?>
                             </select>

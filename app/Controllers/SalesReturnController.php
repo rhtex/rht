@@ -68,7 +68,7 @@ class SalesReturnController extends BaseController
     {
         $tType     = trim((string) ($this->request->getPost('transport_type') ?? ''));
         $tPaidType = trim((string) ($this->request->getPost('transport_paid_type') ?? ''));
-        if (!in_array($tPaidType, ['Topay (Company Paid)', 'Paid (Vendor Paid)'], true)) {
+        if (!in_array($tPaidType, ['Topay (Customer Paid)', 'Paid (Company Paid)'], true)) {
             $tPaidType = null;
         }
 
@@ -141,7 +141,7 @@ class SalesReturnController extends BaseController
             ->where('category', 'Transport Cost')
             ->first();
 
-        if ($totalAmt <= 0 || $tPaidType !== 'Topay (Company Paid)') {
+        if ($totalAmt <= 0 || $tPaidType !== 'Paid (Company Paid)') {
             if ($existing) {
                 $expenseModel->delete((int) $existing['id']);
             }

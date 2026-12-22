@@ -161,8 +161,8 @@
                                     <label class="form-label small fw-semibold mb-1">Paid Type</label>
                                     <select name="transport_paid_type" id="modalTrPaidType" class="form-select form-select-sm no-select2">
                                         <option value="">-- Select Paid Type --</option>
-                                        <option value="Topay (Company Paid)">Topay (Company Paid)</option>
-                                        <option value="Paid (Vendor Paid)">Paid (Vendor Paid)</option>
+                                        <option value="Topay (Customer Paid)">Topay (Customer Paid)</option>
+                                        <option value="Paid (Company Paid)">Paid (Company Paid)</option>
                                     </select>
                                 </div>
                                 <div class="col-md-4 modal-tr-only-field d-none">
@@ -484,7 +484,7 @@ function openTrackingDetailModal(data) {
                             <tr><th class="text-muted" width="44%">Waybill / LR #</th><td class="fw-bold">${data.waybill_tracking_url ? `<a href="${escTrackingHtml(data.waybill_tracking_url)}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">${escTrackingHtml(data.waybill_number || '-')} <i class="fas fa-external-link-alt fa-xs ms-1"></i></a>` : escTrackingHtml(data.waybill_number || '-')} ${data.waybill_number ? `<button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="${escTrackingHtml(data.waybill_number)}" title="Copy Waybill / LR #"><i class="far fa-copy"></i></button>` : ''}</td></tr>
                             <tr><th class="text-muted">Waybill Date</th><td>${fmtTrackingDate(data.waybill_date)}</td></tr>
                             <tr><th class="text-muted">Transport Type</th><td>${escTrackingHtml(data.transport_type || '-')}</td></tr>
-                            ${data.transport_paid_type ? `<tr><th class="text-muted">Paid Type</th><td><span class="badge ${data.transport_paid_type === 'Topay (Company Paid)' ? 'bg-success' : 'bg-secondary'}">${escTrackingHtml(data.transport_paid_type)}</span></td></tr>` : ''}
+                            ${data.transport_paid_type ? `<tr><th class="text-muted">Paid Type</th><td><span class="badge ${data.transport_paid_type === 'Paid (Company Paid)' ? 'bg-success' : 'bg-secondary'}">${escTrackingHtml(data.transport_paid_type)}</span></td></tr>` : ''}
                             <tr><th class="text-muted">Transport Cost</th><td>₹${parseFloat(data.transport_cost || 0).toFixed(2)}</td></tr>
                             ${data.transport_type === 'Transport' ? `<tr><th class="text-muted">GST / Delivery / Door</th><td>${parseFloat(data.transport_gst || 0)}% / ₹${parseFloat(data.transport_delivery_charges || 0).toFixed(2)} / ₹${parseFloat(data.transport_door_delivery_charges || 0).toFixed(2)}</td></tr>` : ''}
                             ${parseFloat(data.transport_unloading_cost || 0) > 0 ? `<tr><th class="text-muted">Unloading Cost</th><td>₹${parseFloat(data.transport_unloading_cost || 0).toFixed(2)}</td></tr>` : ''}

@@ -204,26 +204,33 @@
                         </div>
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Waybill / LR Number <span class="text-danger">*</span></label>
-                            <input type="text" name="waybill_number" id="modalWaybillNumber" class="form-control" required>
+                    <div id="modalWaybillFieldsWrap" class="d-none">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Waybill / LR Number <span class="text-danger">*</span></label>
+                                <input type="text" name="waybill_number" id="modalWaybillNumber" class="form-control">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Waybill Date <span class="text-danger">*</span></label>
+                                <input type="date" name="waybill_date" id="modalWaybillDate" class="form-control">
+                            </div>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Waybill Date <span class="text-danger">*</span></label>
-                            <input type="date" name="waybill_date" id="modalWaybillDate" class="form-control" required>
+                        <div class="mb-3">
+                            <label class="form-label">Waybill Image / Photo</label>
+                            <div class="input-group">
+                                <input type="file" name="waybill_image" id="modalWaybillImage" class="form-control" accept="image/*">
+                                <button type="button" class="btn btn-outline-primary" id="btnWaybillCamera" title="Take Photo with Camera">
+                                    <i class="fas fa-camera me-1"></i> Camera
+                                </button>
+                            </div>
+                            <input type="file" id="modalWaybillCameraInput" accept="image/*" capture="environment" class="d-none">
+                            <small class="text-muted" id="waybillImageHelp">Accepted formats: JPG, PNG. Max size: 2MB</small>
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Waybill Image / Photo</label>
-                        <div class="input-group">
-                            <input type="file" name="waybill_image" id="modalWaybillImage" class="form-control" accept="image/*">
-                            <button type="button" class="btn btn-outline-primary" id="btnWaybillCamera" title="Take Photo with Camera">
-                                <i class="fas fa-camera me-1"></i> Camera
-                            </button>
-                        </div>
-                        <input type="file" id="modalWaybillCameraInput" accept="image/*" capture="environment" class="d-none">
-                        <small class="text-muted" id="waybillImageHelp">Accepted formats: JPG, PNG. Max size: 2MB</small>
+
+                    <div id="modalRemarksWrap" class="mb-3 d-none">
+                        <label class="form-label fw-semibold">Remarks</label>
+                        <textarea name="transport_remarks" id="modalTrRemarks" rows="3" class="form-control" placeholder="Enter pickup / delivery remarks..."></textarea>
                     </div>
 
                     <div id="waybillAutoSentNotice" class="alert alert-info py-2 px-3 small mb-0" style="display: none;">
@@ -488,6 +495,7 @@ function openTrackingDetailModal(data) {
                             <tr><th class="text-muted">Transport Cost</th><td>₹${parseFloat(data.transport_cost || 0).toFixed(2)}</td></tr>
                             ${data.transport_type === 'Transport' ? `<tr><th class="text-muted">GST / Delivery / Door</th><td>${parseFloat(data.transport_gst || 0)}% / ₹${parseFloat(data.transport_delivery_charges || 0).toFixed(2)} / ₹${parseFloat(data.transport_door_delivery_charges || 0).toFixed(2)}</td></tr>` : ''}
                             ${parseFloat(data.transport_unloading_cost || 0) > 0 ? `<tr><th class="text-muted">Unloading Cost</th><td>₹${parseFloat(data.transport_unloading_cost || 0).toFixed(2)}</td></tr>` : ''}
+                            ${data.transport_remarks ? `<tr><th class="text-muted">Remarks</th><td>${escTrackingHtml(data.transport_remarks)}</td></tr>` : ''}
                             <tr><th class="text-muted">Total Transport</th><td class="fw-bold text-primary">₹${(
                                 (parseFloat(data.transport_cost || 0)) +
                                 (data.transport_type === 'Transport' ? ((parseFloat(data.transport_cost || 0) * parseFloat(data.transport_gst || 0) / 100) + parseFloat(data.transport_delivery_charges || 0) + parseFloat(data.transport_door_delivery_charges || 0)) : 0) +
@@ -572,9 +580,20 @@ function toggleModalTrDetails() {
     const tType = $('#modalTrType').val();
     if (tType === 'Transport') {
         $('.modal-tr-only-field').removeClass('d-none');
+        $('#modalWaybillFieldsWrap').removeClass('d-none');
+        $('#modalWaybillNumber, #modalWaybillDate').prop('required', true);
+        $('#modalRemarksWrap').addClass('d-none');
         initModalTrSelect2IfVisible();
+    } else if (tType) {
+        $('.modal-tr-only-field').addClass('d-none');
+        $('#modalWaybillFieldsWrap').addClass('d-none');
+        $('#modalWaybillNumber, #modalWaybillDate').prop('required', false);
+        $('#modalRemarksWrap').removeClass('d-none');
     } else {
         $('.modal-tr-only-field').addClass('d-none');
+        $('#modalWaybillFieldsWrap').addClass('d-none');
+        $('#modalWaybillNumber, #modalWaybillDate').prop('required', false);
+        $('#modalRemarksWrap').addClass('d-none');
     }
     calcModalTrTotal();
 }
@@ -604,6 +623,7 @@ function openWaybillModal(data) {
     $('#modalTrDelivery').val(data.transport_delivery_charges !== undefined && data.transport_delivery_charges !== null ? data.transport_delivery_charges : '0');
     $('#modalTrUnloading').val(data.transport_unloading_cost !== undefined && data.transport_unloading_cost !== null ? data.transport_unloading_cost : '0');
     $('#modalTrDoorDelivery').val(data.transport_door_delivery_charges !== undefined && data.transport_door_delivery_charges !== null ? data.transport_door_delivery_charges : '0');
+    $('#modalTrRemarks').val(data.transport_remarks || '');
     toggleModalTrDetails();
 
     const mainImgInput = document.getElementById('modalWaybillImage');

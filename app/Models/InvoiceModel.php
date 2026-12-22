@@ -42,6 +42,7 @@ class InvoiceModel extends Model
         'transport_unloading_cost',
         'transport_door_delivery_charges',
         'transport_lr_image',
+        'transport_remarks',
         'doc_courier_name',
         'doc_tracking_number',
         'doc_dispatched_date',

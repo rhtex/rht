@@ -79,6 +79,9 @@ class InvoiceController extends BaseController
         if (!$db->fieldExists('transport_lr_image', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_lr_image` VARCHAR(255) NULL DEFAULT NULL");
         }
+        if (!$db->fieldExists('transport_remarks', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_remarks` TEXT NULL DEFAULT NULL");
+        }
     }
 
     private function extractTransportData(?array $existing = null): array
@@ -1319,22 +1322,26 @@ class InvoiceController extends BaseController
             return redirect()->back()->with('error', 'Invoice not found.');
         }
 
+        $tType = trim((string) ($this->request->getPost('transport_type') ?? ''));
         $validationRules = [
-            'waybill_number' => 'required',
-            'waybill_date' => 'required|valid_date',
-            'waybill_image' => 'permit_empty|max_size[waybill_image,2048]|is_image[waybill_image]',
             'transport_type' => 'required|in_list[Transport,Customer Pickup,Company Delivery]',
         ];
+        if ($tType === 'Transport') {
+            $validationRules['waybill_number'] = 'required';
+            $validationRules['waybill_date']   = 'required|valid_date';
+            $validationRules['waybill_image']  = 'permit_empty|max_size[waybill_image,2048]|is_image[waybill_image]';
+        }
 
         if (!$this->validate($validationRules)) {
             return redirect()->back()->with('error', 'Validation failed: ' . implode(', ', $this->validator->getErrors()));
         }
 
         $transportData = $this->extractTransportData($invoice);
+        $trRemarks     = trim((string) ($this->request->getPost('transport_remarks') ?? '')) ?: null;
 
         $updateData = [
-            'waybill_number'                  => $this->request->getPost('waybill_number'),
-            'waybill_date'                    => $this->request->getPost('waybill_date'),
+            'waybill_number'                  => ($tType === 'Transport') ? $this->request->getPost('waybill_number') : null,
+            'waybill_date'                    => ($tType === 'Transport') ? $this->request->getPost('waybill_date') : null,
             'transport_type'                  => $transportData['transport_type'],
             'transport_paid_type'             => $transportData['transport_paid_type'],
             'transport_cost'                  => $transportData['transport_cost'],
@@ -1343,6 +1350,7 @@ class InvoiceController extends BaseController
             'transport_unloading_cost'        => $transportData['transport_unloading_cost'],
             'transport_door_delivery_charges' => $transportData['transport_door_delivery_charges'],
             'transport_lr_image'              => $transportData['transport_lr_image'],
+            'transport_remarks'               => ($tType !== 'Transport') ? $trRemarks : null,
             'delivery_status'                 => 'Booked'
         ];
         if ($transportData['transport_type'] === 'Transport' && !empty($transportData['transport_name'])) {
@@ -1355,12 +1363,14 @@ class InvoiceController extends BaseController
             $autoMarkedSent = true;
         }
 
-        $img = $this->request->getFile('waybill_image');
-        if ($img && $img->isValid() && !$img->hasMoved()) {
-            $newName = $img->getRandomName();
-            $img->move(ROOTPATH . 'public/uploads/waybills', $newName);
-            \App\Libraries\ImageCompressor::compress(ROOTPATH . 'public/uploads/waybills/' . $newName);
-            $updateData['waybill_image'] = $newName;
+        if ($tType === 'Transport') {
+            $img = $this->request->getFile('waybill_image');
+            if ($img && $img->isValid() && !$img->hasMoved()) {
+                $newName = $img->getRandomName();
+                $img->move(ROOTPATH . 'public/uploads/waybills', $newName);
+                \App\Libraries\ImageCompressor::compress(ROOTPATH . 'public/uploads/waybills/' . $newName);
+                $updateData['waybill_image'] = $newName;
+            }
         }
 
         if ($this->invoiceModel->update($id, $updateData)) {
@@ -1370,17 +1380,20 @@ class InvoiceController extends BaseController
             $this->syncTransportExpense(
                 (int) $id,
                 (string) $invoice_no,
-                (string) ($updateData['waybill_date'] ?: date('Y-m-d')),
+                (string) ($updateData['waybill_date'] ?: ($invoice['invoice_date'] ?: date('Y-m-d'))),
                 $transportData
             );
 
             $payLabel = $transportData['transport_paid_type'] ?: ($transportData['transport_type'] ?: 'N/A');
+            $histDesc = ($tType === 'Transport')
+                ? "Waybill updated: " . $waybill_number . " (Transport: $payLabel)"
+                : "Transport updated: " . $tType . " ($payLabel)" . ($trRemarks ? " - " . $trRemarks : "");
 
             // Log history
             $this->historyModel->insert([
                 'invoice_id' => $id,
                 'status' => 'Booked',
-                'description' => "Waybill updated: " . $waybill_number . " (Transport: $payLabel)",
+                'description' => $histDesc,
                 'created_by' => session('user_id')
             ]);
 

@@ -21,6 +21,7 @@
         'transport_unloading_cost' => $inv['transport_unloading_cost'] ?? 0,
         'transport_door_delivery_charges' => $inv['transport_door_delivery_charges'] ?? 0,
         'transport_lr_image' => $inv['transport_lr_image'] ?? '',
+        'transport_remarks' => $inv['transport_remarks'] ?? '',
         'delivery_status' => $inv['delivery_status'] ?? 'Pending',
         'delivered_date' => $inv['delivered_date'] ?? '',
         'ewaybill_number' => $inv['ewaybill_number'] ?? '',
@@ -116,6 +117,7 @@
                             'transport_unloading_cost' => $inv['transport_unloading_cost'] ?? 0,
                             'transport_door_delivery_charges' => $inv['transport_door_delivery_charges'] ?? 0,
                             'transport_lr_image' => $inv['transport_lr_image'] ?? '',
+                            'transport_remarks' => $inv['transport_remarks'] ?? '',
                             'status' => $inv['status']
                         ])) ?>)">
                     <i class="fas fa-truck"></i><span> Waybill</span>

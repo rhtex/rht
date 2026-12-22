@@ -75,6 +75,12 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                 <div class="text-muted">Total Cost</div>
                 <div class="fw-bold text-primary">₹<?= number_format($trTotal, 2) ?></div>
             </div>
+            <?php if (!empty($invoice['transport_remarks'])): ?>
+                <div class="col-12 mt-1 pt-1 border-top">
+                    <span class="text-muted">Remarks:</span>
+                    <span class="fw-semibold"><?= esc($invoice['transport_remarks']) ?></span>
+                </div>
+            <?php endif; ?>
             <?php if ($trType === 'Transport' && $trLr !== ''): ?>
                 <div class="col-12 mt-2 pt-2 border-top">
                     <div class="text-muted mb-1"><i class="fas fa-image text-primary me-1"></i> Transport LR Image</div>

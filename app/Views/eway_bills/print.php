@@ -232,6 +232,13 @@
                         'entered_date'           => $ewbDateFormatted,
                     ]];
                 }
+                if (count($partBVehiclesPrint) > 1) {
+                    usort($partBVehiclesPrint, static function ($a, $b) {
+                        $ta = strtotime((string) ($a['entered_date'] ?? ($a['transporter_doc_date'] ?? ''))) ?: 0;
+                        $tb = strtotime((string) ($b['entered_date'] ?? ($b['transporter_doc_date'] ?? ''))) ?: 0;
+                        return $ta <=> $tb;
+                    });
+                }
             ?>
             <?php if ($hasPartBPrint): ?>
                 <?php foreach ($partBVehiclesPrint as $pv): ?>

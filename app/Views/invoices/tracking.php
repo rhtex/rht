@@ -193,8 +193,8 @@
                                     <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="modalTrDelivery" class="form-control form-control-sm text-end" value="0">
                                 </div>
                                 <div class="col-md-3">
-                                    <label class="form-label small fw-semibold mb-1">Unloading Cost (₹)</label>
-                                    <input type="number" step="0.01" min="0" name="transport_unloading_cost" id="modalTrUnloading" class="form-control form-control-sm text-end" value="0">
+                                    <label class="form-label small fw-semibold mb-1">Movement Cost (₹)</label>
+                                    <input type="number" step="0.01" min="0" name="transport_movement_cost" id="modalTrMovement" class="form-control form-control-sm text-end" value="0">
                                 </div>
                                 <div class="col-md-3 modal-tr-only-field d-none">
                                     <label class="form-label small fw-semibold mb-1">Door Delivery (₹)</label>
@@ -494,12 +494,12 @@ function openTrackingDetailModal(data) {
                             ${data.transport_paid_type ? `<tr><th class="text-muted">Paid Type</th><td><span class="badge ${data.transport_paid_type === 'Paid (Company Paid)' ? 'bg-success' : 'bg-secondary'}">${escTrackingHtml(data.transport_paid_type)}</span></td></tr>` : ''}
                             <tr><th class="text-muted">Transport Cost</th><td>₹${parseFloat(data.transport_cost || 0).toFixed(2)}</td></tr>
                             ${data.transport_type === 'Transport' ? `<tr><th class="text-muted">GST / Delivery / Door</th><td>${parseFloat(data.transport_gst || 0)}% / ₹${parseFloat(data.transport_delivery_charges || 0).toFixed(2)} / ₹${parseFloat(data.transport_door_delivery_charges || 0).toFixed(2)}</td></tr>` : ''}
-                            ${parseFloat(data.transport_unloading_cost || 0) > 0 ? `<tr><th class="text-muted">Unloading Cost</th><td>₹${parseFloat(data.transport_unloading_cost || 0).toFixed(2)}</td></tr>` : ''}
+                            ${parseFloat(data.transport_movement_cost || 0) > 0 ? `<tr><th class="text-muted">Movement Cost</th><td>₹${parseFloat(data.transport_movement_cost || 0).toFixed(2)}</td></tr>` : ''}
                             ${data.transport_remarks ? `<tr><th class="text-muted">Remarks</th><td>${escTrackingHtml(data.transport_remarks)}</td></tr>` : ''}
                             <tr><th class="text-muted">Total Transport</th><td class="fw-bold text-primary">₹${(
                                 (parseFloat(data.transport_cost || 0)) +
                                 (data.transport_type === 'Transport' ? ((parseFloat(data.transport_cost || 0) * parseFloat(data.transport_gst || 0) / 100) + parseFloat(data.transport_delivery_charges || 0) + parseFloat(data.transport_door_delivery_charges || 0)) : 0) +
-                                (parseFloat(data.transport_unloading_cost || 0))
+                                (parseFloat(data.transport_movement_cost || 0))
                             ).toFixed(2)}</td></tr>
                             <tr><th class="text-muted">Delivery Status</th><td><span class="badge bg-info text-dark">${escTrackingHtml(data.delivery_status || 'Pending')}</span></td></tr>
                             <tr><th class="text-muted">Delivered Date</th><td>${fmtTrackingDate(data.delivered_date)}</td></tr>
@@ -569,10 +569,10 @@ function calcModalTrTotal() {
     const cost = parseFloat($('#modalTrCost').val()) || 0;
     const gst = (tType === 'Transport') ? (parseFloat($('#modalTrGst').val()) || 0) : 0;
     const del = (tType === 'Transport') ? (parseFloat($('#modalTrDelivery').val()) || 0) : 0;
-    const unload = parseFloat($('#modalTrUnloading').val()) || 0;
+    const movement = parseFloat($('#modalTrMovement').val()) || 0;
     const doorDel = (tType === 'Transport') ? (parseFloat($('#modalTrDoorDelivery').val()) || 0) : 0;
     const gstAmt = (gst > 0 && cost > 0) ? (cost * gst / 100) : 0;
-    const total = cost + gstAmt + del + unload + doorDel;
+    const total = cost + gstAmt + del + movement + doorDel;
     $('#modalTrTotalBadge').text('Total: ₹' + total.toFixed(2));
 }
 
@@ -599,7 +599,7 @@ function toggleModalTrDetails() {
 }
 
 $('#modalTrType').on('change', toggleModalTrDetails);
-$('#modalTrCost, #modalTrGst, #modalTrDelivery, #modalTrUnloading, #modalTrDoorDelivery').on('input change', calcModalTrTotal);
+$('#modalTrCost, #modalTrGst, #modalTrDelivery, #modalTrMovement, #modalTrDoorDelivery').on('input change', calcModalTrTotal);
 
 function openWaybillModal(data) {
     const modal = new bootstrap.Modal(document.getElementById('updateWaybillModal'));
@@ -621,7 +621,7 @@ function openWaybillModal(data) {
     $('#modalTrCost').val(data.transport_cost !== undefined && data.transport_cost !== null ? data.transport_cost : '0');
     $('#modalTrGst').val(data.transport_gst !== undefined && data.transport_gst !== null ? String(parseFloat(data.transport_gst) || 0) : '0');
     $('#modalTrDelivery').val(data.transport_delivery_charges !== undefined && data.transport_delivery_charges !== null ? data.transport_delivery_charges : '0');
-    $('#modalTrUnloading').val(data.transport_unloading_cost !== undefined && data.transport_unloading_cost !== null ? data.transport_unloading_cost : '0');
+    $('#modalTrMovement').val(data.transport_movement_cost !== undefined && data.transport_movement_cost !== null ? data.transport_movement_cost : '0');
     $('#modalTrDoorDelivery').val(data.transport_door_delivery_charges !== undefined && data.transport_door_delivery_charges !== null ? data.transport_door_delivery_charges : '0');
     $('#modalTrRemarks').val(data.transport_remarks || '');
     toggleModalTrDetails();

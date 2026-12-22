@@ -70,8 +70,8 @@ class InvoiceController extends BaseController
         if (!$db->fieldExists('transport_delivery_charges', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_delivery_charges` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         }
-        if (!$db->fieldExists('transport_unloading_cost', 'invoices')) {
-            $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_unloading_cost` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
+        if (!$db->fieldExists('transport_movement_cost', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_movement_cost` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         }
         if (!$db->fieldExists('transport_door_delivery_charges', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_door_delivery_charges` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
@@ -93,7 +93,7 @@ class InvoiceController extends BaseController
         }
 
         $tCost      = max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0));
-        $tUnloading = max(0.0, (float) ($this->request->getPost('transport_unloading_cost') ?? 0));
+        $tMovement  = max(0.0, (float) ($this->request->getPost('transport_movement_cost') ?? 0));
         $data = [
             'transport_type'                  => $tType,
             'transport_paid_type'             => $tPaidType,
@@ -101,7 +101,7 @@ class InvoiceController extends BaseController
             'transport_cost'                  => round($tCost, 2),
             'transport_gst'                   => 0.00,
             'transport_delivery_charges'      => 0.00,
-            'transport_unloading_cost'        => round($tUnloading, 2),
+            'transport_movement_cost'         => round($tMovement, 2),
             'transport_door_delivery_charges' => 0.00,
             'transport_lr_image'              => null,
         ];
@@ -147,11 +147,11 @@ class InvoiceController extends BaseController
         $tCost      = max(0.0, (float) ($tr['transport_cost'] ?? 0));
         $tGst       = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_gst'] ?? 0)) : 0.0;
         $tDel       = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_delivery_charges'] ?? 0)) : 0.0;
-        $tUnloading = max(0.0, (float) ($tr['transport_unloading_cost'] ?? 0));
+        $tMovement  = max(0.0, (float) ($tr['transport_movement_cost'] ?? 0));
         $tDoorDel   = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_door_delivery_charges'] ?? 0)) : 0.0;
 
         $gstAmt   = ($tGst > 0 && $tCost > 0) ? round($tCost * $tGst / 100, 2) : 0.0;
-        $subtotal = round($tCost + $tDel + $tUnloading + $tDoorDel, 2);
+        $subtotal = round($tCost + $tDel + $tMovement + $tDoorDel, 2);
         $totalAmt = round($subtotal + $gstAmt, 2);
 
         $refKey       = 'INV-TR-' . $invoiceId;
@@ -193,7 +193,7 @@ class InvoiceController extends BaseController
         if ($tCost > 0) $parts[] = 'Transport: ₹' . number_format($tCost, 2);
         if ($gstAmt > 0) $parts[] = 'GST ' . rtrim(rtrim(number_format($tGst, 2), '0'), '.') . '%: ₹' . number_format($gstAmt, 2);
         if ($tDel > 0) $parts[] = 'Delivery: ₹' . number_format($tDel, 2);
-        if ($tUnloading > 0) $parts[] = 'Unloading: ₹' . number_format($tUnloading, 2);
+        if ($tMovement > 0) $parts[] = 'Movement: ₹' . number_format($tMovement, 2);
         if ($tDoorDel > 0) $parts[] = 'Door Delivery: ₹' . number_format($tDoorDel, 2);
         if (!empty($parts)) {
             $desc .= ' [' . implode(', ', $parts) . ']';
@@ -1347,7 +1347,7 @@ class InvoiceController extends BaseController
             'transport_cost'                  => $transportData['transport_cost'],
             'transport_gst'                   => $transportData['transport_gst'],
             'transport_delivery_charges'      => $transportData['transport_delivery_charges'],
-            'transport_unloading_cost'        => $transportData['transport_unloading_cost'],
+            'transport_movement_cost'         => $transportData['transport_movement_cost'],
             'transport_door_delivery_charges' => $transportData['transport_door_delivery_charges'],
             'transport_lr_image'              => $transportData['transport_lr_image'],
             'transport_remarks'               => ($tType !== 'Transport') ? $trRemarks : null,

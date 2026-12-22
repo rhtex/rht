@@ -5,12 +5,12 @@ $trName     = trim((string) ($invoice['transport_name'] ?? ''));
 $trCost     = (float) ($invoice['transport_cost'] ?? 0);
 $trGst      = (float) ($invoice['transport_gst'] ?? 0);
 $trDel      = (float) ($invoice['transport_delivery_charges'] ?? 0);
-$trUnload   = (float) ($invoice['transport_unloading_cost'] ?? 0);
+$trMove     = (float) ($invoice['transport_movement_cost'] ?? 0);
 $trDoorDel  = ($trType === 'Transport') ? (float) ($invoice['transport_door_delivery_charges'] ?? 0) : 0.0;
 $trLr       = trim((string) ($invoice['transport_lr_image'] ?? ''));
 $trGstAmt   = ($trType === 'Transport' && $trGst > 0 && $trCost > 0) ? round($trCost * $trGst / 100, 2) : 0.0;
-$trTotal    = round($trCost + ($trType === 'Transport' ? ($trGstAmt + $trDel) : 0.0) + $trUnload + $trDoorDel, 2);
-$hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel > 0 || $trUnload > 0 || $trDoorDel > 0 || $trLr !== '');
+$trTotal    = round($trCost + ($trType === 'Transport' ? ($trGstAmt + $trDel) : 0.0) + $trMove + $trDoorDel, 2);
+$hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel > 0 || $trMove > 0 || $trDoorDel > 0 || $trLr !== '');
 ?>
 <?php if ($hasTransportInfo): ?>
 <div class="card card-outline card-info shadow-sm mb-3">
@@ -59,10 +59,10 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                     <div class="fw-semibold">₹<?= number_format($trDel, 2) ?></div>
                 </div>
             <?php endif; ?>
-            <?php if ($trUnload > 0): ?>
+            <?php if ($trMove > 0): ?>
                 <div class="col-6 col-md-2">
-                    <div class="text-muted">Unloading Cost</div>
-                    <div class="fw-semibold">₹<?= number_format($trUnload, 2) ?></div>
+                    <div class="text-muted">Movement Cost</div>
+                    <div class="fw-semibold">₹<?= number_format($trMove, 2) ?></div>
                 </div>
             <?php endif; ?>
             <?php if ($trType === 'Transport' && $trDoorDel > 0): ?>

@@ -624,6 +624,37 @@
                 .catch(err => console.error("Error fetching chart data:", err));
         });
 
+        function makeCategoryLegendOptions() {
+            return {
+                position: 'bottom',
+                labels: {
+                    boxWidth: 10,
+                    usePointStyle: true,
+                    padding: 10,
+                    font: { size: 10 },
+                    generateLabels: function(chart) {
+                        const data = chart.data;
+                        const labels = data.labels || [];
+                        const dataset = (data.datasets && data.datasets[0]) || {};
+                        const values = dataset.data || [];
+                        const colors = dataset.backgroundColor || [];
+                        return labels.map((label, i) => {
+                            const num = parseFloat(values[i] || 0);
+                            const formatted = '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+                            return {
+                                text: label + ': ' + formatted,
+                                fillStyle: colors[i] || '#64748b',
+                                strokeStyle: colors[i] || '#64748b',
+                                lineWidth: 0,
+                                hidden: !chart.getDataVisibility(i),
+                                index: i
+                            };
+                        });
+                    }
+                }
+            };
+        }
+
         // Category Doughnut Chart
         const catCtx = document.getElementById('categoryDoughnutChart').getContext('2d');
         window.revCatChart = new Chart(catCtx, {
@@ -640,7 +671,7 @@
             options: {
                 responsive: true, maintainAspectRatio: false, cutout: '70%',
                 plugins: {
-                    legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true, font: { size: 10 } } }
+                    legend: makeCategoryLegendOptions()
                 }
             }
         });
@@ -662,7 +693,7 @@
                 options: {
                     responsive: true, maintainAspectRatio: false, cutout: '70%',
                     plugins: {
-                        legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true, font: { size: 10 } } }
+                        legend: makeCategoryLegendOptions()
                     }
                 }
             });
@@ -685,7 +716,7 @@
                 options: {
                     responsive: true, maintainAspectRatio: false, cutout: '70%',
                     plugins: {
-                        legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true, font: { size: 10 } } }
+                        legend: makeCategoryLegendOptions()
                     }
                 }
             });

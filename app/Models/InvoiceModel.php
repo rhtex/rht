@@ -163,7 +163,7 @@ class InvoiceModel extends Model
         if (!empty($filters['category'])) {
             $catEsc = $this->db->escape(trim((string) $filters['category']));
             $builder->whereNotIn('invoices.status', ['Void', 'Draft']);
-            $builder->where("EXISTS (SELECT 1 FROM invoice_items ii INNER JOIN products p ON p.id = ii.product_id INNER JOIN product_categories pc ON pc.id = p.category_id WHERE ii.invoice_id = invoices.id AND pc.category_name = {$catEsc})", null, false);
+            $builder->where("EXISTS (SELECT 1 FROM invoice_items ii INNER JOIN products p ON p.id = ii.product_id INNER JOIN product_categories pc ON pc.id = p.category_id LEFT JOIN product_categories parent_pc ON parent_pc.id = pc.parent_id WHERE ii.invoice_id = invoices.id AND COALESCE(parent_pc.category_name, pc.category_name) = {$catEsc})", null, false);
         }
 
         $limit = $filters['limit'] ?? 100;

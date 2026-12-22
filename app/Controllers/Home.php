@@ -482,14 +482,15 @@ class Home extends BaseController
     {
         $db = \Config\Database::connect();
         return $db->table('invoice_items')
-            ->select('product_categories.category_name as label, SUM(invoice_items.amount) as value')
+            ->select('COALESCE(parent_pc.category_name, pc.category_name) as label, SUM(invoice_items.amount) as value', false)
             ->join('invoices', 'invoices.id = invoice_items.invoice_id', 'inner')
             ->join('products', 'products.id = invoice_items.product_id', 'inner')
-            ->join('product_categories', 'product_categories.id = products.category_id', 'inner')
+            ->join('product_categories pc', 'pc.id = products.category_id', 'inner')
+            ->join('product_categories parent_pc', 'parent_pc.id = pc.parent_id', 'left')
             ->whereNotIn('invoices.status', ['Void', 'Draft'])
             ->where('invoices.invoice_date >=', $startDate)
             ->where('invoices.invoice_date <=', $endDate)
-            ->groupBy('products.category_id')
+            ->groupBy('label')
             ->orderBy('value', 'DESC')
             ->limit(6)
             ->get()->getResultArray();

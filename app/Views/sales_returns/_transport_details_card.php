@@ -52,12 +52,14 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                         </div>
                     </div>
                 </div>
-                <div class="col-12 col-sm-6 col-lg-2">
-                    <div class="border rounded px-2 py-1 bg-white h-100">
-                        <div class="text-muted">Delivery Charges</div>
-                        <div class="fw-semibold">₹<?= number_format($trDel, 2) ?></div>
+                <?php if ($trDel > 0): ?>
+                    <div class="col-12 col-sm-6 col-lg-2">
+                        <div class="border rounded px-2 py-1 bg-white h-100">
+                            <div class="text-muted">Delivery Charges</div>
+                            <div class="fw-semibold">₹<?= number_format($trDel, 2) ?></div>
+                        </div>
                     </div>
-                </div>
+                <?php endif; ?>
                 <?php if ($trDoorDel > 0): ?>
                     <div class="col-12 col-sm-6 col-lg-2">
                         <div class="border rounded px-2 py-1 bg-white h-100">

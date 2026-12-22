@@ -85,12 +85,14 @@ $modalId = 'billUpdateTransportModal_' . $billId;
                             </div>
                         </div>
                     </div>
-                    <div class="col-6 col-sm-4 col-xl-3">
-                        <div class="border rounded px-2 py-1 bg-white h-100">
-                            <div class="text-muted">Delivery Charges</div>
-                            <div class="fw-semibold">₹<?= number_format($trDel, 2) ?></div>
+                    <?php if ($trDel > 0): ?>
+                        <div class="col-6 col-sm-4 col-xl-3">
+                            <div class="border rounded px-2 py-1 bg-white h-100">
+                                <div class="text-muted">Delivery Charges</div>
+                                <div class="fw-semibold">₹<?= number_format($trDel, 2) ?></div>
+                            </div>
                         </div>
-                    </div>
+                    <?php endif; ?>
                 <?php endif; ?>
                 <?php if ($trUnload > 0): ?>
                     <div class="col-6 col-sm-4 col-xl-3">
@@ -195,7 +197,7 @@ $modalId = 'billUpdateTransportModal_' . $billId;
                                 <input type="number" step="0.01" min="0" name="transport_cost" class="form-control text-end bill-tr-cost" value="<?= esc($trCost) ?>">
                             </div>
                         </div>
-                        <div class="col-6 col-sm-4 col-lg-2 bill-tr-only <?= $trType === 'Transport' ? '' : 'd-none' ?>">
+                        <div class="col-6 col-sm-4 col-lg-3 bill-tr-only <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">GST (%)</label>
                             <select name="transport_gst" class="form-select form-select-sm no-select2 bill-tr-gst">
                                 <?php foreach ([0, 5, 12, 18, 28] as $g): ?>
@@ -203,14 +205,7 @@ $modalId = 'billUpdateTransportModal_' . $billId;
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-6 col-sm-4 col-lg-2 bill-tr-only <?= $trType === 'Transport' ? '' : 'd-none' ?>">
-                            <label class="form-label small fw-semibold mb-1">Delivery</label>
-                            <div class="input-group input-group-sm">
-                                <span class="input-group-text">₹</span>
-                                <input type="number" step="0.01" min="0" name="transport_delivery_charges" class="form-control text-end bill-tr-delivery" value="<?= esc($trDel) ?>">
-                            </div>
-                        </div>
-                        <div class="col-6 col-sm-4 col-lg-2">
+                        <div class="col-6 col-sm-4 col-lg-3">
                             <label class="form-label small fw-semibold mb-1">Unloading</label>
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text">₹</span>
@@ -253,11 +248,10 @@ $modalId = 'billUpdateTransportModal_' . $billId;
         var tType = modalEl.querySelector('.bill-tr-type').value;
         var cost = parseFloat(modalEl.querySelector('.bill-tr-cost').value) || 0;
         var gst = tType === 'Transport' ? (parseFloat(modalEl.querySelector('.bill-tr-gst').value) || 0) : 0;
-        var del = tType === 'Transport' ? (parseFloat(modalEl.querySelector('.bill-tr-delivery').value) || 0) : 0;
         var unload = parseFloat(modalEl.querySelector('.bill-tr-unloading').value) || 0;
         var doorDel = tType === 'Transport' ? (parseFloat(modalEl.querySelector('.bill-tr-door-delivery').value) || 0) : 0;
         var gstAmt = (gst > 0 && cost > 0) ? (cost * gst / 100) : 0;
-        var total = cost + gstAmt + del + unload + doorDel;
+        var total = cost + gstAmt + unload + doorDel;
         var badge = modalEl.querySelector('.bill-tr-total-badge');
         if (badge) badge.textContent = 'Total: ₹' + total.toFixed(2);
     }
@@ -287,7 +281,7 @@ $modalId = 'billUpdateTransportModal_' . $billId;
     }
 
     modalEl.querySelector('.bill-tr-type').addEventListener('change', toggleBillTrFields);
-    ['.bill-tr-cost', '.bill-tr-gst', '.bill-tr-delivery', '.bill-tr-unloading', '.bill-tr-door-delivery'].forEach(function(sel) {
+    ['.bill-tr-cost', '.bill-tr-gst', '.bill-tr-unloading', '.bill-tr-door-delivery'].forEach(function(sel) {
         var el = modalEl.querySelector(sel);
         if (el) {
             el.addEventListener('input', recalcBillTrTotal);

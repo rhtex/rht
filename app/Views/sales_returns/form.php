@@ -291,14 +291,7 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-12 col-sm-6 col-lg-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
-                            <label class="form-label small fw-semibold mb-1">Delivery Charges</label>
-                            <div class="input-group input-group-sm">
-                                <span class="input-group-text">₹</span>
-                                <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="srTransportDelivery" class="form-control text-end" value="<?= esc($trDelivery) ?>">
-                            </div>
-                        </div>
-                        <div class="col-12 col-sm-6 col-lg-2 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
+                        <div class="col-12 col-sm-6 col-lg-3 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Movement Cost</label>
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text">₹</span>
@@ -1057,11 +1050,10 @@
             const tType = $('#srTransportType').val();
             const cost = (tType === 'Transport') ? (parseFloat($('#srTransportCost').val()) || 0) : 0;
             const gst = (tType === 'Transport') ? (parseFloat($('#srTransportGst').val()) || 0) : 0;
-            const del = (tType === 'Transport') ? (parseFloat($('#srTransportDelivery').val()) || 0) : 0;
             const movement = parseFloat($('#srTransportMovement').val()) || 0;
             const doorDel = (tType === 'Transport') ? (parseFloat($('#srTransportDoorDelivery').val()) || 0) : 0;
             const gstAmt = (gst > 0 && cost > 0) ? (cost * gst / 100) : 0;
-            const total = cost + gstAmt + del + movement + doorDel;
+            const total = cost + gstAmt + movement + doorDel;
             $('#srTransportTotalBadge').text('Total: ₹' + total.toFixed(2));
         }
 
@@ -1110,7 +1102,7 @@
         $('#srTransportType').on('change', toggleSrTransportDetails);
         $('#srTransportMovementPerson').on('change', toggleSrMovementPersonOther);
         $('#srTransportMovementVehicle').on('change', toggleSrMovementVehicleOther);
-        $('#srTransportCost, #srTransportGst, #srTransportDelivery, #srTransportMovement, #srTransportDoorDelivery').on('input change', calcSrTransportTotal);
+        $('#srTransportCost, #srTransportGst, #srTransportMovement, #srTransportDoorDelivery').on('input change', calcSrTransportTotal);
 
         $('#srTransportLrCameraBtn').on('click', function () {
             $('#srTransportLrInput').attr('capture', 'environment').click();

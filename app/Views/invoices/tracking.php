@@ -233,7 +233,7 @@
                                             <input type="number" step="0.01" min="0" name="transport_cost" id="modalTrCost" class="form-control text-end" value="0">
                                         </div>
                                     </div>
-                                    <div class="col-12 col-sm-6 col-lg-2 modal-tr-only-field d-none">
+                                    <div class="col-12 col-sm-6 col-lg-3 modal-tr-only-field d-none">
                                         <label class="form-label small fw-semibold mb-1">GST %</label>
                                         <select name="transport_gst" id="modalTrGst" class="form-select form-select-sm no-select2">
                                             <?php foreach ([0, 5, 12, 18, 28] as $g): ?>
@@ -241,14 +241,7 @@
                                             <?php endforeach; ?>
                                         </select>
                                     </div>
-                                    <div class="col-12 col-sm-6 col-lg-2 modal-tr-only-field d-none">
-                                        <label class="form-label small fw-semibold mb-1">Delivery</label>
-                                        <div class="input-group input-group-sm">
-                                            <span class="input-group-text">₹</span>
-                                            <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="modalTrDelivery" class="form-control text-end" value="0">
-                                        </div>
-                                    </div>
-                                    <div class="col-12 col-sm-6 col-lg-2 modal-tr-only-field d-none">
+                                    <div class="col-12 col-sm-6 col-lg-3 modal-tr-only-field d-none">
                                         <label class="form-label small fw-semibold mb-1">Door Delivery</label>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text">₹</span>
@@ -558,7 +551,7 @@ function openTrackingDetailModal(data) {
                             <tr><th class="text-muted">Waybill Date</th><td>${fmtTrackingDate(data.waybill_date)}</td></tr>
                             <tr><th class="text-muted">Transport Type</th><td>${escTrackingHtml(data.transport_type || '-')}</td></tr>
                             ${data.transport_paid_type ? `<tr><th class="text-muted">Paid Type</th><td><span class="badge ${data.transport_paid_type === 'Paid (Company Paid)' ? 'bg-success' : 'bg-secondary'}">${escTrackingHtml(data.transport_paid_type)}</span></td></tr>` : ''}
-                            ${data.transport_type === 'Transport' ? `<tr><th class="text-muted">Transport Cost</th><td>₹${parseFloat(data.transport_cost || 0).toFixed(2)}</td></tr><tr><th class="text-muted">GST / Delivery / Door</th><td>${parseFloat(data.transport_gst || 0)}% / ₹${parseFloat(data.transport_delivery_charges || 0).toFixed(2)} / ₹${parseFloat(data.transport_door_delivery_charges || 0).toFixed(2)}</td></tr>` : ''}
+                            ${data.transport_type === 'Transport' ? `<tr><th class="text-muted">Transport Cost</th><td>₹${parseFloat(data.transport_cost || 0).toFixed(2)}</td></tr><tr><th class="text-muted">GST / Door Delivery</th><td>${parseFloat(data.transport_gst || 0)}% / ₹${parseFloat(data.transport_door_delivery_charges || 0).toFixed(2)}</td></tr>` : ''}
                             ${parseFloat(data.transport_movement_cost || 0) > 0 ? `<tr><th class="text-muted">Movement Cost</th><td>₹${parseFloat(data.transport_movement_cost || 0).toFixed(2)}</td></tr>` : ''}
                             ${data.transport_movement_person ? `<tr><th class="text-muted">Movement Person</th><td>${escTrackingHtml(data.transport_movement_person)}</td></tr>` : ''}
                             ${data.transport_movement_vehicle ? `<tr><th class="text-muted">Movement Vehicle</th><td>${escTrackingHtml(data.transport_movement_vehicle)}</td></tr>` : ''}
@@ -655,11 +648,10 @@ function calcModalTrTotal() {
     const tType = $('#modalTrType').val();
     const cost = (tType === 'Transport') ? (parseFloat($('#modalTrCost').val()) || 0) : 0;
     const gst = (tType === 'Transport') ? (parseFloat($('#modalTrGst').val()) || 0) : 0;
-    const del = (tType === 'Transport') ? (parseFloat($('#modalTrDelivery').val()) || 0) : 0;
     const movement = parseFloat($('#modalTrMovement').val()) || 0;
     const doorDel = (tType === 'Transport') ? (parseFloat($('#modalTrDoorDelivery').val()) || 0) : 0;
     const gstAmt = (gst > 0 && cost > 0) ? (cost * gst / 100) : 0;
-    const total = cost + gstAmt + del + movement + doorDel;
+    const total = cost + gstAmt + movement + doorDel;
     $('#modalTrTotalBadge').text('Total: ₹' + total.toFixed(2));
 }
 
@@ -717,7 +709,7 @@ function toggleModalMovementVehicleOther() {
 $('#modalTrType').on('change', toggleModalTrDetails);
 $('#modalTrMovementPerson').on('change', toggleModalMovementPersonOther);
 $('#modalTrMovementVehicle').on('change', toggleModalMovementVehicleOther);
-$('#modalTrCost, #modalTrGst, #modalTrDelivery, #modalTrMovement, #modalTrDoorDelivery').on('input change', calcModalTrTotal);
+$('#modalTrCost, #modalTrGst, #modalTrMovement, #modalTrDoorDelivery').on('input change', calcModalTrTotal);
 
 function openWaybillModal(data) {
     const modal = new bootstrap.Modal(document.getElementById('updateWaybillModal'));

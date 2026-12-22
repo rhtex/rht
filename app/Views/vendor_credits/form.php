@@ -323,10 +323,6 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <div class="col-6 col-sm-4 vc-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
-                                <label class="form-label">Delivery Charges (₹)</label>
-                                <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="vcTransportDelivery" class="form-control form-control-sm text-end" value="<?= esc($selTrDel) ?>">
-                            </div>
                             <div class="col-6 col-sm-6">
                                 <label class="form-label">Unloading Cost (₹)</label>
                                 <input type="number" step="0.01" min="0" name="transport_unloading_cost" id="vcTransportUnloading" class="form-control form-control-sm text-end" value="<?= esc($selTrUnload) ?>">
@@ -844,11 +840,10 @@ document.addEventListener('DOMContentLoaded', function() {
         const isTransport = ($('#vcTransportType').val() === 'Transport');
         const cost    = Math.max(0, parseFloat($('#vcTransportCost').val()) || 0);
         const gst     = isTransport ? Math.max(0, parseFloat($('#vcTransportGst').val()) || 0) : 0;
-        const del     = isTransport ? Math.max(0, parseFloat($('#vcTransportDelivery').val()) || 0) : 0;
         const unload  = Math.max(0, parseFloat($('#vcTransportUnloading').val()) || 0);
         const doorDel = isTransport ? Math.max(0, parseFloat($('#vcTransportDoorDelivery').val()) || 0) : 0;
         const gstAmt  = (gst > 0 && cost > 0) ? +(cost * gst / 100).toFixed(2) : 0;
-        const total   = +(cost + gstAmt + del + unload + doorDel).toFixed(2);
+        const total   = +(cost + gstAmt + unload + doorDel).toFixed(2);
 
         $('#vcTransportTotalDisplay').text('₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
         const parts = [];
@@ -867,14 +862,13 @@ document.addEventListener('DOMContentLoaded', function() {
             initVcTransportSelect2();
         } else {
             $('#vcTransportGst').val('0');
-            $('#vcTransportDelivery').val('0');
             $('#vcTransportDoorDelivery').val('0');
         }
         updateVcTransportTotal();
     }
 
     $('#vcTransportType').on('change', toggleVcTransportFields);
-    $('#vcTransportCost, #vcTransportDelivery, #vcTransportUnloading, #vcTransportDoorDelivery').on('input', updateVcTransportTotal);
+    $('#vcTransportCost, #vcTransportUnloading, #vcTransportDoorDelivery').on('input', updateVcTransportTotal);
     $('#vcTransportGst').on('change', updateVcTransportTotal);
     toggleVcTransportFields();
 

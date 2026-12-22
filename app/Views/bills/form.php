@@ -638,10 +638,6 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-6 col-sm-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
-                            <label class="form-label">Delivery Charges (₹)</label>
-                            <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="billTransportDelivery" class="form-control form-control-sm text-end" value="<?= esc($selTrDel) ?>">
-                        </div>
                         <div class="col-6 col-sm-6">
                             <label class="form-label">Unloading Cost (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_unloading_cost" id="billTransportUnloading" class="form-control form-control-sm text-end" value="<?= esc($selTrUnload) ?>">
@@ -1433,11 +1429,10 @@ document.addEventListener('DOMContentLoaded', function() {
         const isTransport = ($('#billTransportType').val() === 'Transport');
         const cost    = Math.max(0, parseFloat($('#billTransportCost').val()) || 0);
         const gst     = isTransport ? Math.max(0, parseFloat($('#billTransportGst').val()) || 0) : 0;
-        const del     = isTransport ? Math.max(0, parseFloat($('#billTransportDelivery').val()) || 0) : 0;
         const unload  = Math.max(0, parseFloat($('#billTransportUnloading').val()) || 0);
         const doorDel = isTransport ? Math.max(0, parseFloat($('#billTransportDoorDelivery').val()) || 0) : 0;
         const gstAmt  = (gst > 0 && cost > 0) ? +(cost * gst / 100).toFixed(2) : 0;
-        const total   = +(cost + gstAmt + del + unload + doorDel).toFixed(2);
+        const total   = +(cost + gstAmt + unload + doorDel).toFixed(2);
 
         $('#billTransportTotalDisplay').text('₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
         const parts = [];
@@ -1470,13 +1465,12 @@ document.addEventListener('DOMContentLoaded', function() {
             initBillTransportSelect2();
         } else {
             $('#billTransportGst').val('0');
-            $('#billTransportDelivery').val('0');
             $('#billTransportDoorDelivery').val('0');
         }
         updateBillTransportTotal();
     }
     $('#billTransportType').on('change', toggleBillTransportFields);
-    $('#billTransportCost, #billTransportDelivery, #billTransportUnloading, #billTransportDoorDelivery').on('input', updateBillTransportTotal);
+    $('#billTransportCost, #billTransportUnloading, #billTransportDoorDelivery').on('input', updateBillTransportTotal);
     $('#billTransportGst').on('change', updateBillTransportTotal);
     toggleBillTransportFields();
 

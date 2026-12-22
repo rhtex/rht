@@ -94,6 +94,9 @@ class InvoiceController extends BaseController
         if (!$db->fieldExists('doc_total_cost', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `doc_total_cost` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         }
+        if (!$db->fieldExists('doc_movement_person', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `doc_movement_person` VARCHAR(150) NULL DEFAULT NULL");
+        }
         if (!$db->fieldExists('transport_remarks', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_remarks` TEXT NULL DEFAULT NULL");
         }
@@ -1601,6 +1604,7 @@ class InvoiceController extends BaseController
             'invoices' => $invoices,
             'customers' => $this->customerModel->where('status', 'active')->findAll(),
             'couriers' => $couriers,
+            'employees' => (new \App\Models\EmployeeModel())->groupStart()->where('status !=', 'Inactive')->orWhere('status', null)->groupEnd()->orderBy('first_name', 'ASC')->orderBy('last_name', 'ASC')->findAll(),
             'total_count' => $totalResults,
             'tab_counts' => $this->getTrackingTabPendingCounts(),
             'filters' => [
@@ -1675,6 +1679,10 @@ class InvoiceController extends BaseController
         $docGst   = round(max(0.0, (float) ($this->request->getPost('doc_gst') ?? 0)), 2);
         $docGstAmt = ($docGst > 0 && $docCost > 0) ? round($docCost * $docGst / 100, 2) : 0.0;
         $docTotal = round($docCost + $docGstAmt, 2);
+        $docMp    = trim((string) ($this->request->getPost('doc_movement_person') ?? ''));
+        if ($docMp === 'Others') {
+            $docMp = trim((string) ($this->request->getPost('doc_movement_person_other') ?? ''));
+        }
 
         $updateData = [
             'doc_courier_name'    => $this->request->getPost('doc_courier_name'),
@@ -1683,6 +1691,7 @@ class InvoiceController extends BaseController
             'doc_cost'            => $docCost,
             'doc_gst'             => $docGst,
             'doc_total_cost'      => $docTotal,
+            'doc_movement_person' => $docMp !== '' ? $docMp : null,
             'doc_status'          => 'Dispatched'
         ];
 
@@ -1760,7 +1769,7 @@ class InvoiceController extends BaseController
             $this->historyModel->insert([
                 'invoice_id' => $id,
                 'status' => 'Dispatched',
-                'description' => "Doc Dispatched via " . $updateData['doc_courier_name'] . " (Tracking: " . $updateData['doc_tracking_number'] . ($docTotal > 0 ? ", Cost: ₹" . number_format($docTotal, 2) : '') . ")",
+                'description' => "Doc Dispatched via " . $updateData['doc_courier_name'] . " (Tracking: " . $updateData['doc_tracking_number'] . ($docTotal > 0 ? ", Cost: ₹" . number_format($docTotal, 2) : '') . ($docMp !== '' ? ", Person: " . $docMp : '') . ")",
                 'created_by' => session('user_id')
             ]);
 

@@ -177,6 +177,31 @@
                             <input type="text" id="modalDocTotalDisplay" class="form-control text-end fw-bold bg-light text-primary" readonly value="₹0.00">
                         </div>
                     </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label">Movement Person</label>
+                            <select name="doc_movement_person" id="modalDocMovementPerson" class="form-select no-select2">
+                                <option value="">-- Select Employee --</option>
+                                <?php foreach ($employees ?? [] as $emp): ?>
+                                    <?php
+                                        $empName = trim(($emp['first_name'] ?? '') . ' ' . ($emp['last_name'] ?? ''));
+                                        if ($empName === '') continue;
+                                        $empMeta = array_filter([
+                                            trim((string) ($emp['employee_role'] ?? '')),
+                                            trim((string) ($emp['mobile_number'] ?? '')),
+                                        ]);
+                                        $empLabel = $empName . (!empty($empMeta) ? ' (' . implode(' - ', $empMeta) . ')' : '');
+                                    ?>
+                                    <option value="<?= esc($empName) ?>"><?= esc($empLabel) ?></option>
+                                <?php endforeach; ?>
+                                <option value="Others">Others</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6 d-none" id="modalDocMovementPersonOtherWrap">
+                            <label class="form-label">Movement Person Name</label>
+                            <input type="text" name="doc_movement_person_other" id="modalDocMovementPersonOther" class="form-control" placeholder="Enter name manually">
+                        </div>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label">LR / Document Image</label>
                         <div class="input-group">
@@ -370,6 +395,17 @@ function calcDocModalTotal() {
 document.getElementById('modalDocCost').addEventListener('input', calcDocModalTotal);
 document.getElementById('modalDocGst').addEventListener('change', calcDocModalTotal);
 
+function toggleDocMovementPersonOther() {
+    if ($('#modalDocMovementPerson').val() === 'Others') {
+        $('#modalDocMovementPersonOtherWrap').removeClass('d-none');
+    } else {
+        $('#modalDocMovementPersonOtherWrap').addClass('d-none');
+        $('#modalDocMovementPersonOther').val('');
+    }
+}
+
+$('#modalDocMovementPerson').on('change', toggleDocMovementPersonOther);
+
 function openDocDetailsModal(data) {
     const modal = new bootstrap.Modal(document.getElementById('updateDocDetailsModal'));
     document.getElementById('docInvoiceNumber').textContent = data.invoice_number;
@@ -393,6 +429,25 @@ function openDocDetailsModal(data) {
     document.getElementById('modalDocCost').value = data.doc_cost !== undefined && data.doc_cost !== null ? data.doc_cost : '0';
     document.getElementById('modalDocGst').value = data.doc_gst !== undefined && data.doc_gst !== null ? String(parseFloat(data.doc_gst) || 0) : '0';
     calcDocModalTotal();
+
+    if ($.fn.select2 && !$('#modalDocMovementPerson').hasClass('select2-hidden-accessible')) {
+        $('#modalDocMovementPerson').select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            allowClear: true,
+            placeholder: '-- Select Employee --',
+            dropdownParent: $('#updateDocDetailsModal')
+        });
+    }
+    const docMpVal = data.doc_movement_person || '';
+    if (docMpVal && $('#modalDocMovementPerson option[value="' + docMpVal.replace(/"/g, '\\"') + '"]').length === 0) {
+        $('#modalDocMovementPerson').val('Others').trigger('change');
+        $('#modalDocMovementPersonOther').val(docMpVal);
+    } else {
+        $('#modalDocMovementPerson').val(docMpVal).trigger('change');
+        $('#modalDocMovementPersonOther').val('');
+    }
+    toggleDocMovementPersonOther();
 
     const mainImgInput = document.getElementById('modalDocImage');
     const camImgInput = document.getElementById('modalDocCameraInput');
@@ -525,6 +580,7 @@ function openDocTrackingDetailModal(data) {
                             <tr><th class="text-muted">Doc Tracking #</th><td class="fw-bold">${data.doc_tracking_url ? `<a href="${escDocTrackingHtml(data.doc_tracking_url)}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">${escDocTrackingHtml(data.doc_tracking_number || '-')} <i class="fas fa-external-link-alt fa-xs ms-1"></i></a>` : escDocTrackingHtml(data.doc_tracking_number || '-')} ${data.doc_tracking_number ? `<button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="${escDocTrackingHtml(data.doc_tracking_number)}" title="Copy Tracking Number"><i class="far fa-copy"></i></button>` : ''}</td></tr>
                             <tr><th class="text-muted">Dispatched Date</th><td>${fmtDocTrackingDate(data.doc_dispatched_date)}</td></tr>
                             <tr><th class="text-muted">Cost (Incl. GST)</th><td class="fw-semibold text-primary">₹${parseFloat(data.doc_total_cost || 0).toFixed(2)} ${parseFloat(data.doc_gst || 0) > 0 ? `<span class="text-muted small">(₹${parseFloat(data.doc_cost || 0).toFixed(2)} + ${parseFloat(data.doc_gst || 0)}% GST)</span>` : ''}</td></tr>
+                            ${data.doc_movement_person ? `<tr><th class="text-muted">Movement Person</th><td>${escDocTrackingHtml(data.doc_movement_person)}</td></tr>` : ''}
                             <tr><th class="text-muted">Doc Status</th><td><span class="badge bg-info text-dark">${escDocTrackingHtml(data.doc_status || 'Pending')}</span></td></tr>
                             <tr><th class="text-muted">Received Date</th><td>${fmtDocTrackingDate(data.doc_received_date)}</td></tr>
                         </table>

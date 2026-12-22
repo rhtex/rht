@@ -52,6 +52,7 @@ class InvoiceModel extends Model
         'doc_cost',
         'doc_gst',
         'doc_total_cost',
+        'doc_movement_person',
         'doc_status',
         'doc_received_date',
         'delivery_status',

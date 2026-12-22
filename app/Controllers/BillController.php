@@ -642,6 +642,7 @@ class BillController extends BaseController
         }
 
         $data['title'] = 'Bill #' . $data['bill']['bill_number'];
+        $data['transports'] = $this->getTransportsList();
 
         // AJAX request for side panel view
         if ($this->request->isAJAX() || $this->request->getGet('ajax') == 1) {
@@ -651,6 +652,31 @@ class BillController extends BaseController
         $data['is_single'] = ($this->request->getGet('mode') === 'single');
 
         return view('bills/view', $data);
+    }
+
+    public function updateTransport($id)
+    {
+        $bill = $this->billModel->find($id);
+        if (!$bill) {
+            return redirect()->to('bills')->with('error', 'Bill not found.');
+        }
+
+        $tType = trim((string) ($this->request->getPost('transport_type') ?? ''));
+        if (!in_array($tType, ['Transport', 'Self Pickup', 'Vendor Delivery'], true)) {
+            return redirect()->back()->with('error', 'Please select a valid Transport Type.');
+        }
+
+        $transportData = $this->extractTransportData($bill);
+        $this->billModel->update($id, $transportData);
+
+        $this->syncTransportExpense(
+            (int) $id,
+            (string) ($bill['bill_number'] ?? ('#' . $id)),
+            (string) ($bill['bill_date'] ?? date('Y-m-d')),
+            $transportData
+        );
+
+        return redirect()->back()->with('success', 'Transport & delivery details updated successfully.');
     }
 
     public function edit($id)

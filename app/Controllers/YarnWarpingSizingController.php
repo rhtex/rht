@@ -53,6 +53,7 @@ class YarnWarpingSizingController extends BaseController
     public function create()
     {
         $data['availableYarns'] = $this->movementModel->getInventory();
+        $data['vendors'] = $this->getJobWorkVendorsList();
         
         // Filter empty beams to exclude damaged ones
         $data['emptyBeams'] = $this->yBeamModel
@@ -63,9 +64,25 @@ class YarnWarpingSizingController extends BaseController
         $lastDc = $this->dcModel->orderBy('id', 'DESC')->first();
         $nextNum = $lastDc ? ((int)str_replace('DC-WS-', '', $lastDc['dc_number'])) + 1 : 1001;
         $data['nextDcNumber'] = 'DC-WS-' . $nextNum;
+        $data['vendors'] = $this->getJobWorkVendorsList();
 
         $data['title'] = 'Create Warping & Sizing Delivery Challan';
         return view('production/yarn_warping_sizing/dc_form', $data);
+    }
+
+    private function getJobWorkVendorsList(): array
+    {
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('production_vendors')) {
+            return [];
+        }
+        return $db->table('production_vendors')
+            ->select('name')
+            ->where('name IS NOT NULL', null, false)
+            ->where('name !=', '')
+            ->orderBy('name', 'ASC')
+            ->get()
+            ->getResultArray();
     }
 
     public function store()
@@ -327,6 +344,7 @@ class YarnWarpingSizingController extends BaseController
         }
         $data['dcItems'] = $dcItems;
         $data['availableYarns'] = $this->movementModel->getInventory();
+        $data['vendors'] = $this->getJobWorkVendorsList();
         
         $data['emptyBeams'] = $this->yBeamModel
             ->where('status', 'Empty')

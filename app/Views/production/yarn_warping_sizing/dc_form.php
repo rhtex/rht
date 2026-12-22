@@ -31,9 +31,17 @@
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Vendor (Sizer) <span class="text-danger">*</span></label>
-                    <input type="text" name="vendor_name" class="form-control"
-                        value="<?= old('vendor_name', isset($dc) ? $dc['vendor_name'] : '') ?>" placeholder="Sizer name"
-                        required>
+                    <?php $selVendor = (string) old('vendor_name', isset($dc) ? $dc['vendor_name'] : ''); ?>
+                    <select name="vendor_name" class="form-select select2" required>
+                        <option value="">-- Select Job Work Vendor --</option>
+                        <?php foreach ($vendors ?? [] as $v): ?>
+                            <?php $vName = (string) ($v['name'] ?? ''); if ($vName === '') continue; ?>
+                            <option value="<?= esc($vName) ?>" <?= $selVendor === $vName ? 'selected' : '' ?>><?= esc($vName) ?></option>
+                        <?php endforeach; ?>
+                        <?php if ($selVendor !== '' && !in_array($selVendor, array_column($vendors ?? [], 'name'), true)): ?>
+                            <option value="<?= esc($selVendor) ?>" selected><?= esc($selVendor) ?></option>
+                        <?php endif; ?>
+                    </select>
                     <?php if (isset($errors['vendor_name'])): ?>
                         <div class="text-danger mt-1" style="font-size: 0.875em;"><?= esc($errors['vendor_name']) ?></div>
                     <?php endif; ?>

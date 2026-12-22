@@ -160,36 +160,24 @@
                 </div>
             </div>
 
-            <!-- Transport, Logistics & Agent Adjustment -->
+            <!-- Logistics & Agent Adjustment -->
             <div class="border rounded p-3 bg-light-subtle mt-3">
-                <div class="row g-3 align-items-end">
-                    <div class="col-6 col-lg-2">
+                <div class="row g-2 align-items-end">
+                    <div class="col-6 col-sm-3">
                         <label for="bales_count" class="form-label fw-semibold">No. of Bales <span class="text-danger">*</span></label>
                         <input type="number" name="bales_count" id="bales_count" class="form-control" min="1" step="1" placeholder="e.g. 1" required>
                     </div>
-                    <div class="col-6 col-lg-2">
+                    <div class="col-6 col-sm-3">
                         <label for="lr_number" class="form-label fw-semibold">LR No.</label>
                         <input type="text" name="lr_number" id="lr_number" class="form-control" placeholder="LR No.">
                     </div>
-                    <div class="col-6 col-lg-2">
-                        <label for="transport_amount" class="form-label fw-semibold">Transport Amount (₹)</label>
-                        <input type="number" step="any" min="0" name="transport_amount" id="transport_amount" class="form-control text-end" value="0.00" placeholder="0.00">
-                    </div>
-                    <div class="col-6 col-lg-2">
-                        <label for="transport_paid_by" class="form-label fw-semibold">Transport Paid By <span class="text-danger">*</span></label>
-                        <select name="transport_paid_by" id="transport_paid_by" class="form-select no-select2" required>
-                            <option value="">-- Select --</option>
-                            <option value="Customer">Customer</option>
-                            <option value="Company">Company</option>
-                        </select>
-                    </div>
-                    <div class="col-sm-6 col-lg-2">
+                    <div class="col-12 col-sm-3">
                         <label for="agentAutoDisplay" class="form-label fw-semibold">Linked Agent (Auto)</label>
                         <input type="text" id="agentAutoDisplay" class="form-control bg-light text-muted" readonly value="No Agent Linked">
                         <input type="hidden" name="agent_id" id="agentIdInput" value="">
                         <input type="hidden" name="agent_commission_percent" id="agentCommissionPercent" value="0">
                     </div>
-                    <div class="col-sm-6 col-lg-2">
+                    <div class="col-12 col-sm-3">
                         <label for="agent_amount_adjustment" class="form-label fw-semibold">Agent Comm. Reduction (₹)</label>
                         <input type="text" name="agent_amount_adjustment" id="agent_amount_adjustment" class="form-control text-end bg-light fw-semibold text-danger" readonly value="0.00">
                     </div>
@@ -289,8 +277,11 @@
                             <input type="text" name="transport_movement_vehicle_other" id="srTransportMovementVehicleOther" class="form-control form-control-sm" placeholder="Enter vehicle number" value="<?= esc(old('transport_movement_vehicle_other', '')) ?>">
                         </div>
                         <div class="col-12 col-sm-6 col-lg-3 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
-                            <label class="form-label small fw-semibold mb-1">Transport Cost (₹)</label>
-                            <input type="number" step="0.01" min="0" name="transport_cost" id="srTransportCost" class="form-control form-control-sm text-end" value="<?= esc($trCost) ?>">
+                            <label class="form-label small fw-semibold mb-1">Transport Cost</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="0.01" min="0" name="transport_cost" id="srTransportCost" class="form-control text-end" value="<?= esc($trCost) ?>">
+                            </div>
                         </div>
                         <div class="col-12 col-sm-6 col-lg-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Transport GST (%)</label>
@@ -301,16 +292,25 @@
                             </select>
                         </div>
                         <div class="col-12 col-sm-6 col-lg-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
-                            <label class="form-label small fw-semibold mb-1">Delivery Charges (₹)</label>
-                            <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="srTransportDelivery" class="form-control form-control-sm text-end" value="<?= esc($trDelivery) ?>">
+                            <label class="form-label small fw-semibold mb-1">Delivery Charges</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="srTransportDelivery" class="form-control text-end" value="<?= esc($trDelivery) ?>">
+                            </div>
                         </div>
                         <div class="col-12 col-sm-6 col-lg-2 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
-                            <label class="form-label small fw-semibold mb-1">Movement Cost (₹)</label>
-                            <input type="number" step="0.01" min="0" name="transport_movement_cost" id="srTransportMovement" class="form-control form-control-sm text-end" value="<?= esc($trMovement) ?>">
+                            <label class="form-label small fw-semibold mb-1">Movement Cost</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="0.01" min="0" name="transport_movement_cost" id="srTransportMovement" class="form-control text-end" value="<?= esc($trMovement) ?>">
+                            </div>
                         </div>
                         <div class="col-12 col-sm-6 col-lg-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
-                            <label class="form-label small fw-semibold mb-1">Door Delivery (₹)</label>
-                            <input type="number" step="0.01" min="0" name="transport_door_delivery_charges" id="srTransportDoorDelivery" class="form-control form-control-sm text-end" value="<?= esc($trDoorDelivery) ?>">
+                            <label class="form-label small fw-semibold mb-1">Door Delivery</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="0.01" min="0" name="transport_door_delivery_charges" id="srTransportDoorDelivery" class="form-control text-end" value="<?= esc($trDoorDelivery) ?>">
+                            </div>
                         </div>
                         <div class="col-12 col-sm-6 col-lg-4 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Transport LR Image</label>

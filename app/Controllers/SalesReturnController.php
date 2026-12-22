@@ -459,13 +459,9 @@ class SalesReturnController extends BaseController
         $customReturnNo = trim((string) $this->request->getPost('return_number'));
 
         $balesPost = trim((string) $this->request->getPost('bales_count'));
-        $paidByPost = trim((string) $this->request->getPost('transport_paid_by'));
 
         if ($balesPost === '' || (int) $balesPost < 1) {
             return redirect()->back()->withInput()->with('error', 'No. of Bales is required and must be at least 1.');
-        }
-        if (!in_array($paidByPost, ['Customer', 'Company'], true)) {
-            return redirect()->back()->withInput()->with('error', 'Transport Paid By (Customer or Company) is required.');
         }
 
         $tType = trim((string) ($this->request->getPost('transport_type') ?? ''));
@@ -473,6 +469,16 @@ class SalesReturnController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Please select a Transport Type.');
         }
         $transportData = $this->extractTransportData(null);
+        $trGstAmt = ($tType === 'Transport' && $transportData['transport_gst'] > 0 && $transportData['transport_cost'] > 0)
+            ? round($transportData['transport_cost'] * $transportData['transport_gst'] / 100, 2)
+            : 0.0;
+        $trTotalAmount = round(
+            $transportData['transport_cost'] + $trGstAmt + $transportData['transport_delivery_charges'] + $transportData['transport_movement_cost'] + $transportData['transport_door_delivery_charges'],
+            2
+        );
+        $derivedPaidBy = ($transportData['transport_paid_type'] === 'Paid (Company Paid)')
+            ? 'Company'
+            : (($transportData['transport_paid_type'] === 'Topay (Customer Paid)') ? 'Customer' : null);
 
         // Auto-resolve Agent & Commission % from linked invoice or customer (no manual entry required)
         $linkedInvoice = $invoiceId ? $this->invoiceModel->find($invoiceId) : null;
@@ -511,8 +517,8 @@ class SalesReturnController extends BaseController
             'transport_lr_image' => $transportData['transport_lr_image'],
             'bales_count' => $balesPost !== '' ? (int) $balesPost : null,
             'lr_number' => trim((string) $this->request->getPost('lr_number')) ?: null,
-            'transport_amount' => (float) ($this->request->getPost('transport_amount') ?? 0),
-            'transport_paid_by' => in_array($paidByPost, ['Customer', 'Company'], true) ? $paidByPost : null,
+            'transport_amount' => $trTotalAmount,
+            'transport_paid_by' => $derivedPaidBy,
             'agent_id' => $agentId,
             'agent_commission_percent' => $agentPct,
             'agent_amount_adjustment' => (float) ($this->request->getPost('agent_amount_adjustment') ?? 0),

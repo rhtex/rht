@@ -8,7 +8,6 @@ $trDel      = (float) ($invoice['transport_delivery_charges'] ?? 0);
 $trMove     = (float) ($invoice['transport_movement_cost'] ?? 0);
 $trDoorDel  = ($trType === 'Transport') ? (float) ($invoice['transport_door_delivery_charges'] ?? 0) : 0.0;
 $trLr       = trim((string) ($invoice['transport_lr_image'] ?? ''));
-$trWbImg    = trim((string) ($invoice['waybill_image'] ?? ''));
 $trRemarks  = trim((string) ($invoice['transport_remarks'] ?? ''));
 $trGstAmt   = ($trType === 'Transport' && $trGst > 0 && $trCost > 0) ? round($trCost * $trGst / 100, 2) : 0.0;
 $trTotal    = round($trCost + ($trType === 'Transport' ? ($trGstAmt + $trDel) : 0.0) + $trMove + $trDoorDel, 2);
@@ -101,13 +100,13 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                     </div>
                 </div>
             <?php endif; ?>
-            <?php if ($trType === 'Transport' && ($trLr !== '' || $trWbImg !== '')): ?>
-                <?php $imgUrl = $trLr !== '' ? base_url(ltrim($trLr, '/')) : base_url('uploads/waybills/' . rawurlencode($trWbImg)); ?>
+            <?php if ($trType === 'Transport' && $trLr !== ''): ?>
+                <?php $imgUrl = base_url(ltrim($trLr, '/')); ?>
                 <div class="col-12 mt-1">
                     <div class="border rounded p-2 bg-white">
-                        <div class="text-muted mb-1"><i class="fas fa-image text-primary me-1"></i> Waybill / LR Image</div>
-                        <a href="<?= $imgUrl ?>" class="erp-img-view" data-img-title="Waybill / LR Image">
-                            <img src="<?= $imgUrl ?>" alt="Waybill / LR Image" class="img-thumbnail" style="max-height: 110px;">
+                        <div class="text-muted mb-1"><i class="fas fa-image text-primary me-1"></i> Transport LR Image</div>
+                        <a href="<?= $imgUrl ?>" class="erp-img-view" data-img-title="Transport LR Image">
+                            <img src="<?= $imgUrl ?>" alt="Transport LR Image" class="img-thumbnail" style="max-height: 110px;">
                         </a>
                     </div>
                 </div>

@@ -21,7 +21,7 @@
         <li class="nav-item">
             <a class="nav-link fw-semibold" href="<?= site_url('invoices/tracking') ?>">
                 <i class="fas fa-truck-loading text-info me-1"></i> <?= lang('App.invoice_tracking') ?>
-                <span class="badge rounded-pill <?= (int) ($tab_counts['parcel_pending'] ?? 0) > 0 ? 'bg-warning text-dark' : 'bg-success' ?> ms-1">
+                <span class="badge rounded-pill bg-dark text-white ms-1">
                     <?= (int) ($tab_counts['parcel_pending'] ?? 0) ?>
                 </span>
             </a>
@@ -29,7 +29,7 @@
         <li class="nav-item">
             <a class="nav-link active fw-semibold" href="<?= site_url('invoices/doc-tracking') ?>">
                 <i class="fas fa-file-contract text-warning me-1"></i> <?= lang('App.invoice_doc_tracking') ?>
-                <span class="badge rounded-pill <?= (int) ($tab_counts['doc_pending'] ?? 0) > 0 ? 'bg-warning text-dark' : 'bg-success' ?> ms-1">
+                <span class="badge rounded-pill bg-dark text-white ms-1">
                     <?= (int) ($tab_counts['doc_pending'] ?? 0) ?>
                 </span>
             </a>

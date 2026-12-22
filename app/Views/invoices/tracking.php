@@ -140,28 +140,6 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Waybill / LR Number <span class="text-danger">*</span></label>
-                            <input type="text" name="waybill_number" id="modalWaybillNumber" class="form-control" required>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Waybill Date <span class="text-danger">*</span></label>
-                            <input type="date" name="waybill_date" id="modalWaybillDate" class="form-control" required>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Waybill Image / Photo</label>
-                        <div class="input-group">
-                            <input type="file" name="waybill_image" id="modalWaybillImage" class="form-control" accept="image/*">
-                            <button type="button" class="btn btn-outline-primary" id="btnWaybillCamera" title="Take Photo with Camera">
-                                <i class="fas fa-camera me-1"></i> Camera
-                            </button>
-                        </div>
-                        <input type="file" id="modalWaybillCameraInput" accept="image/*" capture="environment" class="d-none">
-                        <small class="text-muted" id="waybillImageHelp">Accepted formats: JPG, PNG. Max size: 2MB</small>
-                    </div>
-
                     <!-- Transport & Delivery Details -->
                     <div class="card border shadow-none mb-3 bg-light-subtle">
                         <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
@@ -224,6 +202,28 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Waybill / LR Number <span class="text-danger">*</span></label>
+                            <input type="text" name="waybill_number" id="modalWaybillNumber" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Waybill Date <span class="text-danger">*</span></label>
+                            <input type="date" name="waybill_date" id="modalWaybillDate" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Waybill Image / Photo</label>
+                        <div class="input-group">
+                            <input type="file" name="waybill_image" id="modalWaybillImage" class="form-control" accept="image/*">
+                            <button type="button" class="btn btn-outline-primary" id="btnWaybillCamera" title="Take Photo with Camera">
+                                <i class="fas fa-camera me-1"></i> Camera
+                            </button>
+                        </div>
+                        <input type="file" id="modalWaybillCameraInput" accept="image/*" capture="environment" class="d-none">
+                        <small class="text-muted" id="waybillImageHelp">Accepted formats: JPG, PNG. Max size: 2MB</small>
                     </div>
 
                     <div id="waybillAutoSentNotice" class="alert alert-info py-2 px-3 small mb-0" style="display: none;">

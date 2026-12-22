@@ -102,7 +102,6 @@ class BillController extends BaseController
 
         $tCost      = max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0));
         $tUnloading = max(0.0, (float) ($this->request->getPost('transport_unloading_cost') ?? 0));
-        $tDoorDel   = max(0.0, (float) ($this->request->getPost('transport_door_delivery_charges') ?? 0));
         $data = [
             'transport_type'                  => $tType,
             'transport_paid_type'             => $tPaidType,
@@ -111,15 +110,16 @@ class BillController extends BaseController
             'transport_gst'                   => 0.00,
             'transport_delivery_charges'      => 0.00,
             'transport_unloading_cost'        => round($tUnloading, 2),
-            'transport_door_delivery_charges' => round($tDoorDel, 2),
+            'transport_door_delivery_charges' => 0.00,
             'transport_lr_image'              => null,
         ];
 
         if ($tType === 'Transport') {
-            $data['transport_name']             = trim((string) ($this->request->getPost('transport_name') ?? '')) ?: null;
-            $data['transport_gst']              = round(max(0.0, (float) ($this->request->getPost('transport_gst') ?? 0)), 2);
-            $data['transport_delivery_charges'] = round(max(0.0, (float) ($this->request->getPost('transport_delivery_charges') ?? 0)), 2);
-            $data['transport_lr_image']         = $existingBill['transport_lr_image'] ?? null;
+            $data['transport_name']                  = trim((string) ($this->request->getPost('transport_name') ?? '')) ?: null;
+            $data['transport_gst']                   = round(max(0.0, (float) ($this->request->getPost('transport_gst') ?? 0)), 2);
+            $data['transport_delivery_charges']      = round(max(0.0, (float) ($this->request->getPost('transport_delivery_charges') ?? 0)), 2);
+            $data['transport_door_delivery_charges'] = round(max(0.0, (float) ($this->request->getPost('transport_door_delivery_charges') ?? 0)), 2);
+            $data['transport_lr_image']              = $existingBill['transport_lr_image'] ?? null;
 
             $lrFile = $this->request->getFile('transport_lr_image');
             if ($lrFile && $lrFile->isValid() && !$lrFile->hasMoved()) {
@@ -156,7 +156,7 @@ class BillController extends BaseController
         $tGst       = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_gst'] ?? 0)) : 0.0;
         $tDel       = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_delivery_charges'] ?? 0)) : 0.0;
         $tUnloading = max(0.0, (float) ($tr['transport_unloading_cost'] ?? 0));
-        $tDoorDel   = max(0.0, (float) ($tr['transport_door_delivery_charges'] ?? 0));
+        $tDoorDel   = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_door_delivery_charges'] ?? 0)) : 0.0;
 
         $gstAmt   = ($tGst > 0 && $tCost > 0) ? round($tCost * $tGst / 100, 2) : 0.0;
         $subtotal = round($tCost + $tDel + $tUnloading + $tDoorDel, 2);

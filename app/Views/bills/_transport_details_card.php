@@ -6,7 +6,7 @@ $trCost = (float) ($bill['transport_cost'] ?? 0);
 $trGst  = (float) ($bill['transport_gst'] ?? 0);
 $trDel      = (float) ($bill['transport_delivery_charges'] ?? 0);
 $trUnload   = (float) ($bill['transport_unloading_cost'] ?? 0);
-$trDoorDel  = (float) ($bill['transport_door_delivery_charges'] ?? 0);
+$trDoorDel  = ($trType === 'Transport') ? (float) ($bill['transport_door_delivery_charges'] ?? 0) : 0.0;
 $trLr       = trim((string) ($bill['transport_lr_image'] ?? ''));
 $trGstAmt   = ($trType === 'Transport' && $trGst > 0 && $trCost > 0) ? round($trCost * $trGst / 100, 2) : 0.0;
 $trTotal    = round($trCost + ($trType === 'Transport' ? ($trGstAmt + $trDel) : 0.0) + $trUnload + $trDoorDel, 2);
@@ -65,7 +65,7 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                     <div class="fw-semibold">₹<?= number_format($trUnload, 2) ?></div>
                 </div>
             <?php endif; ?>
-            <?php if ($trDoorDel > 0): ?>
+            <?php if ($trType === 'Transport' && $trDoorDel > 0): ?>
                 <div class="col-6 col-md-2">
                     <div class="text-muted">Door Delivery</div>
                     <div class="fw-semibold">₹<?= number_format($trDoorDel, 2) ?></div>

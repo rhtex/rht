@@ -646,7 +646,7 @@
                             <label class="form-label">Unloading Cost (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_unloading_cost" id="billTransportUnloading" class="form-control form-control-sm text-end" value="<?= esc($selTrUnload) ?>">
                         </div>
-                        <div class="col-6 col-sm-6">
+                        <div class="col-6 col-sm-6 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
                             <label class="form-label">Door Delivery Charges (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_door_delivery_charges" id="billTransportDoorDelivery" class="form-control form-control-sm text-end" value="<?= esc($selTrDoorDel) ?>">
                         </div>
@@ -1435,7 +1435,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const gst     = isTransport ? Math.max(0, parseFloat($('#billTransportGst').val()) || 0) : 0;
         const del     = isTransport ? Math.max(0, parseFloat($('#billTransportDelivery').val()) || 0) : 0;
         const unload  = Math.max(0, parseFloat($('#billTransportUnloading').val()) || 0);
-        const doorDel = Math.max(0, parseFloat($('#billTransportDoorDelivery').val()) || 0);
+        const doorDel = isTransport ? Math.max(0, parseFloat($('#billTransportDoorDelivery').val()) || 0) : 0;
         const gstAmt  = (gst > 0 && cost > 0) ? +(cost * gst / 100).toFixed(2) : 0;
         const total   = +(cost + gstAmt + del + unload + doorDel).toFixed(2);
 
@@ -1471,6 +1471,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             $('#billTransportGst').val('0');
             $('#billTransportDelivery').val('0');
+            $('#billTransportDoorDelivery').val('0');
         }
         updateBillTransportTotal();
     }

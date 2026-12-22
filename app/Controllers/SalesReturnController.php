@@ -56,6 +56,9 @@ class SalesReturnController extends BaseController
         if (!$db->fieldExists('transport_movement_cost', 'sales_returns')) {
             $db->query("ALTER TABLE `sales_returns` ADD COLUMN `transport_movement_cost` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         }
+        if (!$db->fieldExists('transport_movement_person', 'sales_returns')) {
+            $db->query("ALTER TABLE `sales_returns` ADD COLUMN `transport_movement_person` VARCHAR(150) NULL DEFAULT NULL");
+        }
         if (!$db->fieldExists('transport_door_delivery_charges', 'sales_returns')) {
             $db->query("ALTER TABLE `sales_returns` ADD COLUMN `transport_door_delivery_charges` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         }
@@ -81,9 +84,14 @@ class SalesReturnController extends BaseController
             'transport_gst'                   => 0.00,
             'transport_delivery_charges'      => 0.00,
             'transport_movement_cost'         => round($tMovement, 2),
+            'transport_movement_person'       => null,
             'transport_door_delivery_charges' => 0.00,
             'transport_lr_image'              => null,
         ];
+
+        if (in_array($tType, ['Customer Pickup', 'Company Delivery'], true)) {
+            $data['transport_movement_person'] = trim((string) ($this->request->getPost('transport_movement_person') ?? '')) ?: null;
+        }
 
         if ($tType === 'Transport') {
             $data['transport_name']                  = trim((string) ($this->request->getPost('transport_name') ?? '')) ?: null;
@@ -324,6 +332,7 @@ class SalesReturnController extends BaseController
         $data['products'] = $this->productModel->getProductsWithCategory();
         $data['taxes'] = (new \App\Models\TaxModel())->where('status', 'Active')->orderBy('percentage', 'ASC')->findAll();
         $data['transports'] = (new \App\Models\TransportModel())->orderBy('transport_name', 'ASC')->findAll();
+        $data['employees'] = (new \App\Models\EmployeeModel())->groupStart()->where('status !=', 'Inactive')->orWhere('status', null)->groupEnd()->orderBy('first_name', 'ASC')->orderBy('last_name', 'ASC')->findAll();
         $data['title'] = 'Record Sales Return';
         $data['return_number'] = $this->returnModel->generateReturnNumber();
         $data['preselected_invoice_id'] = (int) ($this->request->getGet('invoice_id') ?? 0);
@@ -487,6 +496,7 @@ class SalesReturnController extends BaseController
             'transport_gst' => $transportData['transport_gst'],
             'transport_delivery_charges' => $transportData['transport_delivery_charges'],
             'transport_movement_cost' => $transportData['transport_movement_cost'],
+            'transport_movement_person' => $transportData['transport_movement_person'],
             'transport_door_delivery_charges' => $transportData['transport_door_delivery_charges'],
             'transport_lr_image' => $transportData['transport_lr_image'],
             'bales_count' => $balesPost !== '' ? (int) $balesPost : null,

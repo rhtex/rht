@@ -29,6 +29,7 @@ class SalesReturnModel extends Model
         'transport_gst',
         'transport_delivery_charges',
         'transport_movement_cost',
+        'transport_movement_person',
         'transport_door_delivery_charges',
         'transport_lr_image',
         'agent_id',

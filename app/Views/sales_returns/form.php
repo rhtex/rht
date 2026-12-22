@@ -204,6 +204,7 @@
             $trGst          = old('transport_gst', '0');
             $trDelivery     = old('transport_delivery_charges', '0');
             $trMovement     = old('transport_movement_cost', '0');
+            $trMovePerson   = old('transport_movement_person', '');
             $trDoorDelivery = old('transport_door_delivery_charges', '0');
             ?>
             <!-- Transport & Delivery Details -->
@@ -240,6 +241,24 @@
                                     <option value="<?= esc($tr['transport_name']) ?>" <?= $trName === $tr['transport_name'] ? 'selected' : '' ?>>
                                         <?= esc($tr['transport_name']) ?><?= !empty($tr['branch']) ? ' (' . esc($tr['branch']) . ')' : '' ?>
                                     </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-3 sr-non-transport-only-field <?= in_array($trType, ['Customer Pickup', 'Company Delivery'], true) ? '' : 'd-none' ?>">
+                            <label class="form-label small fw-semibold mb-1">Movement Person</label>
+                            <select name="transport_movement_person" id="srTransportMovementPerson" class="form-select form-select-sm no-select2">
+                                <option value="">-- Select Employee --</option>
+                                <?php foreach ($employees ?? [] as $emp): ?>
+                                    <?php
+                                        $empName = trim(($emp['first_name'] ?? '') . ' ' . ($emp['last_name'] ?? ''));
+                                        if ($empName === '') continue;
+                                        $empMeta = array_filter([
+                                            trim((string) ($emp['employee_role'] ?? '')),
+                                            trim((string) ($emp['mobile_number'] ?? '')),
+                                        ]);
+                                        $empLabel = $empName . (!empty($empMeta) ? ' (' . implode(' - ', $empMeta) . ')' : '');
+                                    ?>
+                                    <option value="<?= esc($empName) ?>" <?= $trMovePerson === $empName ? 'selected' : '' ?>><?= esc($empLabel) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -989,6 +1008,18 @@
             }
         }
 
+        function initSrMovementPersonSelect2IfVisible() {
+            const tType = $('#srTransportType').val();
+            if ((tType === 'Customer Pickup' || tType === 'Company Delivery') && $.fn.select2 && !$('#srTransportMovementPerson').hasClass('select2-hidden-accessible')) {
+                $('#srTransportMovementPerson').select2({
+                    theme: 'bootstrap-5',
+                    width: '100%',
+                    allowClear: true,
+                    placeholder: '-- Select Employee --'
+                });
+            }
+        }
+
         function calcSrTransportTotal() {
             const tType = $('#srTransportType').val();
             const cost = (tType === 'Transport') ? (parseFloat($('#srTransportCost').val()) || 0) : 0;
@@ -1005,9 +1036,15 @@
             const tType = $('#srTransportType').val();
             if (tType === 'Transport') {
                 $('.sr-transport-only-field').removeClass('d-none');
+                $('.sr-non-transport-only-field').addClass('d-none');
                 initSrTransportSelect2IfVisible();
+            } else if (tType === 'Customer Pickup' || tType === 'Company Delivery') {
+                $('.sr-transport-only-field').addClass('d-none');
+                $('.sr-non-transport-only-field').removeClass('d-none');
+                initSrMovementPersonSelect2IfVisible();
             } else {
                 $('.sr-transport-only-field').addClass('d-none');
+                $('.sr-non-transport-only-field').addClass('d-none');
             }
             calcSrTransportTotal();
         }

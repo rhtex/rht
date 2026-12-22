@@ -73,6 +73,9 @@ class InvoiceController extends BaseController
         if (!$db->fieldExists('transport_movement_cost', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_movement_cost` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         }
+        if (!$db->fieldExists('transport_movement_person', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_movement_person` VARCHAR(150) NULL DEFAULT NULL");
+        }
         if (!$db->fieldExists('transport_door_delivery_charges', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_door_delivery_charges` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         }
@@ -101,9 +104,14 @@ class InvoiceController extends BaseController
             'transport_gst'                   => 0.00,
             'transport_delivery_charges'      => 0.00,
             'transport_movement_cost'         => round($tMovement, 2),
+            'transport_movement_person'       => null,
             'transport_door_delivery_charges' => 0.00,
             'transport_lr_image'              => null,
         ];
+
+        if (in_array($tType, ['Customer Pickup', 'Company Delivery'], true)) {
+            $data['transport_movement_person'] = trim((string) ($this->request->getPost('transport_movement_person') ?? '')) ?: null;
+        }
 
         if ($tType === 'Transport') {
             $data['transport_name']                  = trim((string) ($this->request->getPost('transport_name') ?? '')) ?: null;
@@ -1269,6 +1277,7 @@ class InvoiceController extends BaseController
             'invoices' => $invoices,
             'customers' => $this->customerModel->where('status', 'active')->findAll(),
             'transports' => $this->transportModel->orderBy('transport_name', 'ASC')->findAll(),
+            'employees'  => (new \App\Models\EmployeeModel())->groupStart()->where('status !=', 'Inactive')->orWhere('status', null)->groupEnd()->orderBy('first_name', 'ASC')->orderBy('last_name', 'ASC')->findAll(),
             'total_count' => $totalResults,
             'tab_counts' => $this->getTrackingTabPendingCounts(),
             'filters' => [
@@ -1348,6 +1357,7 @@ class InvoiceController extends BaseController
             'transport_gst'                   => $transportData['transport_gst'],
             'transport_delivery_charges'      => $transportData['transport_delivery_charges'],
             'transport_movement_cost'         => $transportData['transport_movement_cost'],
+            'transport_movement_person'       => $transportData['transport_movement_person'],
             'transport_door_delivery_charges' => $transportData['transport_door_delivery_charges'],
             'transport_lr_image'              => $transportData['transport_lr_image'],
             'transport_remarks'               => ($tType !== 'Transport') ? $trRemarks : null,
@@ -1387,7 +1397,9 @@ class InvoiceController extends BaseController
             $payLabel = $transportData['transport_paid_type'] ?: ($transportData['transport_type'] ?: 'N/A');
             $histDesc = ($tType === 'Transport')
                 ? "Waybill updated: " . $waybill_number . " (Transport: $payLabel)"
-                : "Transport updated: " . $tType . " ($payLabel)" . ($trRemarks ? " - " . $trRemarks : "");
+                : "Transport updated: " . $tType . " ($payLabel)"
+                    . (!empty($transportData['transport_movement_person']) ? " | Person: " . $transportData['transport_movement_person'] : "")
+                    . ($trRemarks ? " - " . $trRemarks : "");
 
             // Log history
             $this->historyModel->insert([

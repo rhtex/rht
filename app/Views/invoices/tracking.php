@@ -176,6 +176,24 @@
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
+                                <div class="col-md-4 modal-non-tr-field d-none">
+                                    <label class="form-label small fw-semibold mb-1">Movement Person</label>
+                                    <select name="transport_movement_person" id="modalTrMovementPerson" class="form-select form-select-sm no-select2">
+                                        <option value="">-- Select Employee --</option>
+                                        <?php foreach ($employees ?? [] as $emp): ?>
+                                            <?php
+                                                $empName = trim(($emp['first_name'] ?? '') . ' ' . ($emp['last_name'] ?? ''));
+                                                if ($empName === '') continue;
+                                                $empMeta = array_filter([
+                                                    trim((string) ($emp['employee_role'] ?? '')),
+                                                    trim((string) ($emp['mobile_number'] ?? '')),
+                                                ]);
+                                                $empLabel = $empName . (!empty($empMeta) ? ' (' . implode(' - ', $empMeta) . ')' : '');
+                                            ?>
+                                            <option value="<?= esc($empName) ?>"><?= esc($empLabel) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
                                 <div class="col-md-3 modal-tr-only-field d-none">
                                     <label class="form-label small fw-semibold mb-1">Transport Cost (₹)</label>
                                     <input type="number" step="0.01" min="0" name="transport_cost" id="modalTrCost" class="form-control form-control-sm text-end" value="0">
@@ -494,6 +512,7 @@ function openTrackingDetailModal(data) {
                             ${data.transport_paid_type ? `<tr><th class="text-muted">Paid Type</th><td><span class="badge ${data.transport_paid_type === 'Paid (Company Paid)' ? 'bg-success' : 'bg-secondary'}">${escTrackingHtml(data.transport_paid_type)}</span></td></tr>` : ''}
                             ${data.transport_type === 'Transport' ? `<tr><th class="text-muted">Transport Cost</th><td>₹${parseFloat(data.transport_cost || 0).toFixed(2)}</td></tr><tr><th class="text-muted">GST / Delivery / Door</th><td>${parseFloat(data.transport_gst || 0)}% / ₹${parseFloat(data.transport_delivery_charges || 0).toFixed(2)} / ₹${parseFloat(data.transport_door_delivery_charges || 0).toFixed(2)}</td></tr>` : ''}
                             ${parseFloat(data.transport_movement_cost || 0) > 0 ? `<tr><th class="text-muted">Movement Cost</th><td>₹${parseFloat(data.transport_movement_cost || 0).toFixed(2)}</td></tr>` : ''}
+                            ${data.transport_movement_person ? `<tr><th class="text-muted">Movement Person</th><td>${escTrackingHtml(data.transport_movement_person)}</td></tr>` : ''}
                             ${data.transport_remarks ? `<tr><th class="text-muted">Remarks</th><td>${escTrackingHtml(data.transport_remarks)}</td></tr>` : ''}
                             <tr><th class="text-muted">Total Transport</th><td class="fw-bold text-primary">₹${(
                                 (data.transport_type === 'Transport' ? (parseFloat(data.transport_cost || 0) + (parseFloat(data.transport_cost || 0) * parseFloat(data.transport_gst || 0) / 100) + parseFloat(data.transport_delivery_charges || 0) + parseFloat(data.transport_door_delivery_charges || 0)) : 0) +
@@ -562,6 +581,19 @@ function initModalTrSelect2IfVisible() {
     }
 }
 
+function initModalMovementPersonSelect2IfVisible() {
+    const tType = $('#modalTrType').val();
+    if ((tType === 'Customer Pickup' || tType === 'Company Delivery') && $.fn.select2 && !$('#modalTrMovementPerson').hasClass('select2-hidden-accessible')) {
+        $('#modalTrMovementPerson').select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            allowClear: true,
+            placeholder: '-- Select Employee --',
+            dropdownParent: $('#updateWaybillModal')
+        });
+    }
+}
+
 function calcModalTrTotal() {
     const tType = $('#modalTrType').val();
     const cost = (tType === 'Transport') ? (parseFloat($('#modalTrCost').val()) || 0) : 0;
@@ -578,17 +610,21 @@ function toggleModalTrDetails() {
     const tType = $('#modalTrType').val();
     if (tType === 'Transport') {
         $('.modal-tr-only-field').removeClass('d-none');
+        $('.modal-non-tr-field').addClass('d-none');
         $('#modalWaybillFieldsWrap').removeClass('d-none');
         $('#modalWaybillNumber, #modalWaybillDate').prop('required', true);
         $('#modalRemarksWrap').addClass('d-none');
         initModalTrSelect2IfVisible();
     } else if (tType) {
         $('.modal-tr-only-field').addClass('d-none');
+        $('.modal-non-tr-field').removeClass('d-none');
         $('#modalWaybillFieldsWrap').addClass('d-none');
         $('#modalWaybillNumber, #modalWaybillDate').prop('required', false);
         $('#modalRemarksWrap').removeClass('d-none');
+        initModalMovementPersonSelect2IfVisible();
     } else {
         $('.modal-tr-only-field').addClass('d-none');
+        $('.modal-non-tr-field').addClass('d-none');
         $('#modalWaybillFieldsWrap').addClass('d-none');
         $('#modalWaybillNumber, #modalWaybillDate').prop('required', false);
         $('#modalRemarksWrap').addClass('d-none');
@@ -620,6 +656,11 @@ function openWaybillModal(data) {
     $('#modalTrGst').val(data.transport_gst !== undefined && data.transport_gst !== null ? String(parseFloat(data.transport_gst) || 0) : '0');
     $('#modalTrDelivery').val(data.transport_delivery_charges !== undefined && data.transport_delivery_charges !== null ? data.transport_delivery_charges : '0');
     $('#modalTrMovement').val(data.transport_movement_cost !== undefined && data.transport_movement_cost !== null ? data.transport_movement_cost : '0');
+    const mpVal = data.transport_movement_person || '';
+    if (mpVal && $('#modalTrMovementPerson option[value="' + mpVal.replace(/"/g, '\\"') + '"]').length === 0) {
+        $('#modalTrMovementPerson').append(new Option(mpVal, mpVal, true, true));
+    }
+    $('#modalTrMovementPerson').val(mpVal).trigger('change');
     $('#modalTrDoorDelivery').val(data.transport_door_delivery_charges !== undefined && data.transport_door_delivery_charges !== null ? data.transport_door_delivery_charges : '0');
     $('#modalTrRemarks').val(data.transport_remarks || '');
     toggleModalTrDetails();

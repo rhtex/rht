@@ -176,7 +176,7 @@
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <div class="col-md-3">
+                                <div class="col-md-3 modal-tr-only-field d-none">
                                     <label class="form-label small fw-semibold mb-1">Transport Cost (₹)</label>
                                     <input type="number" step="0.01" min="0" name="transport_cost" id="modalTrCost" class="form-control form-control-sm text-end" value="0">
                                 </div>
@@ -492,13 +492,11 @@ function openTrackingDetailModal(data) {
                             <tr><th class="text-muted">Waybill Date</th><td>${fmtTrackingDate(data.waybill_date)}</td></tr>
                             <tr><th class="text-muted">Transport Type</th><td>${escTrackingHtml(data.transport_type || '-')}</td></tr>
                             ${data.transport_paid_type ? `<tr><th class="text-muted">Paid Type</th><td><span class="badge ${data.transport_paid_type === 'Paid (Company Paid)' ? 'bg-success' : 'bg-secondary'}">${escTrackingHtml(data.transport_paid_type)}</span></td></tr>` : ''}
-                            <tr><th class="text-muted">Transport Cost</th><td>₹${parseFloat(data.transport_cost || 0).toFixed(2)}</td></tr>
-                            ${data.transport_type === 'Transport' ? `<tr><th class="text-muted">GST / Delivery / Door</th><td>${parseFloat(data.transport_gst || 0)}% / ₹${parseFloat(data.transport_delivery_charges || 0).toFixed(2)} / ₹${parseFloat(data.transport_door_delivery_charges || 0).toFixed(2)}</td></tr>` : ''}
+                            ${data.transport_type === 'Transport' ? `<tr><th class="text-muted">Transport Cost</th><td>₹${parseFloat(data.transport_cost || 0).toFixed(2)}</td></tr><tr><th class="text-muted">GST / Delivery / Door</th><td>${parseFloat(data.transport_gst || 0)}% / ₹${parseFloat(data.transport_delivery_charges || 0).toFixed(2)} / ₹${parseFloat(data.transport_door_delivery_charges || 0).toFixed(2)}</td></tr>` : ''}
                             ${parseFloat(data.transport_movement_cost || 0) > 0 ? `<tr><th class="text-muted">Movement Cost</th><td>₹${parseFloat(data.transport_movement_cost || 0).toFixed(2)}</td></tr>` : ''}
                             ${data.transport_remarks ? `<tr><th class="text-muted">Remarks</th><td>${escTrackingHtml(data.transport_remarks)}</td></tr>` : ''}
                             <tr><th class="text-muted">Total Transport</th><td class="fw-bold text-primary">₹${(
-                                (parseFloat(data.transport_cost || 0)) +
-                                (data.transport_type === 'Transport' ? ((parseFloat(data.transport_cost || 0) * parseFloat(data.transport_gst || 0) / 100) + parseFloat(data.transport_delivery_charges || 0) + parseFloat(data.transport_door_delivery_charges || 0)) : 0) +
+                                (data.transport_type === 'Transport' ? (parseFloat(data.transport_cost || 0) + (parseFloat(data.transport_cost || 0) * parseFloat(data.transport_gst || 0) / 100) + parseFloat(data.transport_delivery_charges || 0) + parseFloat(data.transport_door_delivery_charges || 0)) : 0) +
                                 (parseFloat(data.transport_movement_cost || 0))
                             ).toFixed(2)}</td></tr>
                             <tr><th class="text-muted">Delivery Status</th><td><span class="badge bg-info text-dark">${escTrackingHtml(data.delivery_status || 'Pending')}</span></td></tr>
@@ -566,7 +564,7 @@ function initModalTrSelect2IfVisible() {
 
 function calcModalTrTotal() {
     const tType = $('#modalTrType').val();
-    const cost = parseFloat($('#modalTrCost').val()) || 0;
+    const cost = (tType === 'Transport') ? (parseFloat($('#modalTrCost').val()) || 0) : 0;
     const gst = (tType === 'Transport') ? (parseFloat($('#modalTrGst').val()) || 0) : 0;
     const del = (tType === 'Transport') ? (parseFloat($('#modalTrDelivery').val()) || 0) : 0;
     const movement = parseFloat($('#modalTrMovement').val()) || 0;

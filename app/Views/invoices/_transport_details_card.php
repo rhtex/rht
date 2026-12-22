@@ -2,7 +2,7 @@
 $trType     = trim((string) ($invoice['transport_type'] ?? ''));
 $trPaidType = trim((string) ($invoice['transport_paid_type'] ?? ''));
 $trName     = trim((string) ($invoice['transport_name'] ?? ''));
-$trCost     = (float) ($invoice['transport_cost'] ?? 0);
+$trCost     = ($trType === 'Transport') ? (float) ($invoice['transport_cost'] ?? 0) : 0.0;
 $trGst      = (float) ($invoice['transport_gst'] ?? 0);
 $trDel      = (float) ($invoice['transport_delivery_charges'] ?? 0);
 $trMove     = (float) ($invoice['transport_movement_cost'] ?? 0);
@@ -39,12 +39,10 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                     <div class="text-muted">Transport Name</div>
                     <div class="fw-semibold"><?= esc($trName ?: '-') ?></div>
                 </div>
-            <?php endif; ?>
-            <div class="col-6 col-md-2">
-                <div class="text-muted">Transport Cost</div>
-                <div class="fw-semibold">₹<?= number_format($trCost, 2) ?></div>
-            </div>
-            <?php if ($trType === 'Transport'): ?>
+                <div class="col-6 col-md-2">
+                    <div class="text-muted">Transport Cost</div>
+                    <div class="fw-semibold">₹<?= number_format($trCost, 2) ?></div>
+                </div>
                 <div class="col-6 col-md-2">
                     <div class="text-muted">Transport GST</div>
                     <div class="fw-semibold">

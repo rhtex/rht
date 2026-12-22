@@ -243,7 +243,7 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-3 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Transport Cost (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_cost" id="srTransportCost" class="form-control form-control-sm text-end" value="<?= esc($trCost) ?>">
                         </div>
@@ -991,7 +991,7 @@
 
         function calcSrTransportTotal() {
             const tType = $('#srTransportType').val();
-            const cost = parseFloat($('#srTransportCost').val()) || 0;
+            const cost = (tType === 'Transport') ? (parseFloat($('#srTransportCost').val()) || 0) : 0;
             const gst = (tType === 'Transport') ? (parseFloat($('#srTransportGst').val()) || 0) : 0;
             const del = (tType === 'Transport') ? (parseFloat($('#srTransportDelivery').val()) || 0) : 0;
             const movement = parseFloat($('#srTransportMovement').val()) || 0;

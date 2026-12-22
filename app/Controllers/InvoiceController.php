@@ -92,13 +92,12 @@ class InvoiceController extends BaseController
             $tPaidType = null;
         }
 
-        $tCost      = max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0));
         $tMovement  = max(0.0, (float) ($this->request->getPost('transport_movement_cost') ?? 0));
         $data = [
             'transport_type'                  => $tType,
             'transport_paid_type'             => $tPaidType,
             'transport_name'                  => null,
-            'transport_cost'                  => round($tCost, 2),
+            'transport_cost'                  => 0.00,
             'transport_gst'                   => 0.00,
             'transport_delivery_charges'      => 0.00,
             'transport_movement_cost'         => round($tMovement, 2),
@@ -108,6 +107,7 @@ class InvoiceController extends BaseController
 
         if ($tType === 'Transport') {
             $data['transport_name']                  = trim((string) ($this->request->getPost('transport_name') ?? '')) ?: null;
+            $data['transport_cost']                  = round(max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0)), 2);
             $data['transport_gst']                   = round(max(0.0, (float) ($this->request->getPost('transport_gst') ?? 0)), 2);
             $data['transport_delivery_charges']      = round(max(0.0, (float) ($this->request->getPost('transport_delivery_charges') ?? 0)), 2);
             $data['transport_door_delivery_charges'] = round(max(0.0, (float) ($this->request->getPost('transport_door_delivery_charges') ?? 0)), 2);
@@ -144,7 +144,7 @@ class InvoiceController extends BaseController
         $tType      = (string) ($tr['transport_type'] ?? '');
         $tPaidType  = (string) ($tr['transport_paid_type'] ?? '');
         $tName      = trim((string) ($tr['transport_name'] ?? ''));
-        $tCost      = max(0.0, (float) ($tr['transport_cost'] ?? 0));
+        $tCost      = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_cost'] ?? 0)) : 0.0;
         $tGst       = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_gst'] ?? 0)) : 0.0;
         $tDel       = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_delivery_charges'] ?? 0)) : 0.0;
         $tMovement  = max(0.0, (float) ($tr['transport_movement_cost'] ?? 0));

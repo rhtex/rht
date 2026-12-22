@@ -141,8 +141,16 @@ $modalId = 'billUpdateTransportModal_' . $billId;
                             <label class="form-label small fw-semibold mb-1">Paid Type</label>
                             <select name="transport_paid_type" class="form-select form-select-sm no-select2 bill-tr-paid-type">
                                 <option value="">-- Select Paid Type --</option>
+                                <?php
+                                $paidTypeSelected = $trPaidType;
+                                if ($paidTypeSelected === 'Topay') {
+                                    $paidTypeSelected = 'Topay (Company Paid)';
+                                } elseif ($paidTypeSelected === 'Paid') {
+                                    $paidTypeSelected = 'Paid (Vendor Paid)';
+                                }
+                                ?>
                                 <?php foreach (['Topay (Company Paid)', 'Paid (Vendor Paid)'] as $pOpt): ?>
-                                    <option value="<?= $pOpt ?>" <?= $trPaidType === $pOpt ? 'selected' : '' ?>><?= $pOpt ?></option>
+                                    <option value="<?= $pOpt ?>" <?= $paidTypeSelected === $pOpt ? 'selected' : '' ?>><?= $pOpt ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>

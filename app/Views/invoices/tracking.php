@@ -730,7 +730,10 @@ function openWaybillModal(data) {
     }
 
     $('#modalTrType').val(data.transport_type || '');
-    $('#modalTrPaidType').val(data.transport_paid_type || '');
+    let paidTypeVal = data.transport_paid_type || '';
+    if (paidTypeVal === 'Topay' || paidTypeVal === 'To Pay') paidTypeVal = 'Topay (Customer Paid)';
+    if (paidTypeVal === 'Paid') paidTypeVal = 'Paid (Company Paid)';
+    $('#modalTrPaidType').val(paidTypeVal);
     const trName = data.transport_name || '';
     if (trName && $('#modalTrName option[value="' + trName.replace(/"/g, '\\"') + '"]').length === 0) {
         $('#modalTrName').append(new Option(trName, trName, true, true));

@@ -1085,5 +1085,150 @@
         }
     })();
     </script>
+    <script>
+    (function() {
+        function syncInvTransportModal(modalEl) {
+            if (!modalEl) return;
+            var typeEl = modalEl.querySelector('.inv-tr-type');
+            if (!typeEl) return;
+            var tType = typeEl.value;
+            modalEl.querySelectorAll('.inv-tr-selected').forEach(function(el) {
+                el.classList.toggle('d-none', !tType);
+            });
+            modalEl.querySelectorAll('.inv-tr-only').forEach(function(el) {
+                el.classList.toggle('d-none', tType !== 'Transport');
+            });
+            var wbWrap = modalEl.querySelector('.inv-tr-wb-wrap');
+            var remWrap = modalEl.querySelector('.inv-tr-remarks-wrap');
+            var wbNo = modalEl.querySelector('.inv-tr-wb-no');
+            var wbDate = modalEl.querySelector('.inv-tr-wb-date');
+            if (tType === 'Transport') {
+                if (wbWrap) wbWrap.classList.remove('d-none');
+                if (remWrap) remWrap.classList.add('d-none');
+                if (wbNo) wbNo.required = true;
+                if (wbDate) wbDate.required = true;
+            } else if (tType) {
+                if (wbWrap) wbWrap.classList.add('d-none');
+                if (remWrap) remWrap.classList.remove('d-none');
+                if (wbNo) wbNo.required = false;
+                if (wbDate) wbDate.required = false;
+            } else {
+                if (wbWrap) wbWrap.classList.add('d-none');
+                if (remWrap) remWrap.classList.add('d-none');
+                if (wbNo) wbNo.required = false;
+                if (wbDate) wbDate.required = false;
+            }
+            if (window.jQuery && jQuery.fn.select2) {
+                var $m = jQuery(modalEl);
+                [
+                    { sel: '.inv-tr-name', ph: '-- Select Transport --', show: tType === 'Transport' },
+                    { sel: '.inv-tr-mp', ph: '-- Select Employee --', show: !!tType },
+                    { sel: '.inv-tr-mv', ph: '-- Select Vehicle --', show: !!tType }
+                ].forEach(function(o) {
+                    var $el = $m.find(o.sel);
+                    if (o.show && $el.length && !$el.hasClass('select2-hidden-accessible')) {
+                        $el.select2({ theme: 'bootstrap-5', width: '100%', allowClear: true, placeholder: o.ph, dropdownParent: $m });
+                    }
+                });
+            }
+            var mp = (modalEl.querySelector('.inv-tr-mp') || {}).value || '';
+            var mpWrap = modalEl.querySelector('.inv-tr-mp-other-wrap');
+            var mpInp = modalEl.querySelector('.inv-tr-mp-other');
+            if (mpWrap) {
+                if (tType && mp === 'Others') {
+                    mpWrap.classList.remove('d-none');
+                } else {
+                    mpWrap.classList.add('d-none');
+                    if (mpInp && mp !== 'Others') mpInp.value = '';
+                }
+            }
+            var mv = (modalEl.querySelector('.inv-tr-mv') || {}).value || '';
+            var mvWrap = modalEl.querySelector('.inv-tr-mv-other-wrap');
+            var mvInp = modalEl.querySelector('.inv-tr-mv-other');
+            if (mvWrap) {
+                if (tType && mv === 'Others') {
+                    mvWrap.classList.remove('d-none');
+                } else {
+                    mvWrap.classList.add('d-none');
+                    if (mvInp && mv !== 'Others') mvInp.value = '';
+                }
+            }
+            var cost = tType === 'Transport' ? (parseFloat((modalEl.querySelector('.inv-tr-cost') || {}).value) || 0) : 0;
+            var gst = tType === 'Transport' ? (parseFloat((modalEl.querySelector('.inv-tr-gst') || {}).value) || 0) : 0;
+            var door = tType === 'Transport' ? (parseFloat((modalEl.querySelector('.inv-tr-door') || {}).value) || 0) : 0;
+            var move = parseFloat((modalEl.querySelector('.inv-tr-move') || {}).value) || 0;
+            var gstAmt = (gst > 0 && cost > 0) ? (cost * gst / 100) : 0;
+            var total = cost + gstAmt + door + move;
+            var badge = modalEl.querySelector('.inv-tr-total-badge');
+            if (badge) {
+                badge.textContent = 'Total: ₹' + total.toFixed(2);
+                badge.classList.toggle('d-none', !tType);
+            }
+        }
+
+        function syncBillTransportModal(modalEl) {
+            if (!modalEl) return;
+            var typeEl = modalEl.querySelector('.bill-tr-type');
+            if (!typeEl) return;
+            var tType = typeEl.value;
+            modalEl.querySelectorAll('.bill-tr-only').forEach(function(el) {
+                el.classList.toggle('d-none', tType !== 'Transport');
+            });
+            if (tType === 'Transport' && window.jQuery && jQuery.fn.select2) {
+                var $sel = jQuery(modalEl).find('.bill-tr-name');
+                if ($sel.length && !$sel.hasClass('select2-hidden-accessible')) {
+                    $sel.select2({ theme: 'bootstrap-5', width: '100%', allowClear: true, placeholder: '-- Select Transport --', dropdownParent: jQuery(modalEl) });
+                }
+            }
+            var cost = parseFloat((modalEl.querySelector('.bill-tr-cost') || {}).value) || 0;
+            var gst = tType === 'Transport' ? (parseFloat((modalEl.querySelector('.bill-tr-gst') || {}).value) || 0) : 0;
+            var unload = parseFloat((modalEl.querySelector('.bill-tr-unloading') || {}).value) || 0;
+            var doorDel = tType === 'Transport' ? (parseFloat((modalEl.querySelector('.bill-tr-door-delivery') || {}).value) || 0) : 0;
+            var gstAmt = (gst > 0 && cost > 0) ? (cost * gst / 100) : 0;
+            var total = cost + gstAmt + unload + doorDel;
+            var badge = modalEl.querySelector('.bill-tr-total-badge');
+            if (badge) badge.textContent = 'Total: ₹' + total.toFixed(2);
+        }
+
+        document.addEventListener('shown.bs.modal', function(e) {
+            if (e.target && e.target.classList.contains('inv-transport-modal')) syncInvTransportModal(e.target);
+            if (e.target && e.target.classList.contains('bill-transport-modal')) syncBillTransportModal(e.target);
+        });
+        document.addEventListener('change', function(e) {
+            var invM = e.target && e.target.closest ? e.target.closest('.inv-transport-modal') : null;
+            if (invM) syncInvTransportModal(invM);
+            var billM = e.target && e.target.closest ? e.target.closest('.bill-transport-modal') : null;
+            if (billM) syncBillTransportModal(billM);
+        });
+        document.addEventListener('input', function(e) {
+            var invM = e.target && e.target.closest ? e.target.closest('.inv-transport-modal') : null;
+            if (invM) syncInvTransportModal(invM);
+            var billM = e.target && e.target.closest ? e.target.closest('.bill-transport-modal') : null;
+            if (billM) syncBillTransportModal(billM);
+        });
+        document.addEventListener('click', function(e) {
+            var invCam = e.target && e.target.closest ? e.target.closest('.inv-tr-wb-cam') : null;
+            if (invCam) {
+                var invM = invCam.closest('.inv-transport-modal');
+                var inp = invM ? invM.querySelector('.inv-tr-wb-img') : null;
+                if (inp) { inp.setAttribute('capture', 'environment'); inp.click(); }
+            }
+            var billCam = e.target && e.target.closest ? e.target.closest('.bill-tr-lr-cam') : null;
+            if (billCam) {
+                var billM = billCam.closest('.bill-transport-modal');
+                var bInp = billM ? billM.querySelector('.bill-tr-lr-input') : null;
+                if (bInp) { bInp.setAttribute('capture', 'environment'); bInp.click(); }
+            }
+        });
+        if (window.jQuery) {
+            jQuery(document).on('change', '.inv-transport-modal select', function() {
+                syncInvTransportModal(this.closest('.inv-transport-modal'));
+            });
+            jQuery(document).on('change', '.bill-transport-modal select', function() {
+                syncBillTransportModal(this.closest('.bill-transport-modal'));
+            });
+        }
+    })();
+    </script>
 </body>
 </html>

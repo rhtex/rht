@@ -130,7 +130,7 @@
 
 <!-- Doc Details Update Modal -->
 <div class="modal fade" id="updateDocDetailsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
             <form id="updateDocDetailsForm" action="" method="post" enctype="multipart/form-data">
                 <?= csrf_field() ?>
@@ -155,6 +155,27 @@
                     <div class="mb-3">
                         <label class="form-label">Dispatch Date <span class="text-danger">*</span></label>
                         <input type="date" name="doc_dispatched_date" id="modalDocDispatchedDate" class="form-control" value="<?= date('Y-m-d') ?>" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-5">
+                            <label class="form-label">Cost (₹)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="0.01" min="0" name="doc_cost" id="modalDocCost" class="form-control text-end" value="0">
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <label class="form-label">GST (%)</label>
+                            <select name="doc_gst" id="modalDocGst" class="form-select no-select2">
+                                <?php foreach ([0, 5, 12, 18, 28] as $g): ?>
+                                    <option value="<?= $g ?>"><?= $g ?>%</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-6 col-sm-4">
+                            <label class="form-label">Total Cost</label>
+                            <input type="text" id="modalDocTotalDisplay" class="form-control text-end fw-bold bg-light text-primary" readonly value="₹0.00">
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">LR / Document Image</label>
@@ -339,6 +360,16 @@ $(document).ready(function() {
     });
 });
 
+function calcDocModalTotal() {
+    const cost = parseFloat(document.getElementById('modalDocCost').value) || 0;
+    const gst = parseFloat(document.getElementById('modalDocGst').value) || 0;
+    const total = cost + (gst > 0 && cost > 0 ? (cost * gst / 100) : 0);
+    document.getElementById('modalDocTotalDisplay').value = '₹' + total.toFixed(2);
+}
+
+document.getElementById('modalDocCost').addEventListener('input', calcDocModalTotal);
+document.getElementById('modalDocGst').addEventListener('change', calcDocModalTotal);
+
 function openDocDetailsModal(data) {
     const modal = new bootstrap.Modal(document.getElementById('updateDocDetailsModal'));
     document.getElementById('docInvoiceNumber').textContent = data.invoice_number;
@@ -358,6 +389,10 @@ function openDocDetailsModal(data) {
     if (dispatchDateEl._flatpickr) {
         dispatchDateEl._flatpickr.setDate(dispatchDateVal, false);
     }
+
+    document.getElementById('modalDocCost').value = data.doc_cost !== undefined && data.doc_cost !== null ? data.doc_cost : '0';
+    document.getElementById('modalDocGst').value = data.doc_gst !== undefined && data.doc_gst !== null ? String(parseFloat(data.doc_gst) || 0) : '0';
+    calcDocModalTotal();
 
     const mainImgInput = document.getElementById('modalDocImage');
     const camImgInput = document.getElementById('modalDocCameraInput');
@@ -489,6 +524,7 @@ function openDocTrackingDetailModal(data) {
                             <tr><th class="text-muted" width="44%">Courier</th><td>${escDocTrackingHtml(data.doc_courier_name || '-')}</td></tr>
                             <tr><th class="text-muted">Doc Tracking #</th><td class="fw-bold">${data.doc_tracking_url ? `<a href="${escDocTrackingHtml(data.doc_tracking_url)}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">${escDocTrackingHtml(data.doc_tracking_number || '-')} <i class="fas fa-external-link-alt fa-xs ms-1"></i></a>` : escDocTrackingHtml(data.doc_tracking_number || '-')} ${data.doc_tracking_number ? `<button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="${escDocTrackingHtml(data.doc_tracking_number)}" title="Copy Tracking Number"><i class="far fa-copy"></i></button>` : ''}</td></tr>
                             <tr><th class="text-muted">Dispatched Date</th><td>${fmtDocTrackingDate(data.doc_dispatched_date)}</td></tr>
+                            <tr><th class="text-muted">Cost (Incl. GST)</th><td class="fw-semibold text-primary">₹${parseFloat(data.doc_total_cost || 0).toFixed(2)} ${parseFloat(data.doc_gst || 0) > 0 ? `<span class="text-muted small">(₹${parseFloat(data.doc_cost || 0).toFixed(2)} + ${parseFloat(data.doc_gst || 0)}% GST)</span>` : ''}</td></tr>
                             <tr><th class="text-muted">Doc Status</th><td><span class="badge bg-info text-dark">${escDocTrackingHtml(data.doc_status || 'Pending')}</span></td></tr>
                             <tr><th class="text-muted">Received Date</th><td>${fmtDocTrackingDate(data.doc_received_date)}</td></tr>
                         </table>

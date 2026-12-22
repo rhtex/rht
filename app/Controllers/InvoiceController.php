@@ -85,6 +85,15 @@ class InvoiceController extends BaseController
         if (!$db->fieldExists('transport_lr_image', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_lr_image` VARCHAR(255) NULL DEFAULT NULL");
         }
+        if (!$db->fieldExists('doc_cost', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `doc_cost` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
+        }
+        if (!$db->fieldExists('doc_gst', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `doc_gst` DECIMAL(5,2) NOT NULL DEFAULT 0.00");
+        }
+        if (!$db->fieldExists('doc_total_cost', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `doc_total_cost` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
+        }
         if (!$db->fieldExists('transport_remarks', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_remarks` TEXT NULL DEFAULT NULL");
         }
@@ -814,6 +823,7 @@ class InvoiceController extends BaseController
         // Remove ledger entries
         $this->accountingModel->deleteEntries('invoice', $id);
         $this->expenseModel->where('reference_number', 'INV-TR-' . (int) $id)->where('category', 'Transport Cost')->delete();
+        $this->expenseModel->where('reference_number', 'INV-DOC-' . (int) $id)->where('category', 'Transport Cost')->delete();
         if (!empty($invoice['transport_lr_image'])) {
             $lrPath = FCPATH . ltrim((string) $invoice['transport_lr_image'], '/');
             if (is_file($lrPath)) {
@@ -1661,11 +1671,19 @@ class InvoiceController extends BaseController
             return redirect()->back()->with('error', 'Validation failed: ' . implode(', ', $this->validator->getErrors()));
         }
 
+        $docCost  = round(max(0.0, (float) ($this->request->getPost('doc_cost') ?? 0)), 2);
+        $docGst   = round(max(0.0, (float) ($this->request->getPost('doc_gst') ?? 0)), 2);
+        $docGstAmt = ($docGst > 0 && $docCost > 0) ? round($docCost * $docGst / 100, 2) : 0.0;
+        $docTotal = round($docCost + $docGstAmt, 2);
+
         $updateData = [
-            'doc_courier_name' => $this->request->getPost('doc_courier_name'),
+            'doc_courier_name'    => $this->request->getPost('doc_courier_name'),
             'doc_tracking_number' => $this->request->getPost('doc_tracking_number'),
             'doc_dispatched_date' => $this->request->getPost('doc_dispatched_date'),
-            'doc_status' => 'Dispatched'
+            'doc_cost'            => $docCost,
+            'doc_gst'             => $docGst,
+            'doc_total_cost'      => $docTotal,
+            'doc_status'          => 'Dispatched'
         ];
 
         $img = $this->request->getFile('doc_image');
@@ -1681,11 +1699,68 @@ class InvoiceController extends BaseController
         }
 
         if ($this->invoiceModel->update($id, $updateData)) {
+            // Sync Document Courier Cost to Expenses under Transport Cost
+            $refKey = 'INV-DOC-' . (int) $id;
+            $existingExp = $this->expenseModel
+                ->where('reference_number', $refKey)
+                ->where('category', 'Transport Cost')
+                ->first();
+            if ($docTotal > 0) {
+                $catModel = new \App\Models\ExpenseCategoryModel();
+                $catRow   = $catModel->where('category_name', 'Transport Cost')->first();
+                if ($catRow) {
+                    $catId = (int) $catRow['id'];
+                } else {
+                    $catModel->skipValidation(true)->insert([
+                        'category_name' => 'Transport Cost',
+                        'description'   => 'Transport cost, GST, and delivery charges',
+                        'status'        => 'active',
+                    ]);
+                    $catId = (int) $catModel->getInsertID();
+                }
+                $isGstBill = $docGstAmt > 0 ? 1 : 0;
+                $cgstAmt   = $isGstBill ? round($docGstAmt / 2, 2) : 0.0;
+                $sgstAmt   = $isGstBill ? round($docGstAmt - $cgstAmt, 2) : 0.0;
+                $userId    = session()->get('user_id') ? (int) session()->get('user_id') : null;
+                $expData   = [
+                    'expense_date'     => $updateData['doc_dispatched_date'] ?: date('Y-m-d'),
+                    'category_id'      => $catId,
+                    'category'         => 'Transport Cost',
+                    'vendor_id'        => null,
+                    'paid_to'          => (string) $updateData['doc_courier_name'],
+                    'is_gst_bill'      => $isGstBill,
+                    'is_inter_state'   => 0,
+                    'vendor_gstin'     => null,
+                    'subtotal'         => $docCost,
+                    'tax_percentage'   => $docGst,
+                    'tax_amount'       => $docGstAmt,
+                    'cgst_amount'      => $cgstAmt,
+                    'sgst_amount'      => $sgstAmt,
+                    'igst_amount'      => 0.0,
+                    'is_gst_inclusive' => 0,
+                    'roundoff_amount'  => 0.0,
+                    'amount'           => $docTotal,
+                    'description'      => 'Doc Courier Cost for Invoice ' . ($invoice['invoice_number'] ?? ('#' . $id)) . ' (' . $updateData['doc_courier_name'] . ' | Tracking: ' . $updateData['doc_tracking_number'] . ')',
+                    'payment_mode'     => 'Cash',
+                    'bank_account_id'  => null,
+                    'reference_number' => $refKey,
+                    'updated_by'       => $userId,
+                ];
+                if ($existingExp) {
+                    $this->expenseModel->skipValidation(true)->update((int) $existingExp['id'], $expData);
+                } else {
+                    $expData['created_by'] = $userId;
+                    $this->expenseModel->skipValidation(true)->insert($expData);
+                }
+            } elseif ($existingExp) {
+                $this->expenseModel->delete((int) $existingExp['id']);
+            }
+
             // Log history
             $this->historyModel->insert([
                 'invoice_id' => $id,
                 'status' => 'Dispatched',
-                'description' => "Doc Dispatched via " . $updateData['doc_courier_name'] . " (Tracking: " . $updateData['doc_tracking_number'] . ")",
+                'description' => "Doc Dispatched via " . $updateData['doc_courier_name'] . " (Tracking: " . $updateData['doc_tracking_number'] . ($docTotal > 0 ? ", Cost: ₹" . number_format($docTotal, 2) : '') . ")",
                 'created_by' => session('user_id')
             ]);
 

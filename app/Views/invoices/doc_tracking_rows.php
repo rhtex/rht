@@ -20,6 +20,9 @@
         'doc_status' => $inv['doc_status'] ?? 'Pending',
         'doc_received_date' => $inv['doc_received_date'] ?? '',
         'doc_image' => $inv['doc_image'] ?? '',
+        'doc_cost' => $inv['doc_cost'] ?? 0,
+        'doc_gst' => $inv['doc_gst'] ?? 0,
+        'doc_total_cost' => $inv['doc_total_cost'] ?? 0,
         'doc_tracking_url' => \App\Models\TransportModel::resolveTrackingUrl($inv['doc_courier_name'] ?? '', $inv['doc_tracking_number'] ?? '') ?? '',
         'waybill_tracking_url' => \App\Models\TransportModel::resolveTrackingUrl($inv['transport_name'] ?? '', $inv['waybill_number'] ?? '') ?? '',
     ];
@@ -42,6 +45,9 @@
                     <?php endif; ?>
                 </small><br>
                 <small class="text-muted">Date: <?= date('d/m/Y', strtotime($inv['doc_dispatched_date'])) ?></small>
+                <?php if ((float) ($inv['doc_total_cost'] ?? 0) > 0): ?>
+                    <br><small class="text-primary fw-semibold">Cost: ₹<?= number_format((float) $inv['doc_total_cost'], 2) ?></small>
+                <?php endif; ?>
                 <?php if (!empty($inv['doc_image'])): ?>
                     <br><a href="<?= base_url('uploads/doc_tracking/' . rawurlencode($inv['doc_image'])) ?>" class="badge bg-light text-primary border mt-1 text-decoration-none erp-img-view" data-img-title="Document LR Image"><i class="fas fa-image me-1"></i>LR Image</a>
                 <?php endif; ?>
@@ -74,6 +80,8 @@
                             'doc_courier_name' => $inv['doc_courier_name'],
                             'doc_tracking_number' => $inv['doc_tracking_number'],
                             'doc_dispatched_date' => $inv['doc_dispatched_date'],
+                            'doc_cost' => $inv['doc_cost'] ?? 0,
+                            'doc_gst' => $inv['doc_gst'] ?? 0,
                             'doc_image' => $inv['doc_image'] ?? ''
                         ])) ?>)">
                     <i class="fas fa-paper-plane"></i><span> Dispatch</span>

@@ -141,6 +141,8 @@ class Home extends BaseController
         $data['categorySales']     = $this->fetchCategorySales($catStart, $catEnd);
         $data['categoryPurchases'] = $this->fetchCategoryPurchases($catStart, $catEnd);
         $data['categoryExpenses']  = $this->fetchCategoryExpenses($catStart, $catEnd);
+        $data['catStartDate']      = $catStart;
+        $data['catEndDate']        = $catEnd;
 
         // 8. Top Products (Default: Current Financial Year)
         $data['topProducts'] = $this->fetchTopProducts($fyStartDate, $fyEndDate);
@@ -443,8 +445,10 @@ class Home extends BaseController
         };
 
         return $this->response->setJSON([
-            'labels' => array_column($rows, 'label'),
-            'values' => array_map('floatval', array_column($rows, 'value')),
+            'labels'     => array_column($rows, 'label'),
+            'values'     => array_map('floatval', array_column($rows, 'value')),
+            'start_date' => $startDate,
+            'end_date'   => $endDate,
         ]);
     }
 

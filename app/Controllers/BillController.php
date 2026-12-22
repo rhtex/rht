@@ -249,6 +249,7 @@ class BillController extends BaseController
             'bill_number' => $this->request->getGet('bill_number'),
             'vendor_id'   => $this->request->getGet('vendor_id'),
             'status'      => $this->request->getGet('status'),
+            'category'    => $this->request->getGet('category'),
             'date_from'   => $this->request->getGet('date_from'),
             'date_to'     => $this->request->getGet('date_to'),
         ];

@@ -122,6 +122,17 @@ class BillModel extends Model
             $builder->where('bills.bill_date <=', $filters['date_to']);
         }
 
+        if (!empty($filters['category'])) {
+            $catName = trim((string) $filters['category']);
+            $builder->where('bills.status !=', 'Void');
+            if ($catName === 'Uncategorized') {
+                $builder->where("EXISTS (SELECT 1 FROM bill_items bi LEFT JOIN expense_categories ec ON ec.id = bi.expense_category_id WHERE bi.bill_id = bills.id AND ec.category_name IS NULL)", null, false);
+            } else {
+                $catEsc = $this->db->escape($catName);
+                $builder->where("EXISTS (SELECT 1 FROM bill_items bi INNER JOIN expense_categories ec ON ec.id = bi.expense_category_id WHERE bi.bill_id = bills.id AND ec.category_name = {$catEsc})", null, false);
+            }
+        }
+
         $builder->orderBy('bills.bill_date', 'DESC')->orderBy('bills.id', 'DESC');
 
         if (isset($filters['limit'])) {

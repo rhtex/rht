@@ -50,6 +50,11 @@ class ExpenseModel extends Model
             $builder->where('expenses.category_id', $filters['category_id']);
         }
 
+        if (!empty($filters['category'])) {
+            $catEsc = $this->db->escape(trim((string) $filters['category']));
+            $builder->where("COALESCE(expense_categories.category_name, expenses.category, 'Uncategorized') = {$catEsc}", null, false);
+        }
+
         if (!empty($filters['vendor_id'])) {
             $builder->where('expenses.vendor_id', $filters['vendor_id']);
         }

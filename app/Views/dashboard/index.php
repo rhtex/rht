@@ -633,7 +633,10 @@
                 .catch(err => console.error("Error fetching chart data:", err));
         });
 
-        function renderCategoryHtmlLegend(chart, containerId) {
+        const defaultCatStart = <?= json_encode($catStartDate ?? date('Y-m-01')) ?>;
+        const defaultCatEnd   = <?= json_encode($catEndDate ?? date('Y-m-t')) ?>;
+
+        function renderCategoryHtmlLegend(chart, containerId, baseUrl) {
             const container = document.getElementById(containerId);
             if (!container || !chart) return;
             const labels = chart.data.labels || [];
@@ -647,20 +650,26 @@
                 return;
             }
 
+            const startDate = chart.startDate || defaultCatStart;
+            const endDate   = chart.endDate || defaultCatEnd;
+
             labels.forEach((label, i) => {
                 const num = parseFloat(values[i] || 0);
                 const formatted = '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-                const isVisible = chart.getDataVisibility(i);
                 const color = colors[i] || '#64748b';
+                const href = baseUrl + '?category=' + encodeURIComponent(label) + '&date_from=' + encodeURIComponent(startDate) + '&date_to=' + encodeURIComponent(endDate);
 
-                const item = document.createElement('button');
-                item.type = 'button';
-                item.className = 'btn btn-light btn-sm border px-2 py-1 text-center w-100';
-                item.style.cssText = 'line-height: 1.25; border-radius: 8px; white-space: normal; word-break: break-word; opacity: ' + (isVisible ? '1' : '0.45') + ';';
+                const item = document.createElement('a');
+                item.href = href;
+                item.target = '_blank';
+                item.rel = 'noopener noreferrer';
+                item.className = 'btn btn-light btn-sm border px-2 py-1 text-center w-100 text-decoration-none';
+                item.style.cssText = 'line-height: 1.25; border-radius: 8px; white-space: normal; word-break: break-word;';
+                item.title = 'View ' + label + ' records';
 
                 const top = document.createElement('div');
                 top.className = 'd-flex align-items-center justify-content-center gap-1';
-                top.style.cssText = 'font-size: 0.7rem; color: #475569;' + (isVisible ? '' : 'text-decoration: line-through;');
+                top.style.cssText = 'font-size: 0.7rem; color: #475569;';
 
                 const dot = document.createElement('span');
                 dot.style.cssText = 'width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; background-color: ' + color + ';';
@@ -670,19 +679,13 @@
 
                 const val = document.createElement('div');
                 val.className = 'fw-bold text-dark';
-                val.style.cssText = 'font-size: 0.74rem; margin-top: 2px;' + (isVisible ? '' : 'text-decoration: line-through;');
+                val.style.cssText = 'font-size: 0.74rem; margin-top: 2px;';
                 val.textContent = formatted;
 
                 top.appendChild(dot);
                 top.appendChild(lbl);
                 item.appendChild(top);
                 item.appendChild(val);
-
-                item.addEventListener('click', function() {
-                    chart.toggleDataVisibility(i);
-                    chart.update();
-                    renderCategoryHtmlLegend(chart, containerId);
-                });
 
                 container.appendChild(item);
             });
@@ -717,7 +720,9 @@
                 }
             }
         });
-        renderCategoryHtmlLegend(window.revCatChart, 'revCatLegend');
+        window.revCatChart.startDate = defaultCatStart;
+        window.revCatChart.endDate   = defaultCatEnd;
+        renderCategoryHtmlLegend(window.revCatChart, 'revCatLegend', '<?= site_url('invoices') ?>');
 
         // Purchase by Category Doughnut Chart
         const purchCatEl = document.getElementById('purchaseCategoryDoughnutChart');
@@ -749,7 +754,9 @@
                     }
                 }
             });
-            renderCategoryHtmlLegend(window.purchCatChart, 'purCatLegend');
+            window.purchCatChart.startDate = defaultCatStart;
+            window.purchCatChart.endDate   = defaultCatEnd;
+            renderCategoryHtmlLegend(window.purchCatChart, 'purCatLegend', '<?= site_url('bills') ?>');
         }
 
         // Expense Doughnut Chart
@@ -782,10 +789,12 @@
                     }
                 }
             });
-            renderCategoryHtmlLegend(window.expCatChart, 'expCatLegend');
+            window.expCatChart.startDate = defaultCatStart;
+            window.expCatChart.endDate   = defaultCatEnd;
+            renderCategoryHtmlLegend(window.expCatChart, 'expCatLegend', '<?= site_url('expenses') ?>');
         }
 
-        function bindCategoryFilter(selectId, type, chartGetter, legendId) {
+        function bindCategoryFilter(selectId, type, chartGetter, legendId, baseUrl) {
             const sel = document.getElementById(selectId);
             if (!sel) return;
             sel.addEventListener('change', function() {
@@ -796,15 +805,17 @@
                     .then(data => {
                         chart.data.labels = data.labels || [];
                         chart.data.datasets[0].data = data.values || [];
+                        if (data.start_date) chart.startDate = data.start_date;
+                        if (data.end_date) chart.endDate = data.end_date;
                         chart.update();
-                        renderCategoryHtmlLegend(chart, legendId);
+                        renderCategoryHtmlLegend(chart, legendId, baseUrl);
                     })
                     .catch(err => console.error('Error updating category chart:', err));
             });
         }
-        bindCategoryFilter('revenueCategoryFilter', 'revenue', () => window.revCatChart, 'revCatLegend');
-        bindCategoryFilter('purchaseCategoryFilter', 'purchase', () => window.purchCatChart, 'purCatLegend');
-        bindCategoryFilter('expenseCategoryFilter', 'expense', () => window.expCatChart, 'expCatLegend');
+        bindCategoryFilter('revenueCategoryFilter', 'revenue', () => window.revCatChart, 'revCatLegend', '<?= site_url('invoices') ?>');
+        bindCategoryFilter('purchaseCategoryFilter', 'purchase', () => window.purchCatChart, 'purCatLegend', '<?= site_url('bills') ?>');
+        bindCategoryFilter('expenseCategoryFilter', 'expense', () => window.expCatChart, 'expCatLegend', '<?= site_url('expenses') ?>');
 
         // Top Products Filter
         const topProductsFilter = document.getElementById('topProductsFilter');

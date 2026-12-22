@@ -266,6 +266,7 @@ class InvoiceController extends BaseController
             'invoice_number' => $this->request->getGet('invoice_number'),
             'customer_id'    => $this->request->getGet('customer_id'),
             'status'         => $this->request->getGet('status'),
+            'category'       => $this->request->getGet('category'),
             'date_from'      => $this->request->getGet('date_from'),
             'so_number'      => $this->request->getGet('so_number'),
             'date_to'        => $this->request->getGet('date_to'),

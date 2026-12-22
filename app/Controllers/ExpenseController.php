@@ -26,6 +26,7 @@ class ExpenseController extends BaseController
     {
         $filters = [
             'category_id'     => $this->request->getGet('category_id'),
+            'category'        => $this->request->getGet('category'),
             'bank_account_id' => $this->request->getGet('bank_account_id'),
             'date_from'       => $this->request->getGet('date_from'),
             'date_to'         => $this->request->getGet('date_to'),

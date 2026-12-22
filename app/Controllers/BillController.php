@@ -669,7 +669,7 @@ class BillController extends BaseController
         $transportData = $this->extractTransportData($bill);
         $this->billModel->update($id, $transportData);
 
-        $this->syncTransportExpense(
+        $this->syncBillTransportExpense(
             (int) $id,
             (string) ($bill['bill_number'] ?? ('#' . $id)),
             (string) ($bill['bill_date'] ?? date('Y-m-d')),

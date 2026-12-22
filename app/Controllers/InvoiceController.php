@@ -40,6 +40,193 @@ class InvoiceController extends BaseController
         $this->accountingModel = new \App\Models\AccountingModel();
         $this->historyModel = new \App\Models\InvoiceStatusHistoryModel();
         $this->expenseModel = new \App\Models\ExpenseModel();
+        $this->ensureTransportColumns();
+    }
+
+    private function ensureTransportColumns(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('invoices')) {
+            return;
+        }
+        if (!$db->fieldExists('transport_type', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_type` VARCHAR(50) NULL DEFAULT NULL");
+        }
+        if (!$db->fieldExists('transport_paid_type', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_paid_type` VARCHAR(50) NULL DEFAULT NULL");
+        }
+        if (!$db->fieldExists('transport_cost', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_cost` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
+        }
+        if (!$db->fieldExists('transport_gst', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_gst` DECIMAL(5,2) NOT NULL DEFAULT 0.00");
+        }
+        if (!$db->fieldExists('transport_delivery_charges', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_delivery_charges` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
+        }
+        if (!$db->fieldExists('transport_unloading_cost', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_unloading_cost` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
+        }
+        if (!$db->fieldExists('transport_door_delivery_charges', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_door_delivery_charges` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
+        }
+        if (!$db->fieldExists('transport_lr_image', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_lr_image` VARCHAR(255) NULL DEFAULT NULL");
+        }
+    }
+
+    private function extractTransportData(?array $existing = null): array
+    {
+        $tType     = trim((string) ($this->request->getPost('transport_type') ?? ''));
+        $tPaidType = trim((string) ($this->request->getPost('transport_paid_type') ?? ''));
+        if (!in_array($tPaidType, ['Topay (Company Paid)', 'Paid (Vendor Paid)'], true)) {
+            $tPaidType = null;
+        }
+
+        $tCost      = max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0));
+        $tUnloading = max(0.0, (float) ($this->request->getPost('transport_unloading_cost') ?? 0));
+        $data = [
+            'transport_type'                  => $tType,
+            'transport_paid_type'             => $tPaidType,
+            'transport_name'                  => null,
+            'transport_cost'                  => round($tCost, 2),
+            'transport_gst'                   => 0.00,
+            'transport_delivery_charges'      => 0.00,
+            'transport_unloading_cost'        => round($tUnloading, 2),
+            'transport_door_delivery_charges' => 0.00,
+            'transport_lr_image'              => null,
+        ];
+
+        if ($tType === 'Transport') {
+            $data['transport_name']                  = trim((string) ($this->request->getPost('transport_name') ?? '')) ?: null;
+            $data['transport_gst']                   = round(max(0.0, (float) ($this->request->getPost('transport_gst') ?? 0)), 2);
+            $data['transport_delivery_charges']      = round(max(0.0, (float) ($this->request->getPost('transport_delivery_charges') ?? 0)), 2);
+            $data['transport_door_delivery_charges'] = round(max(0.0, (float) ($this->request->getPost('transport_door_delivery_charges') ?? 0)), 2);
+            $data['transport_lr_image']              = $existing['transport_lr_image'] ?? null;
+
+            $lrFile = $this->request->getFile('transport_lr_image');
+            if ($lrFile && $lrFile->isValid() && !$lrFile->hasMoved()) {
+                $ext = strtolower($lrFile->getExtension());
+                if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) && $lrFile->getSizeByUnit('mb') <= 15) {
+                    $uploadDir = FCPATH . 'uploads/invoice_transport';
+                    if (!is_dir($uploadDir)) {
+                        mkdir($uploadDir, 0775, true);
+                    }
+                    $newName = $lrFile->getRandomName();
+                    $lrFile->move($uploadDir, $newName);
+                    \App\Libraries\ImageCompressor::compress($uploadDir . '/' . $newName);
+
+                    if (!empty($existing['transport_lr_image'])) {
+                        $oldPath = FCPATH . ltrim((string) $existing['transport_lr_image'], '/');
+                        if (is_file($oldPath)) {
+                            @unlink($oldPath);
+                        }
+                    }
+                    $data['transport_lr_image'] = 'uploads/invoice_transport/' . $newName;
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    private function syncTransportExpense(int $invoiceId, string $invNumber, string $invDate, array $tr): void
+    {
+        $tType      = (string) ($tr['transport_type'] ?? '');
+        $tPaidType  = (string) ($tr['transport_paid_type'] ?? '');
+        $tName      = trim((string) ($tr['transport_name'] ?? ''));
+        $tCost      = max(0.0, (float) ($tr['transport_cost'] ?? 0));
+        $tGst       = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_gst'] ?? 0)) : 0.0;
+        $tDel       = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_delivery_charges'] ?? 0)) : 0.0;
+        $tUnloading = max(0.0, (float) ($tr['transport_unloading_cost'] ?? 0));
+        $tDoorDel   = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_door_delivery_charges'] ?? 0)) : 0.0;
+
+        $gstAmt   = ($tGst > 0 && $tCost > 0) ? round($tCost * $tGst / 100, 2) : 0.0;
+        $subtotal = round($tCost + $tDel + $tUnloading + $tDoorDel, 2);
+        $totalAmt = round($subtotal + $gstAmt, 2);
+
+        $refKey       = 'INV-TR-' . $invoiceId;
+        $expenseModel = new \App\Models\ExpenseModel();
+        $existing     = $expenseModel
+            ->where('reference_number', $refKey)
+            ->where('category', 'Transport Cost')
+            ->first();
+
+        if ($totalAmt <= 0 || $tPaidType !== 'Topay (Company Paid)') {
+            if ($existing) {
+                $expenseModel->delete((int) $existing['id']);
+            }
+            return;
+        }
+
+        $catModel = new \App\Models\ExpenseCategoryModel();
+        $catRow   = $catModel->where('category_name', 'Transport Cost')->first();
+        if ($catRow) {
+            $catId = (int) $catRow['id'];
+        } else {
+            $catModel->skipValidation(true)->insert([
+                'category_name' => 'Transport Cost',
+                'description'   => 'Transport cost, GST, and delivery charges',
+                'status'        => 'active',
+            ]);
+            $catId = (int) $catModel->getInsertID();
+        }
+
+        $isGstBill = $gstAmt > 0 ? 1 : 0;
+        $cgstAmt   = $isGstBill ? round($gstAmt / 2, 2) : 0.0;
+        $sgstAmt   = $isGstBill ? round($gstAmt - $cgstAmt, 2) : 0.0;
+        $userId    = session()->get('user_id') ? (int) session()->get('user_id') : null;
+        $paidTo    = $tName !== '' ? $tName : $tType;
+
+        $desc = 'Transport Cost for Invoice ' . $invNumber . ' (' . $tType
+            . ($tName !== '' ? ' - ' . $tName : '') . ' | ' . $tPaidType . ')';
+        $parts = [];
+        if ($tCost > 0) $parts[] = 'Transport: ₹' . number_format($tCost, 2);
+        if ($gstAmt > 0) $parts[] = 'GST ' . rtrim(rtrim(number_format($tGst, 2), '0'), '.') . '%: ₹' . number_format($gstAmt, 2);
+        if ($tDel > 0) $parts[] = 'Delivery: ₹' . number_format($tDel, 2);
+        if ($tUnloading > 0) $parts[] = 'Unloading: ₹' . number_format($tUnloading, 2);
+        if ($tDoorDel > 0) $parts[] = 'Door Delivery: ₹' . number_format($tDoorDel, 2);
+        if (!empty($parts)) {
+            $desc .= ' [' . implode(', ', $parts) . ']';
+        }
+
+        $expData = [
+            'expense_date'     => $invDate ?: date('Y-m-d'),
+            'category_id'      => $catId,
+            'category'         => 'Transport Cost',
+            'vendor_id'        => null,
+            'paid_to'          => $paidTo,
+            'is_gst_bill'      => $isGstBill,
+            'is_inter_state'   => 0,
+            'vendor_gstin'     => null,
+            'subtotal'         => $subtotal,
+            'tax_percentage'   => $tGst,
+            'tax_amount'       => $gstAmt,
+            'cgst_amount'      => $cgstAmt,
+            'sgst_amount'      => $sgstAmt,
+            'igst_amount'      => 0.0,
+            'is_gst_inclusive' => 0,
+            'roundoff_amount'  => 0.0,
+            'amount'           => $totalAmt,
+            'description'      => $desc,
+            'payment_mode'     => 'Cash',
+            'bank_account_id'  => null,
+            'reference_number' => $refKey,
+            'updated_by'       => $userId,
+        ];
+
+        if ($existing) {
+            $expenseModel->skipValidation(true)->update((int) $existing['id'], $expData);
+        } else {
+            $expData['created_by'] = $userId;
+            $expenseModel->skipValidation(true)->insert($expData);
+        }
     }
 
     public function index()
@@ -204,6 +391,12 @@ class InvoiceController extends BaseController
 
     public function store()
     {
+        $tType = trim((string) ($this->request->getPost('transport_type') ?? ''));
+        if (!in_array($tType, ['Transport', 'Self Pickup', 'Vendor Delivery'], true)) {
+            return redirect()->back()->withInput()->with('error', 'Please select a Transport Type.');
+        }
+        $transportData = $this->extractTransportData(null);
+
         $db = \Config\Database::connect();
         $db->transStart();
 
@@ -219,7 +412,15 @@ class InvoiceController extends BaseController
             'so_number' => $this->request->getPost('so_number') ?: null,
             'so_date' => $this->request->getPost('so_date') ?: null,
             'selection_type' => $this->request->getPost('selection_type') ?: null,
-            'transport_name' => $this->request->getPost('transport_name'),
+            'transport_name' => $transportData['transport_name'],
+            'transport_type' => $transportData['transport_type'],
+            'transport_paid_type' => $transportData['transport_paid_type'],
+            'transport_cost' => $transportData['transport_cost'],
+            'transport_gst' => $transportData['transport_gst'],
+            'transport_delivery_charges' => $transportData['transport_delivery_charges'],
+            'transport_unloading_cost' => $transportData['transport_unloading_cost'],
+            'transport_door_delivery_charges' => $transportData['transport_door_delivery_charges'],
+            'transport_lr_image' => $transportData['transport_lr_image'],
             'waybill_number' => $this->request->getPost('waybill_number'),
             'waybill_date' => $this->request->getPost('waybill_date') ?: null,
             'ewaybill_number' => $this->request->getPost('ewaybill_number'),
@@ -336,6 +537,13 @@ class InvoiceController extends BaseController
         $this->syncAccountingLedger($invoiceId);
         // ------------------------
 
+        $this->syncTransportExpense(
+            (int) $invoiceId,
+            (string) ($invoiceData['invoice_number'] ?? ('#' . $invoiceId)),
+            (string) ($invoiceData['invoice_date'] ?? date('Y-m-d')),
+            $transportData
+        );
+
         // --- MARK SALES ORDER AS CONVERTED ---
         $soId = $this->request->getPost('sales_order_id');
         if ($soId) {
@@ -440,6 +648,16 @@ class InvoiceController extends BaseController
 
     public function update($id)
     {
+        $existingInvoice = $this->invoiceModel->find($id);
+        if (!$existingInvoice) {
+            return redirect()->to('invoices')->with('error', 'Invoice not found.');
+        }
+        $tType = trim((string) ($this->request->getPost('transport_type') ?? ''));
+        if (!in_array($tType, ['Transport', 'Self Pickup', 'Vendor Delivery'], true)) {
+            return redirect()->back()->withInput()->with('error', 'Please select a Transport Type.');
+        }
+        $transportData = $this->extractTransportData($existingInvoice);
+
         $db = \Config\Database::connect();
         $db->transStart();
 
@@ -454,7 +672,15 @@ class InvoiceController extends BaseController
             'so_number' => $this->request->getPost('so_number') ?: null,
             'so_date' => $this->request->getPost('so_date') ?: null,
             'selection_type' => $this->request->getPost('selection_type') ?: null,
-            'transport_name' => $this->request->getPost('transport_name'),
+            'transport_name' => $transportData['transport_name'],
+            'transport_type' => $transportData['transport_type'],
+            'transport_paid_type' => $transportData['transport_paid_type'],
+            'transport_cost' => $transportData['transport_cost'],
+            'transport_gst' => $transportData['transport_gst'],
+            'transport_delivery_charges' => $transportData['transport_delivery_charges'],
+            'transport_unloading_cost' => $transportData['transport_unloading_cost'],
+            'transport_door_delivery_charges' => $transportData['transport_door_delivery_charges'],
+            'transport_lr_image' => $transportData['transport_lr_image'],
             'waybill_number' => $this->request->getPost('waybill_number'),
             'waybill_date' => $this->request->getPost('waybill_date') ?: null,
             'ewaybill_number' => $this->request->getPost('ewaybill_number'),
@@ -570,6 +796,13 @@ class InvoiceController extends BaseController
         $this->syncAccountingLedger($id);
         // ------------------------
 
+        $this->syncTransportExpense(
+            (int) $id,
+            (string) ($existingInvoice['invoice_number'] ?? ('#' . $id)),
+            (string) ($invoiceData['invoice_date'] ?? date('Y-m-d')),
+            $transportData
+        );
+
         if (function_exists('zoho_auto_sync')) {
             zoho_auto_sync('invoices', (int) $id, 'UPDATE');
         }
@@ -607,6 +840,13 @@ class InvoiceController extends BaseController
         $this->invoiceModel->delete($id);
         // Remove ledger entries
         $this->accountingModel->deleteEntries('invoice', $id);
+        $this->expenseModel->where('reference_number', 'INV-TR-' . (int) $id)->where('category', 'Transport Cost')->delete();
+        if (!empty($invoice['transport_lr_image'])) {
+            $lrPath = FCPATH . ltrim((string) $invoice['transport_lr_image'], '/');
+            if (is_file($lrPath)) {
+                @unlink($lrPath);
+            }
+        }
         $db->transComplete();
 
         if ($db->transStatus() === false) {

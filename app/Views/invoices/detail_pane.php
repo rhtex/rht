@@ -288,6 +288,8 @@
         </div>
     </div>
 
+    <?= view('invoices/_transport_details_card', ['invoice' => $invoice]) ?>
+
     <!-- Line Items Table -->
     <?php
     $totalQty = 0.0;

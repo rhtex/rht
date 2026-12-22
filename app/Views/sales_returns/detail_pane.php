@@ -118,6 +118,7 @@
     </div>
 
     <?= view('sales_returns/_return_copy_card', ['return' => $return]) ?>
+    <?= view('sales_returns/_transport_details_card', ['return' => $return]) ?>
 
     <!-- Line Items Table -->
     <div class="card card-outline card-secondary mb-3 shadow-none border">

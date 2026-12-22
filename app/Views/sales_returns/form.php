@@ -17,7 +17,7 @@
 
 <?= $this->section('content') ?>
 <div class="card card-outline card-primary shadow-sm">
-    <form action="<?= site_url('sales_returns/store') ?>" method="post" id="returnForm">
+    <form action="<?= site_url('sales_returns/store') ?>" method="post" id="returnForm" enctype="multipart/form-data">
         <?= csrf_field() ?>
         <div class="card-body">
             <div class="row g-3">
@@ -163,17 +163,6 @@
             <!-- Transport, Logistics & Agent Adjustment -->
             <div class="border rounded p-3 bg-light-subtle mt-3">
                 <div class="row g-3 align-items-end">
-                    <div class="col-sm-6 col-lg-4">
-                        <label for="transport_name" class="form-label fw-semibold">Transport</label>
-                        <select name="transport_name" id="transport_name" class="form-select select2">
-                            <option value="">-- Select Transport --</option>
-                            <?php foreach ($transports ?? [] as $transport): ?>
-                                <option value="<?= esc($transport['transport_name']) ?>">
-                                    <?= esc($transport['transport_name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
                     <div class="col-6 col-lg-2">
                         <label for="bales_count" class="form-label fw-semibold">No. of Bales <span class="text-danger">*</span></label>
                         <input type="number" name="bales_count" id="bales_count" class="form-control" min="1" step="1" placeholder="e.g. 1" required>
@@ -194,15 +183,100 @@
                             <option value="Company">Company</option>
                         </select>
                     </div>
-                    <div class="col-sm-6 col-lg-4">
+                    <div class="col-sm-6 col-lg-2">
                         <label for="agentAutoDisplay" class="form-label fw-semibold">Linked Agent (Auto)</label>
                         <input type="text" id="agentAutoDisplay" class="form-control bg-light text-muted" readonly value="No Agent Linked">
                         <input type="hidden" name="agent_id" id="agentIdInput" value="">
                         <input type="hidden" name="agent_commission_percent" id="agentCommissionPercent" value="0">
                     </div>
-                    <div class="col-sm-6 col-lg-3">
+                    <div class="col-sm-6 col-lg-2">
                         <label for="agent_amount_adjustment" class="form-label fw-semibold">Agent Comm. Reduction (₹)</label>
                         <input type="text" name="agent_amount_adjustment" id="agent_amount_adjustment" class="form-control text-end bg-light fw-semibold text-danger" readonly value="0.00">
+                    </div>
+                </div>
+            </div>
+
+            <?php
+            $trType         = old('transport_type', '');
+            $trPaidType     = old('transport_paid_type', '');
+            $trName         = old('transport_name', '');
+            $trCost         = old('transport_cost', '0');
+            $trGst          = old('transport_gst', '0');
+            $trDelivery     = old('transport_delivery_charges', '0');
+            $trUnloading    = old('transport_unloading_cost', '0');
+            $trDoorDelivery = old('transport_door_delivery_charges', '0');
+            ?>
+            <!-- Transport & Delivery Details -->
+            <div class="card border shadow-none mt-3 bg-light-subtle">
+                <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
+                    <span class="fw-bold small text-uppercase"><i class="fas fa-truck text-primary me-1"></i> Transport &amp; Delivery Details</span>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="srTransportTotalBadge">Total: ₹0.00</span>
+                </div>
+                <div class="card-body py-2">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold mb-1">Transport Type <span class="text-danger">*</span></label>
+                            <select name="transport_type" id="srTransportType" class="form-select form-select-sm no-select2" required>
+                                <option value="">-- Select Transport Type --</option>
+                                <?php foreach (['Transport', 'Self Pickup', 'Vendor Delivery'] as $opt): ?>
+                                    <option value="<?= $opt ?>" <?= $trType === $opt ? 'selected' : '' ?>><?= $opt ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold mb-1">Paid Type</label>
+                            <select name="transport_paid_type" id="srTransportPaidType" class="form-select form-select-sm no-select2">
+                                <option value="">-- Select Paid Type --</option>
+                                <?php foreach (['Topay (Company Paid)', 'Paid (Vendor Paid)'] as $pOpt): ?>
+                                    <option value="<?= $pOpt ?>" <?= $trPaidType === $pOpt ? 'selected' : '' ?>><?= $pOpt ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-3 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
+                            <label class="form-label small fw-semibold mb-1">Transport Name</label>
+                            <select name="transport_name" id="srTransportName" class="form-select form-select-sm no-select2">
+                                <option value="">-- Select Transport --</option>
+                                <?php foreach ($transports ?? [] as $tr): ?>
+                                    <option value="<?= esc($tr['transport_name']) ?>" <?= $trName === $tr['transport_name'] ? 'selected' : '' ?>>
+                                        <?= esc($tr['transport_name']) ?><?= !empty($tr['branch']) ? ' (' . esc($tr['branch']) . ')' : '' ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold mb-1">Transport Cost (₹)</label>
+                            <input type="number" step="0.01" min="0" name="transport_cost" id="srTransportCost" class="form-control form-control-sm text-end" value="<?= esc($trCost) ?>">
+                        </div>
+                        <div class="col-md-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
+                            <label class="form-label small fw-semibold mb-1">Transport GST (%)</label>
+                            <select name="transport_gst" id="srTransportGst" class="form-select form-select-sm no-select2">
+                                <?php foreach ([0, 5, 12, 18, 28] as $g): ?>
+                                    <option value="<?= $g ?>" <?= (float)$trGst == $g ? 'selected' : '' ?>><?= $g ?>%</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
+                            <label class="form-label small fw-semibold mb-1">Delivery Charges (₹)</label>
+                            <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="srTransportDelivery" class="form-control form-control-sm text-end" value="<?= esc($trDelivery) ?>">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1">Unloading Cost (₹)</label>
+                            <input type="number" step="0.01" min="0" name="transport_unloading_cost" id="srTransportUnloading" class="form-control form-control-sm text-end" value="<?= esc($trUnloading) ?>">
+                        </div>
+                        <div class="col-md-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
+                            <label class="form-label small fw-semibold mb-1">Door Delivery (₹)</label>
+                            <input type="number" step="0.01" min="0" name="transport_door_delivery_charges" id="srTransportDoorDelivery" class="form-control form-control-sm text-end" value="<?= esc($trDoorDelivery) ?>">
+                        </div>
+                        <div class="col-md-4 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
+                            <label class="form-label small fw-semibold mb-1">Transport LR Image</label>
+                            <div class="d-flex align-items-center gap-2">
+                                <input type="file" name="transport_lr_image" id="srTransportLrInput" class="form-control form-control-sm" accept="image/*">
+                                <button type="button" class="btn btn-outline-secondary btn-sm d-md-none" id="srTransportLrCameraBtn" title="Take Photo"><i class="fas fa-camera"></i></button>
+                            </div>
+                            <div id="srTransportLrPreviewWrap" class="mt-1 d-none">
+                                <img id="srTransportLrPreview" src="" alt="LR Preview" class="img-thumbnail" style="max-height: 60px;">
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -903,6 +977,60 @@
         } else {
             calculateTotals();
         }
+
+        function initSrTransportSelect2IfVisible() {
+            if ($('#srTransportType').val() === 'Transport' && $.fn.select2 && !$('#srTransportName').hasClass('select2-hidden-accessible')) {
+                $('#srTransportName').select2({
+                    theme: 'bootstrap-5',
+                    width: '100%',
+                    allowClear: true,
+                    placeholder: '-- Select Transport --'
+                });
+            }
+        }
+
+        function calcSrTransportTotal() {
+            const tType = $('#srTransportType').val();
+            const cost = parseFloat($('#srTransportCost').val()) || 0;
+            const gst = (tType === 'Transport') ? (parseFloat($('#srTransportGst').val()) || 0) : 0;
+            const del = (tType === 'Transport') ? (parseFloat($('#srTransportDelivery').val()) || 0) : 0;
+            const unload = parseFloat($('#srTransportUnloading').val()) || 0;
+            const doorDel = (tType === 'Transport') ? (parseFloat($('#srTransportDoorDelivery').val()) || 0) : 0;
+            const gstAmt = (gst > 0 && cost > 0) ? (cost * gst / 100) : 0;
+            const total = cost + gstAmt + del + unload + doorDel;
+            $('#srTransportTotalBadge').text('Total: ₹' + total.toFixed(2));
+        }
+
+        function toggleSrTransportDetails() {
+            const tType = $('#srTransportType').val();
+            if (tType === 'Transport') {
+                $('.sr-transport-only-field').removeClass('d-none');
+                initSrTransportSelect2IfVisible();
+            } else {
+                $('.sr-transport-only-field').addClass('d-none');
+            }
+            calcSrTransportTotal();
+        }
+
+        $('#srTransportType').on('change', toggleSrTransportDetails);
+        $('#srTransportCost, #srTransportGst, #srTransportDelivery, #srTransportUnloading, #srTransportDoorDelivery').on('input change', calcSrTransportTotal);
+
+        $('#srTransportLrCameraBtn').on('click', function () {
+            $('#srTransportLrInput').attr('capture', 'environment').click();
+        });
+        $('#srTransportLrInput').on('change', function () {
+            const file = this.files && this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    $('#srTransportLrPreview').attr('src', ev.target.result);
+                    $('#srTransportLrPreviewWrap').removeClass('d-none');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        toggleSrTransportDetails();
     });
 </script>
 <?= $this->endSection() ?>

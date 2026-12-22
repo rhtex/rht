@@ -23,6 +23,193 @@ class SalesReturnController extends BaseController
         $this->invoiceModel = new InvoiceModel();
         $this->customerModel = new CustomerModel();
         $this->productModel = new ProductModel();
+        $this->ensureTransportColumns();
+    }
+
+    private function ensureTransportColumns(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('sales_returns')) {
+            return;
+        }
+        if (!$db->fieldExists('transport_type', 'sales_returns')) {
+            $db->query("ALTER TABLE `sales_returns` ADD COLUMN `transport_type` VARCHAR(50) NULL DEFAULT NULL");
+        }
+        if (!$db->fieldExists('transport_paid_type', 'sales_returns')) {
+            $db->query("ALTER TABLE `sales_returns` ADD COLUMN `transport_paid_type` VARCHAR(50) NULL DEFAULT NULL");
+        }
+        if (!$db->fieldExists('transport_cost', 'sales_returns')) {
+            $db->query("ALTER TABLE `sales_returns` ADD COLUMN `transport_cost` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
+        }
+        if (!$db->fieldExists('transport_gst', 'sales_returns')) {
+            $db->query("ALTER TABLE `sales_returns` ADD COLUMN `transport_gst` DECIMAL(5,2) NOT NULL DEFAULT 0.00");
+        }
+        if (!$db->fieldExists('transport_delivery_charges', 'sales_returns')) {
+            $db->query("ALTER TABLE `sales_returns` ADD COLUMN `transport_delivery_charges` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
+        }
+        if (!$db->fieldExists('transport_unloading_cost', 'sales_returns')) {
+            $db->query("ALTER TABLE `sales_returns` ADD COLUMN `transport_unloading_cost` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
+        }
+        if (!$db->fieldExists('transport_door_delivery_charges', 'sales_returns')) {
+            $db->query("ALTER TABLE `sales_returns` ADD COLUMN `transport_door_delivery_charges` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
+        }
+        if (!$db->fieldExists('transport_lr_image', 'sales_returns')) {
+            $db->query("ALTER TABLE `sales_returns` ADD COLUMN `transport_lr_image` VARCHAR(255) NULL DEFAULT NULL");
+        }
+    }
+
+    private function extractTransportData(?array $existing = null): array
+    {
+        $tType     = trim((string) ($this->request->getPost('transport_type') ?? ''));
+        $tPaidType = trim((string) ($this->request->getPost('transport_paid_type') ?? ''));
+        if (!in_array($tPaidType, ['Topay (Company Paid)', 'Paid (Vendor Paid)'], true)) {
+            $tPaidType = null;
+        }
+
+        $tCost      = max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0));
+        $tUnloading = max(0.0, (float) ($this->request->getPost('transport_unloading_cost') ?? 0));
+        $data = [
+            'transport_type'                  => $tType,
+            'transport_paid_type'             => $tPaidType,
+            'transport_name'                  => null,
+            'transport_cost'                  => round($tCost, 2),
+            'transport_gst'                   => 0.00,
+            'transport_delivery_charges'      => 0.00,
+            'transport_unloading_cost'        => round($tUnloading, 2),
+            'transport_door_delivery_charges' => 0.00,
+            'transport_lr_image'              => null,
+        ];
+
+        if ($tType === 'Transport') {
+            $data['transport_name']                  = trim((string) ($this->request->getPost('transport_name') ?? '')) ?: null;
+            $data['transport_gst']                   = round(max(0.0, (float) ($this->request->getPost('transport_gst') ?? 0)), 2);
+            $data['transport_delivery_charges']      = round(max(0.0, (float) ($this->request->getPost('transport_delivery_charges') ?? 0)), 2);
+            $data['transport_door_delivery_charges'] = round(max(0.0, (float) ($this->request->getPost('transport_door_delivery_charges') ?? 0)), 2);
+            $data['transport_lr_image']              = $existing['transport_lr_image'] ?? null;
+
+            $lrFile = $this->request->getFile('transport_lr_image');
+            if ($lrFile && $lrFile->isValid() && !$lrFile->hasMoved()) {
+                $ext = strtolower($lrFile->getExtension());
+                if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) && $lrFile->getSizeByUnit('mb') <= 15) {
+                    $uploadDir = FCPATH . 'uploads/sales_return_transport';
+                    if (!is_dir($uploadDir)) {
+                        mkdir($uploadDir, 0775, true);
+                    }
+                    $newName = $lrFile->getRandomName();
+                    $lrFile->move($uploadDir, $newName);
+                    \App\Libraries\ImageCompressor::compress($uploadDir . '/' . $newName);
+
+                    if (!empty($existing['transport_lr_image'])) {
+                        $oldPath = FCPATH . ltrim((string) $existing['transport_lr_image'], '/');
+                        if (is_file($oldPath)) {
+                            @unlink($oldPath);
+                        }
+                    }
+                    $data['transport_lr_image'] = 'uploads/sales_return_transport/' . $newName;
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    private function syncTransportExpense(int $returnId, string $returnNumber, string $returnDate, array $tr): void
+    {
+        $tType      = (string) ($tr['transport_type'] ?? '');
+        $tPaidType  = (string) ($tr['transport_paid_type'] ?? '');
+        $tName      = trim((string) ($tr['transport_name'] ?? ''));
+        $tCost      = max(0.0, (float) ($tr['transport_cost'] ?? 0));
+        $tGst       = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_gst'] ?? 0)) : 0.0;
+        $tDel       = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_delivery_charges'] ?? 0)) : 0.0;
+        $tUnloading = max(0.0, (float) ($tr['transport_unloading_cost'] ?? 0));
+        $tDoorDel   = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_door_delivery_charges'] ?? 0)) : 0.0;
+
+        $gstAmt   = ($tGst > 0 && $tCost > 0) ? round($tCost * $tGst / 100, 2) : 0.0;
+        $subtotal = round($tCost + $tDel + $tUnloading + $tDoorDel, 2);
+        $totalAmt = round($subtotal + $gstAmt, 2);
+
+        $refKey       = 'SR-TR-' . $returnId;
+        $expenseModel = new \App\Models\ExpenseModel();
+        $existing     = $expenseModel
+            ->where('reference_number', $refKey)
+            ->where('category', 'Transport Cost')
+            ->first();
+
+        if ($totalAmt <= 0 || $tPaidType !== 'Topay (Company Paid)') {
+            if ($existing) {
+                $expenseModel->delete((int) $existing['id']);
+            }
+            return;
+        }
+
+        $catModel = new \App\Models\ExpenseCategoryModel();
+        $catRow   = $catModel->where('category_name', 'Transport Cost')->first();
+        if ($catRow) {
+            $catId = (int) $catRow['id'];
+        } else {
+            $catModel->skipValidation(true)->insert([
+                'category_name' => 'Transport Cost',
+                'description'   => 'Transport cost, GST, and delivery charges',
+                'status'        => 'active',
+            ]);
+            $catId = (int) $catModel->getInsertID();
+        }
+
+        $isGstBill = $gstAmt > 0 ? 1 : 0;
+        $cgstAmt   = $isGstBill ? round($gstAmt / 2, 2) : 0.0;
+        $sgstAmt   = $isGstBill ? round($gstAmt - $cgstAmt, 2) : 0.0;
+        $userId    = session()->get('user_id') ? (int) session()->get('user_id') : null;
+        $paidTo    = $tName !== '' ? $tName : $tType;
+
+        $desc = 'Transport Cost for Sales Return ' . $returnNumber . ' (' . $tType
+            . ($tName !== '' ? ' - ' . $tName : '') . ' | ' . $tPaidType . ')';
+        $parts = [];
+        if ($tCost > 0) $parts[] = 'Transport: ₹' . number_format($tCost, 2);
+        if ($gstAmt > 0) $parts[] = 'GST ' . rtrim(rtrim(number_format($tGst, 2), '0'), '.') . '%: ₹' . number_format($gstAmt, 2);
+        if ($tDel > 0) $parts[] = 'Delivery: ₹' . number_format($tDel, 2);
+        if ($tUnloading > 0) $parts[] = 'Unloading: ₹' . number_format($tUnloading, 2);
+        if ($tDoorDel > 0) $parts[] = 'Door Delivery: ₹' . number_format($tDoorDel, 2);
+        if (!empty($parts)) {
+            $desc .= ' [' . implode(', ', $parts) . ']';
+        }
+
+        $expData = [
+            'expense_date'     => $returnDate ?: date('Y-m-d'),
+            'category_id'      => $catId,
+            'category'         => 'Transport Cost',
+            'vendor_id'        => null,
+            'paid_to'          => $paidTo,
+            'is_gst_bill'      => $isGstBill,
+            'is_inter_state'   => 0,
+            'vendor_gstin'     => null,
+            'subtotal'         => $subtotal,
+            'tax_percentage'   => $tGst,
+            'tax_amount'       => $gstAmt,
+            'cgst_amount'      => $cgstAmt,
+            'sgst_amount'      => $sgstAmt,
+            'igst_amount'      => 0.0,
+            'is_gst_inclusive' => 0,
+            'roundoff_amount'  => 0.0,
+            'amount'           => $totalAmt,
+            'description'      => $desc,
+            'payment_mode'     => 'Cash',
+            'bank_account_id'  => null,
+            'reference_number' => $refKey,
+            'updated_by'       => $userId,
+        ];
+
+        if ($existing) {
+            $expenseModel->skipValidation(true)->update((int) $existing['id'], $expData);
+        } else {
+            $expData['created_by'] = $userId;
+            $expenseModel->skipValidation(true)->insert($expData);
+        }
     }
 
     public function index()
@@ -263,6 +450,12 @@ class SalesReturnController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Transport Paid By (Customer or Company) is required.');
         }
 
+        $tType = trim((string) ($this->request->getPost('transport_type') ?? ''));
+        if (!in_array($tType, ['Transport', 'Self Pickup', 'Vendor Delivery'], true)) {
+            return redirect()->back()->withInput()->with('error', 'Please select a Transport Type.');
+        }
+        $transportData = $this->extractTransportData(null);
+
         // Auto-resolve Agent & Commission % from linked invoice or customer (no manual entry required)
         $linkedInvoice = $invoiceId ? $this->invoiceModel->find($invoiceId) : null;
         $agentId = !empty($linkedInvoice['agent_id']) ? (int) $linkedInvoice['agent_id'] : null;
@@ -279,13 +472,23 @@ class SalesReturnController extends BaseController
             $agentPct = (float) ($agentRow['commission_percentage'] ?? 0);
         }
 
+        $returnNumber = $customReturnNo !== '' ? $customReturnNo : $this->returnModel->generateReturnNumber();
+
         $returnId = $this->returnModel->insert([
             'customer_id' => $customerId,
             'invoice_id' => $invoiceId,
             'customer_debit_note_no' => trim((string) $this->request->getPost('customer_debit_note_no')) ?: null,
-            'return_number' => $customReturnNo !== '' ? $customReturnNo : $this->returnModel->generateReturnNumber(),
+            'return_number' => $returnNumber,
             'return_date' => $returnDate,
-            'transport_name' => trim((string) $this->request->getPost('transport_name')) ?: null,
+            'transport_name' => $transportData['transport_name'],
+            'transport_type' => $transportData['transport_type'],
+            'transport_paid_type' => $transportData['transport_paid_type'],
+            'transport_cost' => $transportData['transport_cost'],
+            'transport_gst' => $transportData['transport_gst'],
+            'transport_delivery_charges' => $transportData['transport_delivery_charges'],
+            'transport_unloading_cost' => $transportData['transport_unloading_cost'],
+            'transport_door_delivery_charges' => $transportData['transport_door_delivery_charges'],
+            'transport_lr_image' => $transportData['transport_lr_image'],
             'bales_count' => $balesPost !== '' ? (int) $balesPost : null,
             'lr_number' => trim((string) $this->request->getPost('lr_number')) ?: null,
             'transport_amount' => (float) ($this->request->getPost('transport_amount') ?? 0),
@@ -436,6 +639,13 @@ class SalesReturnController extends BaseController
         if ($db->transStatus() === false) {
             return redirect()->back()->withInput()->with('error', 'Failed to save return.');
         }
+
+        $this->syncTransportExpense(
+            (int) $returnId,
+            $returnNumber,
+            (string) ($returnDate ?: date('Y-m-d')),
+            $transportData
+        );
 
         if (function_exists('zoho_auto_sync')) {
             zoho_auto_sync('credit_notes', (int) $returnId, 'CREATE');

@@ -377,6 +377,8 @@
     </div>
     <?php endif; ?>
 
+    <?= view('invoices/_transport_details_card', ['invoice' => $invoice]) ?>
+
     <!-- Line Items -->
     <?php
     $totalQty = 0.0;

@@ -1005,6 +1005,27 @@ class InvoiceController extends BaseController
         return redirect()->back()->with('success', 'Invoice marked as sent and is now open.');
     }
 
+    private function getTrackingTabPendingCounts(): array
+    {
+        $db = \Config\Database::connect();
+        $parcelPending = (int) $db->table('invoices')
+            ->groupStart()
+                ->where('transport_name !=', 'HAND in Person')
+                ->orWhere('transport_name IS NULL', null, false)
+            ->groupEnd()
+            ->whereIn('delivery_status', ['Pending', 'Booked', 'In Transit'])
+            ->countAllResults();
+
+        $docPending = (int) $db->table('invoices')
+            ->whereIn('doc_status', ['Pending', 'Dispatched', 'Returned'])
+            ->countAllResults();
+
+        return [
+            'parcel_pending' => $parcelPending,
+            'doc_pending'    => $docPending,
+        ];
+    }
+
     public function tracking()
     {
         $this->ensureBookedDeliveryStatusEnum();
@@ -1051,6 +1072,7 @@ class InvoiceController extends BaseController
             'invoices' => $invoices,
             'customers' => $this->customerModel->where('status', 'active')->findAll(),
             'total_count' => $totalResults,
+            'tab_counts' => $this->getTrackingTabPendingCounts(),
             'filters' => [
                 'customer_id' => $customer_id,
                 'delivery_status' => $delivery_status,
@@ -1371,6 +1393,7 @@ class InvoiceController extends BaseController
             'customers' => $this->customerModel->where('status', 'active')->findAll(),
             'couriers' => $couriers,
             'total_count' => $totalResults,
+            'tab_counts' => $this->getTrackingTabPendingCounts(),
             'filters' => [
                 'customer_id' => $customer_id,
                 'doc_status' => $doc_status,

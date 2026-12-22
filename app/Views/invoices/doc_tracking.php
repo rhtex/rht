@@ -130,81 +130,97 @@
 
 <!-- Doc Details Update Modal -->
 <div class="modal fade" id="updateDocDetailsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-fullscreen-sm-down modal-dialog-scrollable">
+    <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
             <form id="updateDocDetailsForm" action="" method="post" enctype="multipart/form-data">
                 <?= csrf_field() ?>
                 <div class="modal-header">
-                    <h5 class="modal-title">Doc Dispatch Details: <span id="docInvoiceNumber"></span></h5>
+                    <h5 class="modal-title"><i class="fas fa-paper-plane text-primary me-2"></i>Doc Dispatch Details: <span id="docInvoiceNumber"></span></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Courier Name <span class="text-danger">*</span></label>
-                        <select name="doc_courier_name" id="modalDocCourierName" class="form-select no-select2" required>
-                            <option value="">-- Select Courier --</option>
-                            <?php foreach (($couriers ?? []) as $courier): ?>
-                                <option value="<?= esc($courier['transport_name']) ?>"><?= esc($courier['transport_name']) ?><?= !empty($courier['branch']) ? ' (' . esc($courier['branch']) . ')' : '' ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Tracking Number <span class="text-danger">*</span></label>
-                        <input type="text" name="doc_tracking_number" id="modalDocTrackingNumber" class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Dispatch Date <span class="text-danger">*</span></label>
-                        <input type="date" name="doc_dispatched_date" id="modalDocDispatchedDate" class="form-control" value="<?= date('Y-m-d') ?>" required>
-                    </div>
-                    <div class="row g-2 mb-3">
-                        <div class="col-12 col-sm-5">
-                            <label class="form-label">Cost (₹)</label>
-                            <div class="input-group">
-                                <span class="input-group-text">₹</span>
-                                <input type="number" step="0.01" min="0" name="doc_cost" id="modalDocCost" class="form-control text-end" value="0">
+                <div class="modal-body p-2 p-sm-3">
+                    <div class="card border shadow-none mb-3">
+                        <div class="card-header py-2 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span class="fw-bold small text-uppercase"><i class="fas fa-shipping-fast text-primary me-1"></i> Courier &amp; Movement Details</span>
+                        </div>
+                        <div class="card-body p-2 p-sm-3">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-12 col-sm-6 col-lg-4">
+                                    <label class="form-label small fw-semibold mb-1">Courier Name <span class="text-danger">*</span></label>
+                                    <select name="doc_courier_name" id="modalDocCourierName" class="form-select form-select-sm no-select2" required>
+                                        <option value="">-- Select Courier --</option>
+                                        <?php foreach (($couriers ?? []) as $courier): ?>
+                                            <option value="<?= esc($courier['transport_name']) ?>"><?= esc($courier['transport_name']) ?><?= !empty($courier['branch']) ? ' (' . esc($courier['branch']) . ')' : '' ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg-4">
+                                    <label class="form-label small fw-semibold mb-1">Tracking Number <span class="text-danger">*</span></label>
+                                    <input type="text" name="doc_tracking_number" id="modalDocTrackingNumber" class="form-control form-control-sm" placeholder="Enter tracking number" required>
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg-4">
+                                    <label class="form-label small fw-semibold mb-1">Dispatch Date <span class="text-danger">*</span></label>
+                                    <input type="date" name="doc_dispatched_date" id="modalDocDispatchedDate" class="form-control form-control-sm" value="<?= date('Y-m-d') ?>" required>
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg-6">
+                                    <label class="form-label small fw-semibold mb-1">Movement Person</label>
+                                    <select name="doc_movement_person" id="modalDocMovementPerson" class="form-select form-select-sm no-select2">
+                                        <option value="">-- Select Employee --</option>
+                                        <?php foreach ($employees ?? [] as $emp): ?>
+                                            <?php
+                                                $empName = trim(($emp['first_name'] ?? '') . ' ' . ($emp['last_name'] ?? ''));
+                                                if ($empName === '') continue;
+                                                $empMeta = array_filter([
+                                                    trim((string) ($emp['employee_role'] ?? '')),
+                                                    trim((string) ($emp['mobile_number'] ?? '')),
+                                                ]);
+                                                $empLabel = $empName . (!empty($empMeta) ? ' (' . implode(' - ', $empMeta) . ')' : '');
+                                            ?>
+                                            <option value="<?= esc($empName) ?>"><?= esc($empLabel) ?></option>
+                                        <?php endforeach; ?>
+                                        <option value="Others">Others</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg-6 d-none" id="modalDocMovementPersonOtherWrap">
+                                    <label class="form-label small fw-semibold mb-1">Movement Person Name</label>
+                                    <input type="text" name="doc_movement_person_other" id="modalDocMovementPersonOther" class="form-control form-control-sm" placeholder="Enter name manually">
+                                </div>
                             </div>
                         </div>
-                        <div class="col-6 col-sm-3">
-                            <label class="form-label">GST (%)</label>
-                            <select name="doc_gst" id="modalDocGst" class="form-select no-select2">
-                                <?php foreach ([0, 5, 12, 18, 28] as $g): ?>
-                                    <option value="<?= $g ?>"><?= $g ?>%</option>
-                                <?php endforeach; ?>
-                            </select>
+                    </div>
+
+                    <div class="card border shadow-none mb-3">
+                        <div class="card-header py-2 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span class="fw-bold small text-uppercase"><i class="fas fa-rupee-sign text-primary me-1"></i> Courier Cost</span>
                         </div>
-                        <div class="col-6 col-sm-4">
-                            <label class="form-label">Total Cost</label>
-                            <input type="text" id="modalDocTotalDisplay" class="form-control text-end fw-bold bg-light text-primary" readonly value="₹0.00">
+                        <div class="card-body p-2 p-sm-3">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-12 col-sm-5">
+                                    <label class="form-label small fw-semibold mb-1">Cost</label>
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text">₹</span>
+                                        <input type="number" step="0.01" min="0" name="doc_cost" id="modalDocCost" class="form-control text-end" value="0">
+                                    </div>
+                                </div>
+                                <div class="col-6 col-sm-3">
+                                    <label class="form-label small fw-semibold mb-1">GST (%)</label>
+                                    <select name="doc_gst" id="modalDocGst" class="form-select form-select-sm no-select2">
+                                        <?php foreach ([0, 5, 12, 18, 28] as $g): ?>
+                                            <option value="<?= $g ?>"><?= $g ?>%</option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-6 col-sm-4">
+                                    <label class="form-label small fw-semibold mb-1">Total Cost</label>
+                                    <input type="text" id="modalDocTotalDisplay" class="form-control form-control-sm text-end fw-bold bg-light text-primary" readonly value="₹0.00">
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div class="row g-2 mb-3">
-                        <div class="col-12 col-sm-6">
-                            <label class="form-label">Movement Person</label>
-                            <select name="doc_movement_person" id="modalDocMovementPerson" class="form-select no-select2">
-                                <option value="">-- Select Employee --</option>
-                                <?php foreach ($employees ?? [] as $emp): ?>
-                                    <?php
-                                        $empName = trim(($emp['first_name'] ?? '') . ' ' . ($emp['last_name'] ?? ''));
-                                        if ($empName === '') continue;
-                                        $empMeta = array_filter([
-                                            trim((string) ($emp['employee_role'] ?? '')),
-                                            trim((string) ($emp['mobile_number'] ?? '')),
-                                        ]);
-                                        $empLabel = $empName . (!empty($empMeta) ? ' (' . implode(' - ', $empMeta) . ')' : '');
-                                    ?>
-                                    <option value="<?= esc($empName) ?>"><?= esc($empLabel) ?></option>
-                                <?php endforeach; ?>
-                                <option value="Others">Others</option>
-                            </select>
-                        </div>
-                        <div class="col-12 col-sm-6 d-none" id="modalDocMovementPersonOtherWrap">
-                            <label class="form-label">Movement Person Name</label>
-                            <input type="text" name="doc_movement_person_other" id="modalDocMovementPersonOther" class="form-control" placeholder="Enter name manually">
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">LR / Document Image</label>
-                        <div class="input-group">
+
+                    <div class="mb-1">
+                        <label class="form-label small fw-semibold mb-1">LR / Document Image</label>
+                        <div class="input-group input-group-sm">
                             <input type="file" name="doc_image" id="modalDocImage" class="form-control" accept="image/*">
                             <button type="button" class="btn btn-outline-primary" id="btnDocCamera" title="Take Photo with Camera">
                                 <i class="fas fa-camera me-1"></i> Camera
@@ -265,7 +281,7 @@
 
 <!-- Doc Tracking Details Modal -->
 <div class="modal fade" id="docTrackingDetailModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="fas fa-file-contract text-primary me-2"></i>Document Tracking Details: <span id="dtdInvoiceNumber"></span></h5>

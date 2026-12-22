@@ -191,6 +191,8 @@ $addrParts = array_filter([
         </div>
     </div>
 
+    <?= view('vendor_credits/_transport_details_card', ['credit' => $credit]) ?>
+
     <!-- Line Items Card -->
     <?php
         $vcTotalQty = 0.0;

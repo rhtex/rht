@@ -80,7 +80,7 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
 </style>
 
 <div class="gst-container container-fluid px-2 px-sm-3 mb-4">
-    <form method="post" action="<?= $actionUrl ?>" id="vcForm">
+    <form method="post" action="<?= $actionUrl ?>" id="vcForm" enctype="multipart/form-data">
         <?= csrf_field() ?>
         <input type="hidden" name="is_inter_state" id="isInterStateField" value="<?= (int) ($credit['is_inter_state'] ?? 0) ?>">
         <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
@@ -256,6 +256,113 @@ $notesVal  = old('notes', $credit['notes'] ?? '');
             <!-- BOTTOM ROW: Notes & Totals -->
             <div class="row g-0">
                 <div class="col-lg-7 border-bottom border-bottom-lg-0 border-end-lg border-secondary-subtle p-3 d-flex flex-column">
+                    <?php
+                        $selTrType     = old('transport_type', $credit['transport_type'] ?? '');
+                        $selTrPaidType = old('transport_paid_type', $credit['transport_paid_type'] ?? '');
+                        $selTrName     = old('transport_name', $credit['transport_name'] ?? '');
+                        $selTrCost     = old('transport_cost', $credit['transport_cost'] ?? 0);
+                        $selTrGst      = old('transport_gst', $credit['transport_gst'] ?? 0);
+                        $selTrDel      = old('transport_delivery_charges', $credit['transport_delivery_charges'] ?? 0);
+                        $selTrUnload   = old('transport_unloading_cost', $credit['transport_unloading_cost'] ?? 0);
+                        $selTrDoorDel  = old('transport_door_delivery_charges', $credit['transport_door_delivery_charges'] ?? 0);
+                        $existingLr    = $credit['transport_lr_image'] ?? '';
+                        $knownTrNames  = array_column($transports ?? [], 'transport_name');
+                        $isTrMode      = ($selTrType === 'Transport');
+                    ?>
+                    <div class="border rounded p-3 mb-3 bg-light">
+                        <div class="fw-bold text-primary small text-uppercase mb-2">
+                            <i class="fas fa-truck me-1"></i> Transport &amp; Delivery Details
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-12 col-sm-6">
+                                <label class="form-label">Transport Type <span class="text-danger">*</span></label>
+                                <select name="transport_type" id="vcTransportType" class="form-select form-select-sm no-select2" required>
+                                    <option value="">-- Select Transport Type --</option>
+                                    <option value="Transport" <?= $selTrType === 'Transport' ? 'selected' : '' ?>>Transport</option>
+                                    <option value="Self Pickup" <?= $selTrType === 'Self Pickup' ? 'selected' : '' ?>>Self Pickup</option>
+                                    <option value="Vendor Delivery" <?= $selTrType === 'Vendor Delivery' ? 'selected' : '' ?>>Vendor Delivery</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label class="form-label">Paid Type</label>
+                                <select name="transport_paid_type" id="vcTransportPaidType" class="form-select form-select-sm no-select2">
+                                    <option value="">-- Select Paid Type --</option>
+                                    <option value="Topay (Company Paid)" <?= in_array($selTrPaidType, ['Topay (Company Paid)', 'Topay'], true) ? 'selected' : '' ?>>Topay (Company Paid)</option>
+                                    <option value="Paid (Vendor Paid)" <?= in_array($selTrPaidType, ['Paid (Vendor Paid)', 'Paid'], true) ? 'selected' : '' ?>>Paid (Vendor Paid)</option>
+                                </select>
+                            </div>
+                            <div class="col-12 vc-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                                <label class="form-label">Transport Name</label>
+                                <select name="transport_name" id="vcTransportName" class="form-select form-select-sm no-select2">
+                                    <option value="">-- Search / Select Transport --</option>
+                                    <?php foreach ($transports ?? [] as $tr): ?>
+                                        <?php
+                                            $tName   = (string) ($tr['transport_name'] ?? '');
+                                            $tBranch = trim((string) ($tr['branch'] ?? ''));
+                                            if (strcasecmp($tBranch, 'Main Branch') === 0) {
+                                                $tBranch = '';
+                                            }
+                                            $tLabel = $tName . ($tBranch !== '' ? ' (' . $tBranch . ')' : '');
+                                        ?>
+                                        <option value="<?= esc($tName) ?>" <?= $selTrName === $tName ? 'selected' : '' ?>><?= esc($tLabel) ?></option>
+                                    <?php endforeach; ?>
+                                    <?php if ($selTrName !== '' && !in_array($selTrName, $knownTrNames, true)): ?>
+                                        <option value="<?= esc($selTrName) ?>" selected><?= esc($selTrName) ?></option>
+                                    <?php endif; ?>
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-4">
+                                <label class="form-label">Transport Cost (₹)</label>
+                                <input type="number" step="0.01" min="0" name="transport_cost" id="vcTransportCost" class="form-control form-control-sm text-end" value="<?= esc($selTrCost) ?>">
+                            </div>
+                            <div class="col-6 col-sm-4 vc-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                                <label class="form-label">Transport GST (%)</label>
+                                <select name="transport_gst" id="vcTransportGst" class="form-select form-select-sm no-select2">
+                                    <?php foreach ([0, 5, 12, 18, 28] as $gp): ?>
+                                        <option value="<?= $gp ?>" <?= ((float) $selTrGst === (float) $gp) ? 'selected' : '' ?>><?= $gp ?>%</option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-6 col-sm-4 vc-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                                <label class="form-label">Delivery Charges (₹)</label>
+                                <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="vcTransportDelivery" class="form-control form-control-sm text-end" value="<?= esc($selTrDel) ?>">
+                            </div>
+                            <div class="col-6 col-sm-6">
+                                <label class="form-label">Unloading Cost (₹)</label>
+                                <input type="number" step="0.01" min="0" name="transport_unloading_cost" id="vcTransportUnloading" class="form-control form-control-sm text-end" value="<?= esc($selTrUnload) ?>">
+                            </div>
+                            <div class="col-6 col-sm-6 vc-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                                <label class="form-label">Door Delivery Charges (₹)</label>
+                                <input type="number" step="0.01" min="0" name="transport_door_delivery_charges" id="vcTransportDoorDelivery" class="form-control form-control-sm text-end" value="<?= esc($selTrDoorDel) ?>">
+                            </div>
+                            <div class="col-12 vc-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                                <label class="form-label">Transport LR Image</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="file" name="transport_lr_image" id="vcTransportLrImage" class="form-control" accept="image/*">
+                                    <button type="button" id="vcTransportCameraBtn" class="btn btn-outline-primary d-xl-none" title="Take Photo">
+                                        <i class="fas fa-camera"></i>
+                                    </button>
+                                </div>
+                                <input type="file" id="vcTransportCameraInput" class="d-none" accept="image/*" capture="environment">
+                                <div id="vcTransportLrPreview" class="mt-2 <?= empty($existingLr) ? 'd-none' : '' ?>">
+                                    <?php if (!empty($existingLr)): ?>
+                                        <a href="<?= base_url($existingLr) ?>" class="erp-img-view" data-img-title="Transport LR Image">
+                                            <img src="<?= base_url($existingLr) ?>" alt="Transport LR" class="img-thumbnail" style="max-height: 80px;">
+                                        </a>
+                                    <?php else: ?>
+                                        <img src="" alt="Transport LR Preview" class="img-thumbnail" style="max-height: 80px;">
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <div class="col-12 mt-2 pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span class="small text-muted" id="vcTransportBreakdown"></span>
+                                <span class="fw-bold text-primary small">
+                                    Total Transport Cost: <span id="vcTransportTotalDisplay" class="fs-6">₹0.00</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="mb-2">
                         <label class="form-label">Notes / Reason</label>
                         <textarea name="notes" rows="3" class="form-control bg-light" placeholder="Reason for vendor credit / debit note..."><?= esc($notesVal) ?></textarea>
@@ -718,6 +825,95 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     recalcVcItems();
+
+    function initVcTransportSelect2() {
+        const $trName = $('#vcTransportName');
+        if (!$trName.length || !$.fn.select2) return;
+        if ($trName.hasClass('select2-hidden-accessible')) {
+            $trName.select2('destroy');
+        }
+        $trName.select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            placeholder: '-- Search / Select Transport --',
+            allowClear: true
+        });
+    }
+
+    function updateVcTransportTotal() {
+        const isTransport = ($('#vcTransportType').val() === 'Transport');
+        const cost    = Math.max(0, parseFloat($('#vcTransportCost').val()) || 0);
+        const gst     = isTransport ? Math.max(0, parseFloat($('#vcTransportGst').val()) || 0) : 0;
+        const del     = isTransport ? Math.max(0, parseFloat($('#vcTransportDelivery').val()) || 0) : 0;
+        const unload  = Math.max(0, parseFloat($('#vcTransportUnloading').val()) || 0);
+        const doorDel = isTransport ? Math.max(0, parseFloat($('#vcTransportDoorDelivery').val()) || 0) : 0;
+        const gstAmt  = (gst > 0 && cost > 0) ? +(cost * gst / 100).toFixed(2) : 0;
+        const total   = +(cost + gstAmt + del + unload + doorDel).toFixed(2);
+
+        $('#vcTransportTotalDisplay').text('₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        const parts = [];
+        if (cost > 0) parts.push('Transport: ₹' + cost.toFixed(2));
+        if (gstAmt > 0) parts.push('GST (' + gst + '%): ₹' + gstAmt.toFixed(2));
+        if (del > 0) parts.push('Delivery: ₹' + del.toFixed(2));
+        if (unload > 0) parts.push('Unloading: ₹' + unload.toFixed(2));
+        if (doorDel > 0) parts.push('Door Delivery: ₹' + doorDel.toFixed(2));
+        $('#vcTransportBreakdown').text(parts.length > 1 ? parts.join(' + ') : '');
+    }
+
+    function toggleVcTransportFields() {
+        const isTransport = ($('#vcTransportType').val() === 'Transport');
+        $('.vc-transport-only').toggleClass('d-none', !isTransport);
+        if (isTransport) {
+            initVcTransportSelect2();
+        } else {
+            $('#vcTransportGst').val('0');
+            $('#vcTransportDelivery').val('0');
+            $('#vcTransportDoorDelivery').val('0');
+        }
+        updateVcTransportTotal();
+    }
+
+    $('#vcTransportType').on('change', toggleVcTransportFields);
+    $('#vcTransportCost, #vcTransportDelivery, #vcTransportUnloading, #vcTransportDoorDelivery').on('input', updateVcTransportTotal);
+    $('#vcTransportGst').on('change', updateVcTransportTotal);
+    toggleVcTransportFields();
+
+    const vcLrInp  = document.getElementById('vcTransportLrImage');
+    const vcLrPrev = document.getElementById('vcTransportLrPreview');
+    const vcCamBtn = document.getElementById('vcTransportCameraBtn');
+    const vcCamInp = document.getElementById('vcTransportCameraInput');
+    function previewVcLr(file) {
+        if (!file || !vcLrPrev) return;
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            let img = vcLrPrev.querySelector('img');
+            if (!img) {
+                vcLrPrev.innerHTML = '<img src="" alt="Transport LR Preview" class="img-thumbnail" style="max-height: 80px;">';
+                img = vcLrPrev.querySelector('img');
+            }
+            img.src = ev.target.result;
+            vcLrPrev.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+    }
+    if (vcLrInp) {
+        vcLrInp.addEventListener('change', function() {
+            if (this.files && this.files[0]) previewVcLr(this.files[0]);
+        });
+    }
+    if (vcCamBtn && vcCamInp) {
+        vcCamBtn.addEventListener('click', function() { vcCamInp.value = ''; vcCamInp.click(); });
+        vcCamInp.addEventListener('change', function() {
+            if (!this.files || !this.files.length) return;
+            const file = this.files[0];
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                vcLrInp.files = dt.files;
+            } catch (e) {}
+            previewVcLr(file);
+        });
+    }
 });
 </script>
 <?= $this->endSection() ?>

@@ -15,6 +15,9 @@ class VendorCreditModel extends Model
     protected $allowedFields    = [
         'vendor_id', 'credit_note_date', 'bill_id', 'is_inter_state', 'subtotal',
         'discount_amount', 'discount_type', 'shipping_charge', 'roundoff_amount',
+        'transport_type', 'transport_paid_type', 'transport_name', 'transport_cost',
+        'transport_gst', 'transport_delivery_charges', 'transport_unloading_cost',
+        'transport_door_delivery_charges', 'transport_lr_image',
         'adjustment_label', 'adjustment_amount',
         'cgst_amount', 'sgst_amount', 'igst_amount', 'tax_amount',
         'amount', 'balance', 'reference_no', 'notes', 'status', 'used_amount',

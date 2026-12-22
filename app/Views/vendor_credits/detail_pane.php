@@ -141,7 +141,9 @@
             </div>
         </div>
 
-        <!-- Line Items -->
+        <?= view('vendor_credits/_transport_details_card', ['credit' => $credit]) ?>
+
+    <!-- Line Items -->
         <?php
             $vcTotalQty = 0.0;
             if (!empty($credit['items'])) {

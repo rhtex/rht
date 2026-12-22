@@ -222,16 +222,6 @@
                                     <label class="form-label small fw-semibold mb-1">Door Delivery (₹)</label>
                                     <input type="number" step="0.01" min="0" name="transport_door_delivery_charges" id="modalTrDoorDelivery" class="form-control form-control-sm text-end" value="0">
                                 </div>
-                                <div class="col-md-9 modal-tr-only-field d-none">
-                                    <label class="form-label small fw-semibold mb-1">Transport LR Image</label>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <input type="file" name="transport_lr_image" id="modalTrLrInput" class="form-control form-control-sm" accept="image/*">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm d-md-none" id="modalTrLrCameraBtn" title="Take Photo"><i class="fas fa-camera"></i></button>
-                                    </div>
-                                    <div id="modalTrLrPreviewWrap" class="mt-1 d-none">
-                                        <img id="modalTrLrPreview" src="" alt="LR Preview" class="img-thumbnail" style="max-height: 60px;">
-                                    </div>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -592,21 +582,6 @@ function toggleModalTrDetails() {
 $('#modalTrType').on('change', toggleModalTrDetails);
 $('#modalTrCost, #modalTrGst, #modalTrDelivery, #modalTrUnloading, #modalTrDoorDelivery').on('input change', calcModalTrTotal);
 
-$('#modalTrLrCameraBtn').on('click', function () {
-    $('#modalTrLrInput').attr('capture', 'environment').click();
-});
-$('#modalTrLrInput').on('change', function () {
-    const file = this.files && this.files[0];
-    if (file) {
-        const reader = new FileReader();
-        reader.onload = function (ev) {
-            $('#modalTrLrPreview').attr('src', ev.target.result);
-            $('#modalTrLrPreviewWrap').removeClass('d-none');
-        };
-        reader.readAsDataURL(file);
-    }
-});
-
 function openWaybillModal(data) {
     const modal = new bootstrap.Modal(document.getElementById('updateWaybillModal'));
     document.getElementById('waybillInvoiceNumber').textContent = data.invoice_number;
@@ -629,15 +604,6 @@ function openWaybillModal(data) {
     $('#modalTrDelivery').val(data.transport_delivery_charges !== undefined && data.transport_delivery_charges !== null ? data.transport_delivery_charges : '0');
     $('#modalTrUnloading').val(data.transport_unloading_cost !== undefined && data.transport_unloading_cost !== null ? data.transport_unloading_cost : '0');
     $('#modalTrDoorDelivery').val(data.transport_door_delivery_charges !== undefined && data.transport_door_delivery_charges !== null ? data.transport_door_delivery_charges : '0');
-
-    $('#modalTrLrInput').val('');
-    if (data.transport_lr_image) {
-        $('#modalTrLrPreview').attr('src', '<?= base_url() ?>' + String(data.transport_lr_image).replace(/^\/+/, ''));
-        $('#modalTrLrPreviewWrap').removeClass('d-none');
-    } else {
-        $('#modalTrLrPreview').attr('src', '');
-        $('#modalTrLrPreviewWrap').addClass('d-none');
-    }
     toggleModalTrDetails();
 
     const mainImgInput = document.getElementById('modalWaybillImage');

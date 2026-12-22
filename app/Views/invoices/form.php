@@ -429,9 +429,9 @@
                             <?= $fromSO ? 'readonly' : '' ?>>
                     </div>
                     <div class="col-sm-4">
-                        <label class="form-label">Selection Type</label>
-                        <select name="selection_type" class="form-select">
-                            <option value="">-- None --</option>
+                        <label class="form-label">Selection Type <span class="text-danger">*</span></label>
+                        <select name="selection_type" class="form-select" required>
+                            <option value="">-- Select Selection Type --</option>
                             <option value="Personal Selection" <?= ($selectionType == 'Personal Selection') ? 'selected' : '' ?>>Personal Selection</option>
                             <option value="Company Selection" <?= ($selectionType == 'Company Selection') ? 'selected' : '' ?>>Company Selection</option>
                             <option value="Whatsapp Selection" <?= ($selectionType == 'Whatsapp Selection') ? 'selected' : '' ?>>Whatsapp Selection</option>

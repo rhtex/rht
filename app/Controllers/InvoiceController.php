@@ -423,6 +423,11 @@ class InvoiceController extends BaseController
 
     public function store()
     {
+        $selType = trim((string) ($this->request->getPost('selection_type') ?? ''));
+        if (!in_array($selType, ['Personal Selection', 'Company Selection', 'Whatsapp Selection', 'Online Selection'], true)) {
+            return redirect()->back()->withInput()->with('error', 'Please select a Selection Type.');
+        }
+
         $db = \Config\Database::connect();
         $db->transStart();
 
@@ -659,6 +664,11 @@ class InvoiceController extends BaseController
 
     public function update($id)
     {
+        $selType = trim((string) ($this->request->getPost('selection_type') ?? ''));
+        if (!in_array($selType, ['Personal Selection', 'Company Selection', 'Whatsapp Selection', 'Online Selection'], true)) {
+            return redirect()->back()->withInput()->with('error', 'Please select a Selection Type.');
+        }
+
         $db = \Config\Database::connect();
         $db->transStart();
 

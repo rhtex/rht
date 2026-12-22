@@ -49,7 +49,12 @@ class BillController extends BaseController
             $db->query("ALTER TABLE `bills` ADD COLUMN `transport_type` VARCHAR(40) NULL DEFAULT 'Vendor Delivery' AFTER `shipping_charge`");
         }
         if (!$db->fieldExists('transport_paid_type', 'bills')) {
-            $db->query("ALTER TABLE `bills` ADD COLUMN `transport_paid_type` VARCHAR(20) NULL DEFAULT NULL AFTER `transport_type`");
+            $db->query("ALTER TABLE `bills` ADD COLUMN `transport_paid_type` VARCHAR(40) NULL DEFAULT NULL AFTER `transport_type`");
+        } else {
+            $col = $db->query("SHOW COLUMNS FROM `bills` LIKE 'transport_paid_type'")->getRowArray();
+            if ($col && str_contains(strtolower((string) ($col['Type'] ?? '')), 'varchar(20)')) {
+                $db->query("ALTER TABLE `bills` MODIFY COLUMN `transport_paid_type` VARCHAR(40) NULL DEFAULT NULL");
+            }
         }
         if (!$db->fieldExists('transport_name', 'bills')) {
             $db->query("ALTER TABLE `bills` ADD COLUMN `transport_name` VARCHAR(150) NULL DEFAULT NULL AFTER `transport_type`");
@@ -85,7 +90,7 @@ class BillController extends BaseController
     {
         $tType     = trim((string) ($this->request->getPost('transport_type') ?? ''));
         $tPaidType = trim((string) ($this->request->getPost('transport_paid_type') ?? ''));
-        if (!in_array($tPaidType, ['Topay', 'Paid', 'Credit'], true)) {
+        if (!in_array($tPaidType, ['Topay (Company Paid)', 'Paid (Vendor Paid)'], true)) {
             $tPaidType = null;
         }
 
@@ -152,8 +157,8 @@ class BillController extends BaseController
             ->where('category', 'Transport Cost')
             ->first();
 
-        // Only Paid and Credit transport charges are recorded as Expense
-        if ($totalAmt <= 0 || !in_array($tPaidType, ['Paid', 'Credit'], true)) {
+        // Only Topay (Company Paid) transport charges are recorded as Expense
+        if ($totalAmt <= 0 || $tPaidType !== 'Topay (Company Paid)') {
             if ($existing) {
                 $expenseModel->delete((int) $existing['id']);
             }
@@ -211,7 +216,7 @@ class BillController extends BaseController
             'roundoff_amount'  => 0.0,
             'amount'           => $totalAmt,
             'description'      => $desc,
-            'payment_mode'     => $tPaidType === 'Credit' ? 'Credit' : 'Cash',
+            'payment_mode'     => 'Cash',
             'bank_account_id'  => null,
             'reference_number' => $refKey,
             'updated_by'       => $userId,

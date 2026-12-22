@@ -600,9 +600,8 @@
                             <label class="form-label">Paid Type</label>
                             <select name="transport_paid_type" id="billTransportPaidType" class="form-select form-select-sm no-select2">
                                 <option value="">-- Select Paid Type --</option>
-                                <option value="Topay" <?= $selTrPaidType === 'Topay' ? 'selected' : '' ?>>Topay</option>
-                                <option value="Paid" <?= $selTrPaidType === 'Paid' ? 'selected' : '' ?>>Paid</option>
-                                <option value="Credit" <?= $selTrPaidType === 'Credit' ? 'selected' : '' ?>>Credit</option>
+                                <option value="Topay (Company Paid)" <?= in_array($selTrPaidType, ['Topay (Company Paid)', 'Topay'], true) ? 'selected' : '' ?>>Topay (Company Paid)</option>
+                                <option value="Paid (Vendor Paid)" <?= in_array($selTrPaidType, ['Paid (Vendor Paid)', 'Paid'], true) ? 'selected' : '' ?>>Paid (Vendor Paid)</option>
                             </select>
                         </div>
                         <div class="col-12 col-sm-6 col-md-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">

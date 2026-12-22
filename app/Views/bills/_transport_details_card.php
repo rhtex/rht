@@ -28,7 +28,7 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                 <div class="col-6 col-md-2">
                     <div class="text-muted">Paid Type</div>
                     <div class="fw-semibold">
-                        <span class="badge <?= in_array($trPaidType, ['Paid', 'Credit'], true) ? 'bg-success' : 'bg-secondary' ?>"><?= esc($trPaidType) ?></span>
+                        <span class="badge <?= $trPaidType === 'Topay (Company Paid)' ? 'bg-success' : 'bg-secondary' ?>"><?= esc($trPaidType) ?></span>
                     </div>
                 </div>
             <?php endif; ?>

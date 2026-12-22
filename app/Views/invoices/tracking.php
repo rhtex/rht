@@ -192,7 +192,12 @@
                                             ?>
                                             <option value="<?= esc($empName) ?>"><?= esc($empLabel) ?></option>
                                         <?php endforeach; ?>
+                                        <option value="Others">Others</option>
                                     </select>
+                                </div>
+                                <div class="col-md-4 d-none" id="modalTrMovementPersonOtherWrap">
+                                    <label class="form-label small fw-semibold mb-1">Movement Person Name</label>
+                                    <input type="text" name="transport_movement_person_other" id="modalTrMovementPersonOther" class="form-control form-control-sm" placeholder="Enter name manually">
                                 </div>
                                 <div class="col-md-3 modal-tr-only-field d-none">
                                     <label class="form-label small fw-semibold mb-1">Transport Cost (₹)</label>
@@ -628,7 +633,17 @@ function toggleModalTrDetails() {
     calcModalTrTotal();
 }
 
+function toggleModalMovementPersonOther() {
+    if ($('#modalTrMovementPerson').val() === 'Others') {
+        $('#modalTrMovementPersonOtherWrap').removeClass('d-none');
+    } else {
+        $('#modalTrMovementPersonOtherWrap').addClass('d-none');
+        $('#modalTrMovementPersonOther').val('');
+    }
+}
+
 $('#modalTrType').on('change', toggleModalTrDetails);
+$('#modalTrMovementPerson').on('change', toggleModalMovementPersonOther);
 $('#modalTrCost, #modalTrGst, #modalTrDelivery, #modalTrMovement, #modalTrDoorDelivery').on('input change', calcModalTrTotal);
 
 function openWaybillModal(data) {
@@ -654,9 +669,13 @@ function openWaybillModal(data) {
     $('#modalTrMovement').val(data.transport_movement_cost !== undefined && data.transport_movement_cost !== null ? data.transport_movement_cost : '0');
     const mpVal = data.transport_movement_person || '';
     if (mpVal && $('#modalTrMovementPerson option[value="' + mpVal.replace(/"/g, '\\"') + '"]').length === 0) {
-        $('#modalTrMovementPerson').append(new Option(mpVal, mpVal, true, true));
+        $('#modalTrMovementPerson').val('Others').trigger('change');
+        $('#modalTrMovementPersonOther').val(mpVal);
+    } else {
+        $('#modalTrMovementPerson').val(mpVal).trigger('change');
+        $('#modalTrMovementPersonOther').val('');
     }
-    $('#modalTrMovementPerson').val(mpVal).trigger('change');
+    toggleModalMovementPersonOther();
     $('#modalTrDoorDelivery').val(data.transport_door_delivery_charges !== undefined && data.transport_door_delivery_charges !== null ? data.transport_door_delivery_charges : '0');
     $('#modalTrRemarks').val(data.transport_remarks || '');
     toggleModalTrDetails();

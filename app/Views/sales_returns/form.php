@@ -260,7 +260,12 @@
                                     ?>
                                     <option value="<?= esc($empName) ?>" <?= $trMovePerson === $empName ? 'selected' : '' ?>><?= esc($empLabel) ?></option>
                                 <?php endforeach; ?>
+                                <option value="Others" <?= $trMovePerson === 'Others' ? 'selected' : '' ?>>Others</option>
                             </select>
+                        </div>
+                        <div class="col-md-3 <?= $trMovePerson === 'Others' ? '' : 'd-none' ?>" id="srTransportMovementPersonOtherWrap">
+                            <label class="form-label small fw-semibold mb-1">Movement Person Name</label>
+                            <input type="text" name="transport_movement_person_other" id="srTransportMovementPersonOther" class="form-control form-control-sm" placeholder="Enter name manually" value="<?= esc(old('transport_movement_person_other', '')) ?>">
                         </div>
                         <div class="col-md-3 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Transport Cost (₹)</label>
@@ -1043,7 +1048,17 @@
             calcSrTransportTotal();
         }
 
+        function toggleSrMovementPersonOther() {
+            if ($('#srTransportMovementPerson').val() === 'Others') {
+                $('#srTransportMovementPersonOtherWrap').removeClass('d-none');
+            } else {
+                $('#srTransportMovementPersonOtherWrap').addClass('d-none');
+                $('#srTransportMovementPersonOther').val('');
+            }
+        }
+
         $('#srTransportType').on('change', toggleSrTransportDetails);
+        $('#srTransportMovementPerson').on('change', toggleSrMovementPersonOther);
         $('#srTransportCost, #srTransportGst, #srTransportDelivery, #srTransportMovement, #srTransportDoorDelivery').on('input change', calcSrTransportTotal);
 
         $('#srTransportLrCameraBtn').on('click', function () {
@@ -1062,6 +1077,7 @@
         });
 
         toggleSrTransportDetails();
+        toggleSrMovementPersonOther();
     });
 </script>
 <?= $this->endSection() ?>

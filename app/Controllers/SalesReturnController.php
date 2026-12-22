@@ -76,6 +76,10 @@ class SalesReturnController extends BaseController
         }
 
         $tMovement  = max(0.0, (float) ($this->request->getPost('transport_movement_cost') ?? 0));
+        $mpVal      = trim((string) ($this->request->getPost('transport_movement_person') ?? ''));
+        if ($mpVal === 'Others') {
+            $mpVal = trim((string) ($this->request->getPost('transport_movement_person_other') ?? ''));
+        }
         $data = [
             'transport_type'                  => $tType,
             'transport_paid_type'             => $tPaidType,
@@ -84,7 +88,7 @@ class SalesReturnController extends BaseController
             'transport_gst'                   => 0.00,
             'transport_delivery_charges'      => 0.00,
             'transport_movement_cost'         => round($tMovement, 2),
-            'transport_movement_person'       => trim((string) ($this->request->getPost('transport_movement_person') ?? '')) ?: null,
+            'transport_movement_person'       => $mpVal !== '' ? $mpVal : null,
             'transport_door_delivery_charges' => 0.00,
             'transport_lr_image'              => null,
         ];

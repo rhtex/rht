@@ -352,7 +352,7 @@
                     </select>
                 </div>
                 <div class="card-body d-flex flex-column p-3">
-                    <div style="position: relative; height: 185px; width: 100%; flex: 0 0 auto;">
+                    <div style="position: relative; height: 200px; width: 100%; flex: 0 0 auto; padding: 4px;">
                         <canvas id="categoryDoughnutChart"></canvas>
                     </div>
                     <div id="revCatLegend" class="mt-3" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 6px; width: 100%;"></div>
@@ -371,7 +371,7 @@
                     </select>
                 </div>
                 <div class="card-body d-flex flex-column p-3">
-                    <div style="position: relative; height: 185px; width: 100%; flex: 0 0 auto;">
+                    <div style="position: relative; height: 200px; width: 100%; flex: 0 0 auto; padding: 4px;">
                         <canvas id="purchaseCategoryDoughnutChart"></canvas>
                     </div>
                     <div id="purCatLegend" class="mt-3" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 6px; width: 100%;"></div>
@@ -390,7 +390,7 @@
                     </select>
                 </div>
                 <div class="card-body d-flex flex-column p-3">
-                    <div style="position: relative; height: 185px; width: 100%; flex: 0 0 auto;">
+                    <div style="position: relative; height: 200px; width: 100%; flex: 0 0 auto; padding: 4px;">
                         <canvas id="expenseCategoryDoughnutChart"></canvas>
                     </div>
                     <div id="expCatLegend" class="mt-3" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 6px; width: 100%;"></div>
@@ -702,9 +702,18 @@
                 }]
             },
             options: {
-                responsive: true, maintainAspectRatio: false, cutout: '70%',
+                responsive: true, maintainAspectRatio: false, cutout: '68%',
+                layout: { padding: 10 },
                 plugins: {
-                    legend: { display: false }
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) {
+                                const val = parseFloat(ctx.parsed || 0);
+                                return ' ' + ctx.label + ': ₹' + val.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+                            }
+                        }
+                    }
                 }
             }
         });
@@ -725,9 +734,18 @@
                     }]
                 },
                 options: {
-                    responsive: true, maintainAspectRatio: false, cutout: '70%',
+                    responsive: true, maintainAspectRatio: false, cutout: '68%',
+                    layout: { padding: 10 },
                     plugins: {
-                        legend: { display: false }
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(ctx) {
+                                    const val = parseFloat(ctx.parsed || 0);
+                                    return ' ' + ctx.label + ': ₹' + val.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+                                }
+                            }
+                        }
                     }
                 }
             });
@@ -749,9 +767,18 @@
                     }]
                 },
                 options: {
-                    responsive: true, maintainAspectRatio: false, cutout: '70%',
+                    responsive: true, maintainAspectRatio: false, cutout: '68%',
+                    layout: { padding: 10 },
                     plugins: {
-                        legend: { display: false }
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(ctx) {
+                                    const val = parseFloat(ctx.parsed || 0);
+                                    return ' ' + ctx.label + ': ₹' + val.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+                                }
+                            }
+                        }
                     }
                 }
             });

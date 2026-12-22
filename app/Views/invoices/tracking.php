@@ -199,6 +199,26 @@
                                     <label class="form-label small fw-semibold mb-1">Movement Person Name</label>
                                     <input type="text" name="transport_movement_person_other" id="modalTrMovementPersonOther" class="form-control form-control-sm" placeholder="Enter name manually">
                                 </div>
+                                <div class="col-md-4 modal-tr-selected-field d-none">
+                                    <label class="form-label small fw-semibold mb-1">Movement Vehicle</label>
+                                    <select name="transport_movement_vehicle" id="modalTrMovementVehicle" class="form-select form-select-sm no-select2">
+                                        <option value="">-- Select Vehicle --</option>
+                                        <?php foreach ($vehicles ?? [] as $veh): ?>
+                                            <?php
+                                                $vNum = trim((string) ($veh['vehicle_number'] ?? ''));
+                                                if ($vNum === '') continue;
+                                                $vName = trim((string) ($veh['vehicle_name'] ?? ''));
+                                                $vLabel = $vNum . ($vName !== '' ? ' (' . $vName . ')' : '');
+                                            ?>
+                                            <option value="<?= esc($vNum) ?>"><?= esc($vLabel) ?></option>
+                                        <?php endforeach; ?>
+                                        <option value="Others">Others</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 d-none" id="modalTrMovementVehicleOtherWrap">
+                                    <label class="form-label small fw-semibold mb-1">Vehicle Number</label>
+                                    <input type="text" name="transport_movement_vehicle_other" id="modalTrMovementVehicleOther" class="form-control form-control-sm" placeholder="Enter vehicle number">
+                                </div>
                                 <div class="col-md-3 modal-tr-only-field d-none">
                                     <label class="form-label small fw-semibold mb-1">Transport Cost (₹)</label>
                                     <input type="number" step="0.01" min="0" name="transport_cost" id="modalTrCost" class="form-control form-control-sm text-end" value="0">
@@ -518,6 +538,7 @@ function openTrackingDetailModal(data) {
                             ${data.transport_type === 'Transport' ? `<tr><th class="text-muted">Transport Cost</th><td>₹${parseFloat(data.transport_cost || 0).toFixed(2)}</td></tr><tr><th class="text-muted">GST / Delivery / Door</th><td>${parseFloat(data.transport_gst || 0)}% / ₹${parseFloat(data.transport_delivery_charges || 0).toFixed(2)} / ₹${parseFloat(data.transport_door_delivery_charges || 0).toFixed(2)}</td></tr>` : ''}
                             ${parseFloat(data.transport_movement_cost || 0) > 0 ? `<tr><th class="text-muted">Movement Cost</th><td>₹${parseFloat(data.transport_movement_cost || 0).toFixed(2)}</td></tr>` : ''}
                             ${data.transport_movement_person ? `<tr><th class="text-muted">Movement Person</th><td>${escTrackingHtml(data.transport_movement_person)}</td></tr>` : ''}
+                            ${data.transport_movement_vehicle ? `<tr><th class="text-muted">Movement Vehicle</th><td>${escTrackingHtml(data.transport_movement_vehicle)}</td></tr>` : ''}
                             ${data.transport_remarks ? `<tr><th class="text-muted">Remarks</th><td>${escTrackingHtml(data.transport_remarks)}</td></tr>` : ''}
                             <tr><th class="text-muted">Total Transport</th><td class="fw-bold text-primary">₹${(
                                 (data.transport_type === 'Transport' ? (parseFloat(data.transport_cost || 0) + (parseFloat(data.transport_cost || 0) * parseFloat(data.transport_gst || 0) / 100) + parseFloat(data.transport_delivery_charges || 0) + parseFloat(data.transport_door_delivery_charges || 0)) : 0) +
@@ -596,6 +617,15 @@ function initModalMovementPersonSelect2IfVisible() {
             dropdownParent: $('#updateWaybillModal')
         });
     }
+    if ($.fn.select2 && !$('#modalTrMovementVehicle').hasClass('select2-hidden-accessible')) {
+        $('#modalTrMovementVehicle').select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            allowClear: true,
+            placeholder: '-- Select Vehicle --',
+            dropdownParent: $('#updateWaybillModal')
+        });
+    }
 }
 
 function calcModalTrTotal() {
@@ -621,6 +651,7 @@ function toggleModalTrDetails() {
         initModalTrSelect2IfVisible();
         initModalMovementPersonSelect2IfVisible();
         toggleModalMovementPersonOther();
+        toggleModalMovementVehicleOther();
     } else if (tType) {
         $('.modal-tr-selected-field').removeClass('d-none');
         $('.modal-tr-only-field').addClass('d-none');
@@ -629,10 +660,12 @@ function toggleModalTrDetails() {
         $('#modalRemarksWrap').removeClass('d-none');
         initModalMovementPersonSelect2IfVisible();
         toggleModalMovementPersonOther();
+        toggleModalMovementVehicleOther();
     } else {
         $('.modal-tr-selected-field').addClass('d-none');
         $('.modal-tr-only-field').addClass('d-none');
         $('#modalTrMovementPersonOtherWrap').addClass('d-none');
+        $('#modalTrMovementVehicleOtherWrap').addClass('d-none');
         $('#modalWaybillFieldsWrap').addClass('d-none');
         $('#modalWaybillNumber, #modalWaybillDate').prop('required', false);
         $('#modalRemarksWrap').addClass('d-none');
@@ -649,8 +682,18 @@ function toggleModalMovementPersonOther() {
     }
 }
 
+function toggleModalMovementVehicleOther() {
+    if ($('#modalTrType').val() && $('#modalTrMovementVehicle').val() === 'Others') {
+        $('#modalTrMovementVehicleOtherWrap').removeClass('d-none');
+    } else {
+        $('#modalTrMovementVehicleOtherWrap').addClass('d-none');
+        $('#modalTrMovementVehicleOther').val('');
+    }
+}
+
 $('#modalTrType').on('change', toggleModalTrDetails);
 $('#modalTrMovementPerson').on('change', toggleModalMovementPersonOther);
+$('#modalTrMovementVehicle').on('change', toggleModalMovementVehicleOther);
 $('#modalTrCost, #modalTrGst, #modalTrDelivery, #modalTrMovement, #modalTrDoorDelivery').on('input change', calcModalTrTotal);
 
 function openWaybillModal(data) {
@@ -683,6 +726,15 @@ function openWaybillModal(data) {
         $('#modalTrMovementPersonOther').val('');
     }
     toggleModalMovementPersonOther();
+    const mvVal = data.transport_movement_vehicle || '';
+    if (mvVal && $('#modalTrMovementVehicle option[value="' + mvVal.replace(/"/g, '\\"') + '"]').length === 0) {
+        $('#modalTrMovementVehicle').val('Others').trigger('change');
+        $('#modalTrMovementVehicleOther').val(mvVal);
+    } else {
+        $('#modalTrMovementVehicle').val(mvVal).trigger('change');
+        $('#modalTrMovementVehicleOther').val('');
+    }
+    toggleModalMovementVehicleOther();
     $('#modalTrDoorDelivery').val(data.transport_door_delivery_charges !== undefined && data.transport_door_delivery_charges !== null ? data.transport_door_delivery_charges : '0');
     $('#modalTrRemarks').val(data.transport_remarks || '');
     toggleModalTrDetails();

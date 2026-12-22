@@ -205,6 +205,7 @@
             $trDelivery     = old('transport_delivery_charges', '0');
             $trMovement     = old('transport_movement_cost', '0');
             $trMovePerson   = old('transport_movement_person', '');
+            $trMoveVehicle  = old('transport_movement_vehicle', '');
             $trDoorDelivery = old('transport_door_delivery_charges', '0');
             ?>
             <!-- Transport & Delivery Details -->
@@ -266,6 +267,26 @@
                         <div class="col-md-3 <?= $trMovePerson === 'Others' ? '' : 'd-none' ?>" id="srTransportMovementPersonOtherWrap">
                             <label class="form-label small fw-semibold mb-1">Movement Person Name</label>
                             <input type="text" name="transport_movement_person_other" id="srTransportMovementPersonOther" class="form-control form-control-sm" placeholder="Enter name manually" value="<?= esc(old('transport_movement_person_other', '')) ?>">
+                        </div>
+                        <div class="col-md-3 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
+                            <label class="form-label small fw-semibold mb-1">Movement Vehicle</label>
+                            <select name="transport_movement_vehicle" id="srTransportMovementVehicle" class="form-select form-select-sm no-select2">
+                                <option value="">-- Select Vehicle --</option>
+                                <?php foreach ($vehicles ?? [] as $veh): ?>
+                                    <?php
+                                        $vNum = trim((string) ($veh['vehicle_number'] ?? ''));
+                                        if ($vNum === '') continue;
+                                        $vName = trim((string) ($veh['vehicle_name'] ?? ''));
+                                        $vLabel = $vNum . ($vName !== '' ? ' (' . $vName . ')' : '');
+                                    ?>
+                                    <option value="<?= esc($vNum) ?>" <?= $trMoveVehicle === $vNum ? 'selected' : '' ?>><?= esc($vLabel) ?></option>
+                                <?php endforeach; ?>
+                                <option value="Others" <?= $trMoveVehicle === 'Others' ? 'selected' : '' ?>>Others</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 <?= $trMoveVehicle === 'Others' ? '' : 'd-none' ?>" id="srTransportMovementVehicleOtherWrap">
+                            <label class="form-label small fw-semibold mb-1">Vehicle Number</label>
+                            <input type="text" name="transport_movement_vehicle_other" id="srTransportMovementVehicleOther" class="form-control form-control-sm" placeholder="Enter vehicle number" value="<?= esc(old('transport_movement_vehicle_other', '')) ?>">
                         </div>
                         <div class="col-md-3 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Transport Cost (₹)</label>
@@ -1022,6 +1043,14 @@
                     placeholder: '-- Select Employee --'
                 });
             }
+            if ($.fn.select2 && !$('#srTransportMovementVehicle').hasClass('select2-hidden-accessible')) {
+                $('#srTransportMovementVehicle').select2({
+                    theme: 'bootstrap-5',
+                    width: '100%',
+                    allowClear: true,
+                    placeholder: '-- Select Vehicle --'
+                });
+            }
         }
 
         function calcSrTransportTotal() {
@@ -1044,15 +1073,18 @@
                 initSrTransportSelect2IfVisible();
                 initSrMovementPersonSelect2IfVisible();
                 toggleSrMovementPersonOther();
+                toggleSrMovementVehicleOther();
             } else if (tType) {
                 $('.sr-tr-selected-field').removeClass('d-none');
                 $('.sr-transport-only-field').addClass('d-none');
                 initSrMovementPersonSelect2IfVisible();
                 toggleSrMovementPersonOther();
+                toggleSrMovementVehicleOther();
             } else {
                 $('.sr-tr-selected-field').addClass('d-none');
                 $('.sr-transport-only-field').addClass('d-none');
                 $('#srTransportMovementPersonOtherWrap').addClass('d-none');
+                $('#srTransportMovementVehicleOtherWrap').addClass('d-none');
             }
             calcSrTransportTotal();
         }
@@ -1066,8 +1098,18 @@
             }
         }
 
+        function toggleSrMovementVehicleOther() {
+            if ($('#srTransportType').val() && $('#srTransportMovementVehicle').val() === 'Others') {
+                $('#srTransportMovementVehicleOtherWrap').removeClass('d-none');
+            } else {
+                $('#srTransportMovementVehicleOtherWrap').addClass('d-none');
+                $('#srTransportMovementVehicleOther').val('');
+            }
+        }
+
         $('#srTransportType').on('change', toggleSrTransportDetails);
         $('#srTransportMovementPerson').on('change', toggleSrMovementPersonOther);
+        $('#srTransportMovementVehicle').on('change', toggleSrMovementVehicleOther);
         $('#srTransportCost, #srTransportGst, #srTransportDelivery, #srTransportMovement, #srTransportDoorDelivery').on('input change', calcSrTransportTotal);
 
         $('#srTransportLrCameraBtn').on('click', function () {
@@ -1087,6 +1129,7 @@
 
         toggleSrTransportDetails();
         toggleSrMovementPersonOther();
+        toggleSrMovementVehicleOther();
     });
 </script>
 <?= $this->endSection() ?>

@@ -63,6 +63,12 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                     <div class="fw-semibold"><?= esc($invoice['transport_movement_person']) ?></div>
                 </div>
             <?php endif; ?>
+            <?php if (!empty($invoice['transport_movement_vehicle'])): ?>
+                <div class="col-6 col-md-2">
+                    <div class="text-muted">Movement Vehicle</div>
+                    <div class="fw-semibold"><?= esc($invoice['transport_movement_vehicle']) ?></div>
+                </div>
+            <?php endif; ?>
             <?php if ($trMove > 0): ?>
                 <div class="col-6 col-md-2">
                     <div class="text-muted">Movement Cost</div>

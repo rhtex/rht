@@ -141,12 +141,13 @@
                 </div>
                 <div class="modal-body">
                     <!-- Transport & Delivery Details -->
-                    <div class="card border shadow-none mb-3 bg-light-subtle">
+                    <div class="card border shadow-none mb-3">
                         <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
                             <span class="fw-bold small text-uppercase"><i class="fas fa-truck text-primary me-1"></i> Transport &amp; Delivery Details</span>
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="modalTrTotalBadge">Total: ₹0.00</span>
+                            <span class="badge bg-primary text-white fs-6 fw-semibold modal-tr-selected-field d-none" id="modalTrTotalBadge">Total: ₹0.00</span>
                         </div>
-                        <div class="card-body py-2">
+                        <div class="card-body p-3">
+                            <!-- Section 1: Transport & Movement -->
                             <div class="row g-2 align-items-end">
                                 <div class="col-md-4">
                                     <label class="form-label small fw-semibold mb-1">Transport Type <span class="text-danger">*</span></label>
@@ -219,37 +220,58 @@
                                     <label class="form-label small fw-semibold mb-1">Vehicle Number</label>
                                     <input type="text" name="transport_movement_vehicle_other" id="modalTrMovementVehicleOther" class="form-control form-control-sm" placeholder="Enter vehicle number">
                                 </div>
-                                <div class="col-md-3 modal-tr-only-field d-none">
-                                    <label class="form-label small fw-semibold mb-1">Transport Cost (₹)</label>
-                                    <input type="number" step="0.01" min="0" name="transport_cost" id="modalTrCost" class="form-control form-control-sm text-end" value="0">
-                                </div>
-                                <div class="col-md-3 modal-tr-only-field d-none">
-                                    <label class="form-label small fw-semibold mb-1">Transport GST (%)</label>
-                                    <select name="transport_gst" id="modalTrGst" class="form-select form-select-sm no-select2">
-                                        <?php foreach ([0, 5, 12, 18, 28] as $g): ?>
-                                            <option value="<?= $g ?>"><?= $g ?>%</option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="col-md-3 modal-tr-only-field d-none">
-                                    <label class="form-label small fw-semibold mb-1">Delivery Charges (₹)</label>
-                                    <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="modalTrDelivery" class="form-control form-control-sm text-end" value="0">
-                                </div>
-                                <div class="col-md-3 modal-tr-selected-field d-none">
-                                    <label class="form-label small fw-semibold mb-1">Movement Cost (₹)</label>
-                                    <input type="number" step="0.01" min="0" name="transport_movement_cost" id="modalTrMovement" class="form-control form-control-sm text-end" value="0">
-                                </div>
-                                <div class="col-md-3 modal-tr-only-field d-none">
-                                    <label class="form-label small fw-semibold mb-1">Door Delivery (₹)</label>
-                                    <input type="number" step="0.01" min="0" name="transport_door_delivery_charges" id="modalTrDoorDelivery" class="form-control form-control-sm text-end" value="0">
+                            </div>
+
+                            <!-- Section 2: Charges -->
+                            <div class="modal-tr-selected-field d-none mt-3 pt-2 border-top">
+                                <div class="small fw-bold text-muted text-uppercase mb-2"><i class="fas fa-rupee-sign me-1"></i> Charges</div>
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-6 col-md-3 modal-tr-only-field d-none">
+                                        <label class="form-label small fw-semibold mb-1">Transport Cost</label>
+                                        <div class="input-group input-group-sm">
+                                            <span class="input-group-text">₹</span>
+                                            <input type="number" step="0.01" min="0" name="transport_cost" id="modalTrCost" class="form-control text-end" value="0">
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-2 modal-tr-only-field d-none">
+                                        <label class="form-label small fw-semibold mb-1">GST %</label>
+                                        <select name="transport_gst" id="modalTrGst" class="form-select form-select-sm no-select2">
+                                            <?php foreach ([0, 5, 12, 18, 28] as $g): ?>
+                                                <option value="<?= $g ?>"><?= $g ?>%</option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-md-2 modal-tr-only-field d-none">
+                                        <label class="form-label small fw-semibold mb-1">Delivery</label>
+                                        <div class="input-group input-group-sm">
+                                            <span class="input-group-text">₹</span>
+                                            <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="modalTrDelivery" class="form-control text-end" value="0">
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-2 modal-tr-only-field d-none">
+                                        <label class="form-label small fw-semibold mb-1">Door Delivery</label>
+                                        <div class="input-group input-group-sm">
+                                            <span class="input-group-text">₹</span>
+                                            <input type="number" step="0.01" min="0" name="transport_door_delivery_charges" id="modalTrDoorDelivery" class="form-control text-end" value="0">
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-3 modal-tr-selected-field d-none">
+                                        <label class="form-label small fw-semibold mb-1">Movement Cost</label>
+                                        <div class="input-group input-group-sm">
+                                            <span class="input-group-text">₹</span>
+                                            <input type="number" step="0.01" min="0" name="transport_movement_cost" id="modalTrMovement" class="form-control text-end" value="0">
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
+                            <!-- Section 3A: Waybill Details (Transport only) -->
                             <div id="modalWaybillFieldsWrap" class="d-none mt-3 pt-2 border-top">
+                                <div class="small fw-bold text-muted text-uppercase mb-2"><i class="fas fa-receipt me-1"></i> Waybill / LR Details</div>
                                 <div class="row g-2">
                                     <div class="col-md-6">
                                         <label class="form-label small fw-semibold mb-1">Waybill / LR Number <span class="text-danger">*</span></label>
-                                        <input type="text" name="waybill_number" id="modalWaybillNumber" class="form-control form-control-sm">
+                                        <input type="text" name="waybill_number" id="modalWaybillNumber" class="form-control form-control-sm" placeholder="Enter Waybill / LR No.">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label small fw-semibold mb-1">Waybill Date <span class="text-danger">*</span></label>
@@ -269,8 +291,9 @@
                                 </div>
                             </div>
 
+                            <!-- Section 3B: Remarks (Customer Pickup / Company Delivery) -->
                             <div id="modalRemarksWrap" class="d-none mt-3 pt-2 border-top">
-                                <label class="form-label small fw-semibold mb-1">Remarks</label>
+                                <label class="form-label small fw-semibold mb-1"><i class="fas fa-comment-alt me-1"></i> Remarks</label>
                                 <textarea name="transport_remarks" id="modalTrRemarks" rows="2" class="form-control form-control-sm" placeholder="Enter pickup / delivery remarks..."></textarea>
                             </div>
                         </div>

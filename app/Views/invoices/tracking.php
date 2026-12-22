@@ -6,16 +6,29 @@
 <div class="container-fluid">
     <div class="row mb-2">
         <div class="col-sm-6">
-            <h1 class="m-0 text-dark"><?= lang('App.invoice_tracking') ?></h1>
+            <h1 class="m-0 text-dark">Sales Tracking</h1>
         </div>
         <div class="col-sm-6">
             <ol class="breadcrumb float-sm-end">
                 <li class="breadcrumb-item"><a href="<?= base_url('dashboard') ?>">Home</a></li>
                 <li class="breadcrumb-item"><a href="<?= base_url('invoices') ?>">Invoices</a></li>
-                <li class="breadcrumb-item active"><?= lang('App.invoice_tracking') ?></li>
+                <li class="breadcrumb-item active">Tracking</li>
             </ol>
         </div>
     </div>
+
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link active fw-semibold" href="<?= site_url('invoices/tracking') ?>">
+                <i class="fas fa-truck-loading text-info me-1"></i> <?= lang('App.invoice_tracking') ?>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link fw-semibold" href="<?= site_url('invoices/doc-tracking') ?>">
+                <i class="fas fa-file-contract text-warning me-1"></i> <?= lang('App.invoice_doc_tracking') ?>
+            </a>
+        </li>
+    </ul>
 
     <!-- Filters -->
     <?php $hasActiveFilters = !empty($filters['customer_id']) || (!empty($filters['delivery_status']) && $filters['delivery_status'] !== 'pending_active') || !empty($filters['search']); ?>

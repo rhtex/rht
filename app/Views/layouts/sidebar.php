@@ -133,15 +133,9 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                             <?= $quickAdd('invoices/create', 'invoice.create', 'New Invoice') ?>
                         </li>
                         <li class="nav-item">
-                            <a href="<?= site_url('invoices/tracking') ?>" class="nav-link">
+                            <a href="<?= site_url('invoices/tracking') ?>" class="nav-link <?= ($segment1 === 'invoices' && in_array($segment2, ['tracking', 'doc-tracking'], true)) ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-truck-loading text-info"></i>
-                                <p><?= lang("App.invoice_tracking") ?></p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="<?= site_url('invoices/doc-tracking') ?>" class="nav-link">
-                                <i class="nav-icon fas fa-file-contract text-warning"></i>
-                                <p><?= lang("App.invoice_doc_tracking") ?></p>
+                                <p>Tracking</p>
                             </a>
                         </li>
                         <li class="nav-item">

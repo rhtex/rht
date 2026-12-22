@@ -176,7 +176,7 @@
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <div class="col-md-4 modal-non-tr-field d-none">
+                                <div class="col-md-4">
                                     <label class="form-label small fw-semibold mb-1">Movement Person</label>
                                     <select name="transport_movement_person" id="modalTrMovementPerson" class="form-select form-select-sm no-select2">
                                         <option value="">-- Select Employee --</option>
@@ -582,8 +582,7 @@ function initModalTrSelect2IfVisible() {
 }
 
 function initModalMovementPersonSelect2IfVisible() {
-    const tType = $('#modalTrType').val();
-    if ((tType === 'Customer Pickup' || tType === 'Company Delivery') && $.fn.select2 && !$('#modalTrMovementPerson').hasClass('select2-hidden-accessible')) {
+    if ($.fn.select2 && !$('#modalTrMovementPerson').hasClass('select2-hidden-accessible')) {
         $('#modalTrMovementPerson').select2({
             theme: 'bootstrap-5',
             width: '100%',
@@ -608,23 +607,20 @@ function calcModalTrTotal() {
 
 function toggleModalTrDetails() {
     const tType = $('#modalTrType').val();
+    initModalMovementPersonSelect2IfVisible();
     if (tType === 'Transport') {
         $('.modal-tr-only-field').removeClass('d-none');
-        $('.modal-non-tr-field').addClass('d-none');
         $('#modalWaybillFieldsWrap').removeClass('d-none');
         $('#modalWaybillNumber, #modalWaybillDate').prop('required', true);
         $('#modalRemarksWrap').addClass('d-none');
         initModalTrSelect2IfVisible();
     } else if (tType) {
         $('.modal-tr-only-field').addClass('d-none');
-        $('.modal-non-tr-field').removeClass('d-none');
         $('#modalWaybillFieldsWrap').addClass('d-none');
         $('#modalWaybillNumber, #modalWaybillDate').prop('required', false);
         $('#modalRemarksWrap').removeClass('d-none');
-        initModalMovementPersonSelect2IfVisible();
     } else {
         $('.modal-tr-only-field').addClass('d-none');
-        $('.modal-non-tr-field').addClass('d-none');
         $('#modalWaybillFieldsWrap').addClass('d-none');
         $('#modalWaybillNumber, #modalWaybillDate').prop('required', false);
         $('#modalRemarksWrap').addClass('d-none');

@@ -104,14 +104,10 @@ class InvoiceController extends BaseController
             'transport_gst'                   => 0.00,
             'transport_delivery_charges'      => 0.00,
             'transport_movement_cost'         => round($tMovement, 2),
-            'transport_movement_person'       => null,
+            'transport_movement_person'       => trim((string) ($this->request->getPost('transport_movement_person') ?? '')) ?: null,
             'transport_door_delivery_charges' => 0.00,
             'transport_lr_image'              => null,
         ];
-
-        if (in_array($tType, ['Customer Pickup', 'Company Delivery'], true)) {
-            $data['transport_movement_person'] = trim((string) ($this->request->getPost('transport_movement_person') ?? '')) ?: null;
-        }
 
         if ($tType === 'Transport') {
             $data['transport_name']                  = trim((string) ($this->request->getPost('transport_name') ?? '')) ?: null;

@@ -244,7 +244,7 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-3 sr-non-transport-only-field <?= in_array($trType, ['Customer Pickup', 'Company Delivery'], true) ? '' : 'd-none' ?>">
+                        <div class="col-md-3">
                             <label class="form-label small fw-semibold mb-1">Movement Person</label>
                             <select name="transport_movement_person" id="srTransportMovementPerson" class="form-select form-select-sm no-select2">
                                 <option value="">-- Select Employee --</option>
@@ -1009,8 +1009,7 @@
         }
 
         function initSrMovementPersonSelect2IfVisible() {
-            const tType = $('#srTransportType').val();
-            if ((tType === 'Customer Pickup' || tType === 'Company Delivery') && $.fn.select2 && !$('#srTransportMovementPerson').hasClass('select2-hidden-accessible')) {
+            if ($.fn.select2 && !$('#srTransportMovementPerson').hasClass('select2-hidden-accessible')) {
                 $('#srTransportMovementPerson').select2({
                     theme: 'bootstrap-5',
                     width: '100%',
@@ -1034,17 +1033,12 @@
 
         function toggleSrTransportDetails() {
             const tType = $('#srTransportType').val();
+            initSrMovementPersonSelect2IfVisible();
             if (tType === 'Transport') {
                 $('.sr-transport-only-field').removeClass('d-none');
-                $('.sr-non-transport-only-field').addClass('d-none');
                 initSrTransportSelect2IfVisible();
-            } else if (tType === 'Customer Pickup' || tType === 'Company Delivery') {
-                $('.sr-transport-only-field').addClass('d-none');
-                $('.sr-non-transport-only-field').removeClass('d-none');
-                initSrMovementPersonSelect2IfVisible();
             } else {
                 $('.sr-transport-only-field').addClass('d-none');
-                $('.sr-non-transport-only-field').addClass('d-none');
             }
             calcSrTransportTotal();
         }

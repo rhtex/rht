@@ -57,7 +57,7 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                     <div class="fw-semibold">₹<?= number_format($trDel, 2) ?></div>
                 </div>
             <?php endif; ?>
-            <?php if ($trType !== 'Transport' && !empty($return['transport_movement_person'])): ?>
+            <?php if (!empty($return['transport_movement_person'])): ?>
                 <div class="col-6 col-md-3">
                     <div class="text-muted">Movement Person</div>
                     <div class="fw-semibold"><?= esc($return['transport_movement_person']) ?></div>

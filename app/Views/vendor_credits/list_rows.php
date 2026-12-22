@@ -15,27 +15,25 @@
         data-id="<?= $c['id'] ?>"
         id="credit-row-<?= $c['id'] ?>"
         style="cursor: pointer;">
-        <td class="fw-semibold">
-            <span class="text-primary"><?= esc($c['reference_no']) ?></span>
-            <div class="small text-muted">
-                <?= !empty($c['credit_note_date']) ? date('d-m-Y', strtotime($c['credit_note_date'])) : '' ?>
+        <td style="white-space: normal; word-break: break-word;">
+            <div class="fw-bold text-primary"><?= esc($c['reference_no']) ?></div>
+            <small class="text-muted d-block">
+                <?= !empty($c['credit_note_date']) ? date('d/m/Y', strtotime($c['credit_note_date'])) : '' ?>
                 <?php if (!empty($c['bill_number'])): ?>
                     <span class="badge bg-light text-dark border ms-1">Bill #<?= esc($c['bill_number']) ?></span>
                 <?php endif; ?>
-            </div>
+            </small>
+            <span class="badge text-bg-<?= $color ?>" style="font-size:0.68rem;"><?= esc($c['status']) ?></span>
         </td>
-        <td>
-            <div class="fw-bold text-dark text-truncate" style="max-width: 220px;" title="<?= esc($c['vendor_name'] ?? 'N/A') ?>">
-                <?= esc($c['vendor_name'] ?? 'N/A') ?>
-            </div>
-            <span class="badge bg-<?= $color ?> badge-sm"><?= esc($c['status']) ?></span>
+        <td style="white-space: normal; word-break: break-word;">
+            <div class="fw-semibold text-dark"><?= esc($c['vendor_name'] ?? 'N/A') ?></div>
         </td>
-        <td class="text-end">
-            <div class="fw-bold">₹<?= number_format((float) ($c['amount'] ?? 0), 2) ?></div>
+        <td class="text-end text-nowrap">
+            <div class="fw-bold text-dark">₹<?= number_format((float) ($c['amount'] ?? 0), 2) ?></div>
             <?php if ((float) ($c['balance'] ?? 0) > 0.01): ?>
-                <small class="text-danger">Bal: ₹<?= number_format((float) $c['balance'], 2) ?></small>
+                <small class="text-danger fw-semibold d-block">Bal: ₹<?= number_format((float) $c['balance'], 2) ?></small>
             <?php else: ?>
-                <small class="text-success"><i class="fas fa-check-circle me-1"></i>Settled</small>
+                <small class="text-success d-block"><i class="fas fa-check me-1"></i>Settled</small>
             <?php endif; ?>
         </td>
         <td class="text-center">

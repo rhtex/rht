@@ -3,23 +3,26 @@
 <?= $this->section('title') ?>Vendor Credit/Purchase Returns<?= $this->endSection() ?>
 
 <?= $this->section('header') ?>
-<div class="row mb-3 align-items-center">
-    <div class="col-sm-6">
-        <h1 class="m-0"><i class="fas fa-undo-alt text-primary me-2"></i>Vendor Credit/Purchase Returns</h1>
+<div class="row mb-3 align-items-center g-2">
+    <div class="col-12 col-md-5">
+        <h1 class="m-0"><i class="fas fa-undo-alt text-primary me-2"></i>Vendor Credit / Purchase Returns</h1>
     </div>
-    <div class="col-sm-6 text-end">
-        <div class="d-inline-flex gap-2 align-items-center">
-            <?php if (can('vendor_credit.create')): ?>
-                <a href="<?= site_url('vendor_credits/create') ?>" class="btn btn-sm btn-primary fw-semibold shadow-sm">
-                    <i class="fas fa-plus me-1"></i> New Vendor Credit
-                </a>
-            <?php endif; ?>
+    <div class="col-12 col-md-7 text-md-end">
+        <div class="d-inline-flex flex-wrap gap-2 align-items-center justify-content-md-end">
+            <button type="button" id="btnToggleSplit" class="btn btn-sm btn-outline-primary fw-semibold shadow-sm d-none d-lg-inline-flex align-items-center" title="Toggle between Split View and Full View">
+                <i class="fas fa-expand me-1" id="splitToggleIcon"></i> <span id="splitToggleText">Full View</span>
+            </button>
             <a href="<?= site_url('vendor_credits/sync-zoho') ?>" class="btn btn-sm btn-outline-info" title="Pull updates from Zoho Books">
                 <i class="fas fa-sync-alt me-1"></i> Sync from Zoho
             </a>
             <a href="<?= site_url('vendor_credits') ?>" class="btn btn-sm btn-outline-secondary" title="Refresh List">
                 <i class="fas fa-redo me-1"></i> Refresh
             </a>
+            <?php if (can('vendor_credit.create')): ?>
+                <a href="<?= site_url('vendor_credits/create') ?>" class="btn btn-sm btn-primary fw-semibold shadow-sm">
+                    <i class="fas fa-plus me-1"></i> New Vendor Credit
+                </a>
+            <?php endif; ?>
         </div>
     </div>
 </div>
@@ -75,8 +78,8 @@
 
 <!-- Filter Card -->
 <div class="card card-outline card-primary mb-3 shadow-sm">
-    <div class="card-header py-2 d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false">
-        <h3 class="card-title fw-bold"><i class="fas fa-filter me-1"></i> Filter Vendor Credit/Purchase Returns</h3>
+    <div class="card-header py-2 text-white d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false">
+        <h3 class="card-title fw-bold mb-0"><i class="fas fa-filter me-1"></i> Filter Vendor Credit / Purchase Returns</h3>
         <div class="card-tools ms-auto">
             <button type="button" class="btn btn-tool" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-label="Toggle Filters">
                 <i class="fas fa-plus filter-toggle-icon"></i>
@@ -86,11 +89,11 @@
     <div id="filterCollapse" class="collapse">
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end" id="vcFilterForm">
-            <div class="col-md-3 col-sm-6">
+            <div class="col-lg-2 col-md-4 col-sm-6">
                 <label class="form-label">Credit Note / Ref #</label>
                 <input type="text" name="reference_no" class="form-control" placeholder="Search Ref #" value="<?= esc($filters['reference_no'] ?? '') ?>">
             </div>
-            <div class="col-md-3 col-sm-6">
+            <div class="col-lg-3 col-md-4 col-sm-6">
                 <label class="form-label">Vendor</label>
                 <select name="vendor_id" class="form-select select2">
                     <option value="">All Vendors</option>
@@ -101,7 +104,7 @@
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-2 col-sm-4">
+            <div class="col-lg-2 col-md-4 col-sm-6">
                 <label class="form-label">Status</label>
                 <select name="status" class="form-select">
                     <option value="">All Statuses</option>
@@ -110,17 +113,17 @@
                     <option value="Void" <?= (isset($filters['status']) && $filters['status'] == 'Void') ? 'selected' : '' ?>>Void</option>
                 </select>
             </div>
-            <div class="col-md-2 col-sm-4">
+            <div class="col-lg-2 col-md-4 col-sm-6">
                 <label class="form-label">From Date</label>
                 <input type="date" name="date_from" class="form-control" value="<?= esc($filters['date_from'] ?? '') ?>">
             </div>
-            <div class="col-md-2 col-sm-4">
+            <div class="col-lg-2 col-md-4 col-sm-6">
                 <label class="form-label">To Date</label>
                 <input type="date" name="date_to" class="form-control" value="<?= esc($filters['date_to'] ?? '') ?>">
             </div>
-            <div class="col-12 text-end mt-2">
-                <button type="submit" class="btn btn-primary btn-sm px-3"><i class="fas fa-search me-1"></i> Apply Filters</button>
-                <a href="<?= site_url('vendor_credits') ?>" class="btn btn-outline-secondary btn-sm px-3 ms-1"><i class="fas fa-undo me-1"></i> Reset</a>
+            <div class="col-lg-1 col-md-4 col-12 d-flex gap-1">
+                <button type="submit" class="btn btn-primary w-100" title="Apply Filters"><i class="fas fa-search"></i></button>
+                <a href="<?= site_url('vendor_credits') ?>" class="btn btn-outline-secondary" title="Reset Filters"><i class="fas fa-undo"></i></a>
             </div>
         </form>
     </div>
@@ -132,25 +135,42 @@
     <!-- Center List Column -->
     <div class="col-12 col-lg-5 col-xl-5 transition-col" id="creditListCol">
         <div class="card card-outline card-secondary shadow-sm mb-3" id="creditListCard">
-            <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
-                <h3 class="card-title fw-bold text-dark m-0"><i class="fas fa-list text-primary me-2"></i>Credits List</h3>
-                <span class="text-muted small">Loaded <strong id="loadedCreditsCount"><?= count($credits) ?></strong> credits</span>
+            <div class="card-header text-white py-2 d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%) !important;">
+                <h3 class="card-title fw-bold text-white m-0"><i class="fas fa-list me-2"></i>Credits List</h3>
+                <span class="badge bg-light text-dark fw-semibold">Loaded <strong id="loadedCreditsCount"><?= count($credits) ?></strong> credits</span>
             </div>
             <div class="card-body p-0 position-relative">
                 <div class="erp-mobile-list p-2 bg-light" id="creditMobileList">
                     <?php if (empty($credits)): ?>
                         <div class="text-center py-4 text-muted">No vendor credits found.</div>
                     <?php else: ?>
+                        <?php
+                        $mobileVcColors = [
+                            'Open'    => 'primary',
+                            'Unused'  => 'primary',
+                            'Partial' => 'warning',
+                            'Closed'  => 'success',
+                            'Used'    => 'success',
+                            'Void'    => 'dark',
+                            'Draft'   => 'secondary',
+                        ];
+                        ?>
                         <?php foreach ($credits as $c): ?>
+                            <?php $vcColor = $mobileVcColors[$c['status'] ?? ''] ?? 'secondary'; ?>
                             <a href="<?= site_url('vendor_credits/view/' . $c['id']) ?>" class="erp-mobile-card">
-                                <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">
-                                    <?= esc($c['vendor_name'] ?? 'N/A') ?>
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
+                                        <?= esc($c['vendor_name'] ?? 'N/A') ?>
+                                    </div>
+                                    <span class="badge text-bg-<?= $vcColor ?>" style="font-size: 0.68rem; flex: 0 0 auto;">
+                                        <?= esc($c['status']) ?>
+                                    </span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
                                     <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
                                         <?= esc($c['reference_no']) ?>
                                         <?php if (!empty($c['credit_note_date'])): ?>
-                                            &middot; <?= date('d-m-Y', strtotime($c['credit_note_date'])) ?>
+                                            &middot; <?= date('d/m/Y', strtotime($c['credit_note_date'])) ?>
                                         <?php endif; ?>
                                     </span>
                                     <span class="fw-bold small text-dark" style="flex: 0 0 auto; white-space: nowrap;">
@@ -169,13 +189,13 @@
                     <?php endif; ?>
                 </div>
                 <div id="creditListScrollContainer" class="erp-desktop-wrap" style="overflow-y: auto; overflow-x: hidden;">
-                    <table class="table table-hover align-middle mb-0 w-100" id="creditsMasterTable" data-no-enhance="true" style="table-layout: fixed;">
+                    <table class="table table-hover align-middle mb-0 w-100" id="creditsMasterTable" data-no-enhance="true">
                         <thead class="table-light sticky-top bg-light" style="z-index: 10;">
                             <tr>
-                                <th style="width: 38%;">Note #</th>
-                                <th style="width: 36%;">Vendor</th>
-                                <th class="text-end" style="width: 20%;">Amount</th>
-                                <th class="text-center" style="width: 6%;"></th>
+                                <th style="width: 28%;">Note #</th>
+                                <th>Vendor</th>
+                                <th class="text-end text-nowrap" style="width: 1%;">Amount</th>
+                                <th class="text-center" style="width: 42px;"></th>
                             </tr>
                         </thead>
                         <tbody id="creditsMasterTbody">
@@ -225,10 +245,46 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const listCol = document.getElementById('creditListCol');
     const detailCol = document.getElementById('creditDetailCol');
+    const btnToggleSplit = document.getElementById('btnToggleSplit');
+    const splitToggleIcon = document.getElementById('splitToggleIcon');
+    const splitToggleText = document.getElementById('splitToggleText');
     const scrollContainer = document.getElementById('creditListScrollContainer');
     const tbody = document.getElementById('creditsMasterTbody');
     const countBadge = document.getElementById('loadedCreditsCount');
     const spinner = document.getElementById('loadingMoreSpinner');
+
+    function applySplitState() {
+        if (!listCol || !detailCol) return;
+        if (window.innerWidth < 992) {
+            listCol.className = 'col-12 transition-col';
+            detailCol.classList.add('d-none');
+            return;
+        }
+        if (isSplitOn) {
+            listCol.className = 'col-12 col-lg-5 col-xl-5 transition-col';
+            detailCol.className = 'col-12 col-lg-7 col-xl-7 transition-col';
+            if (splitToggleIcon) splitToggleIcon.className = 'fas fa-expand me-1';
+            if (splitToggleText) splitToggleText.textContent = 'Full View';
+        } else {
+            listCol.className = 'col-12 transition-col';
+            detailCol.className = 'd-none';
+            if (splitToggleIcon) splitToggleIcon.className = 'fas fa-columns me-1';
+            if (splitToggleText) splitToggleText.textContent = 'Split View';
+        }
+        syncPaneHeights();
+    }
+
+    if (btnToggleSplit) {
+        btnToggleSplit.addEventListener('click', function() {
+            isSplitOn = !isSplitOn;
+            applySplitState();
+            if (isSplitOn && !activeCreditId) {
+                const first = document.querySelector('.credit-row');
+                if (first) loadCreditDetail(first.getAttribute('data-id'));
+            }
+        });
+    }
+    applySplitState();
 
     function syncPaneHeights() {
         if (!scrollContainer) return;
@@ -386,6 +442,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    window.loadMoreCredits = loadMoreCredits;
 });
 </script>
 <?= $this->endSection() ?>

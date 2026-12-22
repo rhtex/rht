@@ -133,7 +133,7 @@
 <div class="modal fade" id="updateWaybillModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
-            <form id="updateWaybillForm" action="" method="post" enctype="multipart/form-data">
+            <form id="updateWaybillForm" action="" method="post" enctype="multipart/form-data" class="d-flex flex-column h-100" style="min-height: 0; max-height: 100%; overflow: hidden;">
                 <?= csrf_field() ?>
                 <div class="modal-header">
                     <h5 class="modal-title">Waybill &amp; Transport Details: <span id="waybillInvoiceNumber"></span></h5>
@@ -314,9 +314,9 @@
 
 <!-- Delivery Status Update Modal -->
 <div class="modal fade" id="updateDeliveryModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content">
-            <form id="updateDeliveryForm" action="" method="post">
+            <form id="updateDeliveryForm" action="" method="post" class="d-flex flex-column h-100" style="min-height: 0; max-height: 100%; overflow: hidden;">
                 <?= csrf_field() ?>
                 <div class="modal-header">
                     <h5 class="modal-title">Delivery Status: <span id="deliveryInvoiceNumber"></span></h5>
@@ -352,7 +352,7 @@
 
 <!-- Tracking Details Modal -->
 <div class="modal fade" id="trackingDetailModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="fas fa-shipping-fast text-primary me-2"></i>Tracking Details: <span id="tdInvoiceNumber"></span></h5>
@@ -374,7 +374,7 @@
 
 <!-- History Modal -->
 <div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Status History: <span id="historyInvoiceNumber"></span></h5>

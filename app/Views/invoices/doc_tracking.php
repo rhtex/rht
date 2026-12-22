@@ -132,7 +132,7 @@
 <div class="modal fade" id="updateDocDetailsModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
-            <form id="updateDocDetailsForm" action="" method="post" enctype="multipart/form-data">
+            <form id="updateDocDetailsForm" action="" method="post" enctype="multipart/form-data" class="d-flex flex-column h-100" style="min-height: 0; max-height: 100%; overflow: hidden;">
                 <?= csrf_field() ?>
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="fas fa-paper-plane text-primary me-2"></i>Doc Dispatch Details: <span id="docInvoiceNumber"></span></h5>
@@ -246,9 +246,9 @@
 
 <!-- Doc Status Update Modal -->
 <div class="modal fade" id="updateDocStatusModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content">
-            <form id="updateDocStatusForm" action="" method="post">
+            <form id="updateDocStatusForm" action="" method="post" class="d-flex flex-column h-100" style="min-height: 0; max-height: 100%; overflow: hidden;">
                 <?= csrf_field() ?>
                 <div class="modal-header">
                     <h5 class="modal-title">Doc Status: <span id="docStatusInvoiceNumber"></span></h5>
@@ -306,7 +306,7 @@
 
 <!-- History Modal (Reused) -->
 <div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Status History: <span id="historyInvoiceNumber"></span></h5>

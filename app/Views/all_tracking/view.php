@@ -132,9 +132,9 @@
 
 <!-- Update Status Modal -->
 <div class="modal fade" id="viewUpdateStatusModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content border-0 shadow">
-            <form action="<?= site_url('all_tracking/update-custom-status/' . (int) $tracking['id']) ?>" method="post" enctype="multipart/form-data">
+            <form action="<?= site_url('all_tracking/update-custom-status/' . (int) $tracking['id']) ?>" method="post" enctype="multipart/form-data" class="d-flex flex-column h-100" style="min-height: 0; max-height: 100%; overflow: hidden;">
                 <?= csrf_field() ?>
                 <div class="modal-header bg-light py-2">
                     <h6 class="modal-title fw-bold mb-0">

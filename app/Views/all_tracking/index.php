@@ -474,7 +474,7 @@
 
 <!-- View Custom Tracking Modal -->
 <div class="modal fade" id="viewCustomTrackingModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content border-0 shadow">
             <div class="modal-header bg-primary text-white py-2">
                 <h6 class="modal-title mb-0"><i class="fas fa-route me-2"></i>Tracking Details: <span id="vcViewTitle"></span></h6>
@@ -496,9 +496,9 @@
 
 <!-- Update Custom Tracking Status Modal -->
 <div class="modal fade" id="updateCustomStatusModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content border-0 shadow">
-            <form id="vcUpdateStatusForm" action="" method="post" enctype="multipart/form-data">
+            <form id="vcUpdateStatusForm" action="" method="post" enctype="multipart/form-data" class="d-flex flex-column h-100" style="min-height: 0; max-height: 100%; overflow: hidden;">
                 <?= csrf_field() ?>
                 <div class="modal-header bg-warning text-dark py-2">
                     <h6 class="modal-title mb-0 fw-bold"><i class="fas fa-sync-alt me-2"></i>Update Tracking Status</h6>

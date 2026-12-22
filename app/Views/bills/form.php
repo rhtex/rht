@@ -587,7 +587,7 @@
                         <i class="fas fa-truck me-1"></i> Transport &amp; Delivery Details
                     </div>
                     <div class="row g-2">
-                        <div class="col-12 col-sm-6 col-md-4">
+                        <div class="col-12 col-sm-6">
                             <label class="form-label">Transport Type <span class="text-danger">*</span></label>
                             <select name="transport_type" id="billTransportType" class="form-select form-select-sm no-select2" required>
                                 <option value="">-- Select Transport Type --</option>
@@ -596,7 +596,7 @@
                                 <option value="Vendor Delivery" <?= $selTrType === 'Vendor Delivery' ? 'selected' : '' ?>>Vendor Delivery</option>
                             </select>
                         </div>
-                        <div class="col-12 col-sm-6 col-md-4">
+                        <div class="col-12 col-sm-6">
                             <label class="form-label">Paid Type</label>
                             <select name="transport_paid_type" id="billTransportPaidType" class="form-select form-select-sm no-select2">
                                 <option value="">-- Select Paid Type --</option>
@@ -604,10 +604,10 @@
                                 <option value="Paid (Vendor Paid)" <?= in_array($selTrPaidType, ['Paid (Vendor Paid)', 'Paid'], true) ? 'selected' : '' ?>>Paid (Vendor Paid)</option>
                             </select>
                         </div>
-                        <div class="col-12 col-sm-6 col-md-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                        <div class="col-12 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
                             <label class="form-label">Transport Name</label>
-                            <select name="transport_name" id="billTransportName" class="form-select form-select-sm select2">
-                                <option value="">-- Select Transport --</option>
+                            <select name="transport_name" id="billTransportName" class="form-select form-select-sm no-select2">
+                                <option value="">-- Search / Select Transport --</option>
                                 <?php foreach ($transports ?? [] as $tr): ?>
                                     <?php
                                         $tName   = (string) ($tr['transport_name'] ?? '');
@@ -624,11 +624,11 @@
                                 <?php endif; ?>
                             </select>
                         </div>
-                        <div class="col-12 col-sm-6 col-md-4">
+                        <div class="col-12 col-sm-4">
                             <label class="form-label">Transport Cost (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_cost" id="billTransportCost" class="form-control form-control-sm text-end" value="<?= esc($selTrCost) ?>">
                         </div>
-                        <div class="col-6 col-md-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                        <div class="col-6 col-sm-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
                             <label class="form-label">Transport GST (%)</label>
                             <select name="transport_gst" id="billTransportGst" class="form-select form-select-sm no-select2">
                                 <?php foreach ([0, 5, 12, 18, 28] as $gp): ?>
@@ -636,11 +636,11 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-6 col-md-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                        <div class="col-6 col-sm-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
                             <label class="form-label">Delivery Charges (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="billTransportDelivery" class="form-control form-control-sm text-end" value="<?= esc($selTrDel) ?>">
                         </div>
-                        <div class="col-12 col-md-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
+                        <div class="col-12 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
                             <label class="form-label">Transport LR Image</label>
                             <div class="input-group input-group-sm">
                                 <input type="file" name="transport_lr_image" id="billTransportLrImage" class="form-control" accept="image/*">
@@ -1438,10 +1438,26 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    function initBillTransportSelect2() {
+        const $trName = $('#billTransportName');
+        if (!$trName.length || !$.fn.select2) return;
+        if ($trName.hasClass('select2-hidden-accessible')) {
+            $trName.select2('destroy');
+        }
+        $trName.select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            placeholder: '-- Search / Select Transport --',
+            allowClear: true
+        });
+    }
+
     function toggleBillTransportFields() {
         const isTransport = ($('#billTransportType').val() === 'Transport');
         $('.bill-transport-only').toggleClass('d-none', !isTransport);
-        if (!isTransport) {
+        if (isTransport) {
+            initBillTransportSelect2();
+        } else {
             $('#billTransportGst').val('0');
             $('#billTransportDelivery').val('0');
         }

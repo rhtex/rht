@@ -1081,6 +1081,14 @@ class InvoiceSyncService extends AbstractModuleSyncService
             ];
         }
 
+        if (count($normalizedVehicles) > 1) {
+            usort($normalizedVehicles, static function (array $a, array $b): int {
+                $ta = strtotime((string) ($a['entered_date'] ?: ($a['transporter_doc_date'] ?? ''))) ?: 0;
+                $tb = strtotime((string) ($b['entered_date'] ?: ($b['transporter_doc_date'] ?? ''))) ?: 0;
+                return $ta <=> $tb;
+            });
+        }
+
         $flatVehicleNo = $this->firstNonEmpty($merged['vehicle_number'] ?? null, $lastVeh['vehicle_number'] ?? null, $firstVeh['vehicle_number'] ?? null, $transportDetails['vehicle_number'] ?? null);
         $flatDocNo     = $this->firstNonEmpty(
             $merged['transporter_document_number'] ?? null,

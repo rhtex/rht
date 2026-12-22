@@ -20,6 +20,13 @@ if ($hasPartB && empty($partBVehicles)) {
         'entered_date'           => $ewayBill['ewaybill_date'] ?? null,
     ]];
 }
+if (count($partBVehicles) > 1) {
+    usort($partBVehicles, static function ($a, $b) {
+        $ta = strtotime((string) ($a['entered_date'] ?? ($a['transporter_doc_date'] ?? ''))) ?: 0;
+        $tb = strtotime((string) ($b['entered_date'] ?? ($b['transporter_doc_date'] ?? ''))) ?: 0;
+        return $ta <=> $tb;
+    });
+}
 $statusBadge = match ($ewayBill['status'] ?? '') {
     'generated'        => 'success',
     'part_a_generated' => 'info',
@@ -120,6 +127,10 @@ $statusBadge = match ($ewayBill['status'] ?? '') {
                                 <?php endif; ?>
                                 <?php if (!empty($vItem['transporter_doc_number'])): ?>
                                     <div><strong>LR / Doc #:</strong> <?= esc($vItem['transporter_doc_number']) ?> <?= !empty($vItem['transporter_doc_date']) ? '(' . esc($vItem['transporter_doc_date']) . ')' : '' ?></div>
+                                <?php endif; ?>
+                                <?php if (!empty($vItem['entered_date'])): ?>
+                                    <?php $vTs = strtotime((string) $vItem['entered_date']); ?>
+                                    <div class="text-muted"><strong>Updated:</strong> <?= $vTs ? date('d M Y, h:i A', $vTs) : esc($vItem['entered_date']) ?></div>
                                 <?php endif; ?>
                             </div>
                         <?php endforeach; ?>

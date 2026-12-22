@@ -578,6 +578,8 @@
                     $selTrCost     = old('transport_cost', $bill['transport_cost'] ?? 0);
                     $selTrGst      = old('transport_gst', $bill['transport_gst'] ?? 0);
                     $selTrDel      = old('transport_delivery_charges', $bill['transport_delivery_charges'] ?? 0);
+                    $selTrUnload   = old('transport_unloading_cost', $bill['transport_unloading_cost'] ?? 0);
+                    $selTrDoorDel  = old('transport_door_delivery_charges', $bill['transport_door_delivery_charges'] ?? 0);
                     $existingLr    = empty($is_clone) ? ($bill['transport_lr_image'] ?? '') : '';
                     $knownTrNames  = array_column($transports ?? [], 'transport_name');
                     $isTrMode      = ($selTrType === 'Transport');
@@ -639,6 +641,14 @@
                         <div class="col-6 col-sm-4 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
                             <label class="form-label">Delivery Charges (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="billTransportDelivery" class="form-control form-control-sm text-end" value="<?= esc($selTrDel) ?>">
+                        </div>
+                        <div class="col-6 col-sm-6">
+                            <label class="form-label">Unloading Cost (₹)</label>
+                            <input type="number" step="0.01" min="0" name="transport_unloading_cost" id="billTransportUnloading" class="form-control form-control-sm text-end" value="<?= esc($selTrUnload) ?>">
+                        </div>
+                        <div class="col-6 col-sm-6">
+                            <label class="form-label">Door Delivery Charges (₹)</label>
+                            <input type="number" step="0.01" min="0" name="transport_door_delivery_charges" id="billTransportDoorDelivery" class="form-control form-control-sm text-end" value="<?= esc($selTrDoorDel) ?>">
                         </div>
                         <div class="col-12 bill-transport-only <?= $isTrMode ? '' : 'd-none' ?>">
                             <label class="form-label">Transport LR Image</label>
@@ -1421,21 +1431,22 @@ document.addEventListener('DOMContentLoaded', function() {
     // Transport Type toggle & live total calculation
     function updateBillTransportTotal() {
         const isTransport = ($('#billTransportType').val() === 'Transport');
-        const cost = Math.max(0, parseFloat($('#billTransportCost').val()) || 0);
-        const gst  = isTransport ? Math.max(0, parseFloat($('#billTransportGst').val()) || 0) : 0;
-        const del  = isTransport ? Math.max(0, parseFloat($('#billTransportDelivery').val()) || 0) : 0;
-        const gstAmt = (gst > 0 && cost > 0) ? +(cost * gst / 100).toFixed(2) : 0;
-        const total  = +(cost + gstAmt + del).toFixed(2);
+        const cost    = Math.max(0, parseFloat($('#billTransportCost').val()) || 0);
+        const gst     = isTransport ? Math.max(0, parseFloat($('#billTransportGst').val()) || 0) : 0;
+        const del     = isTransport ? Math.max(0, parseFloat($('#billTransportDelivery').val()) || 0) : 0;
+        const unload  = Math.max(0, parseFloat($('#billTransportUnloading').val()) || 0);
+        const doorDel = Math.max(0, parseFloat($('#billTransportDoorDelivery').val()) || 0);
+        const gstAmt  = (gst > 0 && cost > 0) ? +(cost * gst / 100).toFixed(2) : 0;
+        const total   = +(cost + gstAmt + del + unload + doorDel).toFixed(2);
 
         $('#billTransportTotalDisplay').text('₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-        if (isTransport && (gstAmt > 0 || del > 0)) {
-            const parts = ['Transport: ₹' + cost.toFixed(2)];
-            if (gstAmt > 0) parts.push('GST (' + gst + '%): ₹' + gstAmt.toFixed(2));
-            if (del > 0) parts.push('Delivery: ₹' + del.toFixed(2));
-            $('#billTransportBreakdown').text(parts.join(' + '));
-        } else {
-            $('#billTransportBreakdown').text('');
-        }
+        const parts = [];
+        if (cost > 0) parts.push('Transport: ₹' + cost.toFixed(2));
+        if (gstAmt > 0) parts.push('GST (' + gst + '%): ₹' + gstAmt.toFixed(2));
+        if (del > 0) parts.push('Delivery: ₹' + del.toFixed(2));
+        if (unload > 0) parts.push('Unloading: ₹' + unload.toFixed(2));
+        if (doorDel > 0) parts.push('Door Delivery: ₹' + doorDel.toFixed(2));
+        $('#billTransportBreakdown').text(parts.length > 1 ? parts.join(' + ') : '');
     }
 
     function initBillTransportSelect2() {
@@ -1464,7 +1475,7 @@ document.addEventListener('DOMContentLoaded', function() {
         updateBillTransportTotal();
     }
     $('#billTransportType').on('change', toggleBillTransportFields);
-    $('#billTransportCost, #billTransportDelivery').on('input', updateBillTransportTotal);
+    $('#billTransportCost, #billTransportDelivery, #billTransportUnloading, #billTransportDoorDelivery').on('input', updateBillTransportTotal);
     $('#billTransportGst').on('change', updateBillTransportTotal);
     toggleBillTransportFields();
 

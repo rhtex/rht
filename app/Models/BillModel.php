@@ -31,6 +31,8 @@ class BillModel extends Model
         'transport_cost',
         'transport_gst',
         'transport_delivery_charges',
+        'transport_unloading_cost',
+        'transport_door_delivery_charges',
         'transport_lr_image',
         'roundoff_amount',
         'adjustment_label',

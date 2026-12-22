@@ -68,6 +68,12 @@ class BillController extends BaseController
         if (!$db->fieldExists('transport_delivery_charges', 'bills')) {
             $db->query("ALTER TABLE `bills` ADD COLUMN `transport_delivery_charges` DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER `transport_gst`");
         }
+        if (!$db->fieldExists('transport_unloading_cost', 'bills')) {
+            $db->query("ALTER TABLE `bills` ADD COLUMN `transport_unloading_cost` DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER `transport_delivery_charges`");
+        }
+        if (!$db->fieldExists('transport_door_delivery_charges', 'bills')) {
+            $db->query("ALTER TABLE `bills` ADD COLUMN `transport_door_delivery_charges` DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER `transport_unloading_cost`");
+        }
         if (!$db->fieldExists('transport_lr_image', 'bills')) {
             $db->query("ALTER TABLE `bills` ADD COLUMN `transport_lr_image` VARCHAR(255) NULL DEFAULT NULL AFTER `transport_delivery_charges`");
         }
@@ -94,15 +100,19 @@ class BillController extends BaseController
             $tPaidType = null;
         }
 
-        $tCost = max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0));
+        $tCost      = max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0));
+        $tUnloading = max(0.0, (float) ($this->request->getPost('transport_unloading_cost') ?? 0));
+        $tDoorDel   = max(0.0, (float) ($this->request->getPost('transport_door_delivery_charges') ?? 0));
         $data = [
-            'transport_type'             => $tType,
-            'transport_paid_type'        => $tPaidType,
-            'transport_name'             => null,
-            'transport_cost'             => round($tCost, 2),
-            'transport_gst'              => 0.00,
-            'transport_delivery_charges' => 0.00,
-            'transport_lr_image'         => null,
+            'transport_type'                  => $tType,
+            'transport_paid_type'             => $tPaidType,
+            'transport_name'                  => null,
+            'transport_cost'                  => round($tCost, 2),
+            'transport_gst'                   => 0.00,
+            'transport_delivery_charges'      => 0.00,
+            'transport_unloading_cost'        => round($tUnloading, 2),
+            'transport_door_delivery_charges' => round($tDoorDel, 2),
+            'transport_lr_image'              => null,
         ];
 
         if ($tType === 'Transport') {
@@ -142,12 +152,14 @@ class BillController extends BaseController
         $tType     = (string) ($tr['transport_type'] ?? 'Vendor Delivery');
         $tPaidType = (string) ($tr['transport_paid_type'] ?? '');
         $tName     = trim((string) ($tr['transport_name'] ?? ''));
-        $tCost     = max(0.0, (float) ($tr['transport_cost'] ?? 0));
-        $tGst      = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_gst'] ?? 0)) : 0.0;
-        $tDel      = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_delivery_charges'] ?? 0)) : 0.0;
+        $tCost      = max(0.0, (float) ($tr['transport_cost'] ?? 0));
+        $tGst       = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_gst'] ?? 0)) : 0.0;
+        $tDel       = ($tType === 'Transport') ? max(0.0, (float) ($tr['transport_delivery_charges'] ?? 0)) : 0.0;
+        $tUnloading = max(0.0, (float) ($tr['transport_unloading_cost'] ?? 0));
+        $tDoorDel   = max(0.0, (float) ($tr['transport_door_delivery_charges'] ?? 0));
 
         $gstAmt   = ($tGst > 0 && $tCost > 0) ? round($tCost * $tGst / 100, 2) : 0.0;
-        $subtotal = round($tCost + $tDel, 2);
+        $subtotal = round($tCost + $tDel + $tUnloading + $tDoorDel, 2);
         $totalAmt = round($subtotal + $gstAmt, 2);
 
         $refKey       = 'BILL-TR-' . $billId;
@@ -186,15 +198,16 @@ class BillController extends BaseController
 
         $desc = 'Transport Cost for Purchase Bill #' . $billNumber . ' (' . $tType
             . ($tName !== '' ? ' - ' . $tName : '') . ' | ' . $tPaidType . ')';
-        if ($tDel > 0 || $gstAmt > 0) {
-            $parts = ['Transport: ₹' . number_format($tCost, 2)];
-            if ($gstAmt > 0) {
-                $parts[] = 'GST ' . rtrim(rtrim(number_format($tGst, 2), '0'), '.') . '%: ₹' . number_format($gstAmt, 2);
+        if ($tDel > 0 || $gstAmt > 0 || $tUnloading > 0 || $tDoorDel > 0) {
+            $parts = [];
+            if ($tCost > 0) $parts[] = 'Transport: ₹' . number_format($tCost, 2);
+            if ($gstAmt > 0) $parts[] = 'GST ' . rtrim(rtrim(number_format($tGst, 2), '0'), '.') . '%: ₹' . number_format($gstAmt, 2);
+            if ($tDel > 0) $parts[] = 'Delivery: ₹' . number_format($tDel, 2);
+            if ($tUnloading > 0) $parts[] = 'Unloading: ₹' . number_format($tUnloading, 2);
+            if ($tDoorDel > 0) $parts[] = 'Door Delivery: ₹' . number_format($tDoorDel, 2);
+            if (!empty($parts)) {
+                $desc .= ' [' . implode(', ', $parts) . ']';
             }
-            if ($tDel > 0) {
-                $parts[] = 'Delivery: ₹' . number_format($tDel, 2);
-            }
-            $desc .= ' [' . implode(', ', $parts) . ']';
         }
 
         $expData = [

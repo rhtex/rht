@@ -480,12 +480,12 @@
                     <h6 class="mb-0 text-uppercase fw-bold"><i class="fas fa-list me-1"></i> Item Details</h6>
                     <span id="barcodeStatusMsg" class="badge bg-success-subtle text-success scan-feedback d-none" style="display: none;"></span>
                 </div>
-                <div class="d-flex flex-wrap gap-2 flex-grow-1 flex-sm-grow-0 justify-content-end">
-                    <div class="input-group input-group-sm flex-grow-1" style="min-width: 185px; max-width: 280px;">
+                <div class="d-flex flex-nowrap align-items-center gap-2 ms-auto" style="min-width: 0;">
+                    <div class="input-group input-group-sm" style="width: 230px; max-width: 52vw;">
                         <span class="input-group-text bg-white"><i class="fas fa-barcode"></i></span>
                         <input type="text" id="barcodeScanner" class="form-control" placeholder="Scan Barcode & Press Enter..." autocomplete="off">
                     </div>
-                    <button type="button" class="btn btn-sm btn-success" onclick="addLineItem()">
+                    <button type="button" class="btn btn-sm btn-success text-nowrap flex-shrink-0" onclick="addLineItem()">
                         <i class="fas fa-plus"></i> Add Item
                     </button>
                 </div>

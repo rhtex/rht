@@ -18,7 +18,7 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
 <div class="card card-outline card-info shadow-sm mb-3">
     <div class="card-header py-2 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h6 class="card-title m-0 fw-bold"><i class="fas fa-truck text-info me-1"></i> Transport &amp; Delivery Details</h6>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-1 gap-sm-2">
             <?php if ($trType !== ''): ?>
                 <span class="badge bg-info text-dark"><?= esc($trType) ?></span>
             <?php endif; ?>
@@ -31,19 +31,19 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
     <div class="card-body py-2 bg-light-subtle">
         <div class="row g-2 small">
             <?php if ($trType === 'Transport'): ?>
-                <div class="col-6 col-md-3">
+                <div class="col-12 col-sm-6 col-lg-3">
                     <div class="border rounded px-2 py-1 bg-white h-100">
                         <div class="text-muted">Transport Name</div>
                         <div class="fw-semibold"><?= esc($trName ?: '-') ?></div>
                     </div>
                 </div>
-                <div class="col-6 col-md-3">
+                <div class="col-12 col-sm-6 col-lg-3">
                     <div class="border rounded px-2 py-1 bg-white h-100">
                         <div class="text-muted">Transport Cost</div>
                         <div class="fw-semibold">₹<?= number_format($trCost, 2) ?></div>
                     </div>
                 </div>
-                <div class="col-6 col-md-2">
+                <div class="col-12 col-sm-6 col-lg-2">
                     <div class="border rounded px-2 py-1 bg-white h-100">
                         <div class="text-muted">Transport GST</div>
                         <div class="fw-semibold">
@@ -54,14 +54,14 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                         </div>
                     </div>
                 </div>
-                <div class="col-6 col-md-2">
+                <div class="col-12 col-sm-6 col-lg-2">
                     <div class="border rounded px-2 py-1 bg-white h-100">
                         <div class="text-muted">Delivery Charges</div>
                         <div class="fw-semibold">₹<?= number_format($trDel, 2) ?></div>
                     </div>
                 </div>
                 <?php if ($trDoorDel > 0): ?>
-                    <div class="col-6 col-md-2">
+                    <div class="col-12 col-sm-6 col-lg-2">
                         <div class="border rounded px-2 py-1 bg-white h-100">
                             <div class="text-muted">Door Delivery</div>
                             <div class="fw-semibold">₹<?= number_format($trDoorDel, 2) ?></div>
@@ -70,7 +70,7 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                 <?php endif; ?>
             <?php endif; ?>
             <?php if (!empty($invoice['transport_movement_person'])): ?>
-                <div class="col-6 col-md-3">
+                <div class="col-12 col-sm-6 col-lg-3">
                     <div class="border rounded px-2 py-1 bg-white h-100">
                         <div class="text-muted">Movement Person</div>
                         <div class="fw-semibold"><?= esc($invoice['transport_movement_person']) ?></div>
@@ -78,7 +78,7 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                 </div>
             <?php endif; ?>
             <?php if (!empty($invoice['transport_movement_vehicle'])): ?>
-                <div class="col-6 col-md-3">
+                <div class="col-12 col-sm-6 col-lg-3">
                     <div class="border rounded px-2 py-1 bg-white h-100">
                         <div class="text-muted">Movement Vehicle</div>
                         <div class="fw-semibold"><?= esc($invoice['transport_movement_vehicle']) ?></div>
@@ -86,7 +86,7 @@ $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel >
                 </div>
             <?php endif; ?>
             <?php if ($trMove > 0): ?>
-                <div class="col-6 col-md-2">
+                <div class="col-12 col-sm-6 col-lg-2">
                     <div class="border rounded px-2 py-1 bg-white h-100">
                         <div class="text-muted">Movement Cost</div>
                         <div class="fw-semibold">₹<?= number_format($trMove, 2) ?></div>

@@ -216,7 +216,7 @@
                 </div>
                 <div class="card-body py-2">
                     <div class="row g-2 align-items-end">
-                        <div class="col-md-3">
+                        <div class="col-12 col-sm-6 col-lg-3">
                             <label class="form-label small fw-semibold mb-1">Transport Type <span class="text-danger">*</span></label>
                             <select name="transport_type" id="srTransportType" class="form-select form-select-sm no-select2" required>
                                 <option value="">-- Select Transport Type --</option>
@@ -225,7 +225,7 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-3 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
+                        <div class="col-12 col-sm-6 col-lg-3 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Paid Type</label>
                             <select name="transport_paid_type" id="srTransportPaidType" class="form-select form-select-sm no-select2">
                                 <option value="">-- Select Paid Type --</option>
@@ -234,7 +234,7 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-3 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
+                        <div class="col-12 col-sm-6 col-lg-3 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Transport Name</label>
                             <select name="transport_name" id="srTransportName" class="form-select form-select-sm no-select2">
                                 <option value="">-- Select Transport --</option>
@@ -245,7 +245,7 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-3 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
+                        <div class="col-12 col-sm-6 col-lg-3 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Movement Person</label>
                             <select name="transport_movement_person" id="srTransportMovementPerson" class="form-select form-select-sm no-select2">
                                 <option value="">-- Select Employee --</option>
@@ -264,11 +264,11 @@
                                 <option value="Others" <?= $trMovePerson === 'Others' ? 'selected' : '' ?>>Others</option>
                             </select>
                         </div>
-                        <div class="col-md-3 <?= $trMovePerson === 'Others' ? '' : 'd-none' ?>" id="srTransportMovementPersonOtherWrap">
+                        <div class="col-12 col-sm-6 col-lg-3 <?= $trMovePerson === 'Others' ? '' : 'd-none' ?>" id="srTransportMovementPersonOtherWrap">
                             <label class="form-label small fw-semibold mb-1">Movement Person Name</label>
                             <input type="text" name="transport_movement_person_other" id="srTransportMovementPersonOther" class="form-control form-control-sm" placeholder="Enter name manually" value="<?= esc(old('transport_movement_person_other', '')) ?>">
                         </div>
-                        <div class="col-md-3 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
+                        <div class="col-12 col-sm-6 col-lg-3 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Movement Vehicle</label>
                             <select name="transport_movement_vehicle" id="srTransportMovementVehicle" class="form-select form-select-sm no-select2">
                                 <option value="">-- Select Vehicle --</option>
@@ -284,15 +284,15 @@
                                 <option value="Others" <?= $trMoveVehicle === 'Others' ? 'selected' : '' ?>>Others</option>
                             </select>
                         </div>
-                        <div class="col-md-3 <?= $trMoveVehicle === 'Others' ? '' : 'd-none' ?>" id="srTransportMovementVehicleOtherWrap">
+                        <div class="col-12 col-sm-6 col-lg-3 <?= $trMoveVehicle === 'Others' ? '' : 'd-none' ?>" id="srTransportMovementVehicleOtherWrap">
                             <label class="form-label small fw-semibold mb-1">Vehicle Number</label>
                             <input type="text" name="transport_movement_vehicle_other" id="srTransportMovementVehicleOther" class="form-control form-control-sm" placeholder="Enter vehicle number" value="<?= esc(old('transport_movement_vehicle_other', '')) ?>">
                         </div>
-                        <div class="col-md-3 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
+                        <div class="col-12 col-sm-6 col-lg-3 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Transport Cost (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_cost" id="srTransportCost" class="form-control form-control-sm text-end" value="<?= esc($trCost) ?>">
                         </div>
-                        <div class="col-md-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
+                        <div class="col-12 col-sm-6 col-lg-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Transport GST (%)</label>
                             <select name="transport_gst" id="srTransportGst" class="form-select form-select-sm no-select2">
                                 <?php foreach ([0, 5, 12, 18, 28] as $g): ?>
@@ -300,19 +300,19 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
+                        <div class="col-12 col-sm-6 col-lg-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Delivery Charges (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="srTransportDelivery" class="form-control form-control-sm text-end" value="<?= esc($trDelivery) ?>">
                         </div>
-                        <div class="col-md-2 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
+                        <div class="col-12 col-sm-6 col-lg-2 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Movement Cost (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_movement_cost" id="srTransportMovement" class="form-control form-control-sm text-end" value="<?= esc($trMovement) ?>">
                         </div>
-                        <div class="col-md-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
+                        <div class="col-12 col-sm-6 col-lg-2 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Door Delivery (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_door_delivery_charges" id="srTransportDoorDelivery" class="form-control form-control-sm text-end" value="<?= esc($trDoorDelivery) ?>">
                         </div>
-                        <div class="col-md-4 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
+                        <div class="col-12 col-sm-6 col-lg-4 sr-transport-only-field <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Transport LR Image</label>
                             <div class="d-flex align-items-center gap-2">
                                 <input type="file" name="transport_lr_image" id="srTransportLrInput" class="form-control form-control-sm" accept="image/*">

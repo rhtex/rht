@@ -236,56 +236,72 @@
     <!-- Second Row: Operational Metrics -->
     <div class="row compact-row mb-3">
         <div class="col-6 col-xl-3 mb-2">
-            <div class="metric-box-v2">
-                <div class="val" style="color: #1e3a8a !important;"><?= number_format($pendingQuotations) ?></div>
-                <div class="lbl"><?= lang("App.active_quotes") ?></div>
-            </div>
+            <a href="<?= site_url('quotations') ?>" class="text-decoration-none d-block h-100">
+                <div class="metric-box-v2 h-100">
+                    <div class="val" style="color: #1e3a8a !important;"><?= number_format($pendingQuotations) ?></div>
+                    <div class="lbl"><?= lang("App.active_quotes") ?></div>
+                </div>
+            </a>
         </div>
         <div class="col-6 col-xl-3 mb-2">
-            <div class="metric-box-v2">
-                <div class="val" style="color: #0e7490 !important;"><?= number_format($activeSalesOrders) ?></div>
-                <div class="lbl"><?= lang("App.pending_sales_orders") ?></div>
-            </div>
+            <a href="<?= site_url('sales_orders') ?>" class="text-decoration-none d-block h-100">
+                <div class="metric-box-v2 h-100">
+                    <div class="val" style="color: #0e7490 !important;"><?= number_format($activeSalesOrders) ?></div>
+                    <div class="lbl"><?= lang("App.pending_sales_orders") ?></div>
+                </div>
+            </a>
         </div>
         <div class="col-6 col-xl-3 mb-2">
-            <div class="metric-box-v2">
-                <div class="val" style="color: #9a3412 !important;"><?= number_format($pendingReturns) ?></div>
-                <div class="lbl"><?= lang("App.pending_returns") ?></div>
-            </div>
+            <a href="<?= site_url('sales_returns') ?>" class="text-decoration-none d-block h-100">
+                <div class="metric-box-v2 h-100">
+                    <div class="val" style="color: #9a3412 !important;"><?= number_format($pendingReturns) ?></div>
+                    <div class="lbl"><?= lang("App.pending_returns") ?></div>
+                </div>
+            </a>
         </div>
         <div class="col-6 col-xl-3 mb-2">
-            <div class="metric-box-v2">
-                <div class="val" style="color: #065f46 !important;"><?= number_format($itemsInStock) ?></div>
-                <div class="lbl"><?= lang("App.units_in_stock") ?></div>
-            </div>
+            <a href="<?= site_url('products') ?>" class="text-decoration-none d-block h-100">
+                <div class="metric-box-v2 h-100">
+                    <div class="val" style="color: #065f46 !important;"><?= number_format($itemsInStock) ?></div>
+                    <div class="lbl"><?= lang("App.units_in_stock") ?></div>
+                </div>
+            </a>
         </div>
     </div>
 
     <!-- Third Row: Production Metrics -->
     <div class="row compact-row mb-3">
         <div class="col-6 col-xl-3 mb-2">
-            <div class="metric-box-v2">
-                <div class="val" style="color: #5b21b6 !important;"><?= number_format($totalWeavers) ?></div>
-                <div class="lbl"><?= lang("App.active_weavers") ?></div>
-            </div>
+            <a href="<?= site_url('production/weavers') ?>" class="text-decoration-none d-block h-100">
+                <div class="metric-box-v2 h-100">
+                    <div class="val" style="color: #5b21b6 !important;"><?= number_format($totalWeavers) ?></div>
+                    <div class="lbl"><?= lang("App.active_weavers") ?></div>
+                </div>
+            </a>
         </div>
         <div class="col-6 col-xl-3 mb-2">
-            <div class="metric-box-v2">
-                <div class="val" style="color: #1d4ed8 !important;"><?= number_format($totalYarnStock) ?> <span style="font-size: 0.8rem; font-weight: 700;">kg</span></div>
-                <div class="lbl"><?= lang("App.total_yarn_stock") ?></div>
-            </div>
+            <a href="<?= site_url('production/yarn-inventory') ?>" class="text-decoration-none d-block h-100">
+                <div class="metric-box-v2 h-100">
+                    <div class="val" style="color: #1d4ed8 !important;"><?= number_format($totalYarnStock) ?> <span style="font-size: 0.8rem; font-weight: 700;">kg</span></div>
+                    <div class="lbl"><?= lang("App.total_yarn_stock") ?></div>
+                </div>
+            </a>
         </div>
         <div class="col-6 col-xl-3 mb-2">
-            <div class="metric-box-v2">
-                <div class="val" style="color: #9d174d !important;"><?= number_format($yarnPurchasedYTD) ?> <span style="font-size: 0.8rem; font-weight: 700;">kg</span></div>
-                <div class="lbl"><?= lang("App.yarn_purchased_ytd") ?></div>
-            </div>
+            <a href="<?= site_url('production/yarn-purchases') ?>" class="text-decoration-none d-block h-100">
+                <div class="metric-box-v2 h-100">
+                    <div class="val" style="color: #9d174d !important;"><?= number_format($yarnPurchasedYTD) ?> <span style="font-size: 0.8rem; font-weight: 700;">kg</span></div>
+                    <div class="lbl"><?= lang("App.yarn_purchased_ytd") ?></div>
+                </div>
+            </a>
         </div>
         <div class="col-6 col-xl-3 mb-2">
-            <div class="metric-box-v2">
-                <div class="val" style="color: #92400e !important;"><?= number_format($pendingWeavingJobs) ?></div>
-                <div class="lbl"><?= lang("App.pending_weaving_jobs") ?></div>
-            </div>
+            <a href="<?= site_url('production/yarn-weaving') ?>" class="text-decoration-none d-block h-100">
+                <div class="metric-box-v2 h-100">
+                    <div class="val" style="color: #92400e !important;"><?= number_format($pendingWeavingJobs) ?></div>
+                    <div class="lbl"><?= lang("App.pending_weaving_jobs") ?></div>
+                </div>
+            </a>
         </div>
     </div>
 

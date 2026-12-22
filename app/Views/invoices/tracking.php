@@ -244,36 +244,36 @@
                                     <input type="number" step="0.01" min="0" name="transport_door_delivery_charges" id="modalTrDoorDelivery" class="form-control form-control-sm text-end" value="0">
                                 </div>
                             </div>
-                        </div>
-                    </div>
 
-                    <div id="modalWaybillFieldsWrap" class="d-none">
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Waybill / LR Number <span class="text-danger">*</span></label>
-                                <input type="text" name="waybill_number" id="modalWaybillNumber" class="form-control">
+                            <div id="modalWaybillFieldsWrap" class="d-none mt-3 pt-2 border-top">
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold mb-1">Waybill / LR Number <span class="text-danger">*</span></label>
+                                        <input type="text" name="waybill_number" id="modalWaybillNumber" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold mb-1">Waybill Date <span class="text-danger">*</span></label>
+                                        <input type="date" name="waybill_date" id="modalWaybillDate" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label small fw-semibold mb-1">Waybill Image / Photo</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="file" name="waybill_image" id="modalWaybillImage" class="form-control" accept="image/*">
+                                            <button type="button" class="btn btn-outline-primary" id="btnWaybillCamera" title="Take Photo with Camera">
+                                                <i class="fas fa-camera me-1"></i> Camera
+                                            </button>
+                                        </div>
+                                        <input type="file" id="modalWaybillCameraInput" accept="image/*" capture="environment" class="d-none">
+                                        <small class="text-muted" id="waybillImageHelp">Accepted formats: JPG, PNG. Max size: 2MB</small>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Waybill Date <span class="text-danger">*</span></label>
-                                <input type="date" name="waybill_date" id="modalWaybillDate" class="form-control">
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Waybill Image / Photo</label>
-                            <div class="input-group">
-                                <input type="file" name="waybill_image" id="modalWaybillImage" class="form-control" accept="image/*">
-                                <button type="button" class="btn btn-outline-primary" id="btnWaybillCamera" title="Take Photo with Camera">
-                                    <i class="fas fa-camera me-1"></i> Camera
-                                </button>
-                            </div>
-                            <input type="file" id="modalWaybillCameraInput" accept="image/*" capture="environment" class="d-none">
-                            <small class="text-muted" id="waybillImageHelp">Accepted formats: JPG, PNG. Max size: 2MB</small>
-                        </div>
-                    </div>
 
-                    <div id="modalRemarksWrap" class="mb-3 d-none">
-                        <label class="form-label fw-semibold">Remarks</label>
-                        <textarea name="transport_remarks" id="modalTrRemarks" rows="3" class="form-control" placeholder="Enter pickup / delivery remarks..."></textarea>
+                            <div id="modalRemarksWrap" class="d-none mt-3 pt-2 border-top">
+                                <label class="form-label small fw-semibold mb-1">Remarks</label>
+                                <textarea name="transport_remarks" id="modalTrRemarks" rows="2" class="form-control form-control-sm" placeholder="Enter pickup / delivery remarks..."></textarea>
+                            </div>
+                        </div>
                     </div>
 
                     <div id="waybillAutoSentNotice" class="alert alert-info py-2 px-3 small mb-0" style="display: none;">

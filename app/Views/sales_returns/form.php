@@ -224,7 +224,7 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-3 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Paid Type</label>
                             <select name="transport_paid_type" id="srTransportPaidType" class="form-select form-select-sm no-select2">
                                 <option value="">-- Select Paid Type --</option>
@@ -244,7 +244,7 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-3 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Movement Person</label>
                             <select name="transport_movement_person" id="srTransportMovementPerson" class="form-select form-select-sm no-select2">
                                 <option value="">-- Select Employee --</option>
@@ -283,7 +283,7 @@
                             <label class="form-label small fw-semibold mb-1">Delivery Charges (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="srTransportDelivery" class="form-control form-control-sm text-end" value="<?= esc($trDelivery) ?>">
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-md-2 sr-tr-selected-field <?= $trType !== '' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Movement Cost (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_movement_cost" id="srTransportMovement" class="form-control form-control-sm text-end" value="<?= esc($trMovement) ?>">
                         </div>
@@ -1038,18 +1038,27 @@
 
         function toggleSrTransportDetails() {
             const tType = $('#srTransportType').val();
-            initSrMovementPersonSelect2IfVisible();
             if (tType === 'Transport') {
+                $('.sr-tr-selected-field').removeClass('d-none');
                 $('.sr-transport-only-field').removeClass('d-none');
                 initSrTransportSelect2IfVisible();
-            } else {
+                initSrMovementPersonSelect2IfVisible();
+                toggleSrMovementPersonOther();
+            } else if (tType) {
+                $('.sr-tr-selected-field').removeClass('d-none');
                 $('.sr-transport-only-field').addClass('d-none');
+                initSrMovementPersonSelect2IfVisible();
+                toggleSrMovementPersonOther();
+            } else {
+                $('.sr-tr-selected-field').addClass('d-none');
+                $('.sr-transport-only-field').addClass('d-none');
+                $('#srTransportMovementPersonOtherWrap').addClass('d-none');
             }
             calcSrTransportTotal();
         }
 
         function toggleSrMovementPersonOther() {
-            if ($('#srTransportMovementPerson').val() === 'Others') {
+            if ($('#srTransportType').val() && $('#srTransportMovementPerson').val() === 'Others') {
                 $('#srTransportMovementPersonOtherWrap').removeClass('d-none');
             } else {
                 $('#srTransportMovementPersonOtherWrap').addClass('d-none');

@@ -157,7 +157,7 @@
                                         <option value="Company Delivery">Company Delivery</option>
                                     </select>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-4 modal-tr-selected-field d-none">
                                     <label class="form-label small fw-semibold mb-1">Paid Type</label>
                                     <select name="transport_paid_type" id="modalTrPaidType" class="form-select form-select-sm no-select2">
                                         <option value="">-- Select Paid Type --</option>
@@ -176,7 +176,7 @@
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-4 modal-tr-selected-field d-none">
                                     <label class="form-label small fw-semibold mb-1">Movement Person</label>
                                     <select name="transport_movement_person" id="modalTrMovementPerson" class="form-select form-select-sm no-select2">
                                         <option value="">-- Select Employee --</option>
@@ -215,7 +215,7 @@
                                     <label class="form-label small fw-semibold mb-1">Delivery Charges (₹)</label>
                                     <input type="number" step="0.01" min="0" name="transport_delivery_charges" id="modalTrDelivery" class="form-control form-control-sm text-end" value="0">
                                 </div>
-                                <div class="col-md-3">
+                                <div class="col-md-3 modal-tr-selected-field d-none">
                                     <label class="form-label small fw-semibold mb-1">Movement Cost (₹)</label>
                                     <input type="number" step="0.01" min="0" name="transport_movement_cost" id="modalTrMovement" class="form-control form-control-sm text-end" value="0">
                                 </div>
@@ -612,20 +612,27 @@ function calcModalTrTotal() {
 
 function toggleModalTrDetails() {
     const tType = $('#modalTrType').val();
-    initModalMovementPersonSelect2IfVisible();
     if (tType === 'Transport') {
+        $('.modal-tr-selected-field').removeClass('d-none');
         $('.modal-tr-only-field').removeClass('d-none');
         $('#modalWaybillFieldsWrap').removeClass('d-none');
         $('#modalWaybillNumber, #modalWaybillDate').prop('required', true);
         $('#modalRemarksWrap').addClass('d-none');
         initModalTrSelect2IfVisible();
+        initModalMovementPersonSelect2IfVisible();
+        toggleModalMovementPersonOther();
     } else if (tType) {
+        $('.modal-tr-selected-field').removeClass('d-none');
         $('.modal-tr-only-field').addClass('d-none');
         $('#modalWaybillFieldsWrap').addClass('d-none');
         $('#modalWaybillNumber, #modalWaybillDate').prop('required', false);
         $('#modalRemarksWrap').removeClass('d-none');
+        initModalMovementPersonSelect2IfVisible();
+        toggleModalMovementPersonOther();
     } else {
+        $('.modal-tr-selected-field').addClass('d-none');
         $('.modal-tr-only-field').addClass('d-none');
+        $('#modalTrMovementPersonOtherWrap').addClass('d-none');
         $('#modalWaybillFieldsWrap').addClass('d-none');
         $('#modalWaybillNumber, #modalWaybillDate').prop('required', false);
         $('#modalRemarksWrap').addClass('d-none');
@@ -634,7 +641,7 @@ function toggleModalTrDetails() {
 }
 
 function toggleModalMovementPersonOther() {
-    if ($('#modalTrMovementPerson').val() === 'Others') {
+    if ($('#modalTrType').val() && $('#modalTrMovementPerson').val() === 'Others') {
         $('#modalTrMovementPersonOtherWrap').removeClass('d-none');
     } else {
         $('#modalTrMovementPersonOtherWrap').addClass('d-none');

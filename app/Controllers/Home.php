@@ -85,9 +85,13 @@ class Home extends BaseController
         $data['pendingQuotations'] = $quotationModel->whereIn('status', ['Draft', 'Sent'])->countAllResults();
         $data['activeSalesOrders'] = $salesOrderModel->whereIn('status', ['Pending', 'Processing'])->countAllResults();
         
-        $data['pendingReturns'] = 0;
+        $data['pendingSuspense'] = 0;
         try {
-            $data['pendingReturns'] = $returnModel->where('status', 'Pending')->countAllResults();
+            if ($db->tableExists('purchase_suspenses')) {
+                $data['pendingSuspense'] = $db->table('purchase_suspenses')
+                    ->whereIn('status', ['Waiting for Data', 'Partially Resolved'])
+                    ->countAllResults();
+            }
         } catch (\Exception $e) {}
 
         // 5b. Production Metrics

@@ -252,10 +252,10 @@
             </a>
         </div>
         <div class="col-6 col-xl-3 mb-2">
-            <a href="<?= site_url('sales_returns') ?>" class="text-decoration-none d-block h-100">
+            <a href="<?= site_url('suspense') ?>" class="text-decoration-none d-block h-100">
                 <div class="metric-box-v2 h-100">
-                    <div class="val" style="color: #9a3412 !important;"><?= number_format($pendingReturns) ?></div>
-                    <div class="lbl"><?= lang("App.pending_returns") ?></div>
+                    <div class="val" style="color: #9a3412 !important;"><?= number_format($pendingSuspense) ?></div>
+                    <div class="lbl">Pending Suspense</div>
                 </div>
             </a>
         </div>

@@ -81,10 +81,9 @@ class SuspenseModel extends Model
 
     public function getById(int $id): ?array
     {
-        $row = $this->select('purchase_suspenses.*, vendors.name as vendor_name, vendors.phone as vendor_phone, bank_accounts.bank_name, bank_accounts.account_name, bank_accounts.account_number, bills.bill_number as resolved_bill_number, u1.username as created_by_name, u2.username as updated_by_name')
+        $row = $this->select('purchase_suspenses.*, vendors.name as vendor_name, vendors.phone as vendor_phone, bank_accounts.bank_name, bank_accounts.account_name, bank_accounts.account_number, u1.name as created_by_name, u2.name as updated_by_name')
             ->join('vendors', 'vendors.id = purchase_suspenses.vendor_id', 'left')
             ->join('bank_accounts', 'bank_accounts.id = purchase_suspenses.bank_account_id', 'left')
-            ->join('bills', 'bills.id = purchase_suspenses.resolved_bill_id', 'left')
             ->join('users u1', 'u1.id = purchase_suspenses.created_by', 'left')
             ->join('users u2', 'u2.id = purchase_suspenses.updated_by', 'left')
             ->where('purchase_suspenses.id', $id)

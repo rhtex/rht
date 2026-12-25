@@ -19,7 +19,7 @@
                 
                 $isSales = in_array($segment1, ['customers', 'quotations', 'sales_orders', 'customer_orders', 'invoices', 'eway_bills', 'sales_returns', 'invoice_payments', 'agents', 'agent-payments']);
 $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_credit_notes', 'amazon_reports']);
-                $isPurchases = in_array($segment1, ['vendors', 'bills', 'vendor_credits', 'payments', 'expenses', 'expense_categories', 'bought_notes']);
+                $isPurchases = in_array($segment1, ['vendors', 'bills', 'vendor_credits', 'payments', 'expenses', 'expense_categories', 'bought_notes', 'suspense']);
                 $isInventory = in_array($segment1, ['products', 'product_categories']);
                 $isProduction = in_array($segment1, ['production', 'weavers']) || ($segment1 === 'production' && $segment2 === 'colors');
                 $isOperations = in_array($segment1, ['transports', 'vehicles', 'indian_banks', 'gst_verification', 'all_tracking', 'print_labels']);
@@ -246,7 +246,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                 <?php endif; ?>
 
                 <!-- PURCHASES -->
-                <?php if(can('vendor.view') || can('expense.view') || can('bill.view')): ?>
+                <?php if(can('vendor.view') || can('expense.view') || can('bill.view') || can('suspense.view')): ?>
                 <li class="nav-item <?= $isPurchases ? 'menu-open' : '' ?>">
                     <a href="#" class="nav-link <?= $isPurchases ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-shopping-bag text-warning"></i>
@@ -299,6 +299,15 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                                 <p>Bought Note</p>
                             </a>
                             <?= $quickAdd('bought_notes/manage', 'bill.view', 'Add Bought Note') ?>
+                        </li>
+                        <?php endif; ?>
+                        <?php if(can('suspense.view')): ?>
+                        <li class="nav-item has-quick-add">
+                            <a href="<?= site_url('suspense') ?>" class="nav-link <?= ($segment1 === 'suspense') ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-hourglass-half text-warning"></i>
+                                <p>Suspense</p>
+                            </a>
+                            <?= $quickAdd('suspense/create', 'suspense.create', 'Add Suspense') ?>
                         </li>
                         <?php endif; ?>
                         <?php if(can('expense.view')): ?>

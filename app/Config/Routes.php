@@ -214,6 +214,17 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('bought_notes/export-csv', 'BoughtNoteController::exportCsv', ['filter' => 'permission:bill.view']);
     $routes->get('bought_notes/export-txt', 'BoughtNoteController::exportTxt', ['filter' => 'permission:bill.view']);
     $routes->get('bought_notes/print', 'BoughtNoteController::printRegister', ['filter' => 'permission:bill.view']);
+
+    // Purchase Suspense Transactions
+    $routes->get('suspense', 'SuspenseController::index', ['filter' => 'permission:suspense.view']);
+    $routes->get('suspense/create', 'SuspenseController::create', ['filter' => 'permission:suspense.create']);
+    $routes->post('suspense/store', 'SuspenseController::store', ['filter' => 'permission:suspense.create']);
+    $routes->get('suspense/view/(:num)', 'SuspenseController::view/$1', ['filter' => 'permission:suspense.view']);
+    $routes->get('suspense/edit/(:num)', 'SuspenseController::edit/$1', ['filter' => 'permission:suspense.edit']);
+    $routes->post('suspense/update/(:num)', 'SuspenseController::update/$1', ['filter' => 'permission:suspense.edit']);
+    $routes->post('suspense/update-status/(:num)', 'SuspenseController::updateStatus/$1', ['filter' => 'permission:suspense.edit']);
+    $routes->get('suspense/delete-check/(:num)', 'SuspenseController::deleteCheck/$1', ['filter' => 'permission:suspense.delete']);
+    $routes->post('suspense/delete/(:num)', 'SuspenseController::delete/$1', ['filter' => 'permission:suspense.delete']);
     $routes->get('bank_accounts/transactions/edit/(:num)', 'BankTransactionController::edit/$1', ['filter' => 'permission:bank_account.edit']);
     $routes->post('bank_accounts/transactions/update/(:num)', 'BankTransactionController::update/$1', ['filter' => 'permission:bank_account.edit']);
     $routes->get('bank_accounts/transactions/delete/(:num)', 'BankTransactionController::delete/$1', ['filter' => 'permission:bank_account.edit']);

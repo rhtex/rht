@@ -388,6 +388,63 @@ ob_start(); ?>
         </div>
     </div>
 </div>
+
+<!-- 5. Bought Notes (GSTR-3B Exempt / Non-GST Inward Supplies) -->
+<div class="card card-outline card-success mt-3">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h3 class="card-title mb-0">
+            <i class="fas fa-receipt text-success me-2"></i>5. Bought Notes (GSTR-3B Exempt / Non-GST Inward Supplies)
+            <small class="text-muted fw-normal ms-2">(<?= count($boughtNoteRows ?? []) ?>)</small>
+        </h3>
+        <a href="<?= site_url('bought_notes') ?>" class="btn btn-xs btn-outline-success">
+            <i class="fas fa-external-link-alt me-1"></i> Open Bought Notes
+        </a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 40px;">#</th>
+                        <th>Date</th>
+                        <th>Period</th>
+                        <th>Supplier Name</th>
+                        <th class="text-end">Qty</th>
+                        <th class="text-end">Amount (₹)</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($boughtNoteRows)): ?>
+                        <tr><td colspan="7" class="text-center text-muted py-3">No Bought Note entries in this period.</td></tr>
+                    <?php else: ?>
+                        <?php foreach ($boughtNoteRows as $idx => $bn): ?>
+                            <tr>
+                                <td class="text-muted"><?= $idx + 1 ?></td>
+                                <td><?= !empty($bn['entry_date']) ? date('d/m/Y', strtotime($bn['entry_date'])) : '-' ?></td>
+                                <td><span class="badge bg-light text-dark border"><?= esc($bn['period'] ?? '-') ?></span></td>
+                                <td class="fw-semibold"><?= esc($bn['supplier_name'] ?? '-') ?></td>
+                                <td class="text-end"><?= rtrim(rtrim(number_format((float) ($bn['qty'] ?? 0), 2, '.', ''), '0'), '.') ?></td>
+                                <td class="text-end fw-bold">₹<?= number_format((float) ($bn['amount'] ?? 0), 2) ?></td>
+                                <td class="small text-muted"><?= esc($bn['notes'] ?? '-') ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+                <?php if (!empty($boughtNoteRows)): ?>
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td colspan="4" class="text-end">Total Bought Notes (GSTR-3B Table 5)</td>
+                            <td class="text-end"><?= rtrim(rtrim(number_format((float) ($boughtNoteTotals['qty'] ?? 0), 2, '.', ''), '0'), '.') ?></td>
+                            <td class="text-end text-success">₹<?= number_format((float) ($boughtNoteTotals['amount'] ?? 0), 2) ?></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                <?php endif; ?>
+            </table>
+        </div>
+    </div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>

@@ -113,6 +113,18 @@ class GstFilingController extends BaseController
         // Net ITC = bills ITC - debit-note ITC - ITC reversals recorded on the filing
         $itcTotal  = $itcIgst + $itcCgst + $itcSgst - $recordedReversal;
 
+        // Bought Notes (GSTR-3B Table 5: Exempt / Nil-rated / Non-GST Inward Supplies)
+        $bnInward = 0.0;
+        $bnCount  = 0;
+        if ($db->tableExists('bought_notes')) {
+            $bn = $db->table('bought_notes')
+                ->select('COALESCE(SUM(amount),0) total_amount, COUNT(*) cnt', false)
+                ->where('entry_date >=', $from)->where('entry_date <=', $to)
+                ->get()->getRowArray();
+            $bnInward = (float) ($bn['total_amount'] ?? 0);
+            $bnCount  = (int) ($bn['cnt'] ?? 0);
+        }
+
         $r2 = static fn($n) => round((float) $n, 2);
         return [
             'taxable'      => $r2((float) $inv['taxable'] - (float) $ret['taxable']),
@@ -125,6 +137,8 @@ class GstFilingController extends BaseController
             'rule37_exposure' => $r2((float) ($r37['exposure'] ?? 0)),
             'itc_total'    => $r2($itcTotal),
             'net_payable'  => $r2($outputTax - $itcTotal),
+            'bought_notes_inward' => $r2($bnInward),
+            'bought_notes_count'  => $bnCount,
         ];
     }
 

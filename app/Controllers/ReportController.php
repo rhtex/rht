@@ -502,6 +502,26 @@ class ReportController extends BaseController
             unset($pr);
         }
 
+        // 5. Bought Notes (GSTR-3B Table 5: Exempt / Non-GST Inward Supplies)
+        $boughtNoteRows = [];
+        $boughtNoteTotals = ['count' => 0, 'qty' => 0.0, 'amount' => 0.0];
+        if ($db->tableExists('bought_notes')) {
+            $bnb = $db->table('bought_notes')
+                ->select('id, period, entry_date, supplier_name, qty, amount, notes');
+            if (!empty($filters['from'])) {
+                $bnb->where('entry_date >=', $filters['from']);
+            }
+            if (!empty($filters['to'])) {
+                $bnb->where('entry_date <=', $filters['to']);
+            }
+            $boughtNoteRows = $bnb->orderBy('entry_date', 'ASC')->orderBy('id', 'ASC')->get()->getResultArray();
+            foreach ($boughtNoteRows as $bn) {
+                $boughtNoteTotals['count']++;
+                $boughtNoteTotals['qty']    += (float) ($bn['qty'] ?? 0);
+                $boughtNoteTotals['amount'] += (float) ($bn['amount'] ?? 0);
+            }
+        }
+
         $statuses = array_column(
             $db->table('invoices')->select('status')->distinct()->where('status IS NOT NULL')->orderBy('status')->get()->getResultArray(),
             'status'
@@ -522,6 +542,8 @@ class ReportController extends BaseController
             'salesReturnTotals'    => $salesReturnTotals,
             'purchaseReturnRows'   => $purchaseReturnRows,
             'purchaseReturnTotals' => $purchaseReturnTotals,
+            'boughtNoteRows'       => $boughtNoteRows,
+            'boughtNoteTotals'     => $boughtNoteTotals,
             'rateSummary'          => $rateSummary,
             'filters'              => $filters,
             'gstType'              => $gstType,

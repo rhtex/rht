@@ -251,7 +251,9 @@ $moneyInput = static function (string $name, string $label, string $cls = 'col-6
     const setVal = (id, v) => { const el = $(id); if (el) el.value = (Math.round(v * 100) / 100).toFixed(2); };
     const erpBreakdown = (e) => 'ERP ITC: bills ' + fmt(e.itc_gross) + ' \u2212 debit notes ' + fmt(e.debit_note_itc)
         + ' \u2212 recorded reversal ' + fmt(e.itc_reversed) + ' = ' + fmt(e.itc_total)
-        + '. Rule 37 exposure (bills unpaid > 180 days, not included): ' + fmt(e.rule37_exposure) + '.';
+        + '. GSTR-3B Table 5 (Bought Notes Exempt/Non-GST Inward Supplies): ' + fmt(e.bought_notes_inward || 0)
+        + ' (' + (e.bought_notes_count || 0) + ' entries).'
+        + ' Rule 37 exposure (bills unpaid > 180 days, not included): ' + fmt(e.rule37_exposure) + '.';
 
     $('btnEstFromErp').addEventListener('click', async function() {
         try {

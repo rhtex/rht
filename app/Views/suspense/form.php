@@ -94,13 +94,24 @@
 
                     <div class="col-md-4 col-sm-6">
                         <label class="form-label fw-semibold">Waiting For</label>
-                        <?php $curWait = old('waiting_for', $suspense['waiting_for'] ?? 'Vendor Bill / Tax Invoice'); ?>
-                        <select name="waiting_for" class="form-select">
+                        <?php
+                        $curWaitRaw = old('waiting_for', $suspense['waiting_for'] ?? 'Vendor Bill / Tax Invoice');
+                        $knownWaitOptions = \App\Controllers\SuspenseController::WAITING_FOR_OPTIONS;
+                        $isCustomWait = ($curWaitRaw !== '' && !in_array($curWaitRaw, $knownWaitOptions, true)) || $curWaitRaw === 'Other';
+                        $curWaitSelect = $isCustomWait ? 'Other' : $curWaitRaw;
+                        $curWaitOther = old('waiting_for_other', ($curWaitRaw !== '' && !in_array($curWaitRaw, $knownWaitOptions, true)) ? $curWaitRaw : '');
+                        ?>
+                        <select name="waiting_for" id="waitingForSelect" class="form-select">
                             <option value="">-- Select Pending Data --</option>
-                            <?php foreach (\App\Controllers\SuspenseController::WAITING_FOR_OPTIONS as $opt): ?>
-                                <option value="<?= esc($opt) ?>" <?= $curWait === $opt ? 'selected' : '' ?>><?= esc($opt) ?></option>
+                            <?php foreach ($knownWaitOptions as $opt): ?>
+                                <option value="<?= esc($opt) ?>" <?= $curWaitSelect === $opt ? 'selected' : '' ?>><?= esc($opt) ?></option>
                             <?php endforeach; ?>
                         </select>
+                        <div id="waitingForOtherWrap" class="mt-2" style="<?= $curWaitSelect === 'Other' ? '' : 'display: none;' ?>">
+                            <input type="text" name="waiting_for_other" id="waitingForOtherInput" class="form-control form-control-sm"
+                                   value="<?= esc($curWaitOther) ?>"
+                                   placeholder="Enter what data is pending..." <?= $curWaitSelect === 'Other' ? 'required' : '' ?>>
+                        </div>
                     </div>
                     <div class="col-md-4 col-sm-6">
                         <label class="form-label fw-semibold">Expected Resolution Date</label>
@@ -145,4 +156,24 @@
         </div>
     </div>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const sel = document.getElementById('waitingForSelect');
+    const wrap = document.getElementById('waitingForOtherWrap');
+    const inp = document.getElementById('waitingForOtherInput');
+    if (!sel || !wrap || !inp) return;
+
+    function toggleWaitingForOther() {
+        const isOther = sel.value === 'Other';
+        wrap.style.display = isOther ? '' : 'none';
+        inp.required = isOther;
+        if (isOther) {
+            inp.focus();
+        } else {
+            inp.value = '';
+        }
+    }
+    sel.addEventListener('change', toggleWaitingForOther);
+});
+</script>
 <?= $this->endSection() ?>

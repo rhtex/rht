@@ -123,6 +123,15 @@ class SuspenseController extends BaseController
             $status = 'Waiting for Data';
         }
 
+        $waitingFor = trim((string) $this->request->getPost('waiting_for'));
+        if ($waitingFor === 'Other') {
+            $waitingForOther = trim((string) $this->request->getPost('waiting_for_other'));
+            if ($waitingForOther === '') {
+                return redirect()->back()->withInput()->with('error', 'Please specify what data you are waiting for.');
+            }
+            $waitingFor = $waitingForOther;
+        }
+
         $attachmentPath = $this->handleAttachmentUpload();
         if ($attachmentPath === false) {
             return redirect()->back()->withInput();
@@ -142,7 +151,7 @@ class SuspenseController extends BaseController
             'payment_mode'     => trim((string) $this->request->getPost('payment_mode')) ?: null,
             'bank_account_id'  => $this->request->getPost('bank_account_id') ? (int) $this->request->getPost('bank_account_id') : null,
             'reference_no'     => trim((string) $this->request->getPost('reference_no')) ?: null,
-            'waiting_for'      => trim((string) $this->request->getPost('waiting_for')) ?: null,
+            'waiting_for'      => $waitingFor !== '' ? $waitingFor : null,
             'expected_date'    => trim((string) $this->request->getPost('expected_date')) ?: null,
             'status'           => $status,
             'resolved_bill_id' => $this->request->getPost('resolved_bill_id') ? (int) $this->request->getPost('resolved_bill_id') : null,
@@ -217,6 +226,15 @@ class SuspenseController extends BaseController
             $status = $existing['status'] ?? 'Waiting for Data';
         }
 
+        $waitingFor = trim((string) $this->request->getPost('waiting_for'));
+        if ($waitingFor === 'Other') {
+            $waitingForOther = trim((string) $this->request->getPost('waiting_for_other'));
+            if ($waitingForOther === '') {
+                return redirect()->back()->withInput()->with('error', 'Please specify what data you are waiting for.');
+            }
+            $waitingFor = $waitingForOther;
+        }
+
         $attachmentPath = $this->handleAttachmentUpload($existing['attachment'] ?? null);
         if ($attachmentPath === false) {
             return redirect()->back()->withInput();
@@ -231,7 +249,7 @@ class SuspenseController extends BaseController
             'payment_mode'     => trim((string) $this->request->getPost('payment_mode')) ?: null,
             'bank_account_id'  => $this->request->getPost('bank_account_id') ? (int) $this->request->getPost('bank_account_id') : null,
             'reference_no'     => trim((string) $this->request->getPost('reference_no')) ?: null,
-            'waiting_for'      => trim((string) $this->request->getPost('waiting_for')) ?: null,
+            'waiting_for'      => $waitingFor !== '' ? $waitingFor : null,
             'expected_date'    => trim((string) $this->request->getPost('expected_date')) ?: null,
             'status'           => $status,
             'resolved_bill_id' => $this->request->getPost('resolved_bill_id') ? (int) $this->request->getPost('resolved_bill_id') : null,

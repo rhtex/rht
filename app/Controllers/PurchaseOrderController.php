@@ -87,7 +87,7 @@ class PurchaseOrderController extends BaseController
             'title'     => 'New Purchase Order',
             'po'        => null,
             'po_number' => $this->poModel->generatePoNumber(),
-            'vendors'   => $this->vendorModel->getVendorsWithLocation(),
+            'vendors'   => $this->getVendorsWithLocation(),
             'products'  => $this->productModel->getProductsWithCategory(),
             'taxes'     => $this->taxModel->where('status', 'Active')->orderBy('percentage', 'ASC')->findAll(),
         ]);
@@ -181,7 +181,7 @@ class PurchaseOrderController extends BaseController
             'title'     => 'Edit Purchase Order ' . $po['po_number'],
             'po'        => $po,
             'po_number' => $po['po_number'],
-            'vendors'   => $this->vendorModel->getVendorsWithLocation(),
+            'vendors'   => $this->getVendorsWithLocation(),
             'products'  => $this->productModel->getProductsWithCategory(),
             'taxes'     => $this->taxModel->where('status', 'Active')->orderBy('percentage', 'ASC')->findAll(),
         ]);
@@ -437,6 +437,18 @@ class PurchaseOrderController extends BaseController
         }
 
         return redirect()->to('purchase_orders')->with('success', 'Purchase Order deleted successfully.');
+    }
+
+    private function getVendorsWithLocation(): array
+    {
+        return $this->vendorModel
+            ->select('vendors.*, MAX(addresses.city) as city, MAX(states.name) as state_name')
+            ->join('addresses', "addresses.owner_id = vendors.id AND addresses.owner_type = 'vendor' AND addresses.address_type = 'billing'", 'left')
+            ->join('states', 'states.id = addresses.state_id', 'left')
+            ->where('vendors.status', 'active')
+            ->groupBy('vendors.id')
+            ->orderBy('vendors.name', 'ASC')
+            ->findAll();
     }
 
     private function parseLineItemsAndTotals(): array

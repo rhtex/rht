@@ -84,6 +84,35 @@ class AuthController extends BaseController
         return redirect()->to('/login');
     }
 
+    public function profile()
+    {
+        $userId = (int) (session()->get('user_id') ?? session()->get('id') ?? 0);
+        if ($userId <= 0) {
+            return redirect()->to('login');
+        }
+
+        $userModel = new \App\Models\UserModel();
+        $user = $userModel->select('users.*, roles.role_name')
+            ->join('roles', 'roles.id = users.role_id', 'left')
+            ->where('users.id', $userId)
+            ->first();
+
+        if (!$user) {
+            return redirect()->to('dashboard')->with('error', 'User profile not found.');
+        }
+
+        $employee = null;
+        if (!empty($user['employee_id'])) {
+            $employee = (new \App\Models\EmployeeModel())->find((int) $user['employee_id']);
+        }
+
+        return view('auth/profile', [
+            'title'    => 'My Profile',
+            'user'     => $user,
+            'employee' => $employee,
+        ]);
+    }
+
     public function changePassword()
     {
         return view('auth/change_password');

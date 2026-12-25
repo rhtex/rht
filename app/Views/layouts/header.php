@@ -154,7 +154,7 @@
                     </li>
                     <!-- Menu Footer-->
                     <li class="user-footer d-flex justify-content-between align-items-center gap-2 px-3 py-2">
-                        <a href="<?= site_url('profile/change_password') ?>" class="btn btn-sm btn-primary fw-semibold flex-fill text-center">
+                        <a href="<?= site_url('profile') ?>" class="btn btn-sm btn-primary fw-semibold flex-fill text-center">
                             <i class="fas fa-user-cog me-1"></i><?= lang('App.profile') ?>
                         </a>
                         <a href="<?= site_url('logout') ?>" class="btn btn-sm btn-danger fw-semibold flex-fill text-center">

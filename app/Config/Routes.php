@@ -22,6 +22,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
 
 
     // Profile
+    $routes->get('profile', 'AuthController::profile');
     $routes->get('profile/change_password', 'AuthController::changePassword');
     $routes->post('profile/change_password', 'AuthController::updatePassword');
 

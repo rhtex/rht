@@ -21,6 +21,7 @@ class SuspenseController extends BaseController
 
     public const WAITING_FOR_OPTIONS = [
         'Vendor Bill / Tax Invoice',
+        'Payment',
         'Vendor Identification',
         'GST / HSN Details',
         'Rate / Qty Confirmation',

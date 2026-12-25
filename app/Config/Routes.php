@@ -225,6 +225,19 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('suspense/update-status/(:num)', 'SuspenseController::updateStatus/$1', ['filter' => 'permission:suspense.edit']);
     $routes->get('suspense/delete-check/(:num)', 'SuspenseController::deleteCheck/$1', ['filter' => 'permission:suspense.delete']);
     $routes->post('suspense/delete/(:num)', 'SuspenseController::delete/$1', ['filter' => 'permission:suspense.delete']);
+
+    // Purchase Orders
+    $routes->get('purchase_orders', 'PurchaseOrderController::index', ['filter' => 'permission:purchase_order.view']);
+    $routes->get('purchase_orders/create', 'PurchaseOrderController::create', ['filter' => 'permission:purchase_order.create']);
+    $routes->post('purchase_orders/store', 'PurchaseOrderController::store', ['filter' => 'permission:purchase_order.create']);
+    $routes->get('purchase_orders/view/(:num)', 'PurchaseOrderController::view/$1', ['filter' => 'permission:purchase_order.view']);
+    $routes->get('purchase_orders/edit/(:num)', 'PurchaseOrderController::edit/$1', ['filter' => 'permission:purchase_order.edit']);
+    $routes->post('purchase_orders/update/(:num)', 'PurchaseOrderController::update/$1', ['filter' => 'permission:purchase_order.edit']);
+    $routes->post('purchase_orders/update-status/(:num)', 'PurchaseOrderController::updateStatus/$1', ['filter' => 'permission:purchase_order.edit']);
+    $routes->get('purchase_orders/convert-bill/(:num)', 'PurchaseOrderController::convertToBill/$1', ['filter' => 'permission:bill.create']);
+    $routes->get('purchase_orders/print/(:num)', 'PurchaseOrderController::print/$1', ['filter' => 'permission:purchase_order.view']);
+    $routes->get('purchase_orders/delete-check/(:num)', 'PurchaseOrderController::deleteCheck/$1', ['filter' => 'permission:purchase_order.delete']);
+    $routes->post('purchase_orders/delete/(:num)', 'PurchaseOrderController::delete/$1', ['filter' => 'permission:purchase_order.delete']);
     $routes->get('bank_accounts/transactions/edit/(:num)', 'BankTransactionController::edit/$1', ['filter' => 'permission:bank_account.edit']);
     $routes->post('bank_accounts/transactions/update/(:num)', 'BankTransactionController::update/$1', ['filter' => 'permission:bank_account.edit']);
     $routes->get('bank_accounts/transactions/delete/(:num)', 'BankTransactionController::delete/$1', ['filter' => 'permission:bank_account.edit']);

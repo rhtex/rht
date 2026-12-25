@@ -6,13 +6,13 @@ use CodeIgniter\Model;
 
 class PurchaseOrderItemModel extends Model
 {
-    protected $table = 'purchase_order_items';
-    protected $primaryKey = 'id';
+    protected $table            = 'purchase_order_items';
+    protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
-    protected $returnType = 'array';
-    protected $useSoftDeletes = false;
-    protected $protectFields = true;
-    protected $allowedFields = [
+    protected $returnType       = 'array';
+    protected $useSoftDeletes   = false;
+    protected $protectFields    = true;
+    protected $allowedFields    = [
         'purchase_order_id',
         'product_id',
         'description',
@@ -20,10 +20,8 @@ class PurchaseOrderItemModel extends Model
         'quantity',
         'rate',
         'tax_percentage',
-        'cgst_rate',
-        'sgst_rate',
-        'igst_rate',
+        'tax_amount',
         'amount',
     ];
+    protected $useTimestamps = false;
 }
-

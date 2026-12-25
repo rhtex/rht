@@ -5,14 +5,12 @@ namespace App\Controllers;
 use App\Models\SuspenseModel;
 use App\Models\VendorModel;
 use App\Models\BankAccountModel;
-use App\Models\BillModel;
 
 class SuspenseController extends BaseController
 {
     protected $suspenseModel;
     protected $vendorModel;
     protected $bankAccountModel;
-    protected $billModel;
 
     public const STATUSES = [
         'Waiting for Data',
@@ -45,7 +43,6 @@ class SuspenseController extends BaseController
         $this->suspenseModel    = new SuspenseModel();
         $this->vendorModel      = new VendorModel();
         $this->bankAccountModel = new BankAccountModel();
-        $this->billModel        = new BillModel();
     }
 
     public function index()
@@ -96,7 +93,6 @@ class SuspenseController extends BaseController
             'suspense_number' => $this->suspenseModel->generateSuspenseNumber(),
             'vendors'         => $this->vendorModel->where('status', 'active')->orderBy('name', 'ASC')->findAll(),
             'bank_accounts'   => $this->bankAccountModel->where('status', 'Active')->orderBy('bank_name', 'ASC')->findAll(),
-            'bills'           => $this->billModel->select('id, bill_number, bill_date, total_amount')->orderBy('id', 'DESC')->findAll(100),
         ]);
     }
 
@@ -154,7 +150,6 @@ class SuspenseController extends BaseController
             'waiting_for'      => $waitingFor !== '' ? $waitingFor : null,
             'expected_date'    => trim((string) $this->request->getPost('expected_date')) ?: null,
             'status'           => $status,
-            'resolved_bill_id' => $this->request->getPost('resolved_bill_id') ? (int) $this->request->getPost('resolved_bill_id') : null,
             'attachment'       => $attachmentPath,
             'notes'            => trim((string) $this->request->getPost('notes')) ?: null,
             'created_by'       => session('user_id'),
@@ -176,7 +171,6 @@ class SuspenseController extends BaseController
         return view('suspense/view', [
             'title'    => 'Suspense #' . $suspense['suspense_number'],
             'suspense' => $suspense,
-            'bills'    => $this->billModel->select('id, bill_number, bill_date, total_amount')->orderBy('id', 'DESC')->findAll(100),
         ]);
     }
 
@@ -193,7 +187,6 @@ class SuspenseController extends BaseController
             'suspense_number' => $suspense['suspense_number'],
             'vendors'         => $this->vendorModel->where('status', 'active')->orderBy('name', 'ASC')->findAll(),
             'bank_accounts'   => $this->bankAccountModel->where('status', 'Active')->orderBy('bank_name', 'ASC')->findAll(),
-            'bills'           => $this->billModel->select('id, bill_number, bill_date, total_amount')->orderBy('id', 'DESC')->findAll(100),
         ]);
     }
 
@@ -252,7 +245,6 @@ class SuspenseController extends BaseController
             'waiting_for'      => $waitingFor !== '' ? $waitingFor : null,
             'expected_date'    => trim((string) $this->request->getPost('expected_date')) ?: null,
             'status'           => $status,
-            'resolved_bill_id' => $this->request->getPost('resolved_bill_id') ? (int) $this->request->getPost('resolved_bill_id') : null,
             'attachment'       => $attachmentPath,
             'notes'            => trim((string) $this->request->getPost('notes')) ?: null,
             'updated_by'       => session('user_id'),
@@ -280,10 +272,6 @@ class SuspenseController extends BaseController
             'status'     => $status,
             'updated_by' => session('user_id'),
         ];
-        if ($this->request->getPost('resolved_bill_id') !== null) {
-            $billId = (int) $this->request->getPost('resolved_bill_id');
-            $updateData['resolved_bill_id'] = $billId > 0 ? $billId : null;
-        }
 
         $this->suspenseModel->update($id, $updateData);
 

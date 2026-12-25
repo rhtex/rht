@@ -169,11 +169,6 @@
                                     <td class="text-end fw-bold text-dark">₹<?= number_format((float) ($row['amount'] ?? 0), 2) ?></td>
                                     <td>
                                         <span class="badge text-bg-<?= $badge ?>"><?= esc($row['status']) ?></span>
-                                        <?php if (!empty($row['resolved_bill_number'])): ?>
-                                            <small class="d-block text-success mt-1">
-                                                <i class="fas fa-link me-1"></i><?= esc($row['resolved_bill_number']) ?>
-                                            </small>
-                                        <?php endif; ?>
                                     </td>
                                     <td class="text-end text-nowrap">
                                         <a href="<?= site_url('suspense/view/' . $row['id']) ?>" class="btn btn-sm btn-outline-primary" title="View">

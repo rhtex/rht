@@ -89,18 +89,6 @@ $badge = $badgeMap[$suspense['status'] ?? ''] ?? 'secondary';
                             <div class="text-muted small text-uppercase">Expected Resolution Date</div>
                             <div class="fw-semibold"><?= !empty($suspense['expected_date']) ? date('d/m/Y', strtotime($suspense['expected_date'])) : '-' ?></div>
                         </div>
-                        <div class="col-sm-6">
-                            <div class="text-muted small text-uppercase">Resolved Bill</div>
-                            <div class="fw-semibold">
-                                <?php if (!empty($suspense['resolved_bill_id'])): ?>
-                                    <a href="<?= site_url('bills/view/' . $suspense['resolved_bill_id']) ?>" class="badge text-bg-success text-decoration-none">
-                                        <i class="fas fa-file-invoice-dollar me-1"></i><?= esc($suspense['resolved_bill_number'] ?? ('Bill #' . $suspense['resolved_bill_id'])) ?>
-                                    </a>
-                                <?php else: ?>
-                                    <span class="text-muted">Not linked</span>
-                                <?php endif; ?>
-                            </div>
-                        </div>
                         <div class="col-12">
                             <div class="text-muted small text-uppercase">Notes / Pending Remarks</div>
                             <div class="p-2 bg-light rounded border mt-1" style="white-space: pre-wrap;"><?= esc($suspense['notes'] ?: 'No notes recorded.') ?></div>
@@ -119,22 +107,11 @@ $badge = $badgeMap[$suspense['status'] ?? ''] ?? 'secondary';
                 <div class="card-body">
                     <form action="<?= site_url('suspense/update-status/' . $suspense['id']) ?>" method="post">
                         <?= csrf_field() ?>
-                        <div class="mb-2">
+                        <div class="mb-3">
                             <label class="form-label small fw-semibold">Status</label>
                             <select name="status" class="form-select form-select-sm">
                                 <?php foreach (\App\Controllers\SuspenseController::STATUSES as $st): ?>
                                     <option value="<?= esc($st) ?>" <?= ($suspense['status'] ?? '') === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold">Link Resolved Bill (Optional)</label>
-                            <select name="resolved_bill_id" class="form-select form-select-sm select2">
-                                <option value="">-- Not Linked --</option>
-                                <?php foreach ($bills as $b): ?>
-                                    <option value="<?= $b['id'] ?>" <?= (string) ($suspense['resolved_bill_id'] ?? '') === (string) $b['id'] ? 'selected' : '' ?>>
-                                        <?= esc($b['bill_number']) ?> (₹<?= number_format((float) ($b['total_amount'] ?? 0), 2) ?>)
-                                    </option>
                                 <?php endforeach; ?>
                             </select>
                         </div>

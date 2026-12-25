@@ -92,7 +92,7 @@
                                placeholder="UTR / Cheque / Transaction Ref">
                     </div>
 
-                    <div class="col-md-4 col-sm-6">
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Waiting For</label>
                         <?php
                         $curWaitRaw = old('waiting_for', $suspense['waiting_for'] ?? 'Vendor Bill / Tax Invoice');
@@ -113,22 +113,10 @@
                                    placeholder="Enter what data is pending..." <?= $curWaitSelect === 'Other' ? 'required' : '' ?>>
                         </div>
                     </div>
-                    <div class="col-md-4 col-sm-6">
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Expected Resolution Date</label>
                         <input type="date" name="expected_date" class="form-control"
                                value="<?= esc(old('expected_date', $suspense['expected_date'] ?? '')) ?>">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Linked / Resolved Bill (Optional)</label>
-                        <?php $curBill = old('resolved_bill_id', $suspense['resolved_bill_id'] ?? ''); ?>
-                        <select name="resolved_bill_id" class="form-select select2">
-                            <option value="">-- Not Linked Yet --</option>
-                            <?php foreach ($bills as $b): ?>
-                                <option value="<?= $b['id'] ?>" <?= (string) $curBill === (string) $b['id'] ? 'selected' : '' ?>>
-                                    <?= esc($b['bill_number']) ?> (₹<?= number_format((float) ($b['total_amount'] ?? 0), 2) ?>)
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
                     </div>
 
                     <div class="col-md-6">

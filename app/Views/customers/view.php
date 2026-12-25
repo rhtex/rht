@@ -45,7 +45,7 @@
                     <?php if (can('sales_order.create')): ?>
                         <li><a class="dropdown-item" href="<?= site_url('sales_orders/create?customer_id=' . $customer['id']) ?>"><i class="fas fa-shopping-cart text-secondary me-2"></i>New Sales Order</a></li>
                     <?php endif; ?>
-                    <?php if (can('customer_order.create')): ?>
+                    <?php if (can('sales_order.create')): ?>
                         <li><a class="dropdown-item" href="<?= site_url('customer_orders/create?customer_id=' . $customer['id']) ?>"><i class="fas fa-swatchbook text-dark me-2"></i>New Customer Order</a></li>
                     <?php endif; ?>
                 </ul>

@@ -207,6 +207,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                 <?php endif; ?>
 
                 <!-- AMAZON E-COMMERCE (Standalone) -->
+                <?php if(can('amazon_ecommerce.view')): ?>
                 <li class="nav-item <?= $isAmazon ? 'menu-open' : '' ?>">
                     <a href="#" class="nav-link <?= $isAmazon ? 'active' : '' ?>">
                         <i class="nav-icon fab fa-amazon text-warning"></i>
@@ -242,6 +243,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         </li>
                     </ul>
                 </li>
+                <?php endif; ?>
 
                 <!-- PURCHASES -->
                 <?php if(can('vendor.view') || can('expense.view') || can('bill.view')): ?>
@@ -398,13 +400,15 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                             </a>
                             <?= $quickAdd('production/colors/create', 'color.create', 'Add Color') ?>
                         </li>
+                        <?php if(can('spinning_mill.view')): ?>
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('production/spinning-mills') ?>" class="nav-link <?= $segment2 === 'spinning-mills' ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-city text-primary"></i>
                                 <p>Spinning Mills</p>
                             </a>
-                            <a href="<?= site_url('production/spinning-mills/create') ?>" class="sidebar-quick-add" title="Add Spinning Mill"><i class="fas fa-plus"></i></a>
+                            <?= $quickAdd('production/spinning-mills/create', 'spinning_mill.create', 'Add Spinning Mill') ?>
                         </li>
+                        <?php endif; ?>
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('production/yarn-purchases') ?>" class="nav-link">
                                 <i class="nav-icon fas fa-shopping-cart text-info"></i>
@@ -528,7 +532,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                             <?= $quickAdd('indian_banks/create', 'indian_bank.create', 'Add Indian Bank') ?>
                         </li>
                         <?php endif; ?>
-                        <?php if(can('bill.view') || can('expense.view') || can('invoice.view') || session('role') === 'admin'): ?>
+                        <?php if(can('gst_verification.view')): ?>
                         <li class="nav-item">
                             <a href="<?= site_url('gst_verification') ?>" class="nav-link <?= ($segment1 === 'gst_verification') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-check-double text-success"></i>
@@ -536,13 +540,15 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                             </a>
                         </li>
                         <?php endif; ?>
-                        <?php if(can('invoice.view') || can('vendor.view') || can('transport.view') || session('role') === 'admin'): ?>
+                        <?php if(can('all_tracking.view')): ?>
                         <li class="nav-item">
                             <a href="<?= site_url('all_tracking') ?>" class="nav-link <?= ($segment1 === 'all_tracking') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-route text-primary"></i>
                                 <p>All Tracking</p>
                             </a>
                         </li>
+                        <?php endif; ?>
+                        <?php if(can('print_label.view')): ?>
                         <li class="nav-item">
                             <a href="<?= site_url('print_labels') ?>" class="nav-link <?= ($segment1 === 'print_labels') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-tags text-warning"></i>

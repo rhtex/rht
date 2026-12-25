@@ -159,9 +159,9 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('settings/telegram', 'SettingController::telegram', ['filter' => 'permission:setting.view']);
     $routes->post('settings/telegram/save', 'SettingController::saveTelegram', ['filter' => 'permission:setting.edit']);
     $routes->post('settings/telegram/test', 'SettingController::testTelegram', ['filter' => 'permission:setting.edit']);
-    $routes->get('settings/telegram-subscribers', 'SettingController::telegramSubscribers');
-    $routes->post('settings/telegram-link-vendor', 'SettingController::telegramLinkVendor');
-    $routes->post('settings/telegram-unlink-entity', 'SettingController::telegramUnlinkEntity');
+    $routes->get('settings/telegram-subscribers', 'SettingController::telegramSubscribers', ['filter' => 'permission:setting.view']);
+    $routes->post('settings/telegram-link-vendor', 'SettingController::telegramLinkVendor', ['filter' => 'permission:setting.edit']);
+    $routes->post('settings/telegram-unlink-entity', 'SettingController::telegramUnlinkEntity', ['filter' => 'permission:setting.edit']);
 
     // Print Settings / Document Print Configuration
     $routes->group('settings/print', ['filter' => 'permission:setting.view'], function ($routes) {
@@ -632,12 +632,12 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('production/colors/delete/(:num)', 'ColorController::delete/$1', ['filter' => 'permission:color.delete']);
 
     // Production (Spinning Mills CRUD)
-    $routes->get('production/spinning-mills', 'SpinningMillController::index');
-    $routes->get('production/spinning-mills/create', 'SpinningMillController::create');
-    $routes->post('production/spinning-mills/store', 'SpinningMillController::store');
-    $routes->get('production/spinning-mills/edit/(:num)', 'SpinningMillController::edit/$1');
-    $routes->post('production/spinning-mills/update/(:num)', 'SpinningMillController::update/$1');
-    $routes->get('production/spinning-mills/delete/(:num)', 'SpinningMillController::delete/$1');
+    $routes->get('production/spinning-mills', 'SpinningMillController::index', ['filter' => 'permission:spinning_mill.view']);
+    $routes->get('production/spinning-mills/create', 'SpinningMillController::create', ['filter' => 'permission:spinning_mill.create']);
+    $routes->post('production/spinning-mills/store', 'SpinningMillController::store', ['filter' => 'permission:spinning_mill.create']);
+    $routes->get('production/spinning-mills/edit/(:num)', 'SpinningMillController::edit/$1', ['filter' => 'permission:spinning_mill.edit']);
+    $routes->post('production/spinning-mills/update/(:num)', 'SpinningMillController::update/$1', ['filter' => 'permission:spinning_mill.edit']);
+    $routes->get('production/spinning-mills/delete/(:num)', 'SpinningMillController::delete/$1', ['filter' => 'permission:spinning_mill.delete']);
 
     // Production (Yarns)
     $routes->get('production/yarns', 'ProductionYarnController::index', ['filter' => 'permission:yarn.view']);
@@ -651,7 +651,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('production/yarn-purchases/edit/(:num)', 'YarnPurchaseController::edit/$1', ['filter' => 'permission:yarn_purchase.edit']);
     $routes->post('production/yarn-purchases/update/(:num)', 'YarnPurchaseController::update/$1', ['filter' => 'permission:yarn_purchase.edit']);
     $routes->get('production/yarn-purchases/delete/(:num)', 'YarnPurchaseController::delete/$1', ['filter' => 'permission:yarn_purchase.delete']);
-    $routes->get('production/yarn-purchases/supplier-bills/(:num)', 'YarnPurchaseController::supplierBills/$1');
+    $routes->get('production/yarn-purchases/supplier-bills/(:num)', 'YarnPurchaseController::supplierBills/$1', ['filter' => 'permission:yarn_purchase.view']);
 
     // Production (Yarn Inventory)
     $routes->get('production/yarn-inventory', 'YarnInventoryController::index', ['filter' => 'permission:yarn_inventory.view']);
@@ -948,64 +948,64 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     });
 
     // Amazon E-Commerce Orders
-    $routes->group('amazon_orders', function ($routes) {
+    $routes->group('amazon_orders', ['filter' => 'permission:amazon_ecommerce.view'], function ($routes) {
         $routes->get('', 'AmazonOrderController::index');
         $routes->get('view/(:num)', 'AmazonOrderController::view/$1');
-        $routes->post('update-processing/(:num)', 'AmazonOrderController::updateProcessing/$1');
-        $routes->post('sync', 'AmazonOrderController::sync');
-        $routes->post('import-report', 'AmazonOrderController::importReport');
-        $routes->post('store-manual', 'AmazonOrderController::storeManual');
-        $routes->post('delete/(:num)', 'AmazonOrderController::delete/$1');
+        $routes->post('update-processing/(:num)', 'AmazonOrderController::updateProcessing/$1', ['filter' => 'permission:amazon_ecommerce.edit']);
+        $routes->post('sync', 'AmazonOrderController::sync', ['filter' => 'permission:amazon_ecommerce.edit']);
+        $routes->post('import-report', 'AmazonOrderController::importReport', ['filter' => 'permission:amazon_ecommerce.create']);
+        $routes->post('store-manual', 'AmazonOrderController::storeManual', ['filter' => 'permission:amazon_ecommerce.create']);
+        $routes->post('delete/(:num)', 'AmazonOrderController::delete/$1', ['filter' => 'permission:amazon_ecommerce.delete']);
     });
 
     // Amazon Products Catalog (Standalone)
-    $routes->group('amazon_products', function ($routes) {
+    $routes->group('amazon_products', ['filter' => 'permission:amazon_ecommerce.view'], function ($routes) {
         $routes->get('', 'AmazonProductController::index');
-        $routes->post('save', 'AmazonProductController::save');
-        $routes->post('sync-from-orders', 'AmazonProductController::syncFromOrders');
-        $routes->post('delete/(:num)', 'AmazonProductController::delete/$1');
+        $routes->post('save', 'AmazonProductController::save', ['filter' => 'permission:amazon_ecommerce.edit']);
+        $routes->post('sync-from-orders', 'AmazonProductController::syncFromOrders', ['filter' => 'permission:amazon_ecommerce.edit']);
+        $routes->post('delete/(:num)', 'AmazonProductController::delete/$1', ['filter' => 'permission:amazon_ecommerce.delete']);
     });
 
     // Amazon Credit Notes & Returns (Standalone)
-    $routes->group('amazon_credit_notes', function ($routes) {
+    $routes->group('amazon_credit_notes', ['filter' => 'permission:amazon_ecommerce.view'], function ($routes) {
         $routes->get('', 'AmazonCreditNoteController::index');
-        $routes->get('create', 'AmazonCreditNoteController::create');
-        $routes->post('store', 'AmazonCreditNoteController::store');
+        $routes->get('create', 'AmazonCreditNoteController::create', ['filter' => 'permission:amazon_ecommerce.create']);
+        $routes->post('store', 'AmazonCreditNoteController::store', ['filter' => 'permission:amazon_ecommerce.create']);
         $routes->get('view/(:num)', 'AmazonCreditNoteController::view/$1');
-        $routes->post('update-status/(:num)', 'AmazonCreditNoteController::updateStatus/$1');
-        $routes->post('delete/(:num)', 'AmazonCreditNoteController::delete/$1');
+        $routes->post('update-status/(:num)', 'AmazonCreditNoteController::updateStatus/$1', ['filter' => 'permission:amazon_ecommerce.edit']);
+        $routes->post('delete/(:num)', 'AmazonCreditNoteController::delete/$1', ['filter' => 'permission:amazon_ecommerce.delete']);
     });
 
     // Amazon Reports & Analytics (Standalone)
-    $routes->group('amazon_reports', function ($routes) {
+    $routes->group('amazon_reports', ['filter' => 'permission:amazon_ecommerce.view'], function ($routes) {
         $routes->get('', 'AmazonReportController::index');
         $routes->get('export-csv', 'AmazonReportController::exportCsv');
     });
 
     // GST Verification (Operations -> GST Verification)
-    $routes->group('gst_verification', function ($routes) {
+    $routes->group('gst_verification', ['filter' => 'permission:gst_verification.view'], function ($routes) {
         $routes->get('', 'GstVerificationController::index');
-        $routes->post('update-status', 'GstVerificationController::updateStatus');
-        $routes->post('bulk-update', 'GstVerificationController::bulkUpdate');
+        $routes->post('update-status', 'GstVerificationController::updateStatus', ['filter' => 'permission:gst_verification.edit']);
+        $routes->post('bulk-update', 'GstVerificationController::bulkUpdate', ['filter' => 'permission:gst_verification.edit']);
         $routes->get('export-csv', 'GstVerificationController::exportCsv');
     });
 
     // All Tracking (Operations -> All Tracking)
-    $routes->group('all_tracking', function ($routes) {
+    $routes->group('all_tracking', ['filter' => 'permission:all_tracking.view'], function ($routes) {
         $routes->get('', 'AllTrackingController::index');
-        $routes->get('create-custom', 'AllTrackingController::createCustom');
+        $routes->get('create-custom', 'AllTrackingController::createCustom', ['filter' => 'permission:all_tracking.create']);
         $routes->get('view-custom/(:num)', 'AllTrackingController::viewCustom/$1');
-        $routes->get('edit-custom/(:num)', 'AllTrackingController::editCustom/$1');
-        $routes->post('save-custom', 'AllTrackingController::saveCustom');
-        $routes->post('update-custom-status/(:num)', 'AllTrackingController::updateCustomStatus/$1');
-        $routes->post('update-status/(:segment)/(:num)', 'AllTrackingController::updateStatus/$1/$2');
-        $routes->post('delete-custom/(:num)', 'AllTrackingController::deleteCustom/$1');
+        $routes->get('edit-custom/(:num)', 'AllTrackingController::editCustom/$1', ['filter' => 'permission:all_tracking.edit']);
+        $routes->post('save-custom', 'AllTrackingController::saveCustom', ['filter' => 'permission:all_tracking.create']);
+        $routes->post('update-custom-status/(:num)', 'AllTrackingController::updateCustomStatus/$1', ['filter' => 'permission:all_tracking.edit']);
+        $routes->post('update-status/(:segment)/(:num)', 'AllTrackingController::updateStatus/$1/$2', ['filter' => 'permission:all_tracking.edit']);
+        $routes->post('delete-custom/(:num)', 'AllTrackingController::deleteCustom/$1', ['filter' => 'permission:all_tracking.delete']);
         $routes->get('print-label/(:segment)/(:num)', 'AllTrackingController::printLabel/$1/$2');
         $routes->get('print-labels', 'AllTrackingController::printMultipleLabels');
     });
 
     // Print Label (Operations -> Print Label)
-    $routes->get('print_labels', 'PrintLabelController::index');
+    $routes->get('print_labels', 'PrintLabelController::index', ['filter' => 'permission:print_label.view']);
 
     // GST Filings tracker (Reports -> GST Filings)
     $routes->get('gst_filings', 'GstFilingController::index', ['filter' => 'permission:invoice.view']);
@@ -1016,10 +1016,10 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('gst_filings/delete/(:num)', 'GstFilingController::delete/$1', ['filter' => 'permission:invoice.view']);
 
     // Reports (Document reports + GST report with bulk invoice PDF)
-    $routes->get('reports', 'ReportController::index');
+    $routes->get('reports', 'ReportController::index', ['filter' => 'permission:invoice.view']);
     $routes->get('reports/gst', 'ReportController::gst', ['filter' => 'permission:invoice.view']);
     $routes->match(['GET', 'POST'], 'reports/gst/invoices-pdf', 'ReportController::gstInvoicesPdf', ['filter' => 'permission:invoice.view']);
-    $routes->get('reports/(:segment)', 'ReportController::documents/$1');
+    $routes->get('reports/(:segment)', 'ReportController::documents/$1', ['filter' => 'permission:invoice.view']);
 
     // Database Backup Routes
     $routes->group('settings/backup', ['filter' => 'permission:setting.view'], function ($routes) {

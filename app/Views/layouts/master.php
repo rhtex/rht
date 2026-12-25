@@ -1234,6 +1234,86 @@
                 syncBillTransportModal(this.closest('.bill-transport-modal'));
             });
         }
+
+        // Inline validation for Sales & Purchase line items (qty / rate > 0, except trailing blank last line)
+        function clearLineItemFieldError(input) {
+            if (!input) return;
+            input.classList.remove('is-invalid');
+            var holder = input.closest('td') || input.parentNode;
+            if (holder) {
+                holder.querySelectorAll('.line-item-inline-error').forEach(function(el) { el.remove(); });
+            }
+        }
+
+        function setLineItemFieldError(input, msg) {
+            if (!input) return;
+            clearLineItemFieldError(input);
+            input.classList.add('is-invalid');
+            var holder = input.closest('td') || input.parentNode;
+            if (holder) {
+                var div = document.createElement('div');
+                div.className = 'invalid-feedback d-block line-item-inline-error';
+                div.style.fontSize = '0.75rem';
+                div.textContent = msg;
+                holder.appendChild(div);
+            }
+        }
+
+        document.addEventListener('submit', function(e) {
+            var form = e.target;
+            if (!form || form.tagName !== 'FORM') return;
+            var rows = form.querySelectorAll('tr.item-row, tr.vc-item-row');
+            if (!rows.length) return;
+
+            form.querySelectorAll('.line-item-inline-error').forEach(function(el) { el.remove(); });
+            rows.forEach(function(r) {
+                r.querySelectorAll('.is-invalid').forEach(function(el) { el.classList.remove('is-invalid'); });
+            });
+
+            var firstInvalid = null;
+            rows.forEach(function(row, idx) {
+                var prodEl = row.querySelector('select[name*="[product_id]"], .product-select, .vc-product');
+                var descEl = row.querySelector('input[name*="[description]"], textarea[name*="[description]"], .desc-input, .product-description, .vc-desc');
+                var prodVal = prodEl ? String(prodEl.value || '').trim() : '';
+                var descVal = descEl ? String(descEl.value || '').trim() : '';
+
+                // Skip trailing blank last line when there is more than one row
+                if (rows.length > 1 && idx === rows.length - 1 && !prodVal && !descVal) {
+                    return;
+                }
+
+                var qtyEl = row.querySelector('input[name*="[quantity]"], .qty, .item-qty, .vc-qty');
+                var rateEl = row.querySelector('input[name*="[rate]"], .rate, .item-rate, .vc-rate');
+                var qtyVal = qtyEl ? (parseFloat(qtyEl.value) || 0) : 0;
+                var rateVal = rateEl ? (parseFloat(rateEl.value) || 0) : 0;
+
+                if (qtyEl && qtyVal <= 0) {
+                    setLineItemFieldError(qtyEl, 'Qty must be > 0');
+                    if (!firstInvalid) firstInvalid = qtyEl;
+                }
+                if (rateEl && rateVal <= 0) {
+                    setLineItemFieldError(rateEl, 'Rate must be > 0');
+                    if (!firstInvalid) firstInvalid = rateEl;
+                }
+            });
+
+            if (firstInvalid) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                try { firstInvalid.focus(); } catch (err) {}
+            }
+        }, true);
+
+        document.addEventListener('input', function(e) {
+            var el = e.target;
+            if (!el || !el.classList || !el.classList.contains('is-invalid')) return;
+            var row = el.closest('tr.item-row, tr.vc-item-row');
+            if (!row) return;
+            if ((parseFloat(el.value) || 0) > 0) {
+                clearLineItemFieldError(el);
+            }
+        });
     })();
     </script>
 </body>

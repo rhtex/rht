@@ -260,10 +260,10 @@
             </a>
         </div>
         <div class="col-6 col-xl-3 mb-2">
-            <a href="<?= site_url('products') ?>" class="text-decoration-none d-block h-100">
+            <a href="<?= site_url('purchase_orders') ?>" class="text-decoration-none d-block h-100">
                 <div class="metric-box-v2 h-100">
-                    <div class="val" style="color: #065f46 !important;"><?= number_format($itemsInStock) ?></div>
-                    <div class="lbl"><?= lang("App.units_in_stock") ?></div>
+                    <div class="val" style="color: #065f46 !important;"><?= number_format($pendingPurchaseOrders) ?></div>
+                    <div class="lbl">Pending Purchase Orders</div>
                 </div>
             </a>
         </div>

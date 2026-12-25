@@ -29,8 +29,15 @@ class Home extends BaseController
         $data['userCount'] = $userModel->countAllResults();
         $data['employeeCount'] = $employeeModel->where('status', 'active')->countAllResults();
 
-        // 2. Stock Management
-        $data['itemsInStock'] = $productModel->selectSum('total_stock')->get()->getRow()->total_stock ?? 0;
+        // 2. Pending Purchase Orders
+        $data['pendingPurchaseOrders'] = 0;
+        try {
+            if ($db->tableExists('purchase_orders')) {
+                $data['pendingPurchaseOrders'] = $db->table('purchase_orders')
+                    ->whereIn('status', ['Draft', 'Issued', 'Approved', 'Partially Received'])
+                    ->countAllResults();
+            }
+        } catch (\Exception $e) {}
 
         // 3. Monthly Net GST To Pay (Current Month & Last Month: Invoices - Sales Returns - (Bills - Purchase Returns))
         $currentMonth = (int) date('n');

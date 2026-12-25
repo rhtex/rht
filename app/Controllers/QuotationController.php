@@ -18,6 +18,16 @@ class QuotationController extends BaseController
     protected $agentModel;
     protected $transportModel;
 
+    public const MANUAL_STATUSES = [
+        'Draft',
+        'Sent',
+        'Waiting for Approval',
+        'Accepted',
+        'Declined',
+        'Order Cancelled',
+        'Expired',
+    ];
+
     public function __construct()
     {
         $this->quotationModel = new QuotationModel();
@@ -27,6 +37,25 @@ class QuotationController extends BaseController
         $this->taxModel = new \App\Models\TaxModel();
         $this->agentModel = new \App\Models\AgentModel();
         $this->transportModel = new TransportModel();
+        $this->ensureStatusColumn();
+    }
+
+    private function ensureStatusColumn(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('quotations')) {
+            return;
+        }
+        $col = $db->query("SHOW COLUMNS FROM `quotations` LIKE 'status'")->getRowArray();
+        if ($col && stripos((string) ($col['Type'] ?? ''), 'enum') !== false) {
+            $db->query("ALTER TABLE `quotations` MODIFY COLUMN `status` VARCHAR(50) NOT NULL DEFAULT 'Draft'");
+        }
     }
 
     public function index()
@@ -205,7 +234,9 @@ class QuotationController extends BaseController
             'total_amount'             => $totalAmount,
             'is_inter_state'           => $this->request->getPost('is_inter_state') ? 1 : 0,
             'created_by'               => session('user_id'),
-            'status'                   => 'Draft'
+            'status'                   => in_array(trim((string) ($this->request->getPost('status') ?? 'Draft')), self::MANUAL_STATUSES, true)
+                ? trim((string) $this->request->getPost('status'))
+                : 'Draft',
         ];
 
         if (!$this->quotationModel->insert($quotationData)) {
@@ -356,6 +387,9 @@ class QuotationController extends BaseController
         $agentCommissionPercent = (float) ($this->request->getPost('agent_commission_percent') ?? 0);
         $agentCommissionAmount = ($agentId && $agentCommissionPercent > 0) ? ($subtotal * $agentCommissionPercent / 100) : 0;
 
+        $requestedStatus = trim((string) ($this->request->getPost('status') ?? ($quotation['status'] ?? 'Draft')));
+        $status = in_array($requestedStatus, self::MANUAL_STATUSES, true) ? $requestedStatus : ($quotation['status'] ?? 'Draft');
+
         $quotationData = [
             'customer_id'              => $this->request->getPost('customer_id'),
             'agent_id'                 => $agentId,
@@ -378,6 +412,7 @@ class QuotationController extends BaseController
             'adjustment_amount'        => $adjAmount,
             'total_amount'             => $totalAmount,
             'is_inter_state'           => $this->request->getPost('is_inter_state') ? 1 : 0,
+            'status'                   => $status,
             'updated_by'               => session('user_id'),
         ];
 
@@ -408,6 +443,34 @@ class QuotationController extends BaseController
         }
 
         return redirect()->to('quotations/view/' . $id)->with('success', 'Quotation updated successfully.');
+    }
+
+    public function updateStatus($id)
+    {
+        $quotation = $this->quotationModel->find($id);
+        if (!$quotation) {
+            return redirect()->to('quotations')->with('error', 'Quotation not found.');
+        }
+
+        if (!empty($quotation['converted_to_so_id']) || !empty($quotation['converted_to_invoice_id']) || ($quotation['status'] ?? '') === 'Invoiced') {
+            return redirect()->back()->with('error', 'Cannot change status of a quotation that has already been converted.');
+        }
+
+        $newStatus = trim((string) $this->request->getPost('status'));
+        if (!in_array($newStatus, self::MANUAL_STATUSES, true)) {
+            return redirect()->back()->with('error', 'Invalid quotation status selected.');
+        }
+
+        $this->quotationModel->update($id, [
+            'status'     => $newStatus,
+            'updated_by' => session('user_id'),
+        ]);
+
+        if (function_exists('zoho_auto_sync')) {
+            zoho_auto_sync('quotations', (int) $id, 'UPDATE');
+        }
+
+        return redirect()->back()->with('success', 'Quotation status updated to "' . $newStatus . '".');
     }
 
     public function deleteCheck(int $id)

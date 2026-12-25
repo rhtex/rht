@@ -2,12 +2,14 @@
     <?php foreach ($quotations as $q): ?>
         <?php
         $statusColors = [
-            'Draft'     => 'secondary',
-            'Sent'      => 'info',
-            'Accepted'  => 'success',
-            'Declined'  => 'danger',
-            'Invoiced'  => 'primary',
-            'Expired'   => 'dark'
+            'Draft'                => 'secondary',
+            'Sent'                 => 'info',
+            'Waiting for Approval' => 'warning',
+            'Accepted'             => 'success',
+            'Declined'             => 'danger',
+            'Order Cancelled'      => 'danger',
+            'Invoiced'             => 'primary',
+            'Expired'              => 'dark'
         ];
         $color = $statusColors[$q['status']] ?? 'secondary';
         ?>

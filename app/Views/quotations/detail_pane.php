@@ -13,7 +13,16 @@
         <div class="d-flex align-items-center gap-2">
             <h4 class="mb-0 fw-bold text-dark"><i class="fas fa-file-invoice text-primary me-2"></i><?= esc($quotation['quotation_number']) ?></h4>
             <?php
-            $colors = ['Draft'=>'secondary','Sent'=>'info','Accepted'=>'success','Declined'=>'danger','Invoiced'=>'primary','Expired'=>'warning'];
+            $colors = [
+                'Draft'                => 'secondary',
+                'Sent'                 => 'info',
+                'Waiting for Approval' => 'warning',
+                'Accepted'             => 'success',
+                'Declined'             => 'danger',
+                'Order Cancelled'      => 'danger',
+                'Invoiced'             => 'primary',
+                'Expired'              => 'dark',
+            ];
             $color = $colors[$quotation['status']] ?? 'secondary';
             ?>
             <span class="badge text-bg-<?= $color ?>"><?= esc($quotation['status']) ?></span>
@@ -121,6 +130,22 @@
                         <tr><th class="text-muted" width="40%">Quotation Date:</th><td class="fw-semibold"><?= date('d/m/Y', strtotime($quotation['quotation_date'])) ?></td></tr>
                         <tr><th class="text-muted">Valid Until:</th><td><?= $quotation['expiry_date'] ? date('d/m/Y', strtotime($quotation['expiry_date'])) : '-' ?></td></tr>
                         <tr><th class="text-muted">Tax Mode:</th><td><span class="badge <?= !empty($quotation['is_inter_state']) ? 'bg-info' : 'bg-primary' ?>"><?= !empty($quotation['is_inter_state']) ? 'IGST' : 'CGST + SGST' ?></span></td></tr>
+                        <?php if (!$isConvertedToSO && !$isConvertedToInv && ($quotation['status'] ?? '') !== 'Invoiced' && can('quotation.edit')): ?>
+                        <tr>
+                            <th class="text-muted align-middle">Status:</th>
+                            <td>
+                                <form action="<?= site_url('quotations/update-status/' . $quotation['id']) ?>" method="post" class="d-flex align-items-center gap-1">
+                                    <?= csrf_field() ?>
+                                    <select name="status" class="form-select form-select-sm">
+                                        <?php foreach (\App\Controllers\QuotationController::MANUAL_STATUSES as $st): ?>
+                                            <option value="<?= esc($st) ?>" <?= ($quotation['status'] ?? '') === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <?php endif; ?>
                         <tr><th class="text-muted">Total:</th><td class="fw-bold text-primary fs-6">₹<?= number_format($quotation['total_amount'], 2) ?></td></tr>
                     </table>
                 </div>

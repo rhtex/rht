@@ -142,20 +142,41 @@
                             <th class="text-muted text-uppercase small">Status:</th>
                             <td>
                                 <?php
-                                $colors = ['Draft'=>'secondary','Sent'=>'info','Accepted'=>'success','Declined'=>'danger','Invoiced'=>'primary','Expired'=>'warning'];
+                                $colors = [
+                                    'Draft'                => 'secondary',
+                                    'Sent'                 => 'info',
+                                    'Waiting for Approval' => 'warning',
+                                    'Accepted'             => 'success',
+                                    'Declined'             => 'danger',
+                                    'Order Cancelled'      => 'danger',
+                                    'Invoiced'             => 'primary',
+                                    'Expired'              => 'dark',
+                                ];
                                 $color = $colors[$quotation['status']] ?? 'secondary';
                                 ?>
-                                <span class="badge text-bg-<?= $color ?> px-2 py-1"><?= $quotation['status'] ?></span>
-                                <?= function_exists('zoho_sync_badge') ? zoho_sync_badge('quotations', (int) $quotation['id']) : '' ?>
-                                <?php if ($isConvertedToSO): ?>
-                                    <a href="<?= site_url('sales_orders/view/' . $soTargetId) ?>" class="badge bg-primary text-decoration-none ms-1">
-                                        <i class="fas fa-shopping-cart me-1"></i> <?= esc($quotation['converted_so_number'] ?? 'SO #' . $soTargetId) ?>
-                                    </a>
-                                <?php elseif ($isConvertedToInv): ?>
-                                    <a href="<?= site_url('invoices/view/' . $invTargetId) ?>" class="badge bg-success text-decoration-none ms-1">
-                                        <i class="fas fa-file-invoice-dollar me-1"></i> <?= esc($quotation['converted_invoice_number'] ?? 'INV #' . $invTargetId) ?>
-                                    </a>
-                                <?php endif; ?>
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span class="badge text-bg-<?= $color ?> px-2 py-1"><?= esc($quotation['status']) ?></span>
+                                    <?= function_exists('zoho_sync_badge') ? zoho_sync_badge('quotations', (int) $quotation['id']) : '' ?>
+                                    <?php if ($isConvertedToSO): ?>
+                                        <a href="<?= site_url('sales_orders/view/' . $soTargetId) ?>" class="badge bg-primary text-decoration-none">
+                                            <i class="fas fa-shopping-cart me-1"></i> <?= esc($quotation['converted_so_number'] ?? 'SO #' . $soTargetId) ?>
+                                        </a>
+                                    <?php elseif ($isConvertedToInv): ?>
+                                        <a href="<?= site_url('invoices/view/' . $invTargetId) ?>" class="badge bg-success text-decoration-none">
+                                            <i class="fas fa-file-invoice-dollar me-1"></i> <?= esc($quotation['converted_invoice_number'] ?? 'INV #' . $invTargetId) ?>
+                                        </a>
+                                    <?php elseif (($quotation['status'] ?? '') !== 'Invoiced' && can('quotation.edit')): ?>
+                                        <form action="<?= site_url('quotations/update-status/' . $quotation['id']) ?>" method="post" class="d-inline-flex align-items-center gap-1 ms-auto">
+                                            <?= csrf_field() ?>
+                                            <select name="status" class="form-select form-select-sm" style="width: auto; min-width: 165px;">
+                                                <?php foreach (\App\Controllers\QuotationController::MANUAL_STATUSES as $st): ?>
+                                                    <option value="<?= esc($st) ?>" <?= ($quotation['status'] ?? '') === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
                             </td>
                         </tr>
                         <tr>

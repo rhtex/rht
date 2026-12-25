@@ -203,6 +203,15 @@
                         <input type="text" name="reference_number" class="form-control"
                             value="<?= esc($quotation['reference_number'] ?? '') ?>" placeholder="Customer P.O. / Enquiry Ref">
                     </div>
+                    <div class="col-sm-6">
+                        <label class="form-label">Status</label>
+                        <?php $currentStatus = $quotation['status'] ?? 'Draft'; ?>
+                        <select name="status" class="form-select">
+                            <?php foreach (\App\Controllers\QuotationController::MANUAL_STATUSES as $st): ?>
+                                <option value="<?= esc($st) ?>" <?= $currentStatus === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
 
                     <div class="col-sm-6">
                         <label class="form-label">Commission Agent</label>

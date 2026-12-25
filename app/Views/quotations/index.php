@@ -97,8 +97,10 @@
                     <option value="">All Statuses</option>
                     <option value="Draft" <?= (isset($filters['status']) && $filters['status'] == 'Draft') ? 'selected' : '' ?>>Draft</option>
                     <option value="Sent" <?= (isset($filters['status']) && $filters['status'] == 'Sent') ? 'selected' : '' ?>>Sent</option>
+                    <option value="Waiting for Approval" <?= (isset($filters['status']) && $filters['status'] == 'Waiting for Approval') ? 'selected' : '' ?>>Waiting for Approval</option>
                     <option value="Accepted" <?= (isset($filters['status']) && $filters['status'] == 'Accepted') ? 'selected' : '' ?>>Accepted</option>
                     <option value="Declined" <?= (isset($filters['status']) && $filters['status'] == 'Declined') ? 'selected' : '' ?>>Declined</option>
+                    <option value="Order Cancelled" <?= (isset($filters['status']) && $filters['status'] == 'Order Cancelled') ? 'selected' : '' ?>>Order Cancelled</option>
                     <option value="Invoiced" <?= (isset($filters['status']) && $filters['status'] == 'Invoiced') ? 'selected' : '' ?>>Invoiced</option>
                     <option value="Expired" <?= (isset($filters['status']) && $filters['status'] == 'Expired') ? 'selected' : '' ?>>Expired</option>
                 </select>
@@ -183,12 +185,14 @@
                                 <?php foreach ($quotations as $idx => $q): ?>
                                     <?php
                                     $statusColors = [
-                                        'Draft'     => 'secondary',
-                                        'Sent'      => 'info',
-                                        'Accepted'  => 'success',
-                                        'Declined'  => 'danger',
-                                        'Invoiced'  => 'primary',
-                                        'Expired'   => 'dark'
+                                        'Draft'                => 'secondary',
+                                        'Sent'                 => 'info',
+                                        'Waiting for Approval' => 'warning',
+                                        'Accepted'             => 'success',
+                                        'Declined'             => 'danger',
+                                        'Order Cancelled'      => 'danger',
+                                        'Invoiced'             => 'primary',
+                                        'Expired'              => 'dark'
                                     ];
                                     $color = $statusColors[$q['status']] ?? 'secondary';
                                     ?>

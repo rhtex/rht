@@ -20,7 +20,9 @@ class PurchaseOrderItemModel extends Model
         'quantity',
         'rate',
         'tax_percentage',
-        'tax_amount',
+        'cgst_rate',
+        'sgst_rate',
+        'igst_rate',
         'amount',
     ];
     protected $useTimestamps = false;

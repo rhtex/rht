@@ -25,10 +25,10 @@
         </div>
         <div class="text-end">
             <h2 style="margin:0;color:#1e3a8a;">PURCHASE ORDER</h2>
-            <div><strong>PO #:</strong> <?= esc($po['po_number']) ?></div>
+            <div><strong>PO #:</strong> <?= esc($po['purchase_order_number']) ?></div>
             <div><strong>Date:</strong> <?= date('d/m/Y', strtotime($po['order_date'])) ?></div>
-            <?php if (!empty($po['expected_delivery_date'])): ?>
-                <div><strong>Expected Delivery:</strong> <?= date('d/m/Y', strtotime($po['expected_delivery_date'])) ?></div>
+            <?php if (!empty($po['delivery_date'])): ?>
+                <div><strong>Expected Delivery:</strong> <?= date('d/m/Y', strtotime($po['delivery_date'])) ?></div>
             <?php endif; ?>
         </div>
     </div>

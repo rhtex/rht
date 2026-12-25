@@ -16,7 +16,7 @@ $isBilled = !empty($po['converted_to_bill_id']) || ($po['status'] ?? '') === 'Bi
 <div class="container-fluid">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <h1 class="h3 mb-0 fw-bold text-dark"><i class="fas fa-file-signature text-primary me-2"></i><?= esc($po['po_number']) ?></h1>
+            <h1 class="h3 mb-0 fw-bold text-dark"><i class="fas fa-file-signature text-primary me-2"></i><?= esc($po['purchase_order_number']) ?></h1>
             <span class="badge text-bg-<?= $badge ?> fs-6"><?= esc($po['status']) ?></span>
         </div>
         <div class="d-flex gap-2 flex-wrap">
@@ -72,7 +72,7 @@ $isBilled = !empty($po['converted_to_bill_id']) || ($po['status'] ?? '') === 'Bi
                 <div class="card-body">
                     <table class="table table-sm table-borderless mb-0">
                         <tr><th width="42%" class="text-muted">Order Date:</th><td class="fw-semibold"><?= !empty($po['order_date']) ? date('d/m/Y', strtotime($po['order_date'])) : '-' ?></td></tr>
-                        <tr><th class="text-muted">Expected Delivery:</th><td><?= !empty($po['expected_delivery_date']) ? date('d/m/Y', strtotime($po['expected_delivery_date'])) : '-' ?></td></tr>
+                        <tr><th class="text-muted">Expected Delivery:</th><td><?= !empty($po['delivery_date']) ? date('d/m/Y', strtotime($po['delivery_date'])) : '-' ?></td></tr>
                         <tr><th class="text-muted">Tax Mode:</th><td><span class="badge bg-light text-dark border"><?= !empty($po['is_inter_state']) ? 'IGST' : 'CGST + SGST' ?></span></td></tr>
                         <tr>
                             <th class="text-muted align-middle">Status:</th>
@@ -126,7 +126,7 @@ $isBilled = !empty($po['converted_to_bill_id']) || ($po['status'] ?? '') === 'Bi
                                 <td class="text-end"><?= number_format((float) $it['quantity'], 2) ?></td>
                                 <td class="text-end">₹<?= number_format((float) $it['rate'], 2) ?></td>
                                 <td class="text-end"><?= (float) $it['tax_percentage'] ?>%</td>
-                                <td class="text-end">₹<?= number_format((float) $it['tax_amount'], 2) ?></td>
+                                <td class="text-end">₹<?= number_format(round((float) $it['quantity'] * (float) $it['rate'] * (float) $it['tax_percentage'] / 100, 2), 2) ?></td>
                                 <td class="text-end fw-bold">₹<?= number_format((float) $it['amount'], 2) ?></td>
                             </tr>
                         <?php endforeach; ?>

@@ -13,10 +13,10 @@ class PurchaseOrderModel extends Model
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = [
-        'po_number',
+        'purchase_order_number',
         'vendor_id',
         'order_date',
-        'expected_delivery_date',
+        'delivery_date',
         'reference_number',
         'status',
         'converted_to_bill_id',
@@ -25,10 +25,13 @@ class PurchaseOrderModel extends Model
         'discount_amount',
         'discount_type',
         'shipping_charge',
-        'tax_amount',
         'roundoff_amount',
         'adjustment_label',
         'adjustment_amount',
+        'cgst_amount',
+        'sgst_amount',
+        'igst_amount',
+        'tax_amount',
         'total_amount',
         'notes',
         'terms',
@@ -69,7 +72,7 @@ class PurchaseOrderModel extends Model
         if (!empty($filters['search'])) {
             $s = trim((string) $filters['search']);
             $builder->groupStart()
-                ->like('purchase_orders.po_number', $s)
+                ->like('purchase_orders.purchase_order_number', $s)
                 ->orLike('purchase_orders.reference_number', $s)
                 ->orLike('vendors.name', $s)
                 ->groupEnd();

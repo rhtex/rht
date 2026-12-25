@@ -110,7 +110,7 @@ class PurchaseOrderController extends BaseController
             $status = 'Draft';
         }
 
-        $poNumber = trim((string) $this->request->getPost('po_number'));
+        $poNumber = trim((string) $this->request->getPost('purchase_order_number'));
         if ($poNumber === '') {
             $poNumber = $this->poModel->generatePoNumber();
         }
@@ -119,25 +119,28 @@ class PurchaseOrderController extends BaseController
         $db->transStart();
 
         $this->poModel->insert([
-            'po_number'              => $poNumber,
-            'vendor_id'              => $vendorId,
-            'order_date'             => $this->request->getPost('order_date') ?: date('Y-m-d'),
-            'expected_delivery_date' => $this->request->getPost('expected_delivery_date') ?: null,
-            'reference_number'       => trim((string) $this->request->getPost('reference_number')) ?: null,
-            'status'                 => $status,
-            'is_inter_state'         => $parsed['is_inter_state'],
-            'subtotal'               => $parsed['subtotal'],
-            'discount_amount'        => $parsed['discount_amount'],
-            'discount_type'          => $parsed['discount_type'],
-            'shipping_charge'        => $parsed['shipping_charge'],
-            'tax_amount'             => $parsed['tax_amount'],
-            'roundoff_amount'        => $parsed['roundoff_amount'],
-            'adjustment_label'       => $parsed['adjustment_label'],
-            'adjustment_amount'      => $parsed['adjustment_amount'],
-            'total_amount'           => $parsed['total_amount'],
-            'notes'                  => trim((string) $this->request->getPost('notes')) ?: null,
-            'terms'                  => trim((string) $this->request->getPost('terms')) ?: null,
-            'created_by'             => session('user_id'),
+            'purchase_order_number' => $poNumber,
+            'vendor_id'             => $vendorId,
+            'order_date'            => $this->request->getPost('order_date') ?: date('Y-m-d'),
+            'delivery_date'         => $this->request->getPost('delivery_date') ?: null,
+            'reference_number'      => trim((string) $this->request->getPost('reference_number')) ?: null,
+            'status'                => $status,
+            'is_inter_state'        => $parsed['is_inter_state'],
+            'subtotal'              => $parsed['subtotal'],
+            'discount_amount'       => $parsed['discount_amount'],
+            'discount_type'         => $parsed['discount_type'],
+            'shipping_charge'       => $parsed['shipping_charge'],
+            'cgst_amount'           => $parsed['cgst_amount'],
+            'sgst_amount'           => $parsed['sgst_amount'],
+            'igst_amount'           => $parsed['igst_amount'],
+            'tax_amount'            => $parsed['tax_amount'],
+            'roundoff_amount'       => $parsed['roundoff_amount'],
+            'adjustment_label'      => $parsed['adjustment_label'],
+            'adjustment_amount'     => $parsed['adjustment_amount'],
+            'total_amount'          => $parsed['total_amount'],
+            'notes'                 => trim((string) $this->request->getPost('notes')) ?: null,
+            'terms'                 => trim((string) $this->request->getPost('terms')) ?: null,
+            'created_by'            => session('user_id'),
         ]);
 
         $poId = (int) $this->poModel->getInsertID();
@@ -162,7 +165,7 @@ class PurchaseOrderController extends BaseController
         }
 
         return view('purchase_orders/view', [
-            'title' => 'Purchase Order ' . $po['po_number'],
+            'title' => 'Purchase Order ' . $po['purchase_order_number'],
             'po'    => $po,
         ]);
     }
@@ -178,9 +181,9 @@ class PurchaseOrderController extends BaseController
         }
 
         return view('purchase_orders/form', [
-            'title'     => 'Edit Purchase Order ' . $po['po_number'],
+            'title'     => 'Edit Purchase Order ' . $po['purchase_order_number'],
             'po'        => $po,
-            'po_number' => $po['po_number'],
+            'po_number' => $po['purchase_order_number'],
             'vendors'   => $this->getVendorsWithLocation(),
             'products'  => $this->productModel->getProductsWithCategory(),
             'taxes'     => $this->taxModel->where('status', 'Active')->orderBy('percentage', 'ASC')->findAll(),
@@ -217,25 +220,28 @@ class PurchaseOrderController extends BaseController
         $db->transStart();
 
         $this->poModel->update($id, [
-            'po_number'              => trim((string) $this->request->getPost('po_number')) ?: $existing['po_number'],
-            'vendor_id'              => $vendorId,
-            'order_date'             => $this->request->getPost('order_date') ?: $existing['order_date'],
-            'expected_delivery_date' => $this->request->getPost('expected_delivery_date') ?: null,
-            'reference_number'       => trim((string) $this->request->getPost('reference_number')) ?: null,
-            'status'                 => $status,
-            'is_inter_state'         => $parsed['is_inter_state'],
-            'subtotal'               => $parsed['subtotal'],
-            'discount_amount'        => $parsed['discount_amount'],
-            'discount_type'          => $parsed['discount_type'],
-            'shipping_charge'        => $parsed['shipping_charge'],
-            'tax_amount'             => $parsed['tax_amount'],
-            'roundoff_amount'        => $parsed['roundoff_amount'],
-            'adjustment_label'       => $parsed['adjustment_label'],
-            'adjustment_amount'      => $parsed['adjustment_amount'],
-            'total_amount'           => $parsed['total_amount'],
-            'notes'                  => trim((string) $this->request->getPost('notes')) ?: null,
-            'terms'                  => trim((string) $this->request->getPost('terms')) ?: null,
-            'updated_by'             => session('user_id'),
+            'purchase_order_number' => trim((string) $this->request->getPost('purchase_order_number')) ?: $existing['purchase_order_number'],
+            'vendor_id'             => $vendorId,
+            'order_date'            => $this->request->getPost('order_date') ?: $existing['order_date'],
+            'delivery_date'         => $this->request->getPost('delivery_date') ?: null,
+            'reference_number'      => trim((string) $this->request->getPost('reference_number')) ?: null,
+            'status'                => $status,
+            'is_inter_state'        => $parsed['is_inter_state'],
+            'subtotal'              => $parsed['subtotal'],
+            'discount_amount'       => $parsed['discount_amount'],
+            'discount_type'         => $parsed['discount_type'],
+            'shipping_charge'       => $parsed['shipping_charge'],
+            'cgst_amount'           => $parsed['cgst_amount'],
+            'sgst_amount'           => $parsed['sgst_amount'],
+            'igst_amount'           => $parsed['igst_amount'],
+            'tax_amount'            => $parsed['tax_amount'],
+            'roundoff_amount'       => $parsed['roundoff_amount'],
+            'adjustment_label'      => $parsed['adjustment_label'],
+            'adjustment_amount'     => $parsed['adjustment_amount'],
+            'total_amount'          => $parsed['total_amount'],
+            'notes'                 => trim((string) $this->request->getPost('notes')) ?: null,
+            'terms'                 => trim((string) $this->request->getPost('terms')) ?: null,
+            'updated_by'            => session('user_id'),
         ]);
 
         $this->itemModel->where('purchase_order_id', $id)->delete();
@@ -302,8 +308,8 @@ class PurchaseOrderController extends BaseController
             'vendor_id'         => (int) $po['vendor_id'],
             'bill_number'       => $billNumber,
             'bill_date'         => date('Y-m-d'),
-            'due_date'          => $po['expected_delivery_date'] ?: date('Y-m-d', strtotime('+30 days')),
-            'reference_number'  => $po['po_number'],
+            'due_date'          => $po['delivery_date'] ?: date('Y-m-d', strtotime('+30 days')),
+            'reference_number'  => $po['purchase_order_number'],
             'status'            => 'Draft',
             'is_inter_state'    => (int) ($po['is_inter_state'] ?? 0),
             'subtotal'          => (float) $po['subtotal'],
@@ -353,7 +359,7 @@ class PurchaseOrderController extends BaseController
         }
 
         return redirect()->to('bills/edit/' . $billId)
-            ->with('success', 'Draft Bill created from Purchase Order ' . $po['po_number'] . '. Please review and save.');
+            ->with('success', 'Draft Bill created from Purchase Order ' . $po['purchase_order_number'] . '. Please review and save.');
     }
 
     public function print($id)
@@ -364,7 +370,7 @@ class PurchaseOrderController extends BaseController
         }
 
         return view('purchase_orders/print', [
-            'title'           => 'Purchase Order ' . $po['po_number'],
+            'title'           => 'Purchase Order ' . $po['purchase_order_number'],
             'po'              => $po,
             'company_name'    => get_setting('app_name', 'Rasi Handloom Textiles'),
             'company_address' => get_setting('company_address', ''),
@@ -404,7 +410,7 @@ class PurchaseOrderController extends BaseController
             ];
         }
 
-        $poNum = $po['po_number'] ?? ('#' . $id);
+        $poNum = $po['purchase_order_number'] ?? ('#' . $id);
         return $this->response->setJSON([
             'can_delete'   => $canDelete,
             'title'        => $canDelete ? "Delete Purchase Order {$poNum}" : "Cannot Delete Purchase Order {$poNum}",
@@ -511,17 +517,26 @@ class PurchaseOrderController extends BaseController
                 'quantity'       => $qty,
                 'rate'           => $rate,
                 'tax_percentage' => $taxPct,
-                'tax_amount'     => $lineTax,
+                'cgst_rate'      => $isInterState ? 0 : round($taxPct / 2, 2),
+                'sgst_rate'      => $isInterState ? 0 : round($taxPct / 2, 2),
+                'igst_rate'      => $isInterState ? $taxPct : 0,
                 'amount'         => round($lineBase + $lineTax, 2),
             ];
         }
 
-        $taxAmount = 0.0;
+        $taxAmount  = 0.0;
+        $cgstAmount = 0.0;
+        $sgstAmount = 0.0;
+        $igstAmount = 0.0;
         foreach ($taxByRate as $rateTax) {
             if ($isInterState) {
-                $taxAmount += round($rateTax, 2);
+                $igst = round($rateTax, 2);
+                $igstAmount += $igst;
+                $taxAmount += $igst;
             } else {
                 $half = round($rateTax / 2, 2);
+                $cgstAmount += $half;
+                $sgstAmount += $half;
                 $taxAmount += $half + $half;
             }
         }
@@ -540,6 +555,9 @@ class PurchaseOrderController extends BaseController
             'discount_amount'   => $discountAmount,
             'discount_type'     => $discountType,
             'shipping_charge'   => $shippingCharge,
+            'cgst_amount'       => round($cgstAmount, 2),
+            'sgst_amount'       => round($sgstAmount, 2),
+            'igst_amount'       => round($igstAmount, 2),
             'tax_amount'        => $taxAmount,
             'roundoff_amount'   => $roundoffAmount,
             'adjustment_label'  => $adjustmentLabel,

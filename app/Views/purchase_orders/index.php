@@ -137,12 +137,12 @@
                                 <tr>
                                     <td>
                                         <a href="<?= site_url('purchase_orders/view/' . $row['id']) ?>" class="fw-bold text-decoration-none text-primary">
-                                            <?= esc($row['po_number']) ?>
+                                            <?= esc($row['purchase_order_number']) ?>
                                         </a>
                                     </td>
                                     <td><?= !empty($row['order_date']) ? date('d/m/Y', strtotime($row['order_date'])) : '-' ?></td>
                                     <td class="fw-semibold text-dark"><?= esc($row['vendor_name'] ?? '-') ?></td>
-                                    <td><?= !empty($row['expected_delivery_date']) ? date('d/m/Y', strtotime($row['expected_delivery_date'])) : '-' ?></td>
+                                    <td><?= !empty($row['delivery_date']) ? date('d/m/Y', strtotime($row['delivery_date'])) : '-' ?></td>
                                     <td><?= esc($row['reference_number'] ?: '-') ?></td>
                                     <td class="text-end fw-bold text-dark">₹<?= number_format((float) ($row['total_amount'] ?? 0), 2) ?></td>
                                     <td>

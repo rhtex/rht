@@ -119,8 +119,8 @@ $existingItems = $po['items'] ?? [];
                 <div class="row g-2">
                     <div class="col-sm-6">
                         <label class="form-label">PO Number <span class="text-danger">*</span></label>
-                        <input type="text" name="po_number" class="form-control fw-bold"
-                               value="<?= esc(old('po_number', $po['po_number'] ?? $po_number)) ?>" required>
+                        <input type="text" name="purchase_order_number" class="form-control fw-bold"
+                               value="<?= esc(old('purchase_order_number', $po['purchase_order_number'] ?? $po_number)) ?>" required>
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label">Order Date <span class="text-danger">*</span></label>
@@ -129,8 +129,8 @@ $existingItems = $po['items'] ?? [];
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label">Expected Delivery Date</label>
-                        <input type="date" name="expected_delivery_date" class="form-control"
-                               value="<?= esc(old('expected_delivery_date', $po['expected_delivery_date'] ?? date('Y-m-d', strtotime('+7 days')))) ?>">
+                        <input type="date" name="delivery_date" class="form-control"
+                               value="<?= esc(old('delivery_date', $po['delivery_date'] ?? date('Y-m-d', strtotime('+7 days')))) ?>">
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label">Status</label>

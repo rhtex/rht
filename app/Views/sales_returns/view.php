@@ -18,6 +18,13 @@
             <a href="<?= site_url('sales_returns/print/' . $return['id']) ?>" class="btn btn-sm btn-info text-white erp-print-modal">
                 <i class="fas fa-print me-1"></i> Print
             </a>
+            <?php if (can('invoice.delete')): ?>
+            <button type="button" class="btn btn-sm btn-danger"
+                    data-erp-delete-check="<?= site_url('sales_returns/delete-check/' . $return['id']) ?>"
+                    data-erp-delete-url="<?= site_url('sales_returns/delete/' . $return['id']) ?>">
+                <i class="fas fa-trash me-1"></i> Delete
+            </button>
+            <?php endif; ?>
         </div>
     </div>
 </div>

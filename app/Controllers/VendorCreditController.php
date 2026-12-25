@@ -613,6 +613,42 @@ class VendorCreditController extends BaseController
         return redirect()->to(site_url('vendor_credits'))->with('success', 'Vendor Credit updated.');
     }
 
+    public function deleteCheck(int $id)
+    {
+        $credit = $this->creditModel->find($id);
+        if (!$credit) {
+            return $this->response->setJSON([
+                'can_delete'   => false,
+                'message'      => 'Vendor credit not found.',
+                'associations' => [],
+            ]);
+        }
+
+        $associations = [];
+        $canDelete = true;
+
+        if ((float) ($credit['used_amount'] ?? 0) > 0) {
+            $canDelete = false;
+            $associations[] = [
+                'label'    => 'Applied to Bills',
+                'detail'   => '₹' . number_format((float) $credit['used_amount'], 2) . ' already used',
+                'blocking' => true,
+            ];
+        }
+
+        $refNo = $credit['reference_no'] ?? ('#' . $id);
+        $message = $canDelete
+            ? "Are you sure you want to delete Vendor Credit {$refNo}? This action cannot be undone."
+            : "Vendor Credit {$refNo} cannot be deleted because it has already been applied to a bill.";
+
+        return $this->response->setJSON([
+            'can_delete'   => $canDelete,
+            'title'        => $canDelete ? "Delete Vendor Credit {$refNo}" : "Cannot Delete Vendor Credit {$refNo}",
+            'message'      => $message,
+            'associations' => $associations,
+        ]);
+    }
+
     public function delete($id)
     {
         $credit = $this->creditModel->find((int) $id);

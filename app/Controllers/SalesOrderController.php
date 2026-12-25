@@ -416,6 +416,52 @@ class SalesOrderController extends BaseController
         ];
     }
 
+    public function deleteCheck(int $id)
+    {
+        $order = $this->orderModel->find($id);
+        if (!$order) {
+            return $this->response->setJSON([
+                'can_delete'   => false,
+                'message'      => 'Sales Order not found.',
+                'associations' => [],
+            ]);
+        }
+
+        $associations = [];
+        $canDelete = true;
+
+        if (!empty($order['converted_to_invoice_id'])) {
+            $canDelete = false;
+            $inv = (new \App\Models\InvoiceModel())->find((int) $order['converted_to_invoice_id']);
+            $associations[] = [
+                'label'    => 'Converted to Invoice',
+                'detail'   => $inv['invoice_number'] ?? ('#' . $order['converted_to_invoice_id']),
+                'blocking' => true,
+            ];
+        }
+
+        if ($canDelete && ($order['status'] ?? '') === 'Closed') {
+            $canDelete = false;
+            $associations[] = [
+                'label'    => 'Order Status',
+                'detail'   => 'Closed',
+                'blocking' => true,
+            ];
+        }
+
+        $soNum = $order['sales_order_number'] ?? ('#' . $id);
+        $message = $canDelete
+            ? "Are you sure you want to delete Sales Order {$soNum}? This action cannot be undone."
+            : "Sales Order {$soNum} cannot be deleted because it has already been converted or closed.";
+
+        return $this->response->setJSON([
+            'can_delete'   => $canDelete,
+            'title'        => $canDelete ? "Delete Sales Order {$soNum}" : "Cannot Delete Sales Order {$soNum}",
+            'message'      => $message,
+            'associations' => $associations,
+        ]);
+    }
+
     public function delete($id)
     {
         $order = $this->orderModel->find($id);

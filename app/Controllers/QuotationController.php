@@ -410,6 +410,62 @@ class QuotationController extends BaseController
         return redirect()->to('quotations/view/' . $id)->with('success', 'Quotation updated successfully.');
     }
 
+    public function deleteCheck(int $id)
+    {
+        $quotation = $this->quotationModel->find($id);
+        if (!$quotation) {
+            return $this->response->setJSON([
+                'can_delete'   => false,
+                'message'      => 'Quotation not found.',
+                'associations' => [],
+            ]);
+        }
+
+        $associations = [];
+        $canDelete = true;
+
+        if (!empty($quotation['converted_to_so_id'])) {
+            $canDelete = false;
+            $so = (new \App\Models\SalesOrderModel())->find((int) $quotation['converted_to_so_id']);
+            $associations[] = [
+                'label'    => 'Converted to Sales Order',
+                'detail'   => $so['sales_order_number'] ?? ('#' . $quotation['converted_to_so_id']),
+                'blocking' => true,
+            ];
+        }
+
+        if (!empty($quotation['converted_to_invoice_id'])) {
+            $canDelete = false;
+            $inv = (new \App\Models\InvoiceModel())->find((int) $quotation['converted_to_invoice_id']);
+            $associations[] = [
+                'label'    => 'Converted to Invoice',
+                'detail'   => $inv['invoice_number'] ?? ('#' . $quotation['converted_to_invoice_id']),
+                'blocking' => true,
+            ];
+        }
+
+        if ($canDelete && in_array($quotation['status'] ?? '', ['Accepted', 'Invoiced'], true)) {
+            $canDelete = false;
+            $associations[] = [
+                'label'    => 'Quotation Status',
+                'detail'   => $quotation['status'],
+                'blocking' => true,
+            ];
+        }
+
+        $qNum = $quotation['quotation_number'] ?? ('#' . $id);
+        $message = $canDelete
+            ? "Are you sure you want to delete Quotation {$qNum}? This action cannot be undone."
+            : "Quotation {$qNum} cannot be deleted because it has already been converted.";
+
+        return $this->response->setJSON([
+            'can_delete'   => $canDelete,
+            'title'        => $canDelete ? "Delete Quotation {$qNum}" : "Cannot Delete Quotation {$qNum}",
+            'message'      => $message,
+            'associations' => $associations,
+        ]);
+    }
+
     public function delete($id)
     {
         $quotation = $this->quotationModel->find($id);

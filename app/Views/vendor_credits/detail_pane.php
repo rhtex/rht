@@ -42,11 +42,12 @@ $vcIsInter = !empty($credit['is_inter_state']) || (
             <a href="<?= site_url('vendor_credits/print/' . $credit['id']) ?>" class="btn btn-sm btn-info text-white erp-print-modal">
                 <i class="fas fa-print me-1"></i> Print
             </a>
-            <?php if (can('vendor_credit.delete') && (float) ($credit['used_amount'] ?? 0) <= 0): ?>
-                <a href="<?= site_url('vendor_credits/delete/' . $credit['id']) ?>" class="btn btn-sm btn-danger"
-                   onclick="return confirm('Delete this vendor credit?')">
+            <?php if (can('vendor_credit.delete')): ?>
+                <button type="button" class="btn btn-sm btn-danger"
+                        data-erp-delete-check="<?= site_url('vendor_credits/delete-check/' . $credit['id']) ?>"
+                        data-erp-delete-url="<?= site_url('vendor_credits/delete/' . $credit['id']) ?>">
                     <i class="fas fa-trash me-1"></i> Delete
-                </a>
+                </button>
             <?php endif; ?>
         </div>
     </div>

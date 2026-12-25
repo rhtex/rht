@@ -58,6 +58,13 @@
                 <a href="<?= site_url('quotations/print/' . $quotation['id']) ?>" target="_blank" class="btn btn-sm btn-info text-white">
                     <i class="fas fa-print me-1"></i> Print
                 </a>
+                <?php if (can('quotation.delete')): ?>
+                <button type="button" class="btn btn-sm btn-danger"
+                        data-erp-delete-check="<?= site_url('quotations/delete-check/' . $quotation['id']) ?>"
+                        data-erp-delete-url="<?= site_url('quotations/delete/' . $quotation['id']) ?>">
+                    <i class="fas fa-trash me-1"></i> Delete
+                </button>
+                <?php endif; ?>
             </div>
         </div>
         <div class="card-body">

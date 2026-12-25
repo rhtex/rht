@@ -16,6 +16,13 @@
             <a href="<?= site_url('sales_returns/view/' . $return['id']) ?>?mode=single" class="btn btn-sm btn-outline-dark" title="Open Full Standalone Page">
                 <i class="fas fa-external-link-alt me-1"></i> Full Page View
             </a>
+            <?php if (can('invoice.delete')): ?>
+            <button type="button" class="btn btn-sm btn-danger"
+                    data-erp-delete-check="<?= site_url('sales_returns/delete-check/' . $return['id']) ?>"
+                    data-erp-delete-url="<?= site_url('sales_returns/delete/' . $return['id']) ?>">
+                <i class="fas fa-trash me-1"></i> Delete
+            </button>
+            <?php endif; ?>
             <?php if (!empty($return['invoice_id'])): ?>
                 <a href="<?= site_url('invoices/view/' . $return['invoice_id']) ?>" class="btn btn-sm btn-info text-white">
                     <i class="fas fa-file-invoice me-1"></i> View Invoice

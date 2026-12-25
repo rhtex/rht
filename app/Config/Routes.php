@@ -283,6 +283,8 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('sales_returns/print/(:num)', 'SalesReturnController::print/$1', ['filter' => 'permission:invoice.view']);
     $routes->post('sales_returns/upload-copy/(:num)', 'SalesReturnController::uploadCopy/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('sales_returns/delete-copy/(:num)', 'SalesReturnController::deleteCopy/$1', ['filter' => 'permission:invoice.edit']);
+    $routes->get('sales_returns/delete-check/(:num)', 'SalesReturnController::deleteCheck/$1', ['filter' => 'permission:invoice.delete']);
+    $routes->post('sales_returns/delete/(:num)', 'SalesReturnController::delete/$1', ['filter' => 'permission:invoice.delete']);
 
     // e-Way Bills (Zoho Books API Integration)
     $routes->get('eway_bills', 'EwayBillController::index', ['filter' => 'permission:eway_bill.view']);
@@ -370,7 +372,9 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('vendor_credits/store', 'VendorCreditController::store', ['filter' => 'permission:vendor_credit.create']);
     $routes->get('vendor_credits/edit/(:num)', 'VendorCreditController::edit/$1', ['filter' => 'permission:vendor_credit.edit']);
     $routes->post('vendor_credits/update/(:num)', 'VendorCreditController::update/$1', ['filter' => 'permission:vendor_credit.edit']);
+    $routes->get('vendor_credits/delete-check/(:num)', 'VendorCreditController::deleteCheck/$1', ['filter' => 'permission:vendor_credit.delete']);
     $routes->get('vendor_credits/delete/(:num)', 'VendorCreditController::delete/$1', ['filter' => 'permission:vendor_credit.delete']);
+    $routes->post('vendor_credits/delete/(:num)', 'VendorCreditController::delete/$1', ['filter' => 'permission:vendor_credit.delete']);
     $routes->get('vendor_credits/vendor-bills/(:num)', 'VendorCreditController::vendorBills/$1', ['filter' => 'permission:vendor_credit.view']);
     $routes->get('vendor_credits/bill-items/(:num)', 'VendorCreditController::billItems/$1', ['filter' => 'permission:vendor_credit.view']);
     $routes->get('vendor_credits/view/(:num)', 'VendorCreditController::view/$1', ['filter' => 'permission:vendor_credit.view']);
@@ -384,7 +388,9 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('quotations/view/(:num)', 'QuotationController::view/$1', ['filter' => 'permission:quotation.view']);
     $routes->get('quotations/edit/(:num)', 'QuotationController::edit/$1', ['filter' => 'permission:quotation.edit']);
     $routes->post('quotations/update/(:num)', 'QuotationController::update/$1', ['filter' => 'permission:quotation.edit']);
+    $routes->get('quotations/delete-check/(:num)', 'QuotationController::deleteCheck/$1', ['filter' => 'permission:quotation.delete']);
     $routes->get('quotations/delete/(:num)', 'QuotationController::delete/$1', ['filter' => 'permission:quotation.delete']);
+    $routes->post('quotations/delete/(:num)', 'QuotationController::delete/$1', ['filter' => 'permission:quotation.delete']);
     $routes->get('quotations/print/(:num)', 'QuotationController::print/$1', ['filter' => 'permission:quotation.view']);
     $routes->get('quotations/convert-so/(:num)', 'QuotationController::convertToSalesOrder/$1', ['filter' => 'permission:sales_order.create']);
     $routes->get('quotations/convert-invoice/(:num)', 'QuotationController::convertToInvoice/$1', ['filter' => 'permission:invoice.create']);
@@ -396,7 +402,9 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('sales_orders/view/(:num)', 'SalesOrderController::view/$1', ['filter' => 'permission:sales_order.view']);
     $routes->get('sales_orders/edit/(:num)', 'SalesOrderController::edit/$1', ['filter' => 'permission:sales_order.edit']);
     $routes->post('sales_orders/update/(:num)', 'SalesOrderController::update/$1', ['filter' => 'permission:sales_order.edit']);
+    $routes->get('sales_orders/delete-check/(:num)', 'SalesOrderController::deleteCheck/$1', ['filter' => 'permission:sales_order.delete']);
     $routes->get('sales_orders/delete/(:num)', 'SalesOrderController::delete/$1', ['filter' => 'permission:sales_order.delete']);
+    $routes->post('sales_orders/delete/(:num)', 'SalesOrderController::delete/$1', ['filter' => 'permission:sales_order.delete']);
     $routes->get('sales_orders/print/(:num)', 'SalesOrderController::print/$1', ['filter' => 'permission:sales_order.view']);
     $routes->get('sales_orders/convert/(:num)', 'SalesOrderController::convertToInvoice/$1', ['filter' => 'permission:invoice.create']);
 
@@ -528,6 +536,8 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('sales_returns/print/(:num)', 'SalesReturnController::print/$1', ['filter' => 'permission:invoice.view']);
     $routes->post('sales_returns/upload-copy/(:num)', 'SalesReturnController::uploadCopy/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('sales_returns/delete-copy/(:num)', 'SalesReturnController::deleteCopy/$1', ['filter' => 'permission:invoice.edit']);
+    $routes->get('sales_returns/delete-check/(:num)', 'SalesReturnController::deleteCheck/$1', ['filter' => 'permission:invoice.delete']);
+    $routes->post('sales_returns/delete/(:num)', 'SalesReturnController::delete/$1', ['filter' => 'permission:invoice.delete']);
 
     // e-Way Bills (Zoho Books API Integration)
     $routes->get('eway_bills', 'EwayBillController::index', ['filter' => 'permission:eway_bill.view']);
@@ -751,7 +761,9 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('quotations/view/(:num)', 'QuotationController::view/$1', ['filter' => 'permission:quotation.view']);
     $routes->get('quotations/edit/(:num)', 'QuotationController::edit/$1', ['filter' => 'permission:quotation.edit']);
     $routes->post('quotations/update/(:num)', 'QuotationController::update/$1', ['filter' => 'permission:quotation.edit']);
+    $routes->get('quotations/delete-check/(:num)', 'QuotationController::deleteCheck/$1', ['filter' => 'permission:quotation.delete']);
     $routes->get('quotations/delete/(:num)', 'QuotationController::delete/$1', ['filter' => 'permission:quotation.delete']);
+    $routes->post('quotations/delete/(:num)', 'QuotationController::delete/$1', ['filter' => 'permission:quotation.delete']);
     $routes->get('quotations/print/(:num)', 'QuotationController::print/$1', ['filter' => 'permission:quotation.view']);
     $routes->get('quotations/convert-so/(:num)', 'QuotationController::convertToSalesOrder/$1', ['filter' => 'permission:sales_order.create']);
     $routes->get('quotations/convert-invoice/(:num)', 'QuotationController::convertToInvoice/$1', ['filter' => 'permission:invoice.create']);
@@ -763,7 +775,9 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('sales_orders/view/(:num)', 'SalesOrderController::view/$1', ['filter' => 'permission:sales_order.view']);
     $routes->get('sales_orders/edit/(:num)', 'SalesOrderController::edit/$1', ['filter' => 'permission:sales_order.edit']);
     $routes->post('sales_orders/update/(:num)', 'SalesOrderController::update/$1', ['filter' => 'permission:sales_order.edit']);
+    $routes->get('sales_orders/delete-check/(:num)', 'SalesOrderController::deleteCheck/$1', ['filter' => 'permission:sales_order.delete']);
     $routes->get('sales_orders/delete/(:num)', 'SalesOrderController::delete/$1', ['filter' => 'permission:sales_order.delete']);
+    $routes->post('sales_orders/delete/(:num)', 'SalesOrderController::delete/$1', ['filter' => 'permission:sales_order.delete']);
     $routes->get('sales_orders/print/(:num)', 'SalesOrderController::print/$1', ['filter' => 'permission:sales_order.view']);
     $routes->get('sales_orders/convert/(:num)', 'SalesOrderController::convertToInvoice/$1', ['filter' => 'permission:invoice.create']);
 

@@ -810,4 +810,129 @@ class SalesReturnController extends BaseController
 
         return redirect()->back()->with('success', 'Sales return copy removed.');
     }
+
+    public function deleteCheck(int $id)
+    {
+        $ret = $this->returnModel->find($id);
+        if (!$ret) {
+            return $this->response->setJSON([
+                'can_delete'   => false,
+                'message'      => 'Sales return not found.',
+                'associations' => [],
+            ]);
+        }
+
+        $associations = [];
+        if (!empty($ret['invoice_id'])) {
+            $inv = $this->invoiceModel->find((int) $ret['invoice_id']);
+            if ($inv) {
+                $associations[] = [
+                    'label'    => 'Linked Invoice (balance will be recalculated)',
+                    'detail'   => $inv['invoice_number'] ?? ('#' . $ret['invoice_id']),
+                    'blocking' => false,
+                ];
+            }
+        }
+
+        $retNum = $ret['return_number'] ?? ('#' . $id);
+        return $this->response->setJSON([
+            'can_delete'   => true,
+            'title'        => "Delete Sales Return {$retNum}",
+            'message'      => "Are you sure you want to delete Sales Return {$retNum}? This action cannot be undone.",
+            'associations' => $associations,
+        ]);
+    }
+
+    public function delete($id)
+    {
+        $id = (int) $id;
+        $ret = $this->returnModel->find($id);
+        if (!$ret) {
+            return redirect()->to('sales_returns')->with('error', 'Credit note not found.');
+        }
+
+        if (function_exists('zoho_auto_sync')) {
+            zoho_auto_sync('credit_notes', $id, 'DELETE');
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $this->itemModel->where('sales_return_id', $id)->delete();
+        $this->returnModel->delete($id);
+
+        if ($db->tableExists('zoho_sync_mapping')) {
+            $db->table('zoho_sync_mapping')
+                ->where('entity_type', 'credit_notes')
+                ->where('local_id', $id)
+                ->delete();
+        }
+
+        (new \App\Models\ExpenseModel())
+            ->where('reference_number', 'SR-TR-' . $id)
+            ->where('category', 'Transport Cost')
+            ->delete();
+
+        // Recalculate linked invoice balance & status if applicable
+        if (!empty($ret['invoice_id'])) {
+            $invId = (int) $ret['invoice_id'];
+            $linkedInvoice = $this->invoiceModel->find($invId);
+            if ($linkedInvoice && ($linkedInvoice['status'] ?? '') !== 'Void') {
+                $payRow = $db->table('invoice_payments')
+                    ->select('COALESCE(SUM(amount + COALESCE(discount_amount,0) + COALESCE(mahimai_amount,0) + COALESCE(postal_charges,0)), 0) as total_paid')
+                    ->where('invoice_id', $invId)
+                    ->get()->getRowArray();
+                $retRow = $db->table('sales_returns')
+                    ->select('COALESCE(SUM(total_amount), 0) as total_returns')
+                    ->where('invoice_id', $invId)
+                    ->where('status !=', 'Void')
+                    ->get()->getRowArray();
+
+                $totalDeductions = (float) ($payRow['total_paid'] ?? 0) + (float) ($retRow['total_returns'] ?? 0);
+                $invTotal        = (float) ($linkedInvoice['total_amount'] ?? 0);
+                $newBalance      = max(0.0, round($invTotal - $totalDeductions, 2));
+                $newStatus       = $linkedInvoice['status'];
+                if ($newStatus !== 'Draft') {
+                    if ($newBalance <= 0.009) {
+                        $newStatus = 'Paid';
+                    } elseif ($totalDeductions > 0) {
+                        $newStatus = 'Partially Paid';
+                    } else {
+                        $newStatus = 'Open';
+                    }
+                }
+
+                $invUpdate = [
+                    'paid_amount' => round($totalDeductions, 2),
+                    'balance'     => $newBalance,
+                    'status'      => $newStatus,
+                ];
+
+                $agentAdj = (float) ($ret['agent_amount_adjustment'] ?? 0);
+                if ($agentAdj > 0 && ($linkedInvoice['agent_commission_status'] ?? '') === 'Unpaid') {
+                    $currentInvComm = (float) ($linkedInvoice['agent_commission_amount'] ?? 0);
+                    $invUpdate['agent_commission_amount'] = round($currentInvComm + $agentAdj, 2);
+                }
+
+                $this->invoiceModel->update($invId, $invUpdate);
+            }
+        }
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            return redirect()->to('sales_returns')->with('error', 'Failed to delete sales return.');
+        }
+
+        foreach (['return_copy', 'transport_lr_image'] as $fileCol) {
+            if (!empty($ret[$fileCol])) {
+                $path = FCPATH . ltrim((string) $ret[$fileCol], '/');
+                if (is_file($path)) {
+                    @unlink($path);
+                }
+            }
+        }
+
+        return redirect()->to('sales_returns')->with('success', 'Sales return deleted successfully.');
+    }
 }

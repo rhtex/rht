@@ -12,23 +12,83 @@ if (empty($paymentTerms) && !empty($q['customer_credit_period_days'])) {
     $paymentTerms = 'Net ' . (int) $q['customer_credit_period_days'];
 }
 
+$subtotal = (float) ($q['subtotal'] ?? 0);
+$discountAmount = (($q['discount_type'] ?? '') === 'Percentage')
+    ? ($subtotal * (float) ($q['discount_amount'] ?? 0) / 100)
+    : (float) ($q['discount_amount'] ?? 0);
+$taxableValue = max(0, $subtotal - $discountAmount);
+$isInterState = !empty($q['is_inter_state']);
+
+$calcCgst = 0.0;
+$calcSgst = 0.0;
+$calcIgst = 0.0;
+$taxRatesFound = [];
+
 $printItems = [];
 foreach (($q['items'] ?? []) as $it) {
+    $qty = (float) ($it['quantity'] ?? 0);
+    $rate = (float) ($it['rate'] ?? 0);
+    $lineAmt = $qty * $rate;
+    $lineDisc = ($subtotal > 0) ? ($lineAmt / $subtotal * $discountAmount) : 0.0;
+    $lineTaxable = max(0, $lineAmt - $lineDisc);
+    $taxPct = (float) ($it['tax_percentage'] ?? 0);
+    if ($taxPct > 0) {
+        $taxRatesFound[(string) $taxPct] = $taxPct;
+    }
+
+    $itemCgstRate = $isInterState ? 0.0 : ($taxPct / 2);
+    $itemSgstRate = $isInterState ? 0.0 : ($taxPct / 2);
+    $itemIgstRate = $isInterState ? $taxPct : 0.0;
+
+    $itemCgstAmt = $lineTaxable * $itemCgstRate / 100;
+    $itemSgstAmt = $lineTaxable * $itemSgstRate / 100;
+    $itemIgstAmt = $lineTaxable * $itemIgstRate / 100;
+
+    $calcCgst += $itemCgstAmt;
+    $calcSgst += $itemSgstAmt;
+    $calcIgst += $itemIgstAmt;
+
     $printItems[] = [
-        'name'        => $it['product_name'] ?? ($it['description'] ?? ''),
-        'description' => $it['description'] ?? ($it['product_name'] ?? ''),
-        'meters'      => !empty($it['unit']) ? $it['unit'] : '6.20',
-        'unit'        => !empty($it['unit']) ? $it['unit'] : '6.20',
-        'hsn_code'    => $it['hsn_code'] ?? ($it['product_hsn'] ?? '5208'),
-        'quantity'    => $it['quantity'] ?? 0,
-        'rate'        => $it['rate'] ?? 0,
-        'amount'      => $it['amount'] ?? 0,
+        'name'           => $it['product_name'] ?? ($it['description'] ?? ''),
+        'description'    => $it['description'] ?? ($it['product_name'] ?? ''),
+        'meters'         => !empty($it['unit']) ? $it['unit'] : '6.20',
+        'unit'           => !empty($it['unit']) ? $it['unit'] : '6.20',
+        'hsn_code'       => $it['hsn_code'] ?? ($it['product_hsn'] ?? '5208'),
+        'quantity'       => $qty,
+        'rate'           => $rate,
+        'taxable'        => $lineTaxable,
+        'tax_percentage' => $taxPct,
+        'cgst_rate'      => $itemCgstRate,
+        'sgst_rate'      => $itemSgstRate,
+        'igst_rate'      => $itemIgstRate,
+        'cgst_amount'    => $itemCgstAmt,
+        'sgst_amount'    => $itemSgstAmt,
+        'igst_amount'    => $itemIgstAmt,
+        'amount'         => $it['amount'] ?? $lineAmt,
     ];
 }
 
-$discountAmount = (($q['discount_type'] ?? '') === 'Percentage')
-    ? ((float) ($q['subtotal'] ?? 0) * (float) ($q['discount_amount'] ?? 0) / 100)
-    : (float) ($q['discount_amount'] ?? 0);
+$totalTaxStored = (float) ($q['tax_amount'] ?? 0);
+if ($isInterState) {
+    $igstAmt = isset($q['igst_amount']) && (float) $q['igst_amount'] > 0
+        ? (float) $q['igst_amount']
+        : ($totalTaxStored > 0 ? $totalTaxStored : round($calcIgst, 2));
+    $cgstAmt = 0.0;
+    $sgstAmt = 0.0;
+} else {
+    $cgstAmt = isset($q['cgst_amount']) && (float) $q['cgst_amount'] > 0
+        ? (float) $q['cgst_amount']
+        : ($totalTaxStored > 0 ? round($totalTaxStored / 2, 2) : round($calcCgst, 2));
+    $sgstAmt = isset($q['sgst_amount']) && (float) $q['sgst_amount'] > 0
+        ? (float) $q['sgst_amount']
+        : ($totalTaxStored > 0 ? round($totalTaxStored - $cgstAmt, 2) : round($calcSgst, 2));
+    $igstAmt = 0.0;
+}
+
+$dominantRate = count($taxRatesFound) === 1 ? (float) reset($taxRatesFound) : 5.0;
+$cgstRateLabel = $isInterState ? null : ($dominantRate / 2);
+$sgstRateLabel = $isInterState ? null : ($dominantRate / 2);
+$igstRateLabel = $isInterState ? $dominantRate : null;
 
 $printData = [
     'document_type'         => 'quotation',
@@ -43,7 +103,7 @@ $printData = [
     'transport_name'        => $q['transport_name'] ?? null,
     'waybill_number'        => $q['waybill_number'] ?? null,
     'reference_number'      => $q['reference_number'] ?? null,
-    'is_inter_state'        => $q['is_inter_state'] ?? null,
+    'is_inter_state'        => $isInterState,
     'billing_email'         => $q['customer_email'] ?? null,
     'billing_state_code'    => $q['customer_state_gst_code'] ?? null,
 
@@ -75,12 +135,15 @@ $printData = [
 
     'items'                 => $printItems,
 
-    'subtotal'              => $q['subtotal'] ?? 0,
+    'subtotal'              => $subtotal,
     'discount_amount'       => $discountAmount,
-    'taxable_value'         => max(0, (float) ($q['subtotal'] ?? 0) - $discountAmount),
-    'cgst_amount'           => $q['cgst_amount'] ?? 0,
-    'sgst_amount'           => $q['sgst_amount'] ?? 0,
-    'igst_amount'           => $q['igst_amount'] ?? 0,
+    'taxable_value'         => $taxableValue,
+    'cgst_amount'           => $cgstAmt,
+    'sgst_amount'           => $sgstAmt,
+    'igst_amount'           => $igstAmt,
+    'cgst_rate'             => $cgstRateLabel,
+    'sgst_rate'             => $sgstRateLabel,
+    'igst_rate'             => $igstRateLabel,
     'shipping_charge'       => $q['shipping_charge'] ?? 0,
     'roundoff_amount'       => $q['roundoff_amount'] ?? 0,
     'adjustment_label'      => $q['adjustment_label'] ?? 'Adjustment',

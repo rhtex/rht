@@ -156,11 +156,29 @@ class InvoiceSyncService extends AbstractModuleSyncService
                 'operation'       => 'UPDATE',
             ]);
         } else {
+            // If this invoice was converted from a Quotation, attach its Zoho estimate_id
+            // so Zoho Books automatically links them and marks the Estimate as "Invoiced".
+            $linkedZohoEstimateId = $this->resolveLinkedZohoEstimateId($localId);
+            if ($linkedZohoEstimateId !== null) {
+                $payload['estimate_id'] = $linkedZohoEstimateId;
+            }
+
             $res = $this->client->post('/invoices', $payload, $query, [
                 'module'          => 'invoices',
                 'local_record_id' => $localId,
                 'operation'       => 'CREATE',
             ]);
+
+            // Safety fallback: if Zoho rejects estimate_id (e.g., already invoiced or different customer),
+            // retry creating the invoice without estimate_id so invoice sync never fails.
+            if (empty($res['success']) && !empty($payload['estimate_id'])) {
+                unset($payload['estimate_id']);
+                $res = $this->client->post('/invoices', $payload, $query, [
+                    'module'          => 'invoices',
+                    'local_record_id' => $localId,
+                    'operation'       => 'CREATE_RETRY_NO_ESTIMATE',
+                ]);
+            }
         }
 
         if (empty($res['success'])) {
@@ -504,6 +522,50 @@ class InvoiceSyncService extends AbstractModuleSyncService
                 'zoho_record_id'  => $zohoId,
             ];
         });
+    }
+
+    /**
+     * Find the Zoho Books estimate_id linked to a local invoice (via quotations.converted_to_invoice_id).
+     */
+    protected function resolveLinkedZohoEstimateId(int $invoiceId): ?string
+    {
+        try {
+            $db = \Config\Database::connect();
+            if (!$db->tableExists('quotations')) {
+                return null;
+            }
+            $q = $db->table('quotations')
+                ->select('id, quotation_number, quotation_date')
+                ->where('converted_to_invoice_id', $invoiceId)
+                ->get()
+                ->getRowArray();
+            if (!$q) {
+                return null;
+            }
+            $qId = (int) $q['id'];
+            $mapping = $this->mappingModel->findByLocal('quotations', $qId);
+            if ($mapping && !empty($mapping['zoho_record_id'])) {
+                return (string) $mapping['zoho_record_id'];
+            }
+            if (!empty($q['quotation_number'])) {
+                $foundId = $this->resolveUnmappedZohoIdByNumber(
+                    'quotations',
+                    $qId,
+                    '/estimates',
+                    ['estimate_number' => $q['quotation_number']],
+                    'estimates',
+                    'estimate_id',
+                    (string) ($q['quotation_date'] ?? '')
+                );
+                if (!empty($foundId)) {
+                    return (string) $foundId;
+                }
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'InvoiceSyncService::resolveLinkedZohoEstimateId error: ' . $e->getMessage());
+        }
+
+        return null;
     }
 
     protected function buildZohoPayload(array $invoice, array $items, string $zohoCustomerId): array

@@ -489,27 +489,28 @@ class EstimateSyncService extends AbstractModuleSyncService
             }
         }
 
-        // Fetch Zoho estimates that are still 'sent' or 'draft'
+        // Fetch all Zoho estimates (covers draft, sent, viewed, etc.) so none are missed by status filters
+        $listRes = $this->client->getAllPages('/estimates', 'estimates', [], 25, [
+            'module'    => 'quotations',
+            'operation' => 'LIST_ALL_ESTIMATES_STATUS_SYNC',
+        ]);
+        if (empty($listRes['success'])) {
+            return [
+                'success'  => false,
+                'accepted' => 0,
+                'declined' => 0,
+                'skipped'  => 0,
+                'failed'   => 1,
+                'errors'   => [$listRes['message'] ?? 'Failed to list estimates from Zoho.'],
+                'message'  => $listRes['message'] ?? 'Failed to list estimates from Zoho.',
+            ];
+        }
+
         $zohoCandidates = [];
-        foreach (['sent', 'draft'] as $zStatus) {
-            $listRes = $this->client->getAllPages('/estimates', 'estimates', ['status' => $zStatus], 20, [
-                'module'    => 'quotations',
-                'operation' => 'LIST_' . strtoupper($zStatus) . '_ESTIMATES_STATUS_SYNC',
-            ]);
-            if (empty($listRes['success'])) {
-                return [
-                    'success'  => false,
-                    'accepted' => 0,
-                    'declined' => 0,
-                    'skipped'  => 0,
-                    'failed'   => 1,
-                    'errors'   => [$listRes['message'] ?? "Failed to list {$zStatus} estimates from Zoho."],
-                    'message'  => $listRes['message'] ?? "Failed to list {$zStatus} estimates from Zoho.",
-                ];
-            }
-            foreach (($listRes['records'] ?? []) as $est) {
-                $est['_fetched_status'] = $zStatus;
-                $zohoCandidates[(string) ($est['estimate_id'] ?? '')] = $est;
+        foreach (($listRes['records'] ?? []) as $est) {
+            $zId = (string) ($est['estimate_id'] ?? '');
+            if ($zId !== '') {
+                $zohoCandidates[$zId] = $est;
             }
         }
 
@@ -520,19 +521,20 @@ class EstimateSyncService extends AbstractModuleSyncService
         $errors   = [];
 
         foreach ($zohoCandidates as $zohoId => $est) {
-            if ($zohoId === '') {
-                continue;
-            }
             $estNoKey = strtoupper(trim((string) ($est['estimate_number'] ?? '')));
             $match = $targetByZohoId[$zohoId] ?? ($estNoKey !== '' ? ($targetByNumber[$estNoKey] ?? null) : null);
             if (!$match) {
-                $skipped++;
                 continue;
             }
 
             $target  = $match['target'];
             $localId = $match['local_id'];
-            $curSt   = (string) ($est['_fetched_status'] ?? '');
+            $curSt   = strtolower(trim((string) ($est['status'] ?? '')));
+
+            if ($curSt === $target || $curSt === 'invoiced') {
+                $skipped++;
+                continue;
+            }
 
             $res = $this->applyZohoStatusTransition($zohoId, $localId, $target, $curSt);
             if (!empty($res['success'])) {
@@ -549,7 +551,7 @@ class EstimateSyncService extends AbstractModuleSyncService
             }
         }
 
-        $msg = "Zoho Quotation Status Sync complete — Accepted: {$accepted}, Declined: {$declined}, Failed: {$failed}.";
+        $msg = "Zoho Quotation Status Sync complete — Accepted: {$accepted}, Declined: {$declined}, Already Synced: {$skipped}, Failed: {$failed}.";
         if (!empty($errors)) {
             $msg .= ' Errors: ' . implode(' | ', array_slice($errors, 0, 3));
         }

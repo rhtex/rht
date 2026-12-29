@@ -88,7 +88,7 @@
     <div class="card card-outline card-info mb-4">
         <div class="card-header d-flex justify-content-between align-items-center text-white" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
             <h3 class="card-title text-white fw-bold mb-0">
-                <i class="fas fa-file-invoice me-2"></i>Quotation Parcels — Sent to Customer (<?= count($quotation_parcels) ?>)
+                <i class="fas fa-file-invoice me-2"></i>Quotation Parcels — Samples Sent to Customer (<?= count($quotation_parcels) ?>)
             </h3>
         </div>
         <div class="card-body p-0">

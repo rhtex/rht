@@ -21,7 +21,7 @@ class QuotationController extends BaseController
     public const MANUAL_STATUSES = [
         'Draft',
         'Sent',
-        'Sent to Customer',
+        'Samples Sent to Customer',
         'Waiting for Approval',
         'Accepted',
         'Declined',
@@ -224,8 +224,8 @@ class QuotationController extends BaseController
             'quotation_date'           => $this->request->getPost('quotation_date'),
             'expiry_date'              => $this->request->getPost('expiry_date') ?: null,
             'reference_number'         => $this->request->getPost('reference_number'),
-            'transport_name'           => $finalStatus === 'Sent to Customer' ? ($this->request->getPost('transport_name') ?: null) : null,
-            'waybill_number'           => $finalStatus === 'Sent to Customer' ? ($this->request->getPost('waybill_number') ?: null) : null,
+            'transport_name'           => $finalStatus === 'Samples Sent to Customer' ? ($this->request->getPost('transport_name') ?: null) : null,
+            'waybill_number'           => $finalStatus === 'Samples Sent to Customer' ? ($this->request->getPost('waybill_number') ?: null) : null,
             'notes'                    => $this->request->getPost('notes'),
             'terms'                    => $this->request->getPost('terms'),
             'subtotal'                 => $subtotal,
@@ -402,8 +402,8 @@ class QuotationController extends BaseController
             'quotation_date'           => $this->request->getPost('quotation_date'),
             'expiry_date'              => $this->request->getPost('expiry_date') ?: null,
             'reference_number'         => $this->request->getPost('reference_number'),
-            'transport_name'           => $status === 'Sent to Customer' ? ($this->request->getPost('transport_name') ?: null) : null,
-            'waybill_number'           => $status === 'Sent to Customer' ? ($this->request->getPost('waybill_number') ?: null) : null,
+            'transport_name'           => $status === 'Samples Sent to Customer' ? ($this->request->getPost('transport_name') ?: null) : null,
+            'waybill_number'           => $status === 'Samples Sent to Customer' ? ($this->request->getPost('waybill_number') ?: null) : null,
             'notes'                    => $this->request->getPost('notes'),
             'terms'                    => $this->request->getPost('terms'),
             'subtotal'                 => $subtotal,
@@ -642,7 +642,7 @@ class QuotationController extends BaseController
     /**
      * Update Transport Name, Waybill/LR, Bales, Delivery Status & Waybill Image
      * directly from Quotation View modal or Parcel Tracking page.
-     * Allowed only when quotation status is "Sent to Customer".
+     * Allowed only when quotation status is "Samples Sent to Customer".
      */
     public function updateTransport($id)
     {
@@ -651,8 +651,8 @@ class QuotationController extends BaseController
             return redirect()->back()->with('error', 'Quotation not found.');
         }
 
-        if (($quotation['status'] ?? '') !== 'Sent to Customer') {
-            return redirect()->back()->with('error', 'Transport details can only be updated when status is "Sent to Customer".');
+        if (($quotation['status'] ?? '') !== 'Samples Sent to Customer') {
+            return redirect()->back()->with('error', 'Transport details can only be updated when status is "Samples Sent to Customer".');
         }
 
         $transportName = trim((string) $this->request->getPost('transport_name'));
@@ -705,7 +705,7 @@ class QuotationController extends BaseController
     }
 
     /**
-     * Update only parcel delivery status for a "Sent to Customer" quotation.
+     * Update only parcel delivery status for a "Samples Sent to Customer" quotation.
      */
     public function updateDeliveryStatus($id)
     {

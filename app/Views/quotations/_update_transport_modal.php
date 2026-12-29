@@ -17,7 +17,7 @@ foreach ($trList as $t) {
     }
 }
 ?>
-<?php if (can('quotation.edit') && $qId > 0 && ($quotation['status'] ?? '') === 'Sent to Customer'): ?>
+<?php if (can('quotation.edit') && $qId > 0 && ($quotation['status'] ?? '') === 'Samples Sent to Customer'): ?>
 <div class="modal fade" id="<?= esc($modalId) ?>" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">

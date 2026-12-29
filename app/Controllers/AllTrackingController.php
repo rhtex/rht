@@ -167,13 +167,13 @@ class AllTrackingController extends BaseController
             ];
         }
 
-        // Also include Quotations marked as "Sent to Customer"
+        // Also include Quotations marked as "Samples Sent to Customer"
         \App\Models\QuotationModel::ensureTrackingColumns();
         if ($db->tableExists('quotations')) {
             $qRows = $db->table('quotations q')
                 ->select('q.id, q.quotation_number, q.quotation_date, q.transport_name, q.waybill_number, q.waybill_date, q.delivery_status, q.delivered_date, q.created_at, c.name as customer_name')
                 ->join('customers c', 'c.id = q.customer_id', 'left')
-                ->where('q.status', 'Sent to Customer')
+                ->where('q.status', 'Samples Sent to Customer')
                 ->groupStart()
                     ->where('q.transport_name !=', 'HAND in Person')
                     ->orWhere('q.transport_name IS NULL', null, false)

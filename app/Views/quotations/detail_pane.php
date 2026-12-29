@@ -43,7 +43,7 @@
     $colors = [
         'Draft'                => 'secondary',
         'Sent'                 => 'info',
-        'Sent to Customer'     => 'primary',
+        'Samples Sent to Customer'     => 'primary',
         'Waiting for Approval' => 'warning',
         'Accepted'             => 'success',
         'Declined'             => 'danger',
@@ -209,7 +209,7 @@
         </div>
 
         <!-- Card 2: Dispatch & Tax Details -->
-        <?php $isSentToCustomer = (($quotation['status'] ?? '') === 'Sent to Customer'); ?>
+        <?php $isSentToCustomer = (($quotation['status'] ?? '') === 'Samples Sent to Customer'); ?>
         <div class="col-12 col-xl-6">
             <div class="card card-outline card-success h-100 shadow-none border">
                 <div class="card-header py-2 text-white d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
@@ -249,7 +249,7 @@
                                 <tr><th class="text-muted">Delivered Date:</th><td><?= date('d/m/Y', strtotime($quotation['delivered_date'])) ?></td></tr>
                             <?php endif; ?>
                         <?php else: ?>
-                            <tr><td colspan="2" class="small text-muted fst-italic">Change status to <strong>Sent to Customer</strong> to add transport &amp; parcel tracking details.</td></tr>
+                            <tr><td colspan="2" class="small text-muted fst-italic">Change status to <strong>Samples Sent to Customer</strong> to add transport &amp; parcel tracking details.</td></tr>
                         <?php endif; ?>
                         <tr>
                             <th class="text-muted">Tax Mode:</th>

@@ -1276,7 +1276,7 @@ class InvoiceController extends BaseController
         \App\Models\QuotationModel::ensureTrackingColumns();
         if ($db->tableExists('quotations')) {
             $parcelPending += (int) $db->table('quotations')
-                ->where('status', 'Sent to Customer')
+                ->where('status', 'Samples Sent to Customer')
                 ->groupStart()
                     ->where('transport_name !=', 'HAND in Person')
                     ->orWhere('transport_name IS NULL', null, false)
@@ -1336,13 +1336,13 @@ class InvoiceController extends BaseController
         $invoices = $this->invoiceModel->orderBy('invoices.invoice_date', 'DESC')
             ->findAll($limit, $offset);
 
-        // Fetch "Sent to Customer" quotations for Parcel Tracking
+        // Fetch "Samples Sent to Customer" quotations for Parcel Tracking
         \App\Models\QuotationModel::ensureTrackingColumns();
         $db = \Config\Database::connect();
         $qBuilder = $db->table('quotations q')
             ->select('q.*, customers.name as customer_name')
             ->join('customers', 'customers.id = q.customer_id', 'left')
-            ->where('q.status', 'Sent to Customer')
+            ->where('q.status', 'Samples Sent to Customer')
             ->groupStart()
                 ->where('q.transport_name !=', 'HAND in Person')
                 ->orWhere('q.transport_name IS NULL', null, false)

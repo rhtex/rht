@@ -761,6 +761,33 @@ class QuotationController extends BaseController
     }
 
     /**
+     * Bulk-sync all local Accepted / Invoiced / Converted-to-SO / Declined quotation statuses to Zoho Books.
+     */
+    public function syncStatusesToZoho()
+    {
+        @set_time_limit(180);
+
+        try {
+            $zohoSettings = new \App\Models\Zoho\ZohoSettingModel();
+            if (empty($zohoSettings->getConfig(false)['organization_id'])) {
+                return redirect()->to('quotations')->with('error', 'Zoho Books is not connected.');
+            }
+            $res = (new \App\Services\Zoho\Modules\EstimateSyncService())->syncAllQuotationStatusesToZoho();
+        } catch (\Throwable $e) {
+            return redirect()->to('quotations')->with('error', 'Zoho status sync failed: ' . $e->getMessage());
+        }
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON($res);
+        }
+
+        return redirect()->to('quotations')->with(
+            !empty($res['failed']) ? 'warning' : 'success',
+            $res['message'] ?? 'Zoho quotation statuses synced.'
+        );
+    }
+
+    /**
      * Token-protected cron endpoint for shared hosting to auto-expire >1 month old Draft quotations.
      * GET /cron/quotations/expire-old-drafts?key=<whatsapp_cron_key>
      */

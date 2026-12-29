@@ -432,6 +432,139 @@ class EstimateSyncService extends AbstractModuleSyncService
         ];
     }
 
+    /**
+     * Bulk-sync all local Accepted / Invoiced / Converted-to-SO / Declined quotation statuses
+     * to Zoho Books for any Zoho estimates currently still in 'sent' or 'draft' status.
+     */
+    public function syncAllQuotationStatusesToZoho(): array
+    {
+        $localQuotes = $this->quotationModel
+            ->select('id, quotation_number, status, converted_to_so_id, converted_to_invoice_id')
+            ->groupStart()
+                ->whereIn('status', ['Accepted', 'Declined', 'Invoiced'])
+                ->orWhere('converted_to_so_id IS NOT NULL', null, false)
+                ->orWhere('converted_to_invoice_id IS NOT NULL', null, false)
+            ->groupEnd()
+            ->findAll();
+
+        if (empty($localQuotes)) {
+            return [
+                'success'  => true,
+                'accepted' => 0,
+                'declined' => 0,
+                'skipped'  => 0,
+                'failed'   => 0,
+                'errors'   => [],
+                'message'  => 'No Accepted, Declined, or Converted quotations found locally.',
+            ];
+        }
+
+        // Index local target status by quotation_number and by mapped zoho_record_id
+        $targetByNumber = [];
+        $targetByZohoId = [];
+        $mappings = $this->mappingModel
+            ->where('module', 'quotations')
+            ->where('zoho_record_id IS NOT NULL', null, false)
+            ->findAll();
+        $zohoIdByLocalId = [];
+        foreach ($mappings as $m) {
+            if (!empty($m['local_record_id']) && !empty($m['zoho_record_id'])) {
+                $zohoIdByLocalId[(int) $m['local_record_id']] = (string) $m['zoho_record_id'];
+            }
+        }
+
+        foreach ($localQuotes as $q) {
+            $qId = (int) $q['id'];
+            $isConverted = !empty($q['converted_to_so_id']) || !empty($q['converted_to_invoice_id']);
+            $target = $this->resolveZohoStatusTarget((string) ($q['status'] ?? ''), $isConverted);
+            if ($target !== 'accepted' && $target !== 'declined') {
+                continue;
+            }
+            $entry = ['local_id' => $qId, 'number' => (string) ($q['quotation_number'] ?? ''), 'target' => $target];
+            if ($entry['number'] !== '') {
+                $targetByNumber[strtoupper(trim($entry['number']))] = $entry;
+            }
+            if (isset($zohoIdByLocalId[$qId])) {
+                $targetByZohoId[$zohoIdByLocalId[$qId]] = $entry;
+            }
+        }
+
+        // Fetch Zoho estimates that are still 'sent' or 'draft'
+        $zohoCandidates = [];
+        foreach (['sent', 'draft'] as $zStatus) {
+            $listRes = $this->client->getAllPages('/estimates', 'estimates', ['status' => $zStatus], 20, [
+                'module'    => 'quotations',
+                'operation' => 'LIST_' . strtoupper($zStatus) . '_ESTIMATES_STATUS_SYNC',
+            ]);
+            if (empty($listRes['success'])) {
+                return [
+                    'success'  => false,
+                    'accepted' => 0,
+                    'declined' => 0,
+                    'skipped'  => 0,
+                    'failed'   => 1,
+                    'errors'   => [$listRes['message'] ?? "Failed to list {$zStatus} estimates from Zoho."],
+                    'message'  => $listRes['message'] ?? "Failed to list {$zStatus} estimates from Zoho.",
+                ];
+            }
+            foreach (($listRes['records'] ?? []) as $est) {
+                $est['_fetched_status'] = $zStatus;
+                $zohoCandidates[(string) ($est['estimate_id'] ?? '')] = $est;
+            }
+        }
+
+        $accepted = 0;
+        $declined = 0;
+        $skipped  = 0;
+        $failed   = 0;
+        $errors   = [];
+
+        foreach ($zohoCandidates as $zohoId => $est) {
+            if ($zohoId === '') {
+                continue;
+            }
+            $estNoKey = strtoupper(trim((string) ($est['estimate_number'] ?? '')));
+            $match = $targetByZohoId[$zohoId] ?? ($estNoKey !== '' ? ($targetByNumber[$estNoKey] ?? null) : null);
+            if (!$match) {
+                $skipped++;
+                continue;
+            }
+
+            $target  = $match['target'];
+            $localId = $match['local_id'];
+            $curSt   = (string) ($est['_fetched_status'] ?? '');
+
+            $res = $this->applyZohoStatusTransition($zohoId, $localId, $target, $curSt);
+            if (!empty($res['success'])) {
+                if ($target === 'accepted') {
+                    $accepted++;
+                } else {
+                    $declined++;
+                }
+                $this->mappingModel->markStatus('quotations', $localId, 'SYNCED', null);
+            } else {
+                $failed++;
+                $errors[] = ($match['number'] ?: $zohoId) . ' (' . $target . '): ' . ($res['message'] ?? 'Failed');
+                $this->mappingModel->markStatus('quotations', $localId, 'FAILED', $res['message'] ?? 'Status sync failed');
+            }
+        }
+
+        $msg = "Zoho Quotation Status Sync complete — Accepted: {$accepted}, Declined: {$declined}, Failed: {$failed}.";
+        if (!empty($errors)) {
+            $msg .= ' Errors: ' . implode(' | ', array_slice($errors, 0, 3));
+        }
+
+        return [
+            'success'  => $failed === 0,
+            'accepted' => $accepted,
+            'declined' => $declined,
+            'skipped'  => $skipped,
+            'failed'   => $failed,
+            'errors'   => $errors,
+            'message'  => $msg,
+        ];
+    }
+
     public function pullFromZoho(bool $incremental = false, bool $checkConflicts = true): array
     {
         $query = [];

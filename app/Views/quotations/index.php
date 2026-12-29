@@ -14,6 +14,12 @@
                 <i class="fas fa-expand me-1" id="splitToggleIcon"></i> <span id="splitToggleText">Full View</span>
             </button>
             <?php if (can('quotation.edit')): ?>
+            <form action="<?= site_url('quotations/sync-statuses-zoho') ?>" method="post" class="d-inline" onsubmit="return confirm('Sync all Accepted, Invoiced, Converted-to-SO, and Declined quotation statuses to Zoho Books?');">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn btn-sm btn-success" title="Sync Accepted &amp; Declined quote statuses to Zoho Books">
+                    <i class="fas fa-sync me-1"></i> Sync Statuses to Zoho
+                </button>
+            </form>
             <form action="<?= site_url('quotations/expire-old-drafts') ?>" method="post" class="d-inline" onsubmit="return confirm('Mark all Draft quotations older than 1 month as Expired in ERP and Declined in Zoho Books?');">
                 <?= csrf_field() ?>
                 <button type="submit" class="btn btn-sm btn-dark" title="Mark Draft quotes older than 1 month as Expired in ERP &amp; Declined in Zoho">

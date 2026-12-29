@@ -93,8 +93,8 @@
     <div class="row g-3 mb-3">
         <div class="col-md-6">
             <div class="card card-outline card-primary h-100 shadow-none border">
-                <div class="card-header py-2 bg-light">
-                    <h6 class="card-title m-0 fw-bold"><i class="fas fa-user text-primary me-1"></i> Customer & Reference</h6>
+                <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%) !important;">
+                    <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-user me-1"></i> Customer &amp; Reference</h6>
                 </div>
                 <div class="card-body p-2">
                     <table class="table table-sm table-borderless mb-0">
@@ -122,8 +122,8 @@
         </div>
         <div class="col-md-6">
             <div class="card card-outline card-info h-100 shadow-none border">
-                <div class="card-header py-2 bg-light">
-                    <h6 class="card-title m-0 fw-bold"><i class="fas fa-calendar-alt text-info me-1"></i> Dates & Status</h6>
+                <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
+                    <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-calendar-alt me-1"></i> Dates &amp; Status</h6>
                 </div>
                 <div class="card-body p-2">
                     <table class="table table-sm table-borderless mb-0">
@@ -154,9 +154,16 @@
     </div>
 
     <!-- Line Items Table -->
+    <?php
+    $dpTotalQty = 0.0;
+    foreach (($quotation['items'] ?? []) as $it) {
+        $dpTotalQty += (float) ($it['quantity'] ?? 0);
+    }
+    ?>
     <div class="card card-outline card-secondary mb-3 shadow-none border">
-        <div class="card-header py-2 bg-light">
-            <h6 class="card-title m-0 fw-bold"><i class="fas fa-boxes text-secondary me-1"></i> Line Items (<?= count($quotation['items'] ?? []) ?>)</h6>
+        <div class="card-header py-2 text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%) !important;">
+            <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-boxes me-1"></i> Line Items (<?= count($quotation['items'] ?? []) ?>)</h6>
+            <span class="badge bg-light text-dark">Total Qty: <?= $dpTotalQty + 0 ?></span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -192,8 +199,13 @@
                             <?php endforeach; ?>
                         <?php endif; ?>
                     </tbody>
-                    <tfoot class="table-light">
-                        <tr><td colspan="6" class="text-end fw-semibold">Subtotal:</td><td class="text-end">₹<?= number_format($quotation['subtotal'], 2) ?></td></tr>
+                    <tfoot class="table-secondary">
+                        <tr>
+                            <td colspan="3" class="text-end fw-bold">Total Qty:</td>
+                            <td class="text-end fw-bold"><?= $dpTotalQty + 0 ?></td>
+                            <td colspan="2" class="text-end fw-semibold">Subtotal:</td>
+                            <td class="text-end fw-bold">₹<?= number_format($quotation['subtotal'], 2) ?></td>
+                        </tr>
                         <?php $actualDisc = ($quotation['discount_amount'] > 0) ? (($quotation['discount_type'] == 'Percentage') ? ($quotation['subtotal'] * $quotation['discount_amount'] / 100) : $quotation['discount_amount']) : 0; ?>
                         <?php if ($quotation['discount_amount'] > 0): ?>
                             <tr><td colspan="6" class="text-end text-danger">Discount (<?= $quotation['discount_type'] == 'Percentage' ? esc($quotation['discount_amount']).'%' : 'Fixed' ?>):</td><td class="text-end text-danger">-₹<?= number_format($actualDisc, 2) ?></td></tr>

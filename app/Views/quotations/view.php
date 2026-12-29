@@ -487,34 +487,24 @@ ksort($taxSlabs, SORT_NUMERIC);
         </div>
     </div>
 
-    <!-- Notes & Terms -->
-    <?php if (!empty($quotation['notes']) || !empty($quotation['terms'])): ?>
-        <div class="row g-3">
-            <?php if (!empty($quotation['notes'])): ?>
-                <div class="col-md-6">
-                    <div class="card card-outline card-warning h-100">
-                        <div class="card-header bg-light">
-                            <h6 class="card-title fw-bold mb-0"><i class="fas fa-sticky-note me-1"></i> Customer Notes</h6>
-                        </div>
-                        <div class="card-body">
-                            <p class="mb-0 text-muted" style="white-space: pre-wrap;"><?= esc($quotation['notes']) ?></p>
-                        </div>
-                    </div>
+    <!-- Notes & Terms (matching invoices/view.php) -->
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <div class="card card-outline card-info h-100">
+                <div class="card-header text-white" style="background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%) !important;">
+                    <h3 class="card-title text-white fw-bold mb-0"><i class="fas fa-sticky-note me-2"></i>Notes</h3>
                 </div>
-            <?php endif; ?>
-            <?php if (!empty($quotation['terms'])): ?>
-                <div class="col-md-6">
-                    <div class="card card-outline card-dark h-100">
-                        <div class="card-header bg-light">
-                            <h6 class="card-title fw-bold mb-0"><i class="fas fa-gavel me-1"></i> Terms &amp; Conditions</h6>
-                        </div>
-                        <div class="card-body">
-                            <p class="mb-0 text-muted" style="white-space: pre-wrap;"><?= esc($quotation['terms']) ?></p>
-                        </div>
-                    </div>
-                </div>
-            <?php endif; ?>
+                <div class="card-body"><?= nl2br(esc((string) ($quotation['notes'] ?? ''))) ?: 'No notes provided.' ?></div>
+            </div>
         </div>
-    <?php endif; ?>
+        <div class="col-md-6">
+            <div class="card card-outline card-info h-100">
+                <div class="card-header text-white" style="background: linear-gradient(135deg, #6b21a8 0%, #9333ea 100%) !important;">
+                    <h3 class="card-title text-white fw-bold mb-0"><i class="fas fa-file-contract me-2"></i>Terms &amp; Conditions</h3>
+                </div>
+                <div class="card-body"><?= nl2br(esc((string) ($quotation['terms'] ?? ''))) ?: 'Standard terms apply.' ?></div>
+            </div>
+        </div>
+    </div>
 </div>
 <?= $this->endSection() ?>

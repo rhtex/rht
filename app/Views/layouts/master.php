@@ -1316,6 +1316,47 @@
         });
     })();
     </script>
+    <script>
+    (function() {
+        document.addEventListener('DOMContentLoaded', function() {
+            var path = window.location.pathname || '';
+            if (!/\/(create|edit|view|form|manage)(\/|$)/i.test(path)) return;
+            var main = document.querySelector('main.app-main');
+            if (!main) return;
+
+            // Skip if page already has a Back button
+            if (main.querySelector('i.fa-arrow-left, i.fa-chevron-left, [onclick*="history.back"], .erp-auto-back-btn')) {
+                return;
+            }
+            var hasBackText = Array.prototype.some.call(main.querySelectorAll('a.btn, button.btn'), function(el) {
+                var txt = (el.textContent || '').trim().toLowerCase();
+                return txt === 'back' || txt.indexOf('back to ') === 0 || txt === 'பின்செல்';
+            });
+            if (hasBackText) return;
+
+            var target = main.querySelector('.app-content > .container-fluid') || main.querySelector('.container-fluid');
+            if (!target) return;
+
+            var wrap = document.createElement('div');
+            wrap.className = 'mb-2 erp-auto-back-wrap d-print-none';
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-sm btn-outline-secondary fw-semibold shadow-sm erp-auto-back-btn';
+            btn.innerHTML = '<i class="fas fa-arrow-left me-1"></i> Back';
+            btn.addEventListener('click', function() {
+                if (document.referrer && document.referrer.indexOf(window.location.origin) === 0 && document.referrer !== window.location.href) {
+                    window.history.back();
+                } else if (window.history.length > 1) {
+                    window.history.back();
+                } else {
+                    window.location.href = '<?= site_url('dashboard') ?>';
+                }
+            });
+            wrap.appendChild(btn);
+            target.insertBefore(wrap, target.firstChild);
+        });
+    })();
+    </script>
 <?php if (session('lang') === 'ta'): ?>
     <script src="<?= base_url('assets/js/i18n-ta-map.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/i18n-ta-map.js') ?>"></script>
     <script src="<?= base_url('assets/js/i18n-ta.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/i18n-ta.js') ?>"></script>

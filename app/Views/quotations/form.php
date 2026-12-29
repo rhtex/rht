@@ -205,7 +205,7 @@
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label">Status</label>
-                        <?php $currentStatus = $quotation['status'] ?? 'Draft'; ?>
+                        <?php $currentStatus = $quotation['status'] ?? 'Sent'; ?>
                         <select name="status" id="quotationStatusSelect" class="form-select">
                             <?php foreach (\App\Controllers\QuotationController::MANUAL_STATUSES as $st): ?>
                                 <option value="<?= esc($st) ?>" <?= $currentStatus === $st ? 'selected' : '' ?>><?= esc($st) ?></option>

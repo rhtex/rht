@@ -103,15 +103,11 @@
                 <label class="form-label">Status</label>
                 <select name="status" class="form-select">
                     <option value="">All Statuses</option>
-                    <option value="Draft" <?= (isset($filters['status']) && $filters['status'] == 'Draft') ? 'selected' : '' ?>>Draft</option>
                     <option value="Sent" <?= (isset($filters['status']) && $filters['status'] == 'Sent') ? 'selected' : '' ?>>Sent</option>
                     <option value="Samples Sent to Customer" <?= (isset($filters['status']) && $filters['status'] == 'Samples Sent to Customer') ? 'selected' : '' ?>>Samples Sent to Customer</option>
-                    <option value="Waiting for Approval" <?= (isset($filters['status']) && $filters['status'] == 'Waiting for Approval') ? 'selected' : '' ?>>Waiting for Approval</option>
                     <option value="Accepted" <?= (isset($filters['status']) && $filters['status'] == 'Accepted') ? 'selected' : '' ?>>Accepted</option>
                     <option value="Declined" <?= (isset($filters['status']) && $filters['status'] == 'Declined') ? 'selected' : '' ?>>Declined</option>
-                    <option value="Order Cancelled" <?= (isset($filters['status']) && $filters['status'] == 'Order Cancelled') ? 'selected' : '' ?>>Order Cancelled</option>
                     <option value="Invoiced" <?= (isset($filters['status']) && $filters['status'] == 'Invoiced') ? 'selected' : '' ?>>Invoiced</option>
-                    <option value="Expired" <?= (isset($filters['status']) && $filters['status'] == 'Expired') ? 'selected' : '' ?>>Expired</option>
                 </select>
             </div>
             <div class="col-lg-2 col-md-4 col-sm-6">

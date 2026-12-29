@@ -19,14 +19,10 @@ class QuotationController extends BaseController
     protected $transportModel;
 
     public const MANUAL_STATUSES = [
-        'Draft',
         'Sent',
         'Samples Sent to Customer',
-        'Waiting for Approval',
         'Accepted',
         'Declined',
-        'Order Cancelled',
-        'Expired',
     ];
 
     public function __construct()
@@ -212,8 +208,8 @@ class QuotationController extends BaseController
         $agentCommissionPercent = (float) ($this->request->getPost('agent_commission_percent') ?? 0);
         $agentCommissionAmount = ($agentId && $agentCommissionPercent > 0) ? ($subtotal * $agentCommissionPercent / 100) : 0;
 
-        $postedStatus = trim((string) ($this->request->getPost('status') ?? 'Draft'));
-        $finalStatus = in_array($postedStatus, self::MANUAL_STATUSES, true) ? $postedStatus : 'Draft';
+        $postedStatus = trim((string) ($this->request->getPost('status') ?? 'Sent'));
+        $finalStatus = in_array($postedStatus, self::MANUAL_STATUSES, true) ? $postedStatus : 'Sent';
 
         $quotationData = [
             'customer_id'              => $this->request->getPost('customer_id'),
@@ -392,7 +388,7 @@ class QuotationController extends BaseController
         $agentCommissionAmount = ($agentId && $agentCommissionPercent > 0) ? ($subtotal * $agentCommissionPercent / 100) : 0;
 
         $requestedStatus = trim((string) ($this->request->getPost('status') ?? ($quotation['status'] ?? 'Draft')));
-        $status = in_array($requestedStatus, self::MANUAL_STATUSES, true) ? $requestedStatus : ($quotation['status'] ?? 'Draft');
+        $status = in_array($requestedStatus, self::MANUAL_STATUSES, true) ? $requestedStatus : ($quotation['status'] ?? 'Sent');
 
         $quotationData = [
             'customer_id'              => $this->request->getPost('customer_id'),

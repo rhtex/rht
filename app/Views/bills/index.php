@@ -164,14 +164,30 @@
                     <?php if (empty($bills)): ?>
                         <div class="text-center py-4 text-muted">No purchase bills found matching criteria.</div>
                     <?php else: ?>
+                        <?php
+                        $statusColors = [
+                            'Draft'          => 'secondary',
+                            'Open'           => 'primary',
+                            'Paid'           => 'success',
+                            'Partially Paid' => 'info',
+                            'Overdue'        => 'danger',
+                            'Void'           => 'dark',
+                        ];
+                        ?>
                         <?php foreach ($bills as $b): ?>
                             <?php
                                 $bZohoMap = function_exists('zoho_get_mapping') ? zoho_get_mapping('bills', (int) $b['id']) : null;
                                 $bSynced  = ($bZohoMap && ($bZohoMap['sync_status'] ?? '') === 'SYNCED');
+                                $mColor   = $statusColors[$b['status'] ?? ''] ?? 'secondary';
                             ?>
                             <a href="<?= site_url('bills/view/' . $b['id']) ?>" class="erp-mobile-card <?= !$bSynced ? 'bg-danger-subtle border-danger-subtle' : '' ?>">
-                                <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">
-                                    <?= esc($b['vendor_name']) ?>
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
+                                        <?= esc($b['vendor_name']) ?>
+                                    </div>
+                                    <span class="badge text-bg-<?= $mColor ?> flex-shrink-0" style="font-size:0.68rem;">
+                                        <?= esc($b['status']) ?>
+                                    </span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
                                     <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
@@ -560,10 +576,15 @@ document.addEventListener('DOMContentLoaded', function() {
                         const docDate = tr.querySelector('td:nth-child(1) small')?.textContent.trim() || '';
                         const party = tr.querySelector('td:nth-child(2) .fw-semibold')?.textContent.trim() || '';
                         const amt = tr.querySelector('td:nth-child(3) .fw-bold')?.textContent.trim() || '';
+                        const statusEl = tr.querySelector('td:nth-child(1) .badge');
+                        const statusHtml = statusEl ? `<span class="${statusEl.className} flex-shrink-0" style="font-size:0.68rem;">${escapeHtml(statusEl.textContent.trim())}</span>` : '';
                         const unsyncedCls = tr.classList.contains('table-danger') ? ' bg-danger-subtle border-danger-subtle' : '';
                         const cardHtml = `
                             <a href="<?= site_url('bills/view/') ?>${id}" class="erp-mobile-card${unsyncedCls}">
-                                <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">${escapeHtml(party)}</div>
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">${escapeHtml(party)}</div>
+                                    ${statusHtml}
+                                </div>
                                 <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
                                     <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">${escapeHtml(docNo)} &middot; ${escapeHtml(docDate)}</span>
                                     <span class="fw-bold small text-dark" style="flex: 0 0 auto; white-space: nowrap;">${escapeHtml(amt)}</span>

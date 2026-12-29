@@ -13,7 +13,6 @@ use App\Services\Zoho\Modules\CreditNoteSyncService;
 use App\Services\Zoho\Modules\CustomerPaymentSyncService;
 use App\Services\Zoho\Modules\CustomerSyncService;
 use App\Services\Zoho\Modules\EstimateSyncService;
-use App\Services\Zoho\Modules\ExpenseSyncService;
 use App\Services\Zoho\Modules\InvoiceSyncService;
 use App\Services\Zoho\Modules\ItemSyncService;
 use App\Services\Zoho\Modules\PurchaseOrderSyncService;
@@ -44,7 +43,6 @@ class ZohoSyncOrchestrator
         'bills'             => ['label' => 'Purchase Bills',         'table' => 'bills',             'icon' => 'fa-file-invoice-dollar'],
         'vendor_credits'    => ['label' => 'Vendor Credits',         'table' => 'vendor_credits',    'icon' => 'fa-undo-alt'],
         'vendor_payments'   => ['label' => 'Vendor Payments',        'table' => 'payments',          'icon' => 'fa-money-check-alt'],
-        'expenses'          => ['label' => 'Expenses',               'table' => 'expenses',          'icon' => 'fa-wallet'],
     ];
 
     public function __construct(?ZohoApiClient $client = null)
@@ -82,7 +80,6 @@ class ZohoSyncOrchestrator
             'bills'             => new BillSyncService($this->client),
             'vendor_credits'    => new VendorCreditSyncService($this->client),
             'vendor_payments'   => new VendorPaymentSyncService($this->client),
-            'expenses'          => new ExpenseSyncService($this->client),
             default             => throw new \InvalidArgumentException("Unsupported Zoho sync module: {$module}"),
         };
     }
@@ -94,6 +91,9 @@ class ZohoSyncOrchestrator
     public function handleLocalChange(string $module, int $localId, string $operation = 'UPDATE'): array
     {
         $module = $this->normalizeModule($module);
+        if (!isset(self::ORDERED_MODULES[$module])) {
+            return ['success' => true, 'skipped' => true, 'reason' => "Module {$module} is excluded from Zoho sync"];
+        }
         // Guard against infinite synchronization loops
         if (ZohoSyncContext::isZohoOrSystem()) {
             return ['success' => true, 'skipped' => true, 'reason' => 'Change originated from Zoho/System'];
@@ -680,7 +680,6 @@ class ZohoSyncOrchestrator
                 'bills'             => ["/bills/{$zohoId}", 'bill'],
                 'vendor_credits'    => ["/vendorcredits/{$zohoId}", 'vendor_credit'],
                 'vendor_payments'   => ["/vendorpayments/{$zohoId}", 'vendorpayment'],
-                'expenses'          => ["/expenses/{$zohoId}", 'expense'],
             ];
 
             $epInfo = $endpointMap[$module] ?? null;

@@ -418,7 +418,6 @@ class ZohoSyncController extends BaseController
             'purchase_orders'      => 'purchase_order_number',
             'bills'                => 'bill_number',
             'vendor_credits'       => 'reference_no',
-            'expenses'             => 'description',
             default                => 'id',
         };
 
@@ -470,7 +469,6 @@ class ZohoSyncController extends BaseController
             'bills'             => ['label' => 'bill_number',           'date' => 'bill_date',         'amount' => 'total_amount', 'status' => 'status', 'url' => 'bills/view/'],
             'vendor_credits'    => ['label' => 'reference_no',          'date' => 'credit_note_date',  'amount' => 'amount',       'status' => 'status', 'url' => 'vendor_credits/view/'],
             'vendor_payments'   => ['label' => 'payment_number',        'date' => 'payment_date',      'amount' => 'amount',       'status' => null,     'url' => 'payments/view/'],
-            'expenses'          => ['label' => 'description',           'date' => 'expense_date',      'amount' => 'amount',       'status' => null,     'url' => 'expenses/edit/'],
         ];
 
         $targetModules = $moduleFilter !== '' ? [$moduleFilter => $modulesList[$moduleFilter]] : $modulesList;
@@ -531,6 +529,217 @@ class ZohoSyncController extends BaseController
             'totalUnsynced' => $totalUnsynced,
             'records'       => $records,
         ]);
+    }
+
+    /**
+     * Delete a single unsynced local ERP record from the Unsynced list page.
+     */
+    public function deleteUnsyncedRecord()
+    {
+        $module       = trim((string) ($this->request->getPost('module') ?? ''));
+        $localId      = (int) ($this->request->getPost('record_id') ?? 0);
+        $moduleFilter = trim((string) ($this->request->getPost('module_filter') ?? ''));
+
+        $redirectUrl = site_url('settings/integrations/zoho/unsynced')
+            . ($moduleFilter !== '' ? '?module=' . urlencode($moduleFilter) : '');
+
+        $res = $this->deleteLocalUnsyncedRecord($module, $localId);
+        if (!$res['success']) {
+            return redirect()->to($redirectUrl)->with('error', $res['message']);
+        }
+
+        return redirect()->to($redirectUrl)->with('success', $res['message']);
+    }
+
+    /**
+     * Bulk delete selected unsynced local ERP records for a module.
+     */
+    public function bulkDeleteUnsyncedRecords()
+    {
+        $module    = trim((string) ($this->request->getPost('module') ?? ''));
+        $recordIds = $this->request->getPost('record_ids');
+        if (!is_array($recordIds)) {
+            $recordIds = [];
+        }
+
+        $redirectUrl = site_url('settings/integrations/zoho/unsynced')
+            . ($module !== '' ? '?module=' . urlencode($module) : '');
+
+        if ($module === '' || empty($recordIds)) {
+            return redirect()->to($redirectUrl)->with('error', 'Please select at least one unsynced record to delete.');
+        }
+
+        $deleted = 0;
+        $failed  = 0;
+        $errors  = [];
+
+        foreach ($recordIds as $rid) {
+            $id = (int) $rid;
+            if ($id <= 0) {
+                continue;
+            }
+            $res = $this->deleteLocalUnsyncedRecord($module, $id);
+            if ($res['success']) {
+                $deleted++;
+            } else {
+                $failed++;
+                if (count($errors) < 3) {
+                    $errors[] = "#{$id}: " . $res['message'];
+                }
+            }
+        }
+
+        if ($deleted > 0 && $failed === 0) {
+            return redirect()->to($redirectUrl)->with('success', "Deleted {$deleted} unsynced record(s) successfully.");
+        }
+        if ($deleted > 0 && $failed > 0) {
+            return redirect()->to($redirectUrl)->with('warning', "Deleted {$deleted} record(s), {$failed} failed: " . implode(' | ', $errors));
+        }
+
+        return redirect()->to($redirectUrl)->with('error', 'Could not delete selected record(s): ' . implode(' | ', $errors));
+    }
+
+    /**
+     * Safely delete an unsynced local ERP record and clean up its Zoho mapping/queue entries.
+     *
+     * @return array{success:bool, message:string}
+     */
+    private function deleteLocalUnsyncedRecord(string $module, int $localId): array
+    {
+        $modulesList = ZohoSyncOrchestrator::ORDERED_MODULES;
+        if (!isset($modulesList[$module]) || $localId <= 0) {
+            return ['success' => false, 'message' => 'Invalid module or record ID.'];
+        }
+
+        $table = $modulesList[$module]['table'];
+        $label = $modulesList[$module]['label'];
+        $db    = \Config\Database::connect();
+
+        if (!$db->tableExists($table)) {
+            return ['success' => false, 'message' => "Table {$table} does not exist."];
+        }
+
+        $existing = $db->table($table)->where('id', $localId)->get()->getRowArray();
+        if (!$existing) {
+            return ['success' => false, 'message' => "{$label} #{$localId} was not found."];
+        }
+
+        // Guard: do not delete records that are already synced with Zoho Books
+        $mapping = $this->mappingModel->findByLocal($module, $localId);
+        if ($mapping && strtoupper((string) ($mapping['sync_status'] ?? '')) === 'SYNCED' && !empty($mapping['zoho_record_id'])) {
+            return ['success' => false, 'message' => "{$label} #{$localId} is already synced with Zoho Books and cannot be deleted from the Unsynced list."];
+        }
+
+        try {
+            $db->transBegin();
+
+            switch ($module) {
+                case 'customers':
+                    if ($db->tableExists('addresses')) {
+                        $db->table('addresses')->where('owner_type', 'customer')->where('owner_id', $localId)->delete();
+                    }
+                    break;
+                case 'vendors':
+                    if ($db->tableExists('addresses')) {
+                        $db->table('addresses')->where('owner_type', 'vendor')->where('owner_id', $localId)->delete();
+                    }
+                    break;
+                case 'quotations':
+                    if ($db->tableExists('quotation_items')) {
+                        $db->table('quotation_items')->where('quotation_id', $localId)->delete();
+                    }
+                    break;
+                case 'sales_orders':
+                    if ($db->tableExists('sales_order_items')) {
+                        $db->table('sales_order_items')->where('sales_order_id', $localId)->delete();
+                    }
+                    if ($db->tableExists('quotations') && $db->fieldExists('converted_to_so_id', 'quotations')) {
+                        $db->table('quotations')->where('converted_to_so_id', $localId)->update(['converted_to_so_id' => null]);
+                    }
+                    break;
+                case 'invoices':
+                    if ($db->tableExists('invoice_items')) {
+                        $db->table('invoice_items')->where('invoice_id', $localId)->delete();
+                    }
+                    if ($db->tableExists('quotations') && $db->fieldExists('converted_to_invoice_id', 'quotations')) {
+                        $db->table('quotations')->where('converted_to_invoice_id', $localId)->update(['converted_to_invoice_id' => null]);
+                    }
+                    if ($db->tableExists('sales_orders') && $db->fieldExists('converted_to_invoice_id', 'sales_orders')) {
+                        $db->table('sales_orders')->where('converted_to_invoice_id', $localId)->update(['converted_to_invoice_id' => null]);
+                    }
+                    break;
+                case 'credit_notes':
+                    if ($db->tableExists('sales_return_items')) {
+                        $db->table('sales_return_items')->where('sales_return_id', $localId)->delete();
+                    }
+                    break;
+                case 'customer_payments':
+                    if ($db->fieldExists('parent_payment_id', $table)) {
+                        $db->table($table)->where('parent_payment_id', $localId)->delete();
+                    }
+                    break;
+                case 'purchase_orders':
+                    if ($db->tableExists('purchase_order_items')) {
+                        $db->table('purchase_order_items')->where('purchase_order_id', $localId)->delete();
+                    }
+                    break;
+                case 'bills':
+                    if ($db->tableExists('bill_items')) {
+                        $db->table('bill_items')->where('bill_id', $localId)->delete();
+                    }
+                    break;
+                case 'vendor_credits':
+                    if ($db->tableExists('vendor_credit_items')) {
+                        $db->table('vendor_credit_items')->where('vendor_credit_id', $localId)->delete();
+                    }
+                    break;
+                case 'vendor_payments':
+                    if ($db->tableExists('payment_allocations')) {
+                        $db->table('payment_allocations')->where('payment_id', $localId)->delete();
+                    }
+                    break;
+            }
+
+            $db->table($table)->where('id', $localId)->delete();
+
+            // Clean up any stale Zoho sync metadata for this deleted record
+            if ($db->tableExists('zoho_sync_mapping')) {
+                $db->table('zoho_sync_mapping')->where('module', $module)->where('local_record_id', $localId)->delete();
+            }
+            if ($db->tableExists('zoho_sync_queue')) {
+                $db->table('zoho_sync_queue')->where('module', $module)->where('local_record_id', $localId)->delete();
+            }
+            if ($db->tableExists('zoho_sync_conflicts')) {
+                $db->table('zoho_sync_conflicts')->where('module', $module)->where('local_record_id', $localId)->delete();
+            }
+
+            if ($db->transStatus() === false) {
+                $err = $db->error();
+                $db->transRollback();
+                return ['success' => false, 'message' => $err['message'] ?? "Could not delete {$label} #{$localId} (it may be referenced by other records)."];
+            }
+
+            $db->transCommit();
+
+            if ($module === 'customer_payments' && !empty($existing['invoice_id'])) {
+                try {
+                    (new \App\Models\InvoiceModel())->updateBalance((int) $existing['invoice_id']);
+                } catch (\Throwable $e) {
+                    log_message('warning', 'updateBalance after unsynced payment delete failed: ' . $e->getMessage());
+                }
+            }
+
+            return ['success' => true, 'message' => "{$label} #{$localId} deleted successfully."];
+        } catch (\Throwable $e) {
+            if ($db->transStatus() !== false) {
+                $db->transRollback();
+            }
+            $msg = $e->getMessage();
+            if (stripos($msg, 'foreign key') !== false || stripos($msg, 'constraint') !== false) {
+                return ['success' => false, 'message' => "Cannot delete {$label} #{$localId} because it is linked to other transactions."];
+            }
+            return ['success' => false, 'message' => "Delete failed for {$label} #{$localId}: {$msg}"];
+        }
     }
 
     /**

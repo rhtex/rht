@@ -975,6 +975,8 @@ $routes->post('webhook/whatsapp', 'WhatsAppWebhookController::receive');
 
         // Conflicts, Reconciliation & Logs
         $routes->get('unsynced', 'ZohoSyncController::unsynced');
+        $routes->post('unsynced/delete', 'ZohoSyncController::deleteUnsyncedRecord', ['filter' => 'permission:setting.edit']);
+        $routes->post('unsynced/bulk-delete', 'ZohoSyncController::bulkDeleteUnsyncedRecords', ['filter' => 'permission:setting.edit']);
         $routes->get('conflicts', 'ZohoSyncController::conflicts');
         $routes->post('conflicts/resolve/(:num)', 'ZohoSyncController::resolveConflict/$1', ['filter' => 'permission:setting.edit']);
         $routes->get('reconciliation', 'ZohoSyncController::reconciliation');

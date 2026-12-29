@@ -393,6 +393,8 @@
     </div>
     <?php endif; ?>
 
+    <?= view('invoices/_gst_address_details_card', ['invoice' => $invoice]) ?>
+
     <?= view('invoices/_transport_details_card', ['invoice' => $invoice]) ?>
 
     <!-- Line Items -->

@@ -1413,6 +1413,167 @@ class InvoiceController extends BaseController
         }
     }
 
+    /**
+     * Shared helper to update a customer's GST and Billing/Shipping address details.
+     *
+     * @return array{ok:bool, error:?string}
+     */
+    protected function saveCustomerGstAndAddresses(int $customerId): array
+    {
+        $customer = $this->customerModel->find($customerId);
+        if (!$customer) {
+            return ['ok' => false, 'error' => 'Customer not found.'];
+        }
+
+        $gstType = trim((string) ($this->request->getPost('gst_type') ?? 'Unregistered'));
+        if (!in_array($gstType, ['Regular', 'Composition', 'Unregistered', 'Consumer'], true)) {
+            $gstType = 'Unregistered';
+        }
+        $gstin    = strtoupper(trim((string) ($this->request->getPost('gstin') ?? '')));
+        $phone    = trim((string) ($this->request->getPost('phone') ?? ''));
+        $whatsapp = trim((string) ($this->request->getPost('whatsapp_number') ?? ''));
+
+        if (in_array($gstType, ['Regular', 'Composition'], true) && $gstin !== '' && strlen($gstin) !== 15) {
+            return ['ok' => false, 'error' => 'GSTIN must be 15 characters for Regular / Composition GST type.'];
+        }
+
+        $billLine1   = trim((string) ($this->request->getPost('billing_address_line1') ?? ''));
+        $billLine2   = trim((string) ($this->request->getPost('billing_address_line2') ?? ''));
+        $billCity    = trim((string) ($this->request->getPost('billing_city') ?? ''));
+        $billStateId = (int) ($this->request->getPost('billing_state_id') ?? 0);
+        $billPincode = trim((string) ($this->request->getPost('billing_pincode') ?? ''));
+
+        if ($billLine1 === '' || $billCity === '' || $billStateId <= 0 || $billPincode === '') {
+            return ['ok' => false, 'error' => 'Billing Address Line 1, City, State, and Pincode are required.'];
+        }
+
+        $sameAsBilling = !empty($this->request->getPost('same_as_billing'));
+        if ($sameAsBilling) {
+            $shipLine1   = $billLine1;
+            $shipLine2   = $billLine2;
+            $shipCity    = $billCity;
+            $shipStateId = $billStateId;
+            $shipPincode = $billPincode;
+        } else {
+            $shipLine1   = trim((string) ($this->request->getPost('shipping_address_line1') ?? ''));
+            $shipLine2   = trim((string) ($this->request->getPost('shipping_address_line2') ?? ''));
+            $shipCity    = trim((string) ($this->request->getPost('shipping_city') ?? ''));
+            $shipStateId = (int) ($this->request->getPost('shipping_state_id') ?? 0);
+            $shipPincode = trim((string) ($this->request->getPost('shipping_pincode') ?? ''));
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $custUpdate = [
+            'gst_type' => $gstType,
+            'gstin'    => $gstin !== '' ? $gstin : null,
+        ];
+        if ($this->request->getPost('phone') !== null) {
+            $custUpdate['phone'] = $phone;
+        }
+        if ($this->request->getPost('whatsapp_number') !== null) {
+            $custUpdate['whatsapp_number'] = $whatsapp;
+        }
+        $this->customerModel->skipValidation(true)->update($customerId, $custUpdate);
+
+        $addressModel = new \App\Models\AddressModel();
+        $upsertAddress = function (string $type, array $data) use ($addressModel, $customerId): void {
+            $existing = $addressModel->getActiveAddress('customer', $customerId, $type);
+            $payload  = [
+                'owner_type'    => 'customer',
+                'owner_id'      => $customerId,
+                'address_type'  => $type,
+                'address_line1' => $data['address_line1'],
+                'address_line2' => $data['address_line2'] !== '' ? $data['address_line2'] : null,
+                'city'          => $data['city'],
+                'state_id'      => $data['state_id'],
+                'pincode'       => $data['pincode'],
+                'country_id'    => (int) ($existing['country_id'] ?? 1) ?: 1,
+                'is_active'     => 1,
+            ];
+            if ($existing) {
+                $addressModel->skipValidation(true)->update((int) $existing['id'], $payload);
+            } else {
+                $addressModel->skipValidation(true)->insert($payload);
+            }
+        };
+
+        $upsertAddress('billing', [
+            'address_line1' => $billLine1,
+            'address_line2' => $billLine2,
+            'city'          => $billCity,
+            'state_id'      => $billStateId,
+            'pincode'       => $billPincode,
+        ]);
+
+        if ($shipLine1 !== '' && $shipCity !== '' && $shipStateId > 0 && $shipPincode !== '') {
+            $upsertAddress('shipping', [
+                'address_line1' => $shipLine1,
+                'address_line2' => $shipLine2,
+                'city'          => $shipCity,
+                'state_id'      => $shipStateId,
+                'pincode'       => $shipPincode,
+            ]);
+        }
+
+        $db->transComplete();
+        if ($db->transStatus() === false) {
+            return ['ok' => false, 'error' => 'Failed to save GST & Address details.'];
+        }
+
+        if (function_exists('zoho_auto_sync')) {
+            try {
+                zoho_auto_sync('customers', $customerId, 'UPDATE');
+            } catch (\Throwable $e) {
+                log_message('warning', 'Zoho customer sync after GST/Address update failed: ' . $e->getMessage());
+            }
+        }
+
+        return ['ok' => true, 'error' => null];
+    }
+
+    /**
+     * Update GST & Address details from Invoice Full View / Split View modal.
+     */
+    public function updateGstAddress($id)
+    {
+        $invoice = $this->invoiceModel->find($id);
+        if (!$invoice) {
+            return redirect()->back()->with('error', 'Invoice not found.');
+        }
+
+        $customerId = (int) ($invoice['customer_id'] ?? 0);
+        $res = $this->saveCustomerGstAndAddresses($customerId);
+        if (!$res['ok']) {
+            return redirect()->back()->with('error', $res['error'] ?? 'Could not update GST & Address details.');
+        }
+
+        return redirect()->back()->with('success', 'GST & Address details updated successfully.');
+    }
+
+    /**
+     * AJAX endpoint to update a customer's GST & Address details right from the Invoice Create/Edit form.
+     */
+    public function quickUpdateCustomerGstAddress($customerId)
+    {
+        $res = $this->saveCustomerGstAndAddresses((int) $customerId);
+        $csrfHash = csrf_hash();
+        if (!$res['ok']) {
+            return $this->response->setJSON([
+                'status'    => 'error',
+                'message'   => $res['error'] ?? 'Could not update GST & Address details.',
+                'csrf_hash' => $csrfHash,
+            ])->setStatusCode(422);
+        }
+
+        return $this->response->setJSON([
+            'status'    => 'success',
+            'message'   => 'GST & Address details updated successfully.',
+            'csrf_hash' => $csrfHash,
+        ]);
+    }
+
     public function updateWaybill($id)
     {
         $this->ensureBookedDeliveryStatusEnum();

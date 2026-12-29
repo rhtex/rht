@@ -442,8 +442,59 @@
             </div>
         </div>
 
+        <!-- GST & ADDRESS DETAILS BLOCK (Before Transport & Delivery Details) -->
+        <div id="invoiceFormGstAddressBlock" class="border-bottom border-secondary-subtle p-3 bg-white" style="<?= ($selectedCustId) ? '' : 'display: none;' ?>">
+            <div class="card card-outline card-primary shadow-none border mb-0">
+                <div class="card-header py-2 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h6 class="card-title m-0 fw-bold"><i class="fas fa-address-card text-primary me-1"></i> GST &amp; Address Details</h6>
+                    <div class="d-flex flex-wrap align-items-center gap-1 gap-sm-2">
+                        <span id="formGaGstTypeBadge" class="badge bg-dark">Unregistered</span>
+                        <span id="formGaGstinBadge" class="badge bg-primary d-none"></span>
+                        <span id="formGaTaxModeBadge" class="badge bg-success">Intra-State (CGST + SGST)</span>
+                        <button type="button" id="openFormGstAddressModalBtn" class="btn btn-outline-primary btn-xs py-1 px-2" onclick="openFormGstAddressModal()">
+                            <i class="fas fa-edit me-1"></i> Update GST &amp; Address
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body py-2 bg-light-subtle">
+                    <div class="row g-2 small">
+                        <div class="col-12 col-sm-6 col-lg-3">
+                            <div class="border rounded px-2 py-1 bg-white h-100">
+                                <div class="text-muted">GST Type / GSTIN</div>
+                                <div id="formGaGstTypeText" class="fw-semibold">-</div>
+                                <div id="formGaGstinText" class="fw-semibold text-primary">-</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-lg-3">
+                            <div class="border rounded px-2 py-1 bg-white h-100">
+                                <div class="text-muted">Place of Supply &amp; Contact</div>
+                                <div id="formGaPlaceOfSupply" class="fw-semibold">-</div>
+                                <div id="formGaContactText" class="text-muted" style="font-size: 0.78rem;">-</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <div class="border rounded px-2 py-1 bg-white h-100">
+                                <div class="text-muted">Billing Address</div>
+                                <div id="formGaBillingText" class="fw-semibold" style="white-space: pre-line;">-</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <div class="border rounded px-2 py-1 bg-white h-100">
+                                <div class="text-muted">Shipping Address</div>
+                                <div id="formGaShippingText" class="fw-semibold" style="white-space: pre-line;">-</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- DISPATCH & LOGISTICS BLOCK -->
-        <div class="row g-2 border-bottom border-secondary-subtle bg-light p-3 align-items-end">
+        <div class="border-bottom border-secondary-subtle bg-light p-3">
+            <div class="d-flex align-items-center mb-2">
+                <h6 class="fw-bold mb-0 text-info"><i class="fas fa-truck me-1"></i> Transport &amp; Delivery Details</h6>
+            </div>
+            <div class="row g-2 align-items-end">
             <div class="col-md-3">
                 <label class="form-label">Transport Name <span class="text-danger">*</span></label>
                 <select name="transport_name" id="transportSelect" class="form-select select2" required>
@@ -470,6 +521,7 @@
             <div class="col-md-2">
                 <label class="form-label">No. of Bales <span class="text-danger">*</span></label>
                 <input type="number" required name="bales_count" class="form-control" min="1" step="1" value="<?= esc($invoice['bales_count'] ?? ($invoice['packages_count'] ?? '1')) ?>" placeholder="No. of Bales">
+            </div>
             </div>
         </div>
 
@@ -716,6 +768,153 @@
     </div>
 </div>
 </form>
+</div>
+
+<?php
+$formStatesList = $states ?? [];
+if (empty($formStatesList)) {
+    $db = \Config\Database::connect();
+    if ($db->tableExists('states')) {
+        $formStatesList = $db->table('states')
+            ->select('id, name, gst_state_code')
+            ->orderBy('name', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+}
+?>
+<!-- Quick Update Customer GST & Address Modal (at time of invoicing) -->
+<div class="modal fade" id="invoiceFormGstAddressModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
+        <div class="modal-content">
+            <form id="invoiceFormGstAddressForm" class="d-flex flex-column h-100" style="min-height: 0; max-height: 100%; overflow: hidden;">
+                <div class="modal-header py-2">
+                    <h6 class="modal-title fw-bold mb-0">
+                        <i class="fas fa-address-card text-primary me-2"></i>Update GST &amp; Address Details
+                        <span id="formGaModalCustName" class="text-muted fw-normal"></span>
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-2 p-sm-3">
+                    <div id="formGaModalAlert" class="alert alert-danger py-2 small d-none"></div>
+                    <div class="card border shadow-none mb-2">
+                        <div class="card-header py-2 bg-light">
+                            <span class="fw-bold small text-uppercase"><i class="fas fa-file-invoice text-primary me-1"></i> GST &amp; Contact Details</span>
+                        </div>
+                        <div class="card-body p-2 p-sm-3">
+                            <div class="row g-2">
+                                <div class="col-12 col-sm-6 col-lg-3">
+                                    <label class="form-label small fw-semibold mb-1">GST Type <span class="text-danger">*</span></label>
+                                    <select name="gst_type" id="formGa_gst_type" class="form-select form-select-sm no-select2" required>
+                                        <option value="Regular">Regular</option>
+                                        <option value="Composition">Composition</option>
+                                        <option value="Unregistered">Unregistered</option>
+                                        <option value="Consumer">Consumer</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg-3">
+                                    <label class="form-label small fw-semibold mb-1">GSTIN</label>
+                                    <input type="text" name="gstin" id="formGa_gstin" class="form-control form-control-sm text-uppercase" maxlength="15" placeholder="15-digit GSTIN" oninput="this.value=this.value.toUpperCase();">
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg-3">
+                                    <label class="form-label small fw-semibold mb-1">Phone</label>
+                                    <input type="text" name="phone" id="formGa_phone" class="form-control form-control-sm" maxlength="20" placeholder="Phone number">
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg-3">
+                                    <label class="form-label small fw-semibold mb-1">WhatsApp</label>
+                                    <input type="text" name="whatsapp_number" id="formGa_whatsapp" class="form-control form-control-sm" maxlength="20" placeholder="WhatsApp number">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card border shadow-none mb-2">
+                        <div class="card-header py-2 bg-light">
+                            <span class="fw-bold small text-uppercase"><i class="fas fa-map-marker-alt text-primary me-1"></i> Billing Address</span>
+                        </div>
+                        <div class="card-body p-2 p-sm-3">
+                            <div class="row g-2">
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label small fw-semibold mb-1">Address Line 1 <span class="text-danger">*</span></label>
+                                    <input type="text" name="billing_address_line1" id="formGa_bill_l1" class="form-control form-control-sm" required maxlength="255" placeholder="Door No, Street, Area">
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label small fw-semibold mb-1">Address Line 2</label>
+                                    <input type="text" name="billing_address_line2" id="formGa_bill_l2" class="form-control form-control-sm" maxlength="255" placeholder="Landmark / Locality">
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label class="form-label small fw-semibold mb-1">City <span class="text-danger">*</span></label>
+                                    <input type="text" name="billing_city" id="formGa_bill_city" class="form-control form-control-sm" required maxlength="100" placeholder="City">
+                                </div>
+                                <div class="col-12 col-sm-5">
+                                    <label class="form-label small fw-semibold mb-1">State <span class="text-danger">*</span></label>
+                                    <select name="billing_state_id" id="formGa_bill_state" class="form-select form-select-sm no-select2" required>
+                                        <option value="">-- Select State --</option>
+                                        <?php foreach ($formStatesList as $st): ?>
+                                            <option value="<?= (int) $st['id'] ?>">
+                                                <?= esc($st['name']) ?><?= !empty($st['gst_state_code']) ? ' (' . esc($st['gst_state_code']) . ')' : '' ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-3">
+                                    <label class="form-label small fw-semibold mb-1">Pincode <span class="text-danger">*</span></label>
+                                    <input type="text" name="billing_pincode" id="formGa_bill_pin" class="form-control form-control-sm" required maxlength="10" placeholder="Pincode">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card border shadow-none mb-0">
+                        <div class="card-header py-2 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span class="fw-bold small text-uppercase"><i class="fas fa-shipping-fast text-primary me-1"></i> Shipping Address</span>
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" name="same_as_billing" value="1" id="formGa_same_billing" checked>
+                                <label class="form-check-label small fw-semibold" for="formGa_same_billing">Same as Billing Address</label>
+                            </div>
+                        </div>
+                        <div class="card-body p-2 p-sm-3 d-none" id="formGa_ship_wrap">
+                            <div class="row g-2">
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label small fw-semibold mb-1">Address Line 1</label>
+                                    <input type="text" name="shipping_address_line1" id="formGa_ship_l1" class="form-control form-control-sm" maxlength="255" placeholder="Door No, Street, Area">
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label small fw-semibold mb-1">Address Line 2</label>
+                                    <input type="text" name="shipping_address_line2" id="formGa_ship_l2" class="form-control form-control-sm" maxlength="255" placeholder="Landmark / Locality">
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label class="form-label small fw-semibold mb-1">City</label>
+                                    <input type="text" name="shipping_city" id="formGa_ship_city" class="form-control form-control-sm" maxlength="100" placeholder="City">
+                                </div>
+                                <div class="col-12 col-sm-5">
+                                    <label class="form-label small fw-semibold mb-1">State</label>
+                                    <select name="shipping_state_id" id="formGa_ship_state" class="form-select form-select-sm no-select2">
+                                        <option value="">-- Select State --</option>
+                                        <?php foreach ($formStatesList as $st): ?>
+                                            <option value="<?= (int) $st['id'] ?>">
+                                                <?= esc($st['name']) ?><?= !empty($st['gst_state_code']) ? ' (' . esc($st['gst_state_code']) . ')' : '' ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-3">
+                                    <label class="form-label small fw-semibold mb-1">Pincode</label>
+                                    <input type="text" name="shipping_pincode" id="formGa_ship_pin" class="form-control form-control-sm" maxlength="10" placeholder="Pincode">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" id="formGaSaveBtn" class="btn btn-sm btn-primary">
+                        <i class="fas fa-save me-1"></i> Save GST &amp; Address Details
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 <?= $this->endSection() ?>
 
@@ -1109,9 +1308,11 @@
 
         if (!customerId) {
             isInterState = false;
+            window._currentInvoiceCustomerData = null;
             $('#isInterStateField').val(0);
             taxModeIndicator.hide();
             $('#customerAddressSection').slideUp();
+            $('#invoiceFormGstAddressBlock').slideUp();
             $('#lineItemsOverlay').addClass('active');
             $('#billingAddressDisplay').text('');
             $('#shippingAddressDisplay').text('');
@@ -1121,6 +1322,7 @@
 
         // Show address section & unlock line items
         $('#customerAddressSection').slideDown();
+        $('#invoiceFormGstAddressBlock').slideDown();
         $('#lineItemsOverlay').removeClass('active');
 
         fetch('<?= site_url('customers/details') ?>/' + customerId)
@@ -1129,6 +1331,7 @@
                 return response.json();
             })
             .then(data => {
+                window._currentInvoiceCustomerData = data;
                 isInterState = !!data.is_inter_state;
                 $('#isInterStateField').val(isInterState ? 1 : 0);
                 currentCreditDays = data.credit_period_days || 0;
@@ -1142,6 +1345,31 @@
                 $('#customerWhatsapp').text(data.whatsapp_number || 'N/A');
                 $('#customerGstType').text(data.gst_type || 'Unregistered');
                 $('#customerGstin').text(data.gstin || 'N/A');
+
+                // Update GST & Address Details card (before Transport & Delivery Details)
+                const gstTypeVal = data.gst_type || 'Unregistered';
+                const gstinRaw   = (data.gstin_raw || '').trim();
+                $('#formGaGstTypeBadge').text(gstTypeVal);
+                $('#formGaGstTypeText').text(gstTypeVal);
+                if (gstinRaw !== '') {
+                    $('#formGaGstinBadge').text('GSTIN: ' + gstinRaw).removeClass('d-none');
+                    $('#formGaGstinText').text(gstinRaw).removeClass('text-muted').addClass('text-primary');
+                } else {
+                    $('#formGaGstinBadge').addClass('d-none').text('');
+                    $('#formGaGstinText').text('No GSTIN').removeClass('text-primary').addClass('text-muted');
+                }
+                $('#formGaPlaceOfSupply').text(data.billing_state || '-');
+                const contactParts = [];
+                if (data.phone) contactParts.push('Ph: ' + data.phone);
+                if (data.whatsapp_number) contactParts.push('WA: ' + data.whatsapp_number);
+                $('#formGaContactText').text(contactParts.length ? contactParts.join(' · ') : '-');
+                $('#formGaBillingText').text((data.billing_address && data.billing_address !== 'N/A') ? data.billing_address : 'Not set');
+                $('#formGaShippingText').text((data.shipping_address && data.shipping_address !== 'N/A') ? data.shipping_address : ((data.billing_address && data.billing_address !== 'N/A') ? data.billing_address : 'Not set'));
+                if (isInterState) {
+                    $('#formGaTaxModeBadge').removeClass('bg-success').addClass('bg-info text-dark').text('Inter-State (IGST)');
+                } else {
+                    $('#formGaTaxModeBadge').removeClass('bg-info text-dark').addClass('bg-success').text('Intra-State (CGST + SGST)');
+                }
 
                 // Update tax indicator badge
                 taxModeIndicator.show();
@@ -1426,6 +1654,116 @@
             $btn.html('<i class="fas fa-spinner fa-spin me-1"></i> Saving...');
             return true;
         });
+
+        // 9. Quick Update Customer GST & Address modal handlers
+        $('#formGa_same_billing').on('change', function () {
+            if (this.checked) {
+                $('#formGa_ship_wrap').addClass('d-none');
+            } else {
+                $('#formGa_ship_wrap').removeClass('d-none');
+                if (!$('#formGa_ship_l1').val()) $('#formGa_ship_l1').val($('#formGa_bill_l1').val());
+                if (!$('#formGa_ship_l2').val()) $('#formGa_ship_l2').val($('#formGa_bill_l2').val());
+                if (!$('#formGa_ship_city').val()) $('#formGa_ship_city').val($('#formGa_bill_city').val());
+                if (!$('#formGa_ship_state').val()) $('#formGa_ship_state').val($('#formGa_bill_state').val());
+                if (!$('#formGa_ship_pin').val()) $('#formGa_ship_pin').val($('#formGa_bill_pin').val());
+            }
+        });
+
+        $('#invoiceFormGstAddressForm').on('submit', function (e) {
+            e.preventDefault();
+            const customerId = $('#customerSelect').val();
+            if (!customerId) return;
+
+            const $alert = $('#formGaModalAlert');
+            const $saveBtn = $('#formGaSaveBtn');
+            $alert.addClass('d-none').text('');
+            $saveBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> Saving...');
+
+            const formData = new FormData(this);
+            const csrfName = '<?= csrf_token() ?>';
+            const csrfCookieName = '<?= config('Security')->cookieName ?? 'csrf_cookie_name' ?>';
+            let csrfVal = '';
+            const cookieMatch = document.cookie.match(new RegExp('(?:^|;\\s*)' + csrfCookieName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]+)'));
+            if (cookieMatch) {
+                csrfVal = decodeURIComponent(cookieMatch[1]);
+            } else {
+                const inp = document.querySelector('input[name="' + csrfName + '"]');
+                if (inp) csrfVal = inp.value;
+            }
+            if (csrfVal) {
+                formData.set(csrfName, csrfVal);
+            }
+
+            fetch('<?= site_url('invoices/quick-update-customer-gst-address') ?>/' + customerId, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            })
+            .then(r => r.json().then(body => ({ ok: r.ok, body })))
+            .then(({ ok, body }) => {
+                if (body && body.csrf_hash) {
+                    document.querySelectorAll('input[name="' + csrfName + '"]').forEach(el => { el.value = body.csrf_hash; });
+                }
+                if (!ok || body.status !== 'success') {
+                    $alert.text((body && body.message) ? body.message : 'Failed to update GST & Address details.').removeClass('d-none');
+                    return;
+                }
+                const modalEl = document.getElementById('invoiceFormGstAddressModal');
+                const modalInst = bootstrap.Modal.getInstance(modalEl);
+                if (modalInst) modalInst.hide();
+                fetchCustomerDetails(customerId, false);
+            })
+            .catch(() => {
+                $alert.text('Network error saving GST & Address details.').removeClass('d-none');
+            })
+            .finally(() => {
+                $saveBtn.prop('disabled', false).html('<i class="fas fa-save me-1"></i> Save GST &amp; Address Details');
+            });
+        });
     });
+
+    function openFormGstAddressModal() {
+        const customerId = $('#customerSelect').val();
+        if (!customerId) {
+            alert('Please select a customer first.');
+            return;
+        }
+        const d = window._currentInvoiceCustomerData || {};
+        const custLabel = $('#customerSelect option:selected').text().trim();
+        $('#formGaModalCustName').text(custLabel ? '(' + custLabel + ')' : '');
+        $('#formGaModalAlert').addClass('d-none').text('');
+
+        $('#formGa_gst_type').val(d.gst_type || 'Unregistered');
+        $('#formGa_gstin').val(d.gstin_raw || '');
+        $('#formGa_phone').val(d.phone || '');
+        $('#formGa_whatsapp').val(d.whatsapp_number || '');
+
+        $('#formGa_bill_l1').val(d.billing_address_line1 || '');
+        $('#formGa_bill_l2').val(d.billing_address_line2 || '');
+        $('#formGa_bill_city').val(d.billing_city || '');
+        $('#formGa_bill_state').val(d.billing_state_id || '');
+        $('#formGa_bill_pin').val(d.billing_pincode || '');
+
+        const hasShip = Boolean(d.shipping_address_line1 || d.shipping_city || d.shipping_pincode);
+        const same = !hasShip || (
+            (d.shipping_address_line1 || '') === (d.billing_address_line1 || '') &&
+            (d.shipping_address_line2 || '') === (d.billing_address_line2 || '') &&
+            (d.shipping_city || '') === (d.billing_city || '') &&
+            String(d.shipping_state_id || '') === String(d.billing_state_id || '') &&
+            (d.shipping_pincode || '') === (d.billing_pincode || '')
+        );
+
+        $('#formGa_ship_l1').val(d.shipping_address_line1 || d.billing_address_line1 || '');
+        $('#formGa_ship_l2').val(d.shipping_address_line2 || d.billing_address_line2 || '');
+        $('#formGa_ship_city').val(d.shipping_city || d.billing_city || '');
+        $('#formGa_ship_state').val(d.shipping_state_id || d.billing_state_id || '');
+        $('#formGa_ship_pin').val(d.shipping_pincode || d.billing_pincode || '');
+
+        $('#formGa_same_billing').prop('checked', same);
+        $('#formGa_ship_wrap').toggleClass('d-none', same);
+
+        const modalEl = document.getElementById('invoiceFormGstAddressModal');
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
 </script>
 <?= $this->endSection() ?>

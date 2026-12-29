@@ -282,6 +282,7 @@ class QuotationController extends BaseController
         }
 
         $data['title'] = 'Quotation #' . $data['quotation']['quotation_number'];
+        $data['transports'] = $this->transportModel->orderBy('transport_name', 'ASC')->findAll();
 
         // AJAX request for side panel view
         if ($this->request->isAJAX() || $this->request->getGet('ajax') == 1) {
@@ -633,5 +634,27 @@ class QuotationController extends BaseController
         }
 
         return view('quotations/print', $data);
+    }
+
+    /**
+     * Update Transport Name & Waybill/LR directly from Quotation View modal.
+     */
+    public function updateTransport($id)
+    {
+        $quotation = $this->quotationModel->find($id);
+        if (!$quotation) {
+            return redirect()->back()->with('error', 'Quotation not found.');
+        }
+
+        $transportName = trim((string) $this->request->getPost('transport_name'));
+        $waybillNumber = trim((string) $this->request->getPost('waybill_number'));
+
+        $this->quotationModel->update($id, [
+            'transport_name' => $transportName !== '' ? $transportName : null,
+            'waybill_number' => $waybillNumber !== '' ? $waybillNumber : null,
+            'updated_by'     => session('user_id'),
+        ]);
+
+        return redirect()->back()->with('success', 'Transport details updated successfully.');
     }
 }

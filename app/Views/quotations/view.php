@@ -248,8 +248,13 @@ ksort($taxSlabs, SORT_NUMERIC);
                 <!-- Column 2: Dispatch & Tax Details -->
                 <div class="col-lg-4">
                     <div class="card card-outline card-success h-100 shadow-none border">
-                        <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
+                        <div class="card-header py-2 text-white d-flex justify-content-between align-items-center gap-2" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
                             <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-truck me-1"></i> Dispatch &amp; Tax Details</h6>
+                            <?php if (can('quotation.edit')): ?>
+                                <button type="button" class="btn btn-xs btn-light text-dark fw-semibold py-0 px-2" data-bs-toggle="modal" data-bs-target="#quotationTransportModal_<?= (int) $quotation['id'] ?>">
+                                    <i class="fas fa-edit me-1"></i> Update Transport
+                                </button>
+                            <?php endif; ?>
                         </div>
                         <div class="card-body p-2">
                             <table class="table table-sm table-borderless mb-0">
@@ -537,5 +542,6 @@ ksort($taxSlabs, SORT_NUMERIC);
             </div>
         </div>
     </div>
+    <?= view('quotations/_update_transport_modal', ['quotation' => $quotation, 'transports' => $transports ?? []]) ?>
 </div>
 <?= $this->endSection() ?>

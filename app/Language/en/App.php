@@ -312,4 +312,10 @@ return [
     'attachment_slip' => 'Attachment / Payment Slip',
     'pending_remarks' => 'Notes / Pending Remarks',
     'update_status' => 'Update Status',
+    'name' => 'Name',
+    'role' => 'Role',
+    'filter' => 'Filter',
+    'notes' => 'Notes',
+    'search' => 'Search',
+    'total' => 'Total',
 ];

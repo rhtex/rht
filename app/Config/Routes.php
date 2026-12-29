@@ -458,6 +458,8 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('invoices/print-dispatch/(:num)', 'InvoiceController::printDispatch/$1', ['filter' => 'permission:invoice.view']);
     $routes->post('invoices/update-doc-details/(:num)', 'InvoiceController::updateDocDetails/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('invoices/update-doc-status/(:num)', 'InvoiceController::updateDocStatus/$1', ['filter' => 'permission:invoice.edit']);
+    $routes->post('invoices/send-whatsapp-invoice/(:num)', 'InvoiceController::sendWhatsAppInvoice/$1', ['filter' => 'permission:invoice.edit']);
+    $routes->post('invoices/send-whatsapp-dispatch/(:num)', 'InvoiceController::sendWhatsAppDispatch/$1', ['filter' => 'permission:invoice.edit']);
     $routes->get('invoices/history/(:num)', 'InvoiceController::getHistory/$1', ['filter' => 'permission:invoice.view']);
 
     // Customer Receipts (Invoice Payments)
@@ -829,6 +831,8 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('invoices/print-dispatch/(:num)', 'InvoiceController::printDispatch/$1', ['filter' => 'permission:invoice.view']);
     $routes->post('invoices/update-doc-details/(:num)', 'InvoiceController::updateDocDetails/$1', ['filter' => 'permission:invoice.edit']);
     $routes->post('invoices/update-doc-status/(:num)', 'InvoiceController::updateDocStatus/$1', ['filter' => 'permission:invoice.edit']);
+    $routes->post('invoices/send-whatsapp-invoice/(:num)', 'InvoiceController::sendWhatsAppInvoice/$1', ['filter' => 'permission:invoice.edit']);
+    $routes->post('invoices/send-whatsapp-dispatch/(:num)', 'InvoiceController::sendWhatsAppDispatch/$1', ['filter' => 'permission:invoice.edit']);
     $routes->get('invoices/history/(:num)', 'InvoiceController::getHistory/$1', ['filter' => 'permission:invoice.view']);
 
     // Customer Receipts (Invoice Payments)
@@ -966,6 +970,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
         $routes->post('save', 'WhatsAppSettingsController::save', ['filter' => 'permission:setting.edit']);
         $routes->post('test', 'WhatsAppSettingsController::testConnection', ['filter' => 'permission:setting.edit']);
         $routes->post('send-test', 'WhatsAppSettingsController::sendTestMessage', ['filter' => 'permission:setting.edit']);
+        $routes->post('send-owner-summary', 'WhatsAppSettingsController::sendOwnerSummary', ['filter' => 'permission:setting.edit']);
         $routes->get('templates', 'WhatsAppSettingsController::fetchTemplates', ['filter' => 'permission:setting.view']);
     });
 

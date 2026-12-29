@@ -1840,4 +1840,55 @@ class InvoiceController extends BaseController
 
         return redirect()->back()->with('error', 'Failed to update document status.');
     }
+
+    /**
+     * Send Invoice summary to customer via official Meta WhatsApp Cloud API.
+     * Note: Does NOT send payment reminders or payment receipts to customers.
+     */
+    public function sendWhatsAppInvoice($id)
+    {
+        $notifier = new \App\Libraries\WhatsAppNotifier();
+        $overridePhone = trim((string) $this->request->getPost('phone'));
+        $res = $notifier->sendInvoiceToCustomer((int) $id, $overridePhone !== '' ? $overridePhone : null);
+
+        if (!empty($res['success'])) {
+            $this->historyModel->insert([
+                'invoice_id'  => (int) $id,
+                'status'      => 'WhatsApp Sent',
+                'description' => 'Invoice details sent via Meta WhatsApp API to ' . ($res['to'] ?? 'customer'),
+                'created_by'  => session('user_id'),
+            ]);
+        }
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON($res);
+        }
+
+        return redirect()->back()->with(!empty($res['success']) ? 'success' : 'error', $res['message'] ?? 'Done');
+    }
+
+    /**
+     * Send Dispatch / LR Tracking update to customer via official Meta WhatsApp Cloud API.
+     */
+    public function sendWhatsAppDispatch($id)
+    {
+        $notifier = new \App\Libraries\WhatsAppNotifier();
+        $overridePhone = trim((string) $this->request->getPost('phone'));
+        $res = $notifier->sendDispatchUpdateToCustomer((int) $id, $overridePhone !== '' ? $overridePhone : null);
+
+        if (!empty($res['success'])) {
+            $this->historyModel->insert([
+                'invoice_id'  => (int) $id,
+                'status'      => 'Dispatch WA Sent',
+                'description' => 'Dispatch/LR tracking update sent via Meta WhatsApp API to ' . ($res['to'] ?? 'customer'),
+                'created_by'  => session('user_id'),
+            ]);
+        }
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON($res);
+        }
+
+        return redirect()->back()->with(!empty($res['success']) ? 'success' : 'error', $res['message'] ?? 'Done');
+    }
 }

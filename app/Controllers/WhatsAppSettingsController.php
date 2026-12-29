@@ -3,28 +3,33 @@
 namespace App\Controllers;
 
 use App\Libraries\WhatsAppMetaService;
+use App\Libraries\WhatsAppNotifier;
 use App\Models\SettingModel;
 
 class WhatsAppSettingsController extends BaseController
 {
     protected SettingModel $settingModel;
     protected WhatsAppMetaService $whatsappService;
+    protected WhatsAppNotifier $notifier;
 
     public function __construct()
     {
         $this->settingModel    = new SettingModel();
         $this->whatsappService = new WhatsAppMetaService();
+        $this->notifier        = new WhatsAppNotifier();
     }
 
     public function index()
     {
         $config = $this->whatsappService->getConfig();
+        $notifConfig = $this->notifier->getNotificationConfig();
 
         return view('settings/whatsapp', [
-            'title'       => 'WhatsApp Meta Cloud API Settings',
-            'config'      => $config,
-            'apiVersions' => WhatsAppMetaService::getSupportedApiVersions(),
-            'isConfigured' => $this->whatsappService->isConfigured($config),
+            'title'               => 'WhatsApp Meta Cloud API Settings',
+            'config'              => array_merge($config, $notifConfig),
+            'apiVersions'         => WhatsAppMetaService::getSupportedApiVersions(),
+            'isConfigured'        => $this->whatsappService->isConfigured($config),
+            'ownerSummaryPreview' => $this->notifier->buildDailyOwnerSummaryText(),
         ]);
     }
 
@@ -54,6 +59,12 @@ class WhatsAppSettingsController extends BaseController
         $this->settingModel->updateSetting('whatsapp_default_country_code', $countryCode);
         $this->settingModel->updateSetting('whatsapp_default_template_lang', $templateLang);
         $this->settingModel->updateSetting('whatsapp_webhook_verify_token', trim((string) ($post['whatsapp_webhook_verify_token'] ?? '')));
+
+        $this->settingModel->updateSetting('whatsapp_owner_summary_enabled', !empty($post['whatsapp_owner_summary_enabled']) ? '1' : '0');
+        $this->settingModel->updateSetting('whatsapp_owner_phone', trim((string) ($post['whatsapp_owner_phone'] ?? '')));
+        $this->settingModel->updateSetting('whatsapp_tpl_owner_summary', trim((string) ($post['whatsapp_tpl_owner_summary'] ?? '')));
+        $this->settingModel->updateSetting('whatsapp_tpl_invoice', trim((string) ($post['whatsapp_tpl_invoice'] ?? '')));
+        $this->settingModel->updateSetting('whatsapp_tpl_dispatch', trim((string) ($post['whatsapp_tpl_dispatch'] ?? '')));
 
         $accessToken = trim((string) ($post['whatsapp_access_token'] ?? ''));
         if ($accessToken !== '') {
@@ -114,5 +125,20 @@ class WhatsAppSettingsController extends BaseController
     {
         $res = $this->whatsappService->getMessageTemplates(50);
         return $this->response->setJSON($res);
+    }
+
+    public function sendOwnerSummary()
+    {
+        $overridePhone = trim((string) $this->request->getPost('owner_phone'));
+        $res = $this->notifier->sendDailyOwnerSummary($overridePhone !== '' ? $overridePhone : null);
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON($res);
+        }
+
+        if ($res['success']) {
+            return redirect()->to('settings/integrations/whatsapp')->with('success', $res['message']);
+        }
+        return redirect()->to('settings/integrations/whatsapp')->with('error', $res['message']);
     }
 }

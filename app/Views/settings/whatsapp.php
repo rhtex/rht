@@ -109,6 +109,46 @@
                     </div>
 
                     <hr class="my-3">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-bell text-primary me-2"></i>Daily Owner Summary (Morning Brief)</h6>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-1">
+                                <input class="form-check-input" type="checkbox" id="whatsapp_owner_summary_enabled" name="whatsapp_owner_summary_enabled" value="1" <?= ($config['whatsapp_owner_summary_enabled'] ?? '0') === '1' ? 'checked' : '' ?>>
+                                <label class="form-check-label fw-semibold" for="whatsapp_owner_summary_enabled">Enable Daily Owner Summary</label>
+                            </div>
+                            <div class="form-text">Schedule via cron: <code>php spark whatsapp:owner-summary</code></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Owner WhatsApp Number(s)</label>
+                            <input type="text" name="whatsapp_owner_phone" class="form-control font-monospace" placeholder="e.g. 9876543210 or 9876543210, 9123456789" value="<?= esc($config['whatsapp_owner_phone'] ?? '') ?>">
+                            <div class="form-text">Comma-separated for multiple management numbers.</div>
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-file-alt text-info me-2"></i>Approved Meta Template Mapping (Optional)</h6>
+                    <div class="form-text mb-2">Leave blank to send standard text messages (within 24h window). Fill approved Meta template names for reliable delivery outside 24h. Note: <strong>Customer payment notifications are intentionally disabled.</strong></div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Owner Summary Template</label>
+                            <input type="text" name="whatsapp_tpl_owner_summary" class="form-control font-monospace form-control-sm" placeholder="e.g. owner_daily_summary" value="<?= esc($config['whatsapp_tpl_owner_summary'] ?? '') ?>">
+                            <div class="form-text">1 param: <code>{{1}}</code> summary</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Invoice Template</label>
+                            <input type="text" name="whatsapp_tpl_invoice" class="form-control font-monospace form-control-sm" placeholder="e.g. invoice_created" value="<?= esc($config['whatsapp_tpl_invoice'] ?? '') ?>">
+                            <div class="form-text">4 params: name, inv#, date, total</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Dispatch / LR Template</label>
+                            <input type="text" name="whatsapp_tpl_dispatch" class="form-control font-monospace form-control-sm" placeholder="e.g. dispatch_lr_update" value="<?= esc($config['whatsapp_tpl_dispatch'] ?? '') ?>">
+                            <div class="form-text">6 params: name, inv#, transport, LR#, status, URL</div>
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
                     <h6 class="fw-bold mb-3"><i class="fas fa-shield-alt text-secondary me-2"></i>Webhook Security (Optional)</h6>
 
                     <div class="row g-3 mb-3">
@@ -162,6 +202,19 @@
                     <i class="fas fa-check-circle me-1"></i> Test Meta API Connection
                 </button>
                 <div id="testConnResult" class="mt-3 small"></div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold"><i class="fas fa-chart-line text-primary me-2"></i>Daily Owner Summary</h6>
+            </div>
+            <div class="card-body">
+                <pre class="bg-light border rounded p-2 small mb-2" style="white-space: pre-wrap; max-height: 200px; overflow-y: auto; font-size: 0.78rem;"><?= esc($ownerSummaryPreview ?? '') ?></pre>
+                <button type="button" class="btn btn-primary btn-sm w-100" id="btnSendOwnerSummary" <?= (!$isConfigured || empty($config['whatsapp_owner_phone'])) ? 'disabled' : '' ?>>
+                    <i class="fas fa-paper-plane me-1"></i> Send Morning Brief Now
+                </button>
+                <div id="ownerSummaryResult" class="mt-2 small"></div>
             </div>
         </div>
 
@@ -264,6 +317,37 @@ document.addEventListener('DOMContentLoaded', function () {
             .finally(() => {
                 btnTest.disabled = false;
                 btnTest.innerHTML = '<i class="fas fa-check-circle me-1"></i> Test Meta API Connection';
+            });
+        });
+    }
+
+    const btnOwner = document.getElementById('btnSendOwnerSummary');
+    const ownerResult = document.getElementById('ownerSummaryResult');
+    if (btnOwner && ownerResult) {
+        btnOwner.addEventListener('click', function () {
+            btnOwner.disabled = true;
+            btnOwner.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Sending...';
+            ownerResult.innerHTML = '';
+            const fd = new FormData();
+            fd.append(csrfName, csrfHash);
+
+            fetch('<?= site_url('settings/integrations/whatsapp/send-owner-summary') ?>', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            })
+            .then(r => r.json())
+            .then(res => {
+                const cls = res.success ? 'alert-success' : 'alert-danger';
+                const icon = res.success ? 'fa-check-circle' : 'fa-times-circle';
+                ownerResult.innerHTML = `<div class="alert ${cls} py-2 px-3 mb-0"><i class="fas ${icon} me-1"></i> ${escapeHtml(res.message || '')}</div>`;
+            })
+            .catch(() => {
+                ownerResult.innerHTML = '<div class="alert alert-danger py-2 px-3 mb-0">Request failed. Please try again.</div>';
+            })
+            .finally(() => {
+                btnOwner.disabled = false;
+                btnOwner.innerHTML = '<i class="fas fa-paper-plane me-1"></i> Send Morning Brief Now';
             });
         });
     }

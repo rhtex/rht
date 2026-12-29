@@ -40,6 +40,22 @@
             <a href="<?= site_url('invoices/print/' . $invoice['id']) ?>" class="btn btn-sm btn-info text-white erp-print-modal">
                 <i class="fas fa-print me-1"></i> Print
             </a>
+            <?php if (can('invoice.edit')): ?>
+                <form method="post" action="<?= site_url('invoices/send-whatsapp-invoice/' . $invoice['id']) ?>" class="d-inline" onsubmit="return confirm('Send Invoice details via Meta WhatsApp API to this customer?');">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-sm btn-outline-success" title="Send Invoice via WhatsApp (No payment reminder)">
+                        <i class="fab fa-whatsapp me-1"></i> WA Invoice
+                    </button>
+                </form>
+                <?php if (!empty($invoice['waybill_number']) || !empty($invoice['transport_name'])): ?>
+                    <form method="post" action="<?= site_url('invoices/send-whatsapp-dispatch/' . $invoice['id']) ?>" class="d-inline" onsubmit="return confirm('Send Dispatch / LR Tracking update via Meta WhatsApp API to this customer?');">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn btn-sm btn-outline-success" title="Send Dispatch / LR Tracking via WhatsApp">
+                            <i class="fas fa-truck me-1"></i> WA Dispatch
+                        </button>
+                    </form>
+                <?php endif; ?>
+            <?php endif; ?>
             <?php if (can('invoice.create')): ?>
                 <a href="<?= site_url('invoices/clone/' . $invoice['id']) ?>" class="btn btn-sm btn-outline-secondary" title="Clone Invoice">
                     <i class="fas fa-copy me-1"></i> Clone

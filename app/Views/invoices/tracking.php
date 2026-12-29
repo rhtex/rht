@@ -356,6 +356,9 @@
                 <a id="tdViewInvoiceLink" href="#" class="btn btn-outline-dark btn-sm"><i class="fas fa-external-link-alt me-1"></i> View Invoice</a>
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-primary btn-sm" id="tdOpenWaybillBtn"><i class="fas fa-truck me-1"></i> Waybill</button>
+                    <?php if (can('invoice.edit')): ?>
+                    <button type="button" class="btn btn-outline-success btn-sm" id="tdSendDispatchWaBtn"><i class="fab fa-whatsapp me-1"></i> Send Dispatch WA</button>
+                    <?php endif; ?>
                     <button type="button" class="btn btn-success btn-sm" id="tdOpenDeliveryBtn"><i class="fas fa-check-circle me-1"></i> Delivery</button>
                     <button type="button" class="btn btn-info btn-sm text-white" id="tdOpenHistoryBtn"><i class="fas fa-history me-1"></i> History</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
@@ -599,6 +602,31 @@ function openTrackingDetailModal(data) {
         modal.hide();
         openWaybillModal(data);
     };
+    const waBtn = document.getElementById('tdSendDispatchWaBtn');
+    if (waBtn) {
+        waBtn.onclick = function() {
+            if (!confirm('Send dispatch / LR tracking update via WhatsApp to this customer?')) return;
+            const origHtml = waBtn.innerHTML;
+            waBtn.disabled = true;
+            waBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Sending...';
+            const fd = new FormData();
+            fd.append('<?= csrf_token() ?>', '<?= csrf_hash() ?>');
+            fetch('<?= site_url('invoices/send-whatsapp-dispatch') ?>/' + data.id, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            })
+            .then(r => r.json())
+            .then(res => {
+                alert((res && res.message) ? res.message : 'Done');
+            })
+            .catch(() => alert('Failed to send WhatsApp dispatch update.'))
+            .finally(() => {
+                waBtn.disabled = false;
+                waBtn.innerHTML = origHtml;
+            });
+        };
+    }
     document.getElementById('tdOpenDeliveryBtn').onclick = function() {
         modal.hide();
         openDeliveryModal(data);

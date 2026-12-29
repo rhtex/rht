@@ -424,9 +424,11 @@ ksort($taxSlabs, SORT_NUMERIC);
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
-                    <tfoot>
+                    <tfoot class="table-secondary">
                         <tr>
-                            <td colspan="6" class="text-end fw-bold">Sub Total:</td>
+                            <td colspan="3" class="text-end fw-bold">Total Qty:</td>
+                            <td class="text-center fw-bold"><?= $totalQty + 0 ?></td>
+                            <td colspan="2" class="text-end fw-bold">Sub Total:</td>
                             <td class="text-end fw-bold">₹<?= format_inr($subtotal) ?></td>
                         </tr>
                         <?php if ($totalDiscount > 0): ?>

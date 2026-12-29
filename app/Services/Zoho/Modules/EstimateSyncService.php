@@ -110,20 +110,20 @@ class EstimateSyncService extends AbstractModuleSyncService
 
         // If local status is Expired and Zoho estimate is still draft, mark it as Declined in Zoho Books.
         if (($quotation['status'] ?? '') === 'Expired' && $newZohoId !== '' && strtolower((string) ($zohoEst['status'] ?? '')) === 'draft') {
-            $decRes = $this->client->post("/estimates/{$newZohoId}/status/declined", [], [], [
+            $decRes = $this->client->request('POST', "/estimates/{$newZohoId}/status/declined", null, [], [
                 'module'          => 'quotations',
                 'local_record_id' => $localId,
                 'zoho_record_id'  => $newZohoId,
                 'operation'       => 'MARK_DECLINED',
             ]);
             if (empty($decRes['success'])) {
-                $this->client->post("/estimates/{$newZohoId}/status/sent", [], [], [
+                $this->client->request('POST', "/estimates/{$newZohoId}/status/sent", null, [], [
                     'module'          => 'quotations',
                     'local_record_id' => $localId,
                     'zoho_record_id'  => $newZohoId,
                     'operation'       => 'MARK_SENT_BEFORE_DECLINED',
                 ]);
-                $this->client->post("/estimates/{$newZohoId}/status/declined", [], [], [
+                $this->client->request('POST', "/estimates/{$newZohoId}/status/declined", null, [], [
                     'module'          => 'quotations',
                     'local_record_id' => $localId,
                     'zoho_record_id'  => $newZohoId,
@@ -199,8 +199,8 @@ class EstimateSyncService extends AbstractModuleSyncService
             }
         }
 
-        // Mark as Declined in Zoho Books
-        $decRes = $this->client->post("/estimates/{$zohoId}/status/declined", [], [], [
+        // Mark as Declined in Zoho Books (null payload so no invalid JSON body is sent)
+        $decRes = $this->client->request('POST', "/estimates/{$zohoId}/status/declined", null, [], [
             'module'          => 'quotations',
             'local_record_id' => $localId,
             'zoho_record_id'  => $zohoId,
@@ -209,14 +209,14 @@ class EstimateSyncService extends AbstractModuleSyncService
 
         if (empty($decRes['success'])) {
             // Fallback: some Zoho orgs require moving Draft -> Sent before Declined
-            $sentRes = $this->client->post("/estimates/{$zohoId}/status/sent", [], [], [
+            $sentRes = $this->client->request('POST', "/estimates/{$zohoId}/status/sent", null, [], [
                 'module'          => 'quotations',
                 'local_record_id' => $localId,
                 'zoho_record_id'  => $zohoId,
                 'operation'       => 'MARK_SENT_BEFORE_DECLINED',
             ]);
             if (!empty($sentRes['success'])) {
-                $decRes = $this->client->post("/estimates/{$zohoId}/status/declined", [], [], [
+                $decRes = $this->client->request('POST', "/estimates/{$zohoId}/status/declined", null, [], [
                     'module'          => 'quotations',
                     'local_record_id' => $localId,
                     'zoho_record_id'  => $zohoId,

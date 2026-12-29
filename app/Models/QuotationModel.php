@@ -188,6 +188,10 @@ class QuotationModel extends Model
             if (!$db->fieldExists('delivered_date', 'quotations')) {
                 $db->query("ALTER TABLE `quotations` ADD COLUMN `delivered_date` DATE NULL DEFAULT NULL AFTER `delivery_status`");
             }
+            // Migrate any legacy "Sent to Customer" rows to "Samples Sent to Customer"
+            $db->table('quotations')
+                ->where('status', 'Sent to Customer')
+                ->update(['status' => 'Samples Sent to Customer']);
         } catch (\Throwable $e) {
             log_message('error', 'QuotationModel::ensureTrackingColumns error: ' . $e->getMessage());
         }

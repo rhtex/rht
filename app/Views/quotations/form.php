@@ -256,9 +256,17 @@
                             const show = stSel.value === 'Samples Sent to Customer';
                             document.querySelectorAll('.quotation-transport-field').forEach(el => {
                                 el.classList.toggle('d-none', !show);
+                                if (show) {
+                                    el.querySelectorAll('.select2-container').forEach(sc => {
+                                        sc.style.width = '100%';
+                                    });
+                                }
                             });
                         }
                         stSel.addEventListener('change', toggleQTransport);
+                        if (window.jQuery) {
+                            window.jQuery(stSel).on('change select2:select', toggleQTransport);
+                        }
                         toggleQTransport();
                     });
                     </script>

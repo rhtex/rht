@@ -77,6 +77,23 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                 </li>
                 <?php endif; ?>
 
+                <?php
+                    $sbWaUnread = 0;
+                    try {
+                        $sbWaModel = new \App\Models\WhatsAppMessageModel();
+                        $sbWaUnread = $sbWaModel->getUnreadCount();
+                    } catch (\Throwable $e) {
+                        $sbWaUnread = 0;
+                    }
+                ?>
+                <li class="nav-item has-notif-badge">
+                    <a href="<?= site_url('whatsapp') ?>" class="nav-link <?= ($segment1 === 'whatsapp') ? 'active' : '' ?>">
+                        <i class="nav-icon fab fa-whatsapp text-success"></i>
+                        <p><?= lang('App.whatsapp_inbox') ?></p>
+                        <span class="sidebar-notif-badge <?= $sbWaUnread > 0 ? 'has-pending' : 'is-empty' ?>"><?= $sbWaUnread ?></span>
+                    </a>
+                </li>
+
                 <!-- SALES -->
                 <?php if(can('customer.view') || can('agent.view') || can('invoice.view') || can('agent_payments.view')): ?>
                 <li class="nav-item <?= $isSales ? 'menu-open' : '' ?>">

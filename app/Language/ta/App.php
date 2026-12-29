@@ -216,6 +216,7 @@ return [
     'zoho_books' => 'Zoho Books',
     'amazon_seller' => 'அமேசான் விற்பனையாளர்',
     'whatsapp_meta' => 'வாட்ஸ்அப் Meta API',
+    'whatsapp_inbox' => 'வாட்ஸ்அப் இன்பாக்ஸ்',
     'zoho_sync' => 'Zoho ஒத்திசைவு',
     'zoho_conflicts' => 'Zoho முரண்பாடுகள்',
     'zoho_reconciliation' => 'Zoho சரிபார்ப்பு',

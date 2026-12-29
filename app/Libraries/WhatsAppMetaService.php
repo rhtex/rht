@@ -309,6 +309,7 @@ class WhatsAppMetaService
         ], $cfg);
 
         if (!$res['success']) {
+            $this->logOutbound($formattedTo, 'text', $message, 'failed', null, $res['message'] ?? null, $payload);
             return [
                 'success' => false,
                 'message' => 'Failed to send WhatsApp message: ' . $res['message'],
@@ -316,7 +317,8 @@ class WhatsAppMetaService
             ];
         }
 
-        $messageId = $res['data']['messages'][0]['id'] ?? '';
+        $messageId = (string) ($res['data']['messages'][0]['id'] ?? '');
+        $this->logOutbound($formattedTo, 'text', $message, 'sent', $messageId, null, $res['data']);
         return [
             'success'    => true,
             'message'    => 'WhatsApp text message sent successfully.',
@@ -372,7 +374,20 @@ class WhatsAppMetaService
             'json' => $payload,
         ], $cfg);
 
+        $paramSummary = [];
+        foreach ($components as $comp) {
+            if (($comp['type'] ?? '') === 'body' && !empty($comp['parameters'])) {
+                foreach ($comp['parameters'] as $p) {
+                    if (isset($p['text'])) {
+                        $paramSummary[] = (string) $p['text'];
+                    }
+                }
+            }
+        }
+        $tplBody = "[Template: {$templateName}]" . (!empty($paramSummary) ? ' ' . implode(' | ', $paramSummary) : '');
+
         if (!$res['success']) {
+            $this->logOutbound($formattedTo, 'template', $tplBody, 'failed', null, $res['message'] ?? null, $payload);
             return [
                 'success' => false,
                 'message' => 'Failed to send template message: ' . $res['message'],
@@ -380,7 +395,8 @@ class WhatsAppMetaService
             ];
         }
 
-        $messageId = $res['data']['messages'][0]['id'] ?? '';
+        $messageId = (string) ($res['data']['messages'][0]['id'] ?? '');
+        $this->logOutbound($formattedTo, 'template', $tplBody, 'sent', $messageId, null, $res['data']);
         return [
             'success'    => true,
             'message'    => "Template '{$templateName}' sent successfully.",
@@ -467,7 +483,10 @@ class WhatsAppMetaService
             'json' => $payload,
         ], $cfg);
 
+        $docBody = trim("[Document: {$filename}]" . ($caption !== '' ? "\n{$caption}" : ''));
+
         if (!$res['success']) {
+            $this->logOutbound($formattedTo, 'document', $docBody, 'failed', null, $res['message'] ?? null, $payload, $isLink ? $mediaIdOrLink : null);
             return [
                 'success' => false,
                 'message' => 'Failed to send document via WhatsApp: ' . $res['message'],
@@ -475,7 +494,8 @@ class WhatsAppMetaService
             ];
         }
 
-        $messageId = $res['data']['messages'][0]['id'] ?? '';
+        $messageId = (string) ($res['data']['messages'][0]['id'] ?? '');
+        $this->logOutbound($formattedTo, 'document', $docBody, 'sent', $messageId, null, $res['data'], $isLink ? $mediaIdOrLink : null);
         return [
             'success'    => true,
             'message'    => 'WhatsApp document sent successfully.',
@@ -483,5 +503,49 @@ class WhatsAppMetaService
             'to'         => $formattedTo,
             'details'    => $res['data'],
         ];
+    }
+
+    /**
+     * Persist outbound message to whatsapp_messages for the ERP WhatsApp Inbox.
+     */
+    protected function logOutbound(
+        string $to,
+        string $type,
+        string $body,
+        string $status,
+        ?string $waMessageId = null,
+        ?string $errorMessage = null,
+        $payload = null,
+        ?string $mediaUrl = null
+    ): void {
+        try {
+            $model = new \App\Models\WhatsAppMessageModel();
+            if (!$model->tableReady()) {
+                return;
+            }
+            $contactName = $model->resolveContactName($to);
+            $userId = null;
+            if (function_exists('session')) {
+                $uid = session('user_id');
+                $userId = is_numeric($uid) ? (int) $uid : null;
+            }
+            $model->logMessage([
+                'wa_message_id'     => $waMessageId,
+                'contact_phone'     => $to,
+                'contact_name'      => $contactName,
+                'direction'         => 'outbound',
+                'message_type'      => $type,
+                'body'              => $body,
+                'media_url'         => $mediaUrl,
+                'status'            => $status,
+                'error_message'     => $errorMessage,
+                'is_read'           => 1,
+                'meta_payload'      => $payload !== null ? json_encode($payload) : null,
+                'message_timestamp' => date('Y-m-d H:i:s'),
+                'created_by'        => $userId,
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'WhatsAppMetaService::logOutbound error: ' . $e->getMessage());
+        }
     }
 }

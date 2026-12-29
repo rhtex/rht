@@ -9,6 +9,9 @@
         <div class="text-muted small">Configure the official Meta WhatsApp Business Cloud API directly (Graph API)</div>
     </div>
     <div class="d-flex gap-2">
+        <a href="<?= site_url('whatsapp') ?>" class="btn btn-success btn-sm">
+            <i class="fab fa-whatsapp me-1"></i> Open WhatsApp Inbox
+        </a>
         <a href="<?= site_url('settings') ?>" class="btn btn-outline-secondary btn-sm">
             <i class="fas fa-arrow-left me-1"></i> App Settings
         </a>
@@ -182,6 +185,15 @@
                             <label class="form-label fw-semibold small">Meta App Secret</label>
                             <input type="password" name="whatsapp_app_secret" class="form-control font-monospace" autocomplete="new-password"
                                    placeholder="<?= !empty($config['whatsapp_app_secret']) ? '•••••••••••••••• (Saved — leave blank to keep)' : 'Optional for X-Hub-Signature-256 verification' ?>">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-2">
+                        <div class="col-md-12">
+                            <div class="bg-light border rounded p-2 small">
+                                <strong>Webhook Callback URL</strong> (paste into Meta App Dashboard → WhatsApp → Configuration → Webhook, subscribe to <code>messages</code>):
+                                <code class="d-block mt-1 user-select-all"><?= esc(site_url('webhook/whatsapp')) ?></code>
+                            </div>
                         </div>
                     </div>
 

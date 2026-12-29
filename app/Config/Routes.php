@@ -14,6 +14,10 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
 // Token-protected cron URL for shared hosting (no CLI/spark required)
 $routes->get('cron/whatsapp/owner-summary', 'WhatsAppSettingsController::cronOwnerSummary');
 
+// Official Meta WhatsApp Cloud API Webhook (verification GET + events POST)
+$routes->get('webhook/whatsapp', 'WhatsAppWebhookController::verify');
+$routes->post('webhook/whatsapp', 'WhatsAppWebhookController::receive');
+
 
 
     // Dashboard protected group
@@ -976,6 +980,14 @@ $routes->get('cron/whatsapp/owner-summary', 'WhatsAppSettingsController::cronOwn
         $routes->post('send-owner-summary', 'WhatsAppSettingsController::sendOwnerSummary', ['filter' => 'permission:setting.edit']);
         $routes->post('regenerate-cron-key', 'WhatsAppSettingsController::regenerateCronKey', ['filter' => 'permission:setting.edit']);
         $routes->get('templates', 'WhatsAppSettingsController::fetchTemplates', ['filter' => 'permission:setting.view']);
+    });
+
+    // WhatsApp Inbox (Sent & Received Messages Portal)
+    $routes->group('whatsapp', function ($routes) {
+        $routes->get('', 'WhatsAppInboxController::index');
+        $routes->get('conversations', 'WhatsAppInboxController::conversations');
+        $routes->get('messages/(:segment)', 'WhatsAppInboxController::messages/$1');
+        $routes->post('send', 'WhatsAppInboxController::send');
     });
 
     // Amazon E-Commerce Orders

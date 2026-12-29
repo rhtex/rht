@@ -594,20 +594,30 @@ class ProductController extends BaseController
 
         $productId = $this->productModel->insert($data);
         if (!$productId) {
-            return $this->response->setStatusCode(500)->setJSON([
-                'success' => false,
-                'message' => 'Failed to save product.',
+            $modelErrs = $this->productModel->errors();
+            return $this->response->setStatusCode(422)->setJSON([
+                'success'   => false,
+                'message'   => !empty($modelErrs) ? implode(' ', $modelErrs) : 'Failed to save product.',
+                'csrf_hash' => csrf_hash(),
             ]);
         }
 
         // Handle Multiple Common Images (same as ProductController::store)
         $files = $this->request->getFileMultiple('product_images');
         if ($files) {
+            $uploadDir = FCPATH . 'uploads/products/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
             foreach ($files as $index => $file) {
                 if ($file && $file->isValid() && !$file->hasMoved()) {
                     $newName = $file->getRandomName();
-                    $file->move('uploads/products', $newName);
-                    \App\Libraries\ImageCompressor::compress(FCPATH . 'uploads/products/' . $newName);
+                    $file->move($uploadDir, $newName);
+                    try {
+                        \App\Libraries\ImageCompressor::compress($uploadDir . $newName);
+                    } catch (\Throwable $e) {
+                        log_message('error', 'ImageCompressor quickStore error: ' . $e->getMessage());
+                    }
                     $this->imageModel->insert([
                         'product_id' => $productId,
                         'image_path' => 'uploads/products/' . $newName,
@@ -633,9 +643,10 @@ class ProductController extends BaseController
             ->first();
 
         return $this->response->setJSON([
-            'success' => true,
-            'message' => 'Product added to inventory successfully.',
-            'product' => $created,
+            'success'   => true,
+            'message'   => 'Product added to inventory successfully.',
+            'product'   => $created,
+            'csrf_hash' => csrf_hash(),
         ]);
     }
 }

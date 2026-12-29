@@ -1555,7 +1555,29 @@
         const SELECTOR = 'select.product-select, select.co-product-select, select.vc-prod-select';
         const canCreateProduct = <?= can('product.create') ? 'true' : 'false' ?>;
         const csrfName = '<?= csrf_token() ?>';
-        const csrfHash = '<?= csrf_hash() ?>';
+        const csrfCookieName = '<?= config('Security')->cookieName ?>';
+        let currentCsrfHash = '<?= csrf_hash() ?>';
+
+        function getLiveCsrfToken() {
+            const m = document.cookie.match(new RegExp('(?:^|;\\s*)' + csrfCookieName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]+)'));
+            if (m && m[1]) {
+                currentCsrfHash = decodeURIComponent(m[1]);
+                return currentCsrfHash;
+            }
+            const inp = document.querySelector('input[name="' + csrfName + '"]');
+            if (inp && inp.value) {
+                currentCsrfHash = inp.value;
+            }
+            return currentCsrfHash;
+        }
+
+        function syncCsrfInputs(newHash) {
+            if (!newHash) return;
+            currentCsrfHash = newHash;
+            document.querySelectorAll('input[name="' + csrfName + '"]').forEach(el => {
+                el.value = newHash;
+            });
+        }
 
         let lastFetchAt = 0;
         let inflightPromise = null;
@@ -1780,18 +1802,34 @@
                     qpBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Saving...';
 
                     const fd = new FormData(qpForm);
-                    fd.append(csrfName, csrfHash);
+                    const liveToken = getLiveCsrfToken();
+                    fd.set(csrfName, liveToken);
 
                     fetch('<?= site_url('products/quick-store') ?>', {
                         method: 'POST',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': liveToken
+                        },
                         body: fd
                     })
-                    .then(r => r.json())
-                    .then(res => {
-                        if (!res || !res.success || !res.product) {
+                    .then(async r => {
+                        const raw = await r.text();
+                        let res = null;
+                        try { res = JSON.parse(raw); } catch (_) {}
+                        if (res && res.csrf_hash) {
+                            syncCsrfInputs(res.csrf_hash);
+                        } else {
+                            // Refresh from cookie after POST
+                            getLiveCsrfToken();
+                            syncCsrfInputs(currentCsrfHash);
+                        }
+                        if (!r.ok || !res || !res.success || !res.product) {
+                            const errMsg = (res && res.message)
+                                ? res.message
+                                : ('Server error (HTTP ' + r.status + '). Please refresh and try again.');
                             if (qpAlert) {
-                                qpAlert.textContent = (res && res.message) ? res.message : 'Failed to save product.';
+                                qpAlert.textContent = errMsg;
                                 qpAlert.classList.remove('d-none');
                             }
                             return;
@@ -1816,9 +1854,9 @@
                             if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
                         });
                     })
-                    .catch(() => {
+                    .catch((err) => {
                         if (qpAlert) {
-                            qpAlert.textContent = 'Network error saving product.';
+                            qpAlert.textContent = 'Request failed: ' + (err && err.message ? err.message : 'Network error');
                             qpAlert.classList.remove('d-none');
                         }
                     })

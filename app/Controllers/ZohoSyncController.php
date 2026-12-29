@@ -333,10 +333,18 @@ class ZohoSyncController extends BaseController
             return $this->response->setJSON($single);
         }
 
+        $referer = (string) $this->request->getHeaderLine('Referer');
+        $prevUrl = (string) previous_url();
+        $target  = (str_contains($prevUrl, 'ajax=1') && $referer !== '' && !str_contains($referer, 'ajax=1'))
+            ? $referer
+            : preg_replace('/([?&])ajax=1(&|$)/', '$1', $prevUrl);
+        $target = rtrim((string) $target, '?&');
+
+        $redirect = $target !== '' ? redirect()->to($target) : redirect()->back();
         if (!empty($single['success'])) {
-            return redirect()->back()->with('success', $single['message'] ?? 'Record synchronized with Zoho Books.');
+            return $redirect->with('success', $single['message'] ?? 'Record synchronized with Zoho Books.');
         }
-        return redirect()->back()->with('error', $single['message'] ?? 'Failed to synchronize record with Zoho Books.');
+        return $redirect->with('error', $single['message'] ?? 'Failed to synchronize record with Zoho Books.');
     }
 
     /**

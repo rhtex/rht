@@ -342,7 +342,9 @@ document.addEventListener('DOMContentLoaded', function() {
             r.classList.toggle('table-active', r.getAttribute('data-id') === String(id));
         });
         container.innerHTML = '<div class="card shadow-sm border-0"><div class="card-body text-center py-5"><div class="spinner-border text-primary"></div></div></div>';
-        fetch('<?= site_url('payments/view/') ?>' + id + '?ajax=1')
+        fetch('<?= site_url('payments/view/') ?>' + id + '?ajax=1', {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
             .then(r => r.text())
             .then(html => { container.innerHTML = html; })
             .catch(() => {

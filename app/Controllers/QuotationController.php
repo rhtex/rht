@@ -625,7 +625,8 @@ class QuotationController extends BaseController
         if ($this->request->getGet('format') !== 'html') {
             try {
                 $html = view('quotations/print', array_merge($data, ['auto_print' => false]));
-                return \App\Libraries\PdfRenderer::streamDocument('quotation', $html, 'Quotation_' . $data['quotation']['quotation_number']);
+                $qDatePart = !empty($data['quotation']['quotation_date']) ? '_' . date('Y-m-d', strtotime((string) $data['quotation']['quotation_date'])) : '';
+                return \App\Libraries\PdfRenderer::streamDocument('quotation', $html, 'Quotation_' . $data['quotation']['quotation_number'] . $qDatePart);
             } catch (\Throwable $e) {
                 log_message('error', 'Quotation PDF generation error: ' . $e->getMessage());
             }

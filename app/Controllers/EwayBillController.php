@@ -237,7 +237,8 @@ class EwayBillController extends BaseController
 
         try {
             $html = view('eway_bills/print', $viewData);
-            return \App\Libraries\PdfRenderer::streamDocument('eway_bill', $html, 'EWayBill_' . ($ewbNo ?: $ewayBill['document_number']));
+            $ewbDatePart = !empty($ewayBill['ewaybill_date']) ? '_' . date('Y-m-d', strtotime((string) $ewayBill['ewaybill_date'])) : '';
+            return \App\Libraries\PdfRenderer::streamDocument('eway_bill', $html, 'EWayBill_' . ($ewbNo ?: $ewayBill['document_number']) . $ewbDatePart);
         } catch (\Throwable $e) {
             log_message('error', 'E-Way Bill PDF generation error: ' . $e->getMessage());
             return view('eway_bills/print', array_merge($viewData, ['auto_print' => true]));

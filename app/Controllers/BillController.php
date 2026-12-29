@@ -1274,13 +1274,15 @@ class BillController extends BaseController
         if ($this->request->getGet('download') === '1' || $this->request->getGet('pdf') === '1') {
             $html      = view('bills/payment_advice_pdf', $adviceData);
             $pdfBinary = \App\Libraries\PdfRenderer::render($html);
-            $payNo     = $adviceData['payment']['payment_number'] ?? ('PAY-' . $paymentId);
-            $safePayNo = preg_replace('/[^A-Za-z0-9_.-]/', '_', $payNo);
-            $disp      = $this->request->getGet('download') === '1' ? 'attachment' : 'inline';
+            $payNo       = $adviceData['payment']['payment_number'] ?? ('PAY-' . $paymentId);
+            $safePayNo   = preg_replace('/[^A-Za-z0-9_.-]/', '_', $payNo);
+            $payDateRaw  = $adviceData['payment']['payment_date'] ?? '';
+            $safePayDate = $payDateRaw !== '' ? '_' . date('Y-m-d', strtotime((string) $payDateRaw)) : '';
+            $disp        = $this->request->getGet('download') === '1' ? 'attachment' : 'inline';
 
             return $this->response
                 ->setHeader('Content-Type', 'application/pdf')
-                ->setHeader('Content-Disposition', $disp . '; filename="Payment_Advice_' . $safePayNo . '.pdf"')
+                ->setHeader('Content-Disposition', $disp . '; filename="Payment_Advice_' . $safePayNo . $safePayDate . '.pdf"')
                 ->setBody($pdfBinary);
         }
 
@@ -1603,7 +1605,8 @@ class BillController extends BaseController
         if ($this->request->getGet('format') !== 'html') {
             try {
                 $html = view('bills/print', array_merge($data, ['auto_print' => false]));
-                return \App\Libraries\PdfRenderer::streamDocument('bill', $html, 'Bill_' . $bill['bill_number']);
+                $billDatePart = !empty($bill['bill_date']) ? '_' . date('Y-m-d', strtotime((string) $bill['bill_date'])) : '';
+                return \App\Libraries\PdfRenderer::streamDocument('bill', $html, 'Bill_' . $bill['bill_number'] . $billDatePart);
             } catch (\Throwable $e) {
                 log_message('error', 'Bill PDF generation error: ' . $e->getMessage());
             }

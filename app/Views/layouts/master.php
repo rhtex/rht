@@ -760,10 +760,24 @@
                             const resp = await fetch(absUrl, { credentials: 'same-origin' });
                             if (resp.ok) {
                                 const blob = await resp.blob();
-                                const safeName = title.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'document';
-                                const file = new File([blob], safeName + '.pdf', { type: blob.type || 'application/pdf' });
+                                let pdfName = '';
+                                const cd = resp.headers.get('Content-Disposition') || '';
+                                const mUtf = cd.match(/filename\*=UTF-8''([^;]+)/i);
+                                const mPlain = cd.match(/filename="?([^";]+)"?/i);
+                                if (mUtf && mUtf[1]) {
+                                    pdfName = decodeURIComponent(mUtf[1].trim());
+                                } else if (mPlain && mPlain[1]) {
+                                    pdfName = mPlain[1].trim();
+                                }
+                                if (!pdfName) {
+                                    const safeName = title.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'document';
+                                    pdfName = safeName + '.pdf';
+                                } else if (!/\.pdf$/i.test(pdfName)) {
+                                    pdfName += '.pdf';
+                                }
+                                const file = new File([blob], pdfName, { type: blob.type || 'application/pdf' });
                                 if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                                    await navigator.share({ title: title, files: [file] });
+                                    await navigator.share({ title: pdfName.replace(/\.pdf$/i, ''), files: [file] });
                                     return;
                                 }
                             }

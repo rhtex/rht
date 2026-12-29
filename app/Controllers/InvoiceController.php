@@ -1180,7 +1180,8 @@ class InvoiceController extends BaseController
         try {
             $docType = (count($sections) === 1 && $sections[0]['type'] === 'ewaybill') ? 'eway_bill' : 'invoice';
 
-            $filename = 'Invoice_' . $data['invoice']['invoice_number'];
+            $invDatePart = !empty($data['invoice']['invoice_date']) ? '_' . date('Y-m-d', strtotime((string) $data['invoice']['invoice_date'])) : '';
+            $filename = 'Invoice_' . $data['invoice']['invoice_number'] . $invDatePart;
             $response = \App\Libraries\PdfRenderer::streamDocument($docType, $combinedHtml, $filename);
             if ($this->request->getGet('download') === '1') {
                 $safeName = preg_replace('/[^A-Za-z0-9_.-]/', '_', $filename) . '.pdf';

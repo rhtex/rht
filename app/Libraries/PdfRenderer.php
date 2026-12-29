@@ -66,9 +66,11 @@ class PdfRenderer
             $filename .= '.pdf';
         }
 
+        $disp = (service('request')->getGet('download') === '1') ? 'attachment' : 'inline';
+
         return service('response')
             ->setHeader('Content-Type', 'application/pdf')
-            ->setHeader('Content-Disposition', 'inline; filename="' . $filename . '"')
+            ->setHeader('Content-Disposition', $disp . '; filename="' . $filename . '"')
             ->setHeader('Cache-Control', 'private, max-age=0, must-revalidate')
             ->setBody(self::render($html, $paper, $orientation));
     }

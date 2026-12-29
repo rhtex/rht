@@ -1678,7 +1678,10 @@
                 const taxSel = document.getElementById('erpQpTax');
                 if (catSel && Array.isArray(res.categories)) {
                     catSel.innerHTML = '<option value="">-- Select Category --</option>' +
-                        res.categories.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.indented_name || c.category_name)}</option>`).join('');
+                        res.categories.map(c => {
+                            const label = String(c.indented_name || c.category_name || '').replace(/&nbsp;/gi, '\u00A0');
+                            return `<option value="${escapeHtml(c.id)}">${escapeHtml(label)}</option>`;
+                        }).join('');
                 }
                 if (taxSel && Array.isArray(res.taxes)) {
                     taxSel.innerHTML = '<option value="">No Tax (0%)</option>' +

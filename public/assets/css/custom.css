@@ -1747,3 +1747,67 @@ body.is-mobile-device .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.si
     gap: 0.35rem;
     border-radius: 0.45rem !important;
 }
+
+/* View Page Header Action Buttons — Solid Dark/Vivid BG + Crisp White Text (No Transparent BG) */
+.card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link) {
+    background-color: #1e293b !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+.card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link) i,
+.card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link) span {
+    color: #ffffff !important;
+}
+.card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link):hover,
+.card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link):focus {
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.4) !important;
+}
+.card-header .card-tools .btn.btn-info,
+.card-header .card-tools .btn.btn-outline-info {
+    background-color: #0284c7 !important;
+    border-color: #0369a1 !important;
+}
+.card-header .card-tools .btn.btn-info:hover,
+.card-header .card-tools .btn.btn-outline-info:hover {
+    background-color: #0369a1 !important;
+}
+.card-header .card-tools .btn.btn-success,
+.card-header .card-tools .btn.btn-outline-success {
+    background-color: #15803d !important;
+    border-color: #166534 !important;
+}
+.card-header .card-tools .btn.btn-success:hover,
+.card-header .card-tools .btn.btn-outline-success:hover {
+    background-color: #166534 !important;
+}
+.card-header .card-tools .btn.btn-warning,
+.card-header .card-tools .btn.btn-outline-warning {
+    background-color: #b45309 !important;
+    border-color: #92400e !important;
+}
+.card-header .card-tools .btn.btn-warning:hover,
+.card-header .card-tools .btn.btn-outline-warning:hover {
+    background-color: #92400e !important;
+}
+.card-header .card-tools .btn.btn-danger,
+.card-header .card-tools .btn.btn-outline-danger {
+    background-color: #b91c1c !important;
+    border-color: #991b1b !important;
+}
+.card-header .card-tools .btn.btn-danger:hover,
+.card-header .card-tools .btn.btn-outline-danger:hover {
+    background-color: #991b1b !important;
+}
+.card-header .card-tools .btn.btn-primary,
+.card-header .card-tools .btn.btn-outline-primary {
+    background-color: #1d4ed8 !important;
+    border-color: #1e40af !important;
+}
+.card-header .card-tools .btn.btn-primary:hover,
+.card-header .card-tools .btn.btn-outline-primary:hover {
+    background-color: #1e40af !important;
+}

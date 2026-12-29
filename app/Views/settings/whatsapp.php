@@ -1,0 +1,360 @@
+<?= $this->extend('layouts/master') ?>
+
+<?= $this->section('title') ?>WhatsApp Meta API Settings<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h4 class="mb-0"><i class="fab fa-whatsapp text-success me-2"></i>WhatsApp Meta Cloud API</h4>
+        <div class="text-muted small">Configure the official Meta WhatsApp Business Cloud API directly (Graph API)</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="<?= site_url('settings') ?>" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left me-1"></i> App Settings
+        </a>
+    </div>
+</div>
+
+<?php if (session()->getFlashdata('success')): ?>
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="fas fa-check-circle me-1"></i> <?= esc(session()->getFlashdata('success')) ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+<?php endif; ?>
+<?php if (session()->getFlashdata('error')): ?>
+    <div class="alert alert-danger alert-dismissible fade show">
+        <i class="fas fa-exclamation-triangle me-1"></i> <?= esc(session()->getFlashdata('error')) ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+<?php endif; ?>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h6 class="mb-0 fw-bold"><i class="fas fa-cog text-success me-2"></i>Official Meta API Configuration</h6>
+                <div class="d-flex align-items-center gap-2">
+                    <?php if ($isConfigured): ?>
+                        <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1">Credentials Saved</span>
+                    <?php else: ?>
+                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1">Setup Needed</span>
+                    <?php endif; ?>
+                    <?php if (($config['whatsapp_enabled'] ?? '0') === '1'): ?>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Enabled</span>
+                    <?php else: ?>
+                        <span class="badge bg-secondary-subtle text-secondary border px-2 py-1">Disabled</span>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="card-body">
+                <form action="<?= site_url('settings/integrations/whatsapp/save') ?>" method="post">
+                    <?= csrf_field() ?>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-1">
+                                <input class="form-check-input" type="checkbox" id="whatsapp_enabled" name="whatsapp_enabled" value="1" <?= ($config['whatsapp_enabled'] ?? '0') === '1' ? 'checked' : '' ?>>
+                                <label class="form-check-label fw-semibold" for="whatsapp_enabled">Enable WhatsApp Meta API</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small mb-1">Graph API Version</label>
+                            <select name="whatsapp_api_version" class="form-select form-select-sm">
+                                <?php foreach ($apiVersions as $ver): ?>
+                                    <option value="<?= esc($ver) ?>" <?= ($config['whatsapp_api_version'] ?? 'v22.0') === $ver ? 'selected' : '' ?>>
+                                        <?= esc($ver) ?><?= $ver === 'v22.0' ? ' (Recommended)' : '' ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-key text-success me-2"></i>Meta Business Credentials</h6>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Phone Number ID <span class="text-danger">*</span></label>
+                            <input type="text" name="whatsapp_phone_number_id" class="form-control font-monospace" placeholder="e.g. 123456789012345" value="<?= esc($config['whatsapp_phone_number_id'] ?? '') ?>" required>
+                            <div class="form-text">From Meta App Dashboard → WhatsApp → API Setup.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">WhatsApp Business Account ID (WABA ID)</label>
+                            <input type="text" name="whatsapp_waba_id" class="form-control font-monospace" placeholder="e.g. 987654321098765" value="<?= esc($config['whatsapp_waba_id'] ?? '') ?>">
+                            <div class="form-text">Required to fetch your approved message templates.</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Permanent Access Token (System User Token) <span class="text-danger">*</span></label>
+                        <input type="password" name="whatsapp_access_token" class="form-control font-monospace" autocomplete="new-password"
+                               placeholder="<?= !empty($config['whatsapp_access_token']) ? '•••••••••••••••••••• (Saved — leave blank to keep)' : 'EAAGm0PX4ZCps...' ?>">
+                        <div class="form-text">Generate a permanent token in Meta Business Settings → System Users with <code>whatsapp_business_messaging</code> and <code>whatsapp_business_management</code> permissions.</div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Default Country Code</label>
+                            <div class="input-group">
+                                <span class="input-group-text">+</span>
+                                <input type="text" name="whatsapp_default_country_code" class="form-control font-monospace" placeholder="91" value="<?= esc($config['whatsapp_default_country_code'] ?? '91') ?>">
+                            </div>
+                            <div class="form-text">Prepended automatically to 10-digit numbers (India: 91).</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Default Template Language</label>
+                            <input type="text" name="whatsapp_default_template_lang" class="form-control font-monospace" placeholder="en_US" value="<?= esc($config['whatsapp_default_template_lang'] ?? 'en_US') ?>">
+                            <div class="form-text">Example: <code>en_US</code>, <code>en</code>, <code>ta</code>.</div>
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-shield-alt text-secondary me-2"></i>Webhook Security (Optional)</h6>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Webhook Verify Token</label>
+                            <input type="text" name="whatsapp_webhook_verify_token" class="form-control font-monospace" placeholder="Custom secret string for webhook verification" value="<?= esc($config['whatsapp_webhook_verify_token'] ?? '') ?>">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Meta App Secret</label>
+                            <input type="password" name="whatsapp_app_secret" class="form-control font-monospace" autocomplete="new-password"
+                                   placeholder="<?= !empty($config['whatsapp_app_secret']) ? '•••••••••••••••• (Saved — leave blank to keep)' : 'Optional for X-Hub-Signature-256 verification' ?>">
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-4">
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save me-1"></i> Save WhatsApp Settings
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0 mt-3">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold"><i class="fas fa-file-alt text-primary me-2"></i>Approved Message Templates</h6>
+                <button type="button" class="btn btn-outline-primary btn-sm" id="btnLoadTemplates" <?= empty($config['whatsapp_waba_id']) ? 'disabled' : '' ?>>
+                    <i class="fas fa-sync-alt me-1"></i> Load Templates
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="templatesResult" class="text-muted small">
+                    <?php if (empty($config['whatsapp_waba_id'])): ?>
+                        Save your <strong>WABA ID</strong> and <strong>Access Token</strong> above to load templates directly from Meta.
+                    <?php else: ?>
+                        Click <strong>Load Templates</strong> to fetch your templates from Meta Graph API.
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold"><i class="fas fa-plug text-success me-2"></i>Connection Test</h6>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">Verify your Phone Number ID and Access Token directly against <code>graph.facebook.com</code>.</p>
+                <button type="button" class="btn btn-outline-success w-100" id="btnTestMetaConn" <?= !$isConfigured ? 'disabled' : '' ?>>
+                    <i class="fas fa-check-circle me-1"></i> Test Meta API Connection
+                </button>
+                <div id="testConnResult" class="mt-3 small"></div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold"><i class="fab fa-whatsapp text-success me-2"></i>Send Test Message</h6>
+            </div>
+            <div class="card-body">
+                <form id="sendTestWaForm">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Recipient Number</label>
+                        <input type="text" class="form-control form-control-sm font-monospace" name="test_phone" id="waTestPhone" placeholder="e.g. 9876543210 or 919876543210" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Message Mode</label>
+                        <select class="form-select form-select-sm" name="test_mode" id="waTestMode">
+                            <option value="template" selected>Template (Recommended for 1st test)</option>
+                            <option value="text">Free-form Text (24h window only)</option>
+                        </select>
+                    </div>
+                    <div id="waTemplateFields">
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold mb-1">Template Name</label>
+                            <input type="text" class="form-control form-control-sm font-monospace" name="test_template_name" value="hello_world" placeholder="hello_world">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold mb-1">Language Code</label>
+                            <input type="text" class="form-control form-control-sm font-monospace" name="test_template_lang" value="<?= esc($config['whatsapp_default_template_lang'] ?? 'en_US') ?>">
+                        </div>
+                    </div>
+                    <div id="waTextField" class="d-none mb-2">
+                        <label class="form-label small fw-semibold mb-1">Text Message</label>
+                        <textarea class="form-control form-control-sm" name="test_message" rows="2" placeholder="Test message from RHT ERP"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-sm w-100 mt-1" id="btnSendTestWa" <?= !$isConfigured ? 'disabled' : '' ?>>
+                        <i class="fas fa-paper-plane me-1"></i> Send Test Message
+                    </button>
+                </form>
+                <div id="sendTestResult" class="mt-2 small"></div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold"><i class="fas fa-info-circle text-info me-2"></i>Quick Setup Guide</h6>
+            </div>
+            <div class="card-body small text-muted">
+                <ol class="ps-3 mb-0">
+                    <li class="mb-1">Go to <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Meta for Developers</a> and create/open a <strong>Business</strong> app.</li>
+                    <li class="mb-1">Add the <strong>WhatsApp</strong> product and open <em>API Setup</em>.</li>
+                    <li class="mb-1">Copy your <strong>Phone Number ID</strong> and <strong>WhatsApp Business Account ID</strong>.</li>
+                    <li class="mb-1">In <em>Meta Business Settings → System Users</em>, create a System User with <code>whatsapp_business_messaging</code> &amp; <code>whatsapp_business_management</code> and generate a permanent token.</li>
+                    <li>Save here, click <strong>Test Meta API Connection</strong>, and send a <code>hello_world</code> test template.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modeSelect = document.getElementById('waTestMode');
+    const tplFields = document.getElementById('waTemplateFields');
+    const txtField = document.getElementById('waTextField');
+    if (modeSelect) {
+        modeSelect.addEventListener('change', function () {
+            const isText = this.value === 'text';
+            tplFields.classList.toggle('d-none', isText);
+            txtField.classList.toggle('d-none', !isText);
+        });
+    }
+
+    const csrfName = '<?= csrf_token() ?>';
+    const csrfHash = '<?= csrf_hash() ?>';
+
+    const btnTest = document.getElementById('btnTestMetaConn');
+    const testResult = document.getElementById('testConnResult');
+    if (btnTest) {
+        btnTest.addEventListener('click', function () {
+            btnTest.disabled = true;
+            btnTest.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Testing...';
+            testResult.innerHTML = '';
+            const fd = new FormData();
+            fd.append(csrfName, csrfHash);
+
+            fetch('<?= site_url('settings/integrations/whatsapp/test') ?>', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            })
+            .then(r => r.json())
+            .then(res => {
+                const cls = res.success ? 'alert-success' : 'alert-danger';
+                const icon = res.success ? 'fa-check-circle' : 'fa-times-circle';
+                testResult.innerHTML = `<div class="alert ${cls} py-2 px-3 mb-0"><i class="fas ${icon} me-1"></i> ${escapeHtml(res.message || '')}</div>`;
+            })
+            .catch(() => {
+                testResult.innerHTML = '<div class="alert alert-danger py-2 px-3 mb-0">Request failed. Please try again.</div>';
+            })
+            .finally(() => {
+                btnTest.disabled = false;
+                btnTest.innerHTML = '<i class="fas fa-check-circle me-1"></i> Test Meta API Connection';
+            });
+        });
+    }
+
+    const sendForm = document.getElementById('sendTestWaForm');
+    const btnSend = document.getElementById('btnSendTestWa');
+    const sendResult = document.getElementById('sendTestResult');
+    if (sendForm && btnSend) {
+        sendForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            btnSend.disabled = true;
+            btnSend.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Sending...';
+            sendResult.innerHTML = '';
+            const fd = new FormData(sendForm);
+            fd.append(csrfName, csrfHash);
+
+            fetch('<?= site_url('settings/integrations/whatsapp/send-test') ?>', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            })
+            .then(r => r.json())
+            .then(res => {
+                const cls = res.success ? 'alert-success' : 'alert-danger';
+                const icon = res.success ? 'fa-check-circle' : 'fa-times-circle';
+                let extra = '';
+                if (res.success && res.message_id) {
+                    extra = `<div class="mt-1 font-monospace text-muted" style="font-size:11px;">ID: ${escapeHtml(res.message_id)}</div>`;
+                }
+                sendResult.innerHTML = `<div class="alert ${cls} py-2 px-3 mb-0"><i class="fas ${icon} me-1"></i> ${escapeHtml(res.message || '')}${extra}</div>`;
+            })
+            .catch(() => {
+                sendResult.innerHTML = '<div class="alert alert-danger py-2 px-3 mb-0">Request failed. Please try again.</div>';
+            })
+            .finally(() => {
+                btnSend.disabled = false;
+                btnSend.innerHTML = '<i class="fas fa-paper-plane me-1"></i> Send Test Message';
+            });
+        });
+    }
+
+    const btnTpl = document.getElementById('btnLoadTemplates');
+    const tplResult = document.getElementById('templatesResult');
+    if (btnTpl && tplResult) {
+        btnTpl.addEventListener('click', function () {
+            btnTpl.disabled = true;
+            btnTpl.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Loading...';
+            fetch('<?= site_url('settings/integrations/whatsapp/templates') ?>', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (!res.success) {
+                    tplResult.innerHTML = `<div class="alert alert-danger py-2 px-3 mb-0">${escapeHtml(res.message || 'Failed to load templates.')}</div>`;
+                    return;
+                }
+                const list = res.templates || [];
+                if (!list.length) {
+                    tplResult.innerHTML = '<div class="text-muted">No message templates found for this WABA ID.</div>';
+                    return;
+                }
+                const rows = list.map(t => {
+                    const st = String(t.status || '').toUpperCase();
+                    const badge = st === 'APPROVED' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary';
+                    return `<tr>
+                        <td class="font-monospace fw-semibold">${escapeHtml(t.name || '')}</td>
+                        <td><span class="badge ${badge}">${escapeHtml(st)}</span></td>
+                        <td>${escapeHtml(t.language || '')}</td>
+                        <td>${escapeHtml(t.category || '')}</td>
+                    </tr>`;
+                }).join('');
+                tplResult.innerHTML = `<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Name</th><th>Status</th><th>Language</th><th>Category</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table></div>`;
+            })
+            .catch(() => {
+                tplResult.innerHTML = '<div class="alert alert-danger py-2 px-3 mb-0">Failed to load templates.</div>';
+            })
+            .finally(() => {
+                btnTpl.disabled = false;
+                btnTpl.innerHTML = '<i class="fas fa-sync-alt me-1"></i> Load Templates';
+            });
+        });
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (m) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+        });
+    }
+});
+</script>
+<?= $this->endSection() ?>

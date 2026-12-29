@@ -215,6 +215,7 @@ return [
     'integrations' => 'இணைப்புகள்',
     'zoho_books' => 'Zoho Books',
     'amazon_seller' => 'அமேசான் விற்பனையாளர்',
+    'whatsapp_meta' => 'வாட்ஸ்அப் Meta API',
     'zoho_sync' => 'Zoho ஒத்திசைவு',
     'zoho_conflicts' => 'Zoho முரண்பாடுகள்',
     'zoho_reconciliation' => 'Zoho சரிபார்ப்பு',

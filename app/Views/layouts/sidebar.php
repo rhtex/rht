@@ -858,6 +858,12 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                                             </a>
                                         </li>
                                         <li class="nav-item">
+                                            <a href="<?= site_url('settings/integrations/whatsapp') ?>" class="nav-link <?= ($isIntegrations && $segment3 === 'whatsapp') ? 'active' : '' ?>">
+                                                <i class="fab fa-whatsapp nav-icon text-success"></i>
+                                                <p><?= lang("App.whatsapp_meta") ?></p>
+                                            </a>
+                                        </li>
+                                        <li class="nav-item">
                                             <a href="<?= site_url('settings/integrations/zoho/sync') ?>" class="nav-link <?= ($isIntegrations && $segment4 === 'sync') ? 'active' : '' ?>">
                                                 <i class="fas fa-sync-alt nav-icon text-success"></i>
                                                 <p><?= lang("App.zoho_sync") ?></p>

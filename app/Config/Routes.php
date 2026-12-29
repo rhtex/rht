@@ -960,6 +960,15 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
         $routes->post('test', 'AmazonSettingsController::testConnection', ['filter' => 'permission:setting.edit']);
     });
 
+    // WhatsApp Meta Cloud API Integration (Settings -> Integrations -> WhatsApp Meta API)
+    $routes->group('settings/integrations/whatsapp', ['filter' => 'permission:setting.view'], function ($routes) {
+        $routes->get('', 'WhatsAppSettingsController::index');
+        $routes->post('save', 'WhatsAppSettingsController::save', ['filter' => 'permission:setting.edit']);
+        $routes->post('test', 'WhatsAppSettingsController::testConnection', ['filter' => 'permission:setting.edit']);
+        $routes->post('send-test', 'WhatsAppSettingsController::sendTestMessage', ['filter' => 'permission:setting.edit']);
+        $routes->get('templates', 'WhatsAppSettingsController::fetchTemplates', ['filter' => 'permission:setting.view']);
+    });
+
     // Amazon E-Commerce Orders
     $routes->group('amazon_orders', ['filter' => 'permission:amazon_ecommerce.view'], function ($routes) {
         $routes->get('', 'AmazonOrderController::index');

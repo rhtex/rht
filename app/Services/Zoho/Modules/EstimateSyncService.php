@@ -85,6 +85,7 @@ class EstimateSyncService extends AbstractModuleSyncService
         $payload = $this->buildZohoPayload($quotation, $items, $zohoCustomerId);
         $query   = ['ignore_auto_number_generation' => 'true'];
 
+        $wasCreated = empty($zohoId);
         if (!empty($zohoId)) {
             $res = $this->client->put("/estimates/{$zohoId}", $payload, $query, [
                 'module'          => 'quotations',
@@ -107,6 +108,19 @@ class EstimateSyncService extends AbstractModuleSyncService
 
         $zohoEst        = $res['data']['estimate'] ?? [];
         $newZohoId      = (string) ($zohoEst['estimate_id'] ?? $zohoId);
+
+        // Immediately mark newly created Zoho estimates as Sent (unless Expired -> Declined)
+        if ($wasCreated && $newZohoId !== '' && ($quotation['status'] ?? '') !== 'Expired' && strtolower((string) ($zohoEst['status'] ?? 'draft')) === 'draft') {
+            $sentRes = $this->client->request('POST', "/estimates/{$newZohoId}/status/sent", null, [], [
+                'module'          => 'quotations',
+                'local_record_id' => $localId,
+                'zoho_record_id'  => $newZohoId,
+                'operation'       => 'MARK_SENT_ON_CREATE',
+            ]);
+            if (!empty($sentRes['success'])) {
+                $zohoEst['status'] = 'sent';
+            }
+        }
 
         // If local status is Expired and Zoho estimate is still draft, mark it as Declined in Zoho Books.
         if (($quotation['status'] ?? '') === 'Expired' && $newZohoId !== '' && strtolower((string) ($zohoEst['status'] ?? '')) === 'draft') {

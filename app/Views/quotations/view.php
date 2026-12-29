@@ -190,114 +190,145 @@ ksort($taxSlabs, SORT_NUMERIC);
             <?php endif; ?>
 
             <div class="row g-3">
-                <!-- Column 1: Quotation Details -->
+                <!-- Column 1: Customer & Quotation Details -->
                 <div class="col-lg-4">
-                    <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Quotation Details</h6>
-                    <table class="table table-sm mb-0">
-                        <tr><th width="42%">Quotation Number:</th><td class="fw-bold"><?= esc($quotation['quotation_number']) ?></td></tr>
-                        <tr>
-                            <th>Customer:</th>
-                            <td>
-                                <?php if (!empty($quotation['customer_id'])): ?>
-                                    <a href="<?= site_url('customers/view/' . $quotation['customer_id']) ?>" class="text-decoration-none text-primary fw-bold" title="View Customer Details">
-                                        <?= esc($quotation['customer_name']) ?> <i class="fas fa-external-link-alt small ms-1" style="font-size: 0.75rem;"></i>
-                                    </a>
-                                <?php else: ?>
-                                    <span class="fw-bold"><?= esc($quotation['customer_name']) ?></span>
+                    <div class="card card-outline card-primary h-100 shadow-none border">
+                        <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%) !important;">
+                            <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-user me-1"></i> Customer &amp; Quotation Details</h6>
+                        </div>
+                        <div class="card-body p-2">
+                            <table class="table table-sm table-borderless mb-0">
+                                <tr><th class="text-muted" width="42%">Quotation #:</th><td class="fw-bold"><?= esc($quotation['quotation_number']) ?></td></tr>
+                                <tr>
+                                    <th class="text-muted">Customer:</th>
+                                    <td>
+                                        <?php if (!empty($quotation['customer_id'])): ?>
+                                            <a href="<?= site_url('customers/view/' . $quotation['customer_id']) ?>" class="text-decoration-none text-primary fw-bold" title="View Customer Details">
+                                                <?= esc($quotation['customer_name']) ?> <i class="fas fa-external-link-alt small ms-1" style="font-size: 0.72rem;"></i>
+                                            </a>
+                                        <?php else: ?>
+                                            <span class="fw-bold"><?= esc($quotation['customer_name']) ?></span>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                                <?php if (!empty($quotation['customer_gstin'])): ?>
+                                    <tr><th class="text-muted">GSTIN:</th><td><span class="badge bg-light text-dark border"><?= esc($quotation['customer_gstin']) ?></span></td></tr>
                                 <?php endif; ?>
-                            </td>
-                        </tr>
-                        <?php if (!empty($quotation['customer_gstin'])): ?>
-                            <tr><th>GSTIN:</th><td><span class="badge bg-light text-dark border"><?= esc($quotation['customer_gstin']) ?></span></td></tr>
-                        <?php endif; ?>
-                        <?php if (!empty($quotation['customer_phone']) || !empty($quotation['customer_whatsapp'])): ?>
-                            <tr><th>Phone / WA:</th><td><?= esc($quotation['customer_phone'] ?: '-') ?><?= !empty($quotation['customer_whatsapp']) ? ' / ' . esc($quotation['customer_whatsapp']) : '' ?></td></tr>
-                        <?php endif; ?>
-                        <tr><th>Quotation Date:</th><td><?= date('d/m/Y', strtotime($quotation['quotation_date'])) ?></td></tr>
-                        <tr><th>Valid Until:</th><td><?= !empty($quotation['expiry_date']) ? date('d/m/Y', strtotime($quotation['expiry_date'])) : '-' ?></td></tr>
-                        <tr><th>P.O / Ref #:</th><td><?= esc($quotation['reference_number']) ?: '-' ?></td></tr>
-                        <tr>
-                            <th>Status:</th>
-                            <td>
-                                <div class="d-flex flex-wrap align-items-center gap-1">
-                                    <span class="badge text-bg-<?= $statusColor ?>"><?= esc($quotation['status']) ?></span>
-                                    <?= function_exists('zoho_sync_badge') ? zoho_sync_badge('quotations', (int) $quotation['id']) : '' ?>
-                                </div>
-                                <?php if (($quotation['status'] ?? '') !== 'Invoiced' && !$isConvertedToSO && !$isConvertedToInv && can('quotation.edit')): ?>
-                                    <form action="<?= site_url('quotations/update-status/' . $quotation['id']) ?>" method="post" class="d-flex align-items-center gap-1 mt-2">
-                                        <?= csrf_field() ?>
-                                        <select name="status" class="form-select form-select-sm">
-                                            <?php foreach (\App\Controllers\QuotationController::MANUAL_STATUSES as $st): ?>
-                                                <option value="<?= esc($st) ?>" <?= ($quotation['status'] ?? '') === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                        <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
-                                    </form>
+                                <?php if (!empty($quotation['customer_phone']) || !empty($quotation['customer_whatsapp'])): ?>
+                                    <tr><th class="text-muted">Phone / WA:</th><td><?= esc($quotation['customer_phone'] ?: '-') ?><?= !empty($quotation['customer_whatsapp']) ? ' / ' . esc($quotation['customer_whatsapp']) : '' ?></td></tr>
                                 <?php endif; ?>
-                            </td>
-                        </tr>
-                    </table>
+                                <tr><th class="text-muted">Quotation Date:</th><td class="fw-semibold"><?= date('d/m/Y', strtotime($quotation['quotation_date'])) ?></td></tr>
+                                <tr><th class="text-muted">Valid Until:</th><td class="fw-semibold"><?= !empty($quotation['expiry_date']) ? date('d/m/Y', strtotime($quotation['expiry_date'])) : '-' ?></td></tr>
+                                <tr><th class="text-muted">P.O / Ref #:</th><td><?= esc($quotation['reference_number']) ?: '-' ?></td></tr>
+                                <tr>
+                                    <th class="text-muted">Status:</th>
+                                    <td>
+                                        <div class="d-flex flex-wrap align-items-center gap-1">
+                                            <span class="badge text-bg-<?= $statusColor ?>"><?= esc($quotation['status']) ?></span>
+                                            <?= function_exists('zoho_sync_badge') ? zoho_sync_badge('quotations', (int) $quotation['id']) : '' ?>
+                                        </div>
+                                        <?php if (($quotation['status'] ?? '') !== 'Invoiced' && !$isConvertedToSO && !$isConvertedToInv && can('quotation.edit')): ?>
+                                            <form action="<?= site_url('quotations/update-status/' . $quotation['id']) ?>" method="post" class="d-flex align-items-center gap-1 mt-2">
+                                                <?= csrf_field() ?>
+                                                <select name="status" class="form-select form-select-sm">
+                                                    <?php foreach (\App\Controllers\QuotationController::MANUAL_STATUSES as $st): ?>
+                                                        <option value="<?= esc($st) ?>" <?= ($quotation['status'] ?? '') === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                                <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+                                            </form>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Column 2: Tax & Dispatch Details -->
+                <!-- Column 2: Dispatch & Tax Details -->
                 <div class="col-lg-4">
-                    <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Tax &amp; Dispatch Details</h6>
-                    <table class="table table-sm mb-0">
-                        <tr>
-                            <th width="42%">Tax Mode:</th>
-                            <td>
-                                <span class="badge <?= $isInterState ? 'bg-info' : 'bg-primary' ?>">
-                                    <?= $isInterState ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)' ?>
-                                </span>
-                            </td>
-                        </tr>
-                        <?php if (!empty($quotation['customer_state'])): ?>
-                            <tr><th>Place of Supply:</th><td><?= esc($quotation['customer_state']) ?></td></tr>
-                        <?php endif; ?>
-                        <tr><th>Transport:</th><td><?= esc($quotation['transport_name']) ?: '-' ?></td></tr>
-                        <tr><th>Waybill / LR:</th><td><?= esc($quotation['waybill_number']) ?: '-' ?></td></tr>
-                        <?php if (!empty($quotation['selection_type'])): ?>
-                            <tr><th>Selection Type:</th><td><span class="badge bg-secondary"><?= esc($quotation['selection_type']) ?></span></td></tr>
-                        <?php endif; ?>
-                        <?php if ($isConvertedToSO): ?>
-                            <tr>
-                                <th>Sales Order:</th>
-                                <td>
-                                    <a href="<?= site_url('sales_orders/view/' . $soTargetId) ?>" class="badge bg-primary text-decoration-none">
-                                        <i class="fas fa-shopping-cart me-1"></i> <?= esc($quotation['converted_so_number'] ?? 'SO #' . $soTargetId) ?>
-                                    </a>
-                                </td>
-                            </tr>
-                        <?php endif; ?>
-                        <?php if ($isConvertedToInv): ?>
-                            <tr>
-                                <th>Invoice:</th>
-                                <td>
-                                    <a href="<?= site_url('invoices/view/' . $invTargetId) ?>" class="badge bg-success text-decoration-none">
-                                        <i class="fas fa-file-invoice-dollar me-1"></i> <?= esc($quotation['converted_invoice_number'] ?? 'INV #' . $invTargetId) ?>
-                                    </a>
-                                </td>
-                            </tr>
-                        <?php endif; ?>
-                    </table>
+                    <div class="card card-outline card-success h-100 shadow-none border">
+                        <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
+                            <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-truck me-1"></i> Dispatch &amp; Tax Details</h6>
+                        </div>
+                        <div class="card-body p-2">
+                            <table class="table table-sm table-borderless mb-0">
+                                <tr><th class="text-muted" width="42%">Transport:</th><td><?= esc($quotation['transport_name']) ?: '-' ?></td></tr>
+                                <?php $wbUrl = \App\Models\TransportModel::resolveTrackingUrl($quotation['transport_name'] ?? '', $quotation['waybill_number'] ?? ''); ?>
+                                <tr>
+                                    <th class="text-muted">Waybill / LR:</th>
+                                    <td>
+                                        <?php if ($wbUrl): ?>
+                                            <a href="<?= esc($wbUrl) ?>" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none"><?= esc($quotation['waybill_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i></a>
+                                        <?php else: ?>
+                                            <?= esc($quotation['waybill_number']) ?: '-' ?>
+                                        <?php endif; ?>
+                                        <?php if (!empty($quotation['waybill_number'])): ?>
+                                            <button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="<?= esc($quotation['waybill_number']) ?>" title="Copy Waybill / LR #"><i class="far fa-copy"></i></button>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted">Tax Mode:</th>
+                                    <td>
+                                        <span class="badge <?= $isInterState ? 'bg-info' : 'bg-primary' ?>">
+                                            <?= $isInterState ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)' ?>
+                                        </span>
+                                    </td>
+                                </tr>
+                                <?php if (!empty($quotation['customer_state'])): ?>
+                                    <tr><th class="text-muted">Place of Supply:</th><td><?= esc($quotation['customer_state']) ?></td></tr>
+                                <?php endif; ?>
+                                <?php if (!empty($quotation['selection_type'])): ?>
+                                    <tr><th class="text-muted">Selection Type:</th><td><span class="badge bg-secondary"><?= esc($quotation['selection_type']) ?></span></td></tr>
+                                <?php endif; ?>
+                                <?php if ($isConvertedToSO): ?>
+                                    <tr>
+                                        <th class="text-muted">Sales Order:</th>
+                                        <td>
+                                            <a href="<?= site_url('sales_orders/view/' . $soTargetId) ?>" class="badge bg-primary text-decoration-none">
+                                                <i class="fas fa-shopping-cart me-1"></i> <?= esc($quotation['converted_so_number'] ?? 'SO #' . $soTargetId) ?>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                                <?php if ($isConvertedToInv): ?>
+                                    <tr>
+                                        <th class="text-muted">Invoice:</th>
+                                        <td>
+                                            <a href="<?= site_url('invoices/view/' . $invTargetId) ?>" class="badge bg-success text-decoration-none">
+                                                <i class="fas fa-file-invoice-dollar me-1"></i> <?= esc($quotation['converted_invoice_number'] ?? 'INV #' . $invTargetId) ?>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                            </table>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Column 3: Agent & Amount Snapshot -->
+                <!-- Column 3: Amount & Agent Summary -->
                 <div class="col-lg-4">
-                    <h6 class="text-primary border-bottom pb-1 mb-2 fw-bold">Amount &amp; Agent Summary</h6>
-                    <table class="table table-sm mb-0">
-                        <tr><th width="42%">Sub Total:</th><td class="fw-semibold">₹<?= format_inr($subtotal) ?></td></tr>
-                        <?php if ($totalDiscount > 0): ?>
-                            <tr><th class="text-danger">Discount:</th><td class="text-danger fw-semibold">-₹<?= format_inr($totalDiscount) ?></td></tr>
-                        <?php endif; ?>
-                        <tr><th>Taxable Amount:</th><td class="fw-semibold">₹<?= format_inr($taxableTotal) ?></td></tr>
-                        <tr><th>Total GST:</th><td>₹<?= format_inr((float) ($quotation['tax_amount'] ?? 0)) ?></td></tr>
-                        <tr><th>Grand Total:</th><td class="fw-bold text-primary fs-6">₹<?= format_inr((float) $quotation['total_amount']) ?></td></tr>
-                        <?php if (!empty($quotation['agent_id'])): ?>
-                            <tr><th>Agent:</th><td><?= esc($quotation['agent_name'] ?? '-') ?> (<?= number_format((float) ($quotation['agent_commission_percent'] ?? 0), 2) ?>%)</td></tr>
-                            <tr><th>Commission:</th><td class="fw-semibold">₹<?= format_inr((float) ($quotation['agent_commission_amount'] ?? 0)) ?></td></tr>
-                        <?php endif; ?>
-                    </table>
+                    <div class="card card-outline card-info h-100 shadow-none border">
+                        <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #9d174d 0%, #db2777 100%) !important;">
+                            <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-calculator me-1"></i> Amount &amp; Agent Summary</h6>
+                        </div>
+                        <div class="card-body p-2">
+                            <table class="table table-sm table-borderless mb-0">
+                                <tr><th class="text-muted" width="42%">Sub Total:</th><td class="fw-semibold">₹<?= format_inr($subtotal) ?></td></tr>
+                                <?php if ($totalDiscount > 0): ?>
+                                    <tr><th class="text-danger">Discount:</th><td class="text-danger fw-semibold">-₹<?= format_inr($totalDiscount) ?></td></tr>
+                                <?php endif; ?>
+                                <tr><th class="text-muted">Taxable Amount:</th><td class="fw-semibold">₹<?= format_inr($taxableTotal) ?></td></tr>
+                                <tr><th class="text-muted">Total GST:</th><td>₹<?= format_inr((float) ($quotation['tax_amount'] ?? 0)) ?></td></tr>
+                                <tr><th class="text-muted">Grand Total:</th><td class="fw-bold text-primary fs-6">₹<?= format_inr((float) $quotation['total_amount']) ?></td></tr>
+                                <?php if (!empty($quotation['agent_id'])): ?>
+                                    <tr><th class="text-muted">Agent:</th><td><?= esc($quotation['agent_name'] ?? '-') ?> (<?= number_format((float) ($quotation['agent_commission_percent'] ?? 0), 2) ?>%)</td></tr>
+                                    <tr><th class="text-muted">Commission:</th><td class="fw-semibold">₹<?= format_inr((float) ($quotation['agent_commission_amount'] ?? 0)) ?></td></tr>
+                                <?php endif; ?>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -393,8 +424,8 @@ ksort($taxSlabs, SORT_NUMERIC);
             </div>
 
             <!-- Desktop Line Items Table -->
-            <div class="table-responsive erp-desktop-table">
-                <table class="table table-bordered table-striped mb-0 align-middle">
+            <div class="table-responsive erp-desktop-wrap">
+                <table class="table table-striped table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th width="4%" class="text-center">#</th>

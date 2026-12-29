@@ -575,6 +575,11 @@ class ProductController extends BaseController
             ]);
         }
 
+        $status = $this->request->getPost('status');
+        if (!in_array($status, ['active', 'inactive'], true)) {
+            $status = 'active';
+        }
+
         $data = [
             'product_name'  => trim((string) $this->request->getPost('product_name')),
             'barcode'       => trim((string) $this->request->getPost('barcode')) ?: null,
@@ -584,7 +589,7 @@ class ProductController extends BaseController
             'unit'          => trim((string) $this->request->getPost('unit')) ?: 'Pcs',
             'selling_price' => (float) ($this->request->getPost('selling_price') ?: 0),
             'tax_id'        => $this->request->getPost('tax_id') ? (int) $this->request->getPost('tax_id') : null,
-            'status'        => 'active',
+            'status'        => $status,
         ];
 
         $productId = $this->productModel->insert($data);
@@ -593,6 +598,23 @@ class ProductController extends BaseController
                 'success' => false,
                 'message' => 'Failed to save product.',
             ]);
+        }
+
+        // Handle Multiple Common Images (same as ProductController::store)
+        $files = $this->request->getFileMultiple('product_images');
+        if ($files) {
+            foreach ($files as $index => $file) {
+                if ($file && $file->isValid() && !$file->hasMoved()) {
+                    $newName = $file->getRandomName();
+                    $file->move('uploads/products', $newName);
+                    \App\Libraries\ImageCompressor::compress(FCPATH . 'uploads/products/' . $newName);
+                    $this->imageModel->insert([
+                        'product_id' => $productId,
+                        'image_path' => 'uploads/products/' . $newName,
+                        'is_primary' => ($index === 0) ? 1 : 0,
+                    ]);
+                }
+            }
         }
 
         if (function_exists('zoho_auto_sync')) {

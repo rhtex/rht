@@ -1482,55 +1482,67 @@
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header bg-primary text-white py-2">
-                    <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-box-open me-2"></i>Add New Inventory Product</h5>
+                    <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-box-open me-2"></i>Add New Product</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <form id="erpQuickProductForm">
+                <form id="erpQuickProductForm" enctype="multipart/form-data">
                     <div class="modal-body">
                         <div id="erpQuickProductAlert" class="alert alert-danger py-2 px-3 small d-none"></div>
                         <div class="row g-3">
-                            <div class="col-md-7">
+                            <div class="col-md-12">
                                 <label class="form-label small fw-semibold">Product Name <span class="text-danger">*</span></label>
-                                <input type="text" name="product_name" id="erpQpName" class="form-control form-control-sm" required placeholder="e.g. Pure Silk Kanchipuram Saree">
+                                <input type="text" name="product_name" id="erpQpName" class="form-control form-control-sm" required>
                             </div>
-                            <div class="col-md-5">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Barcode (Scan to set)</label>
+                                <input type="text" name="barcode" id="erpQpBarcode" class="form-control form-control-sm" placeholder="Optional barcode for quick search">
+                            </div>
+                            <div class="col-md-6">
                                 <label class="form-label small fw-semibold">Category <span class="text-danger">*</span></label>
                                 <select name="category_id" id="erpQpCategory" class="form-select form-select-sm" required>
-                                    <option value="">Loading categories...</option>
+                                    <option value="">Select Category</option>
                                 </select>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label class="form-label small fw-semibold">HSN Code</label>
-                                <input type="text" name="hsn_code" id="erpQpHsn" class="form-control form-control-sm" placeholder="e.g. 5007">
+                                <input type="text" name="hsn_code" id="erpQpHsn" class="form-control form-control-sm">
                             </div>
-                            <div class="col-md-4">
-                                <label class="form-label small fw-semibold">Unit</label>
-                                <input type="text" name="unit" id="erpQpUnit" class="form-control form-control-sm" value="Pcs" placeholder="Pcs / Kg / Mtr">
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Unit (e.g., Pcs, Kg)</label>
+                                <input type="text" name="unit" id="erpQpUnit" class="form-control form-control-sm" placeholder="Pcs">
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label class="form-label small fw-semibold">Selling Price (₹)</label>
-                                <input type="number" name="selling_price" id="erpQpPrice" class="form-control form-control-sm" step="any" min="0" value="0">
+                                <input type="number" name="selling_price" id="erpQpPrice" class="form-control form-control-sm" step="any" min="0" value="0.00">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold">Default Tax (GST)</label>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Default Tax</label>
                                 <select name="tax_id" id="erpQpTax" class="form-select form-select-sm">
-                                    <option value="">No Tax (0%)</option>
+                                    <option value="">No Tax</option>
                                 </select>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold">Barcode (Optional)</label>
-                                <input type="text" name="barcode" id="erpQpBarcode" class="form-control form-control-sm" placeholder="Scan or enter barcode">
+                            <div class="col-md-12">
+                                <label class="form-label small fw-semibold">Status</label>
+                                <select name="status" id="erpQpStatus" class="form-select form-select-sm">
+                                    <option value="active" selected>Active</option>
+                                    <option value="inactive">Inactive</option>
+                                </select>
                             </div>
-                            <div class="col-12">
-                                <label class="form-label small fw-semibold">Description (Optional)</label>
-                                <textarea name="description" id="erpQpDesc" class="form-control form-control-sm" rows="2"></textarea>
+                            <div class="col-md-12">
+                                <label class="form-label small fw-semibold">Description</label>
+                                <textarea name="description" id="erpQpDesc" class="form-control form-control-sm" rows="3"></textarea>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label small fw-semibold">Common Product Images (Thumbnails)</label>
+                                <input type="file" name="product_images[]" id="erpQpImages" class="form-control form-control-sm" multiple accept="image/*">
+                                <small class="text-muted">You can select multiple images.</small>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer py-2">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
                         <button type="submit" class="btn btn-primary btn-sm" id="erpQpSubmitBtn">
-                            <i class="fas fa-save me-1"></i> Save Product &amp; Select
+                            <i class="fas fa-save me-1"></i> Save Product
                         </button>
                     </div>
                 </form>
@@ -1812,7 +1824,7 @@
                     })
                     .finally(() => {
                         qpBtn.disabled = false;
-                        qpBtn.innerHTML = '<i class="fas fa-save me-1"></i> Save Product &amp; Select';
+                        qpBtn.innerHTML = '<i class="fas fa-save me-1"></i> Save Product';
                     });
                 });
             }

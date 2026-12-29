@@ -1748,13 +1748,14 @@ body.is-mobile-device .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.si
     border-radius: 0.45rem !important;
 }
 
-/* View Page Header Action Buttons — Solid Dark/Vivid BG + Crisp White Text (No Transparent BG) */
+/* View Page Header Action Buttons — Distinct Solid BG per Action + Crisp White Text (No Transparent BG) */
 .card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link) {
-    background-color: #1e293b !important;
+    background-color: #334155 !important;
     border-color: rgba(255, 255, 255, 0.22) !important;
     color: #ffffff !important;
     font-weight: 600;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transition: filter 0.15s ease, transform 0.1s ease;
 }
 .card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link) i,
 .card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link) span {
@@ -1762,52 +1763,81 @@ body.is-mobile-device .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.si
 }
 .card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link):hover,
 .card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link):focus {
-    background-color: #0f172a !important;
+    filter: brightness(0.88);
     color: #ffffff !important;
-    border-color: rgba(255, 255, 255, 0.4) !important;
+    border-color: rgba(255, 255, 255, 0.45) !important;
+}
+/* Semantic base colors */
+.card-header .card-tools .btn.btn-primary,
+.card-header .card-tools .btn.btn-outline-primary {
+    background-color: #1d4ed8 !important;
+    border-color: #1e40af !important;
 }
 .card-header .card-tools .btn.btn-info,
 .card-header .card-tools .btn.btn-outline-info {
     background-color: #0284c7 !important;
     border-color: #0369a1 !important;
 }
-.card-header .card-tools .btn.btn-info:hover,
-.card-header .card-tools .btn.btn-outline-info:hover {
-    background-color: #0369a1 !important;
-}
 .card-header .card-tools .btn.btn-success,
 .card-header .card-tools .btn.btn-outline-success {
     background-color: #15803d !important;
     border-color: #166534 !important;
 }
-.card-header .card-tools .btn.btn-success:hover,
-.card-header .card-tools .btn.btn-outline-success:hover {
-    background-color: #166534 !important;
-}
 .card-header .card-tools .btn.btn-warning,
 .card-header .card-tools .btn.btn-outline-warning {
-    background-color: #b45309 !important;
-    border-color: #92400e !important;
-}
-.card-header .card-tools .btn.btn-warning:hover,
-.card-header .card-tools .btn.btn-outline-warning:hover {
-    background-color: #92400e !important;
+    background-color: #d97706 !important;
+    border-color: #b45309 !important;
 }
 .card-header .card-tools .btn.btn-danger,
 .card-header .card-tools .btn.btn-outline-danger {
-    background-color: #b91c1c !important;
-    border-color: #991b1b !important;
+    background-color: #dc2626 !important;
+    border-color: #b91c1c !important;
 }
-.card-header .card-tools .btn.btn-danger:hover,
-.card-header .card-tools .btn.btn-outline-danger:hover {
-    background-color: #991b1b !important;
+.card-header .card-tools .btn.btn-secondary,
+.card-header .card-tools .btn.btn-outline-secondary {
+    background-color: #4f46e5 !important;
+    border-color: #4338ca !important;
 }
-.card-header .card-tools .btn.btn-primary,
-.card-header .card-tools .btn.btn-outline-primary {
-    background-color: #1d4ed8 !important;
-    border-color: #1e40af !important;
+/* Distinct action-specific colors so neighboring buttons never share the same background */
+.card-header .card-tools a.btn[href*="mode=single"],
+.card-header .card-tools a.btn[title*="Split"] {
+    background-color: #334155 !important;
+    border-color: #1e293b !important;
 }
-.card-header .card-tools .btn.btn-primary:hover,
-.card-header .card-tools .btn.btn-outline-primary:hover {
-    background-color: #1e40af !important;
+.card-header .card-tools a.btn[href*="/clone/"] {
+    background-color: #4f46e5 !important;
+    border-color: #4338ca !important;
+}
+.card-header .card-tools a.btn[href*="sales_returns"],
+.card-header .card-tools a.btn[href*="vendor_credits"] {
+    background-color: #7c3aed !important;
+    border-color: #6d28d9 !important;
+}
+.card-header .card-tools a.btn[href*="eway_bills"] {
+    background-color: #0e7490 !important;
+    border-color: #155e75 !important;
+}
+.card-header .card-tools form[action*="pull-ewaybill"] .btn {
+    background-color: #2563eb !important;
+    border-color: #1d4ed8 !important;
+}
+.card-header .card-tools form[action*="send-whatsapp-invoice"] .btn {
+    background-color: #16a34a !important;
+    border-color: #15803d !important;
+}
+.card-header .card-tools form[action*="send-whatsapp-dispatch"] .btn {
+    background-color: #0d9488 !important;
+    border-color: #0f766e !important;
+}
+.card-header .card-tools a.btn[href*="convert-so"] {
+    background-color: #6366f1 !important;
+    border-color: #4f46e5 !important;
+}
+.card-header .card-tools a.btn[href*="convert-invoice"] {
+    background-color: #059669 !important;
+    border-color: #047857 !important;
+}
+.card-header .card-tools a.btn[href*="/payment/"] {
+    background-color: #047857 !important;
+    border-color: #065f46 !important;
 }

@@ -808,7 +808,52 @@
             if (shareBtn) {
                 shareBtn.addEventListener('click', function() {
                     const url = (dlBtn && dlBtn.getAttribute('href')) || iframe.src;
+                    if (url && url.indexOf('/invoices/print/') !== -1) {
+                        window.openInvoiceSharePicker(url, titleEl ? titleEl.textContent : 'Invoice PDF', shareBtn);
+                        return;
+                    }
                     window.erpSharePdf(url, titleEl ? titleEl.textContent : 'Document PDF', shareBtn);
+                });
+            }
+
+            window.openInvoiceSharePicker = function(baseUrl, docTitle, triggerBtn) {
+                const pickerEl = document.getElementById('erpInvoiceShareModal');
+                if (!pickerEl) {
+                    window.erpSharePdf(baseUrl, docTitle, triggerBtn);
+                    return;
+                }
+                const cleanBase = baseUrl.split('?')[0];
+                pickerEl.dataset.baseUrl = cleanBase;
+                pickerEl.dataset.docTitle = docTitle || 'Invoice PDF';
+                const errEl = document.getElementById('erpInvShareErr');
+                if (errEl) errEl.classList.add('d-none');
+                const chkOrig = document.getElementById('erpInvShareOriginal');
+                const chkTrans = document.getElementById('erpInvShareTransporter');
+                const chkEwb = document.getElementById('erpInvShareEwaybill');
+                if (chkOrig) chkOrig.checked = true;
+                if (chkTrans) chkTrans.checked = true;
+                if (chkEwb) chkEwb.checked = true;
+                bootstrap.Modal.getOrCreateInstance(pickerEl).show();
+            };
+
+            const confirmInvShareBtn = document.getElementById('erpInvoiceShareConfirmBtn');
+            if (confirmInvShareBtn) {
+                confirmInvShareBtn.addEventListener('click', function() {
+                    const pickerEl = document.getElementById('erpInvoiceShareModal');
+                    const orig = document.getElementById('erpInvShareOriginal')?.checked ? '1' : '0';
+                    const trans = document.getElementById('erpInvShareTransporter')?.checked ? '1' : '0';
+                    const ewb = document.getElementById('erpInvShareEwaybill')?.checked ? '1' : '0';
+                    const errEl = document.getElementById('erpInvShareErr');
+                    if (orig === '0' && trans === '0' && ewb === '0') {
+                        if (errEl) errEl.classList.remove('d-none');
+                        return;
+                    }
+                    if (errEl) errEl.classList.add('d-none');
+                    const base = pickerEl.dataset.baseUrl || '';
+                    const title = pickerEl.dataset.docTitle || 'Invoice PDF';
+                    const finalUrl = `${base}?pdf=1&original=${orig}&transporter=${trans}&ewaybill=${ewb}&download=1`;
+                    bootstrap.Modal.getOrCreateInstance(pickerEl).hide();
+                    window.erpSharePdf(finalUrl, title, confirmInvShareBtn);
                 });
             }
 
@@ -832,10 +877,12 @@
                         ev.preventDefault();
                         ev.stopPropagation();
                         const isInv = href.indexOf('/invoices/print/') !== -1;
-                        const dlUrl = isInv
-                            ? href + (href.indexOf('?') === -1 ? '?' : '&') + 'pdf=1&original=1&transporter=1&ewaybill=1&download=1'
-                            : href + (href.indexOf('?') === -1 ? '?' : '&') + 'download=1';
                         const docTitle = link.getAttribute('title') || (link.textContent || 'Document').trim() || 'Document PDF';
+                        if (isInv) {
+                            window.openInvoiceSharePicker(href, docTitle, sBtn);
+                            return;
+                        }
+                        const dlUrl = href + (href.indexOf('?') === -1 ? '?' : '&') + 'download=1';
                         window.erpSharePdf(dlUrl, docTitle, sBtn);
                     });
                     link.insertAdjacentElement('afterend', sBtn);
@@ -905,6 +952,42 @@
             });
         })();
     </script>
+
+    <!-- Invoice Share Document Picker Modal -->
+    <div class="modal fade" id="erpInvoiceShareModal" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content shadow border-0">
+                <div class="modal-header bg-success text-white py-2">
+                    <h6 class="modal-title fw-bold mb-0"><i class="fas fa-share-alt me-2"></i>Select Documents to Share</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="small text-muted mb-2">Choose which copies/documents to include in the shared PDF:</div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="erpInvShareOriginal" checked>
+                        <label class="form-check-label fw-semibold" for="erpInvShareOriginal">Original for Recipient (Invoice)</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="erpInvShareTransporter" checked>
+                        <label class="form-check-label fw-semibold" for="erpInvShareTransporter">Duplicate for Transporter</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="erpInvShareEwaybill" checked>
+                        <label class="form-check-label fw-semibold" for="erpInvShareEwaybill">e-Way Bill</label>
+                    </div>
+                    <div id="erpInvShareErr" class="text-danger small fw-semibold d-none mt-2">
+                        Please select at least one document to share.
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-success fw-semibold" id="erpInvoiceShareConfirmBtn">
+                        <i class="fas fa-share-alt me-1"></i> Share PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Global Association-Check Delete Confirmation Modal -->
     <div class="modal fade" id="erpDeleteConfirmModal" tabindex="-1" aria-hidden="true">

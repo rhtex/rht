@@ -21,31 +21,31 @@ $isBilled = !empty($po['converted_to_bill_id']) || ($po['status'] ?? '') === 'Bi
         </div>
         <div class="d-flex gap-2 flex-wrap">
             <a href="<?= site_url('purchase_orders') ?>" class="btn btn-sm btn-outline-secondary">
-                <i class="fas fa-arrow-left me-1"></i> Back
+                <i class="fas fa-arrow-left me-1"></i> <?= lang('App.back') ?>
             </a>
             <?php if (!$isBilled && ($po['status'] ?? '') !== 'Cancelled' && can('bill.create')): ?>
                 <a href="<?= site_url('purchase_orders/convert-bill/' . $po['id']) ?>" class="btn btn-sm btn-success"
                    onclick="return confirm('Convert this Purchase Order to a Draft Bill?');">
-                    <i class="fas fa-file-invoice-dollar me-1"></i> Convert to Bill
+                    <i class="fas fa-file-invoice-dollar me-1"></i> <?= lang('App.convert_to_bill') ?>
                 </a>
             <?php elseif (!empty($po['converted_to_bill_id'])): ?>
                 <a href="<?= site_url('bills/view/' . $po['converted_to_bill_id']) ?>" class="btn btn-sm btn-success">
-                    <i class="fas fa-file-invoice-dollar me-1"></i> View Bill <?= !empty($po['converted_bill_number']) ? '(' . esc($po['converted_bill_number']) . ')' : '' ?>
+                    <i class="fas fa-file-invoice-dollar me-1"></i> <?= lang('App.view') ?> <?= lang('App.bills') ?> <?= !empty($po['converted_bill_number']) ? '(' . esc($po['converted_bill_number']) . ')' : '' ?>
                 </a>
             <?php endif; ?>
             <?php if (!$isBilled && can('purchase_order.edit')): ?>
                 <a href="<?= site_url('purchase_orders/edit/' . $po['id']) ?>" class="btn btn-sm btn-warning">
-                    <i class="fas fa-edit me-1"></i> Edit
+                    <i class="fas fa-edit me-1"></i> <?= lang('App.edit') ?>
                 </a>
             <?php endif; ?>
             <a href="<?= site_url('purchase_orders/print/' . $po['id']) ?>" target="_blank" class="btn btn-sm btn-info text-white">
-                <i class="fas fa-print me-1"></i> Print
+                <i class="fas fa-print me-1"></i> <?= lang('App.print_pdf') ?>
             </a>
             <?php if (can('purchase_order.delete')): ?>
                 <button type="button" class="btn btn-sm btn-danger"
                         data-erp-delete-check="<?= site_url('purchase_orders/delete-check/' . $po['id']) ?>"
                         data-erp-delete-url="<?= site_url('purchase_orders/delete/' . $po['id']) ?>">
-                    <i class="fas fa-trash me-1"></i> Delete
+                    <i class="fas fa-trash me-1"></i> <?= lang('App.delete') ?>
                 </button>
             <?php endif; ?>
         </div>

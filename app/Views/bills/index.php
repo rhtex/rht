@@ -5,20 +5,20 @@
 <?= $this->section('header') ?>
 <div class="row mb-3 align-items-center">
     <div class="col-sm-6">
-        <h1 class="m-0"><i class="fas fa-file-invoice-dollar text-primary me-2"></i>Purchase Bills</h1>
+        <h1 class="m-0"><i class="fas fa-file-invoice-dollar text-primary me-2"></i><?= lang('App.bills') ?></h1>
     </div>
     <div class="col-sm-6 text-end">
         <div class="d-inline-flex gap-2 align-items-center">
             <!-- View Mode Toggle: Split View vs Full List View -->
             <button type="button" id="btnToggleSplit" class="btn btn-sm btn-outline-primary fw-semibold shadow-sm" title="Toggle between Split View and Full View">
-                <i class="fas fa-expand me-1" id="splitToggleIcon"></i> <span id="splitToggleText">Full View</span>
+                <i class="fas fa-expand me-1" id="splitToggleIcon"></i> <span id="splitToggleText"><?= lang('App.full_page_view') ?></span>
             </button>
-            <a href="<?= site_url('bills') ?>" class="btn btn-sm btn-outline-secondary" title="Refresh List">
-                <i class="fas fa-sync-alt me-1"></i> Refresh
+            <a href="<?= site_url('bills') ?>" class="btn btn-sm btn-outline-secondary" title="<?= esc(lang('App.refresh')) ?>">
+                <i class="fas fa-sync-alt me-1"></i> <?= lang('App.refresh') ?>
             </a>
             <?php if (can('bill.create')): ?>
             <a href="<?= site_url('bills/create') ?>" class="btn btn-sm btn-primary">
-                <i class="fas fa-plus me-1"></i> New Bill
+                <i class="fas fa-plus me-1"></i> <?= lang('App.create_new') ?>
             </a>
             <?php endif; ?>
         </div>
@@ -81,10 +81,10 @@
 <!-- Filter Card -->
 <div class="card card-outline card-primary mb-3 shadow-sm">
     <div class="card-header py-2 d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false">
-        <h3 class="card-title fw-bold m-0"><i class="fas fa-filter me-1 text-primary"></i> Filter Bills</h3>
+        <h3 class="card-title fw-bold m-0"><i class="fas fa-filter me-1 text-primary"></i> <?= lang('App.filter') ?></h3>
         <?php if (!empty(array_filter($filters ?? []))): ?>
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 small">
-                <i class="fas fa-check-circle me-1"></i>Filters Active
+                <i class="fas fa-check-circle me-1"></i><?= lang('App.filters_active') ?>
             </span>
         <?php endif; ?>
         <div class="card-tools ms-auto">
@@ -97,16 +97,16 @@
     <div class="card-body py-3">
         <form method="get" class="row g-2 align-items-end" id="billFilterForm">
             <div class="col-xl-2 col-md-3 col-sm-6">
-                <label class="form-label small fw-semibold text-muted mb-1">Bill #</label>
+                <label class="form-label small fw-semibold text-muted mb-1"><?= lang('App.bills') ?> #</label>
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-light"><i class="fas fa-hashtag text-muted"></i></span>
-                    <input type="text" name="bill_number" class="form-control" placeholder="Search Bill #" value="<?= esc($filters['bill_number'] ?? '') ?>">
+                    <input type="text" name="bill_number" class="form-control" placeholder="<?= esc(lang('App.search_placeholder')) ?>" value="<?= esc($filters['bill_number'] ?? '') ?>">
                 </div>
             </div>
             <div class="col-xl-2 col-md-3 col-sm-6">
-                <label class="form-label small fw-semibold text-muted mb-1">Vendor</label>
+                <label class="form-label small fw-semibold text-muted mb-1"><?= lang('App.vendors') ?></label>
                 <select name="vendor_id" class="form-select form-select-sm select2">
-                    <option value="">All Vendors</option>
+                    <option value=""><?= lang('App.all_vendors') ?></option>
                     <?php foreach ($vendors as $vendor): ?>
                         <option value="<?= $vendor['id'] ?>" <?= (isset($filters['vendor_id']) && $filters['vendor_id'] == $vendor['id']) ? 'selected' : '' ?>>
                             <?= esc($vendor['name']) ?>
@@ -115,9 +115,9 @@
                 </select>
             </div>
             <div class="col-xl-2 col-md-3 col-sm-6">
-                <label class="form-label small fw-semibold text-muted mb-1">Status</label>
+                <label class="form-label small fw-semibold text-muted mb-1"><?= lang('App.status') ?></label>
                 <select name="status" class="form-select form-select-sm">
-                    <option value="">All Statuses</option>
+                    <option value=""><?= lang('App.all_statuses') ?></option>
                     <option value="Unpaid" <?= (isset($filters['status']) && $filters['status'] == 'Unpaid') ? 'selected' : '' ?>>Unpaid (Open / Partial / Overdue)</option>
                     <option value="DueToday" <?= (isset($filters['status']) && $filters['status'] == 'DueToday') ? 'selected' : '' ?>>Due Today</option>
                     <option value="DueWithin30" <?= (isset($filters['status']) && $filters['status'] == 'DueWithin30') ? 'selected' : '' ?>>Due Within 30 Days</option>
@@ -130,11 +130,11 @@
                 </select>
             </div>
             <div class="col-xl-2 col-md-3 col-sm-6">
-                <label class="form-label small fw-semibold text-muted mb-1">From Date</label>
+                <label class="form-label small fw-semibold text-muted mb-1"><?= lang('App.from_date') ?></label>
                 <input type="date" name="date_from" class="form-control form-control-sm" value="<?= esc($filters['date_from'] ?? '') ?>">
             </div>
             <div class="col-xl-2 col-md-3 col-sm-6">
-                <label class="form-label small fw-semibold text-muted mb-1">To Date</label>
+                <label class="form-label small fw-semibold text-muted mb-1"><?= lang('App.to_date') ?></label>
                 <input type="date" name="date_to" class="form-control form-control-sm" value="<?= esc($filters['date_to'] ?? '') ?>">
             </div>
             <div class="col-xl-2 col-md-3 col-sm-6 d-flex gap-2">

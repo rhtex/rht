@@ -4,12 +4,14 @@
 <div class="container-fluid">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h1 class="h3 mb-0 fw-bold text-dark"><i class="fas fa-hourglass-half text-warning me-2"></i><?= esc($title) ?></h1>
-            <small class="text-muted">Record purchase payment or transaction waiting for supporting data</small>
+            <h1 class="h3 mb-0 fw-bold text-dark"><i class="fas fa-hourglass-half text-warning me-2"></i><?= lang('App.suspense') ?></h1>
+            <small class="text-muted"><?= lang('App.pending_suspense') ?></small>
         </div>
-        <a href="<?= site_url('suspense') ?>" class="btn btn-sm btn-outline-secondary">
-            <i class="fas fa-arrow-left me-1"></i> Back to List
-        </a>
+        <div class="d-flex gap-2">
+            <a href="<?= site_url('suspense') ?>" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i> <?= lang('App.back_to_list') ?>
+            </a>
+        </div>
     </div>
 
     <div class="card shadow-sm border-0">
@@ -20,22 +22,22 @@
 
                 <div class="row g-3">
                     <div class="col-md-3 col-sm-6">
-                        <label class="form-label fw-semibold">Suspense # <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold"><?= lang('App.suspense') ?> # <span class="text-danger">*</span></label>
                         <input type="text" name="suspense_number" class="form-control fw-bold"
                                value="<?= esc(old('suspense_number', $suspense['suspense_number'] ?? $suspense_number)) ?>" required>
                     </div>
                     <div class="col-md-3 col-sm-6">
-                        <label class="form-label fw-semibold">Transaction Date <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold"><?= lang('App.transaction_date') ?> <span class="text-danger">*</span></label>
                         <input type="date" name="transaction_date" class="form-control"
                                value="<?= esc(old('transaction_date', $suspense['transaction_date'] ?? date('Y-m-d'))) ?>" required>
                     </div>
                     <div class="col-md-3 col-sm-6">
-                        <label class="form-label fw-semibold">Amount (₹) <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold"><?= lang('App.amount') ?> (₹) <span class="text-danger">*</span></label>
                         <input type="number" step="0.01" min="0.01" name="amount" class="form-control fw-bold"
                                value="<?= esc(old('amount', $suspense['amount'] ?? '')) ?>" placeholder="0.00" required>
                     </div>
                     <div class="col-md-3 col-sm-6">
-                        <label class="form-label fw-semibold">Status</label>
+                        <label class="form-label fw-semibold"><?= lang('App.status') ?></label>
                         <?php $curStatus = old('status', $suspense['status'] ?? 'Waiting for Data'); ?>
                         <select name="status" class="form-select">
                             <?php foreach (\App\Controllers\SuspenseController::STATUSES as $st): ?>
@@ -45,10 +47,10 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Vendor (Optional if unknown yet)</label>
+                        <label class="form-label fw-semibold"><?= lang('App.vendors') ?></label>
                         <?php $curVendor = old('vendor_id', $suspense['vendor_id'] ?? ''); ?>
                         <select name="vendor_id" class="form-select select2">
-                            <option value="">-- Select Vendor (if known) --</option>
+                            <option value=""><?= lang('App.select_vendor') ?></option>
                             <?php foreach ($vendors as $v): ?>
                                 <option value="<?= $v['id'] ?>" <?= (string) $curVendor === (string) $v['id'] ? 'selected' : '' ?>>
                                     <?= esc($v['name']) ?>
@@ -57,14 +59,14 @@
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Party / Payee Name (Required if no Vendor selected)</label>
+                        <label class="form-label fw-semibold"><?= lang('App.party_payee_name') ?></label>
                         <input type="text" name="party_name" class="form-control"
                                value="<?= esc(old('party_name', $suspense['party_name'] ?? '')) ?>"
                                placeholder="Enter payee / party name as on bank statement or slip">
                     </div>
 
                     <div class="col-md-4 col-sm-6">
-                        <label class="form-label fw-semibold">Payment Mode</label>
+                        <label class="form-label fw-semibold"><?= lang('App.payment_mode') ?></label>
                         <?php $curMode = old('payment_mode', $suspense['payment_mode'] ?? 'Bank Transfer'); ?>
                         <select name="payment_mode" class="form-select">
                             <option value="">-- Select Mode --</option>
@@ -74,7 +76,7 @@
                         </select>
                     </div>
                     <div class="col-md-4 col-sm-6">
-                        <label class="form-label fw-semibold">Bank Account</label>
+                        <label class="form-label fw-semibold"><?= lang('App.bank_account') ?></label>
                         <?php $curBank = old('bank_account_id', $suspense['bank_account_id'] ?? ''); ?>
                         <select name="bank_account_id" class="form-select select2">
                             <option value="">-- Select Bank Account --</option>
@@ -86,14 +88,14 @@
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">UTR / Cheque / Reference #</label>
+                        <label class="form-label fw-semibold"><?= lang('App.reference_number') ?></label>
                         <input type="text" name="reference_no" class="form-control"
                                value="<?= esc(old('reference_no', $suspense['reference_no'] ?? '')) ?>"
                                placeholder="UTR / Cheque / Transaction Ref">
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Waiting For</label>
+                        <label class="form-label fw-semibold"><?= lang('App.waiting_for') ?></label>
                         <?php
                         $curWaitRaw = old('waiting_for', $suspense['waiting_for'] ?? 'Vendor Bill / Tax Invoice');
                         $knownWaitOptions = \App\Controllers\SuspenseController::WAITING_FOR_OPTIONS;
@@ -114,13 +116,13 @@
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Expected Resolution Date</label>
+                        <label class="form-label fw-semibold"><?= lang('App.expected_resolution_date') ?></label>
                         <input type="date" name="expected_date" class="form-control"
                                value="<?= esc(old('expected_date', $suspense['expected_date'] ?? '')) ?>">
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Attachment / Payment Slip (PDF, JPG, PNG, WEBP)</label>
+                        <label class="form-label fw-semibold"><?= lang('App.attachment_slip') ?> (PDF, JPG, PNG, WEBP)</label>
                         <input type="file" name="attachment" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.webp">
                         <?php if (!empty($suspense['attachment'])): ?>
                             <div class="mt-1 small">
@@ -129,15 +131,15 @@
                         <?php endif; ?>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Notes / Details Pending</label>
+                        <label class="form-label fw-semibold"><?= lang('App.pending_remarks') ?></label>
                         <textarea name="notes" rows="2" class="form-control" placeholder="Describe what details are pending or follow-up remarks..."><?= esc(old('notes', $suspense['notes'] ?? '')) ?></textarea>
                     </div>
                 </div>
 
                 <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-                    <a href="<?= site_url('suspense') ?>" class="btn btn-light border">Cancel</a>
+                    <a href="<?= site_url('suspense') ?>" class="btn btn-light border"><?= lang('App.cancel') ?></a>
                     <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-save me-1"></i> <?= $suspense ? 'Update Suspense Transaction' : 'Save Suspense Transaction' ?>
+                        <i class="fas fa-save me-1"></i> <?= $suspense ? lang('App.update_suspense') : lang('App.save_suspense') ?>
                     </button>
                 </div>
             </form>

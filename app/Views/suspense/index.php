@@ -4,13 +4,13 @@
 <div class="container-fluid">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h1 class="h3 mb-0 fw-bold text-dark"><i class="fas fa-hourglass-half text-warning me-2"></i><?= esc($title) ?></h1>
-            <small class="text-muted">Record and track purchase transactions waiting for bills, vendor details, or confirmations</small>
+            <h1 class="h3 mb-0 fw-bold text-dark"><i class="fas fa-hourglass-half text-warning me-2"></i><?= lang('App.suspense') ?></h1>
+            <small class="text-muted"><?= lang('App.pending_suspense') ?></small>
         </div>
         <div class="d-flex gap-2">
             <?php if (can('suspense.create')): ?>
                 <a href="<?= site_url('suspense/create') ?>" class="btn btn-primary btn-sm">
-                    <i class="fas fa-plus me-1"></i> New Suspense Transaction
+                    <i class="fas fa-plus me-1"></i> <?= lang('App.new_suspense') ?>
                 </a>
             <?php endif; ?>
         </div>
@@ -61,39 +61,39 @@
         <div class="card-body py-2">
             <form method="get" action="<?= site_url('suspense') ?>" class="row g-2 align-items-end">
                 <div class="col-md-3 col-sm-6">
-                    <label class="form-label small fw-semibold mb-1">Search</label>
-                    <input type="text" name="search" class="form-control form-control-sm" value="<?= esc($filters['search'] ?? '') ?>" placeholder="Suspense #, Party, Ref #, Waiting for...">
+                    <label class="form-label small fw-semibold mb-1"><?= lang('App.search') ?></label>
+                    <input type="text" name="search" class="form-control form-control-sm" value="<?= esc($filters['search'] ?? '') ?>" placeholder="<?= esc(lang('App.search_suspense_hint')) ?>">
                 </div>
                 <div class="col-md-2 col-sm-6">
-                    <label class="form-label small fw-semibold mb-1">Status</label>
+                    <label class="form-label small fw-semibold mb-1"><?= lang('App.status') ?></label>
                     <select name="status" class="form-select form-select-sm">
-                        <option value="">All Statuses</option>
+                        <option value=""><?= lang('App.all_statuses') ?></option>
                         <?php foreach (\App\Controllers\SuspenseController::STATUSES as $st): ?>
                             <option value="<?= esc($st) ?>" <?= ($filters['status'] ?? '') === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="col-md-3 col-sm-6">
-                    <label class="form-label small fw-semibold mb-1">Vendor</label>
+                    <label class="form-label small fw-semibold mb-1"><?= lang('App.vendors') ?></label>
                     <select name="vendor_id" class="form-select form-select-sm select2">
-                        <option value="">All Vendors</option>
+                        <option value=""><?= lang('App.all_vendors') ?></option>
                         <?php foreach ($vendors as $v): ?>
                             <option value="<?= $v['id'] ?>" <?= (string) ($filters['vendor_id'] ?? '') === (string) $v['id'] ? 'selected' : '' ?>><?= esc($v['name']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="col-md-2 col-sm-6">
-                    <label class="form-label small fw-semibold mb-1">From Date</label>
+                    <label class="form-label small fw-semibold mb-1"><?= lang('App.from_date') ?></label>
                     <input type="date" name="date_from" class="form-control form-control-sm" value="<?= esc($filters['date_from'] ?? '') ?>">
                 </div>
                 <div class="col-md-2 col-sm-6 d-flex gap-1">
                     <div class="flex-grow-1">
-                        <label class="form-label small fw-semibold mb-1">To Date</label>
+                        <label class="form-label small fw-semibold mb-1"><?= lang('App.to_date') ?></label>
                         <input type="date" name="date_to" class="form-control form-control-sm" value="<?= esc($filters['date_to'] ?? '') ?>">
                     </div>
                     <div class="align-self-end d-flex gap-1">
-                        <button type="submit" class="btn btn-sm btn-primary" title="Filter"><i class="fas fa-search"></i></button>
-                        <a href="<?= site_url('suspense') ?>" class="btn btn-sm btn-outline-secondary" title="Reset"><i class="fas fa-undo"></i></a>
+                        <button type="submit" class="btn btn-sm btn-primary" title="<?= esc(lang('App.apply_filters')) ?>"><i class="fas fa-search"></i></button>
+                        <a href="<?= site_url('suspense') ?>" class="btn btn-sm btn-outline-secondary" title="<?= esc(lang('App.reset_filters')) ?>"><i class="fas fa-undo"></i></a>
                     </div>
                 </div>
             </form>
@@ -107,14 +107,14 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>Suspense #</th>
-                            <th>Date</th>
-                            <th>Vendor / Party</th>
-                            <th>Waiting For</th>
-                            <th>Payment / Ref</th>
-                            <th class="text-end">Amount</th>
-                            <th>Status</th>
-                            <th class="text-end">Actions</th>
+                            <th><?= lang('App.suspense') ?> #</th>
+                            <th><?= lang('App.date') ?></th>
+                            <th><?= lang('App.vendors') ?> / <?= lang('App.party_payee_name') ?></th>
+                            <th><?= lang('App.waiting_for') ?></th>
+                            <th><?= lang('App.payment_mode') ?> / <?= lang('App.reference_number') ?></th>
+                            <th class="text-end"><?= lang('App.amount') ?></th>
+                            <th><?= lang('App.status') ?></th>
+                            <th class="text-end"><?= lang('App.actions') ?></th>
                         </tr>
                     </thead>
                     <tbody>

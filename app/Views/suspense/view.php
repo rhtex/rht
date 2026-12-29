@@ -18,18 +18,18 @@ $badge = $badgeMap[$suspense['status'] ?? ''] ?? 'secondary';
         </div>
         <div class="d-flex gap-2 flex-wrap">
             <a href="<?= site_url('suspense') ?>" class="btn btn-sm btn-outline-secondary">
-                <i class="fas fa-arrow-left me-1"></i> Back
+                <i class="fas fa-arrow-left me-1"></i> <?= lang('App.back') ?>
             </a>
             <?php if (can('suspense.edit')): ?>
                 <a href="<?= site_url('suspense/edit/' . $suspense['id']) ?>" class="btn btn-sm btn-warning">
-                    <i class="fas fa-edit me-1"></i> Edit
+                    <i class="fas fa-edit me-1"></i> <?= lang('App.edit') ?>
                 </a>
             <?php endif; ?>
             <?php if (can('suspense.delete')): ?>
                 <button type="button" class="btn btn-sm btn-danger"
                         data-erp-delete-check="<?= site_url('suspense/delete-check/' . $suspense['id']) ?>"
                         data-erp-delete-url="<?= site_url('suspense/delete/' . $suspense['id']) ?>">
-                    <i class="fas fa-trash me-1"></i> Delete
+                    <i class="fas fa-trash me-1"></i> <?= lang('App.delete') ?>
                 </button>
             <?php endif; ?>
         </div>
@@ -102,7 +102,7 @@ $badge = $badgeMap[$suspense['status'] ?? ''] ?? 'secondary';
             <?php if (can('suspense.edit')): ?>
             <div class="card shadow-sm border-0 mb-3">
                 <div class="card-header bg-light fw-bold">
-                    <i class="fas fa-tasks text-primary me-1"></i> Update Resolution Status
+                    <i class="fas fa-tasks text-primary me-1"></i> <?= lang('App.update_status') ?>
                 </div>
                 <div class="card-body">
                     <form action="<?= site_url('suspense/update-status/' . $suspense['id']) ?>" method="post">

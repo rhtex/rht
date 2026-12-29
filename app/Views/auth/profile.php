@@ -4,12 +4,12 @@
 <div class="container-fluid">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h1 class="h3 mb-0 fw-bold text-dark"><i class="fas fa-user-circle text-primary me-2"></i>My Profile</h1>
-            <small class="text-muted">View your account and employee details</small>
+            <h1 class="h3 mb-0 fw-bold text-dark"><i class="fas fa-user-circle text-primary me-2"></i><?= lang('App.my_profile') ?></h1>
+            <small class="text-muted"><?= lang('App.account_details') ?> &amp; <?= lang('App.employee_details') ?></small>
         </div>
         <div class="d-flex gap-2">
             <a href="<?= site_url('profile/change_password') ?>" class="btn btn-primary btn-sm">
-                <i class="fas fa-key me-1"></i> Change Password
+                <i class="fas fa-key me-1"></i> <?= lang('App.change_password') ?>
             </a>
         </div>
     </div>
@@ -19,7 +19,7 @@
         <div class="col-lg-5">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-light fw-bold d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-id-badge text-primary me-1"></i> Account Details</span>
+                    <span><i class="fas fa-id-badge text-primary me-1"></i> <?= lang('App.account_details') ?></span>
                     <span class="badge text-bg-<?= ($user['status'] ?? '') === 'active' ? 'success' : 'secondary' ?>">
                         <?= esc(ucfirst((string) ($user['status'] ?? 'active'))) ?>
                     </span>
@@ -44,25 +44,25 @@
 
                     <table class="table table-sm table-borderless mb-3">
                         <tr>
-                            <th width="40%" class="text-muted">Full Name:</th>
+                            <th width="40%" class="text-muted"><?= lang('App.name') ?>:</th>
                             <td class="fw-semibold"><?= esc($user['name'] ?? '-') ?></td>
                         </tr>
                         <tr>
-                            <th class="text-muted">Email:</th>
+                            <th class="text-muted"><?= lang('App.email') ?>:</th>
                             <td><?= esc($user['email'] ?? '-') ?></td>
                         </tr>
                         <tr>
-                            <th class="text-muted">Role:</th>
+                            <th class="text-muted"><?= lang('App.role') ?>:</th>
                             <td><?= esc($user['role_name'] ?? '-') ?></td>
                         </tr>
                         <tr>
-                            <th class="text-muted">Last Login:</th>
+                            <th class="text-muted"><?= lang('App.last_login') ?>:</th>
                             <td><?= !empty($user['last_login_at']) ? date('d/m/Y h:i A', strtotime($user['last_login_at'])) : '-' ?></td>
                         </tr>
                     </table>
 
                     <a href="<?= site_url('profile/change_password') ?>" class="btn btn-outline-primary btn-sm w-100">
-                        <i class="fas fa-key me-1"></i> Change Password
+                        <i class="fas fa-key me-1"></i> <?= lang('App.change_password') ?>
                     </a>
                 </div>
             </div>
@@ -72,7 +72,7 @@
         <div class="col-lg-7">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-light fw-bold d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-user-tie text-info me-1"></i> Employee Details</span>
+                    <span><i class="fas fa-user-tie text-info me-1"></i> <?= lang('App.employee_details') ?></span>
                     <?php if (!empty($employee)): ?>
                         <span class="badge text-bg-<?= strtolower((string) ($employee['status'] ?? 'active')) === 'active' ? 'success' : 'secondary' ?>">
                             <?= esc(ucfirst((string) ($employee['status'] ?? 'Active'))) ?>
@@ -95,33 +95,33 @@
                         ?>
                         <table class="table table-sm table-borderless mb-0">
                             <tr>
-                                <th width="35%" class="text-muted">Employee ID:</th>
+                                <th width="35%" class="text-muted"><?= lang('App.employee_id') ?>:</th>
                                 <td class="fw-semibold">#<?= (int) $employee['id'] ?></td>
                             </tr>
                             <tr>
-                                <th class="text-muted">Employee Name:</th>
+                                <th class="text-muted"><?= lang('App.employee_name') ?>:</th>
                                 <td class="fw-bold text-dark"><?= esc($empName ?: '-') ?></td>
                             </tr>
                             <?php if (!empty($employee['employee_role'])): ?>
                             <tr>
-                                <th class="text-muted">Employee Role:</th>
+                                <th class="text-muted"><?= lang('App.employee_role') ?>:</th>
                                 <td><span class="badge bg-light text-dark border"><?= esc($employee['employee_role']) ?></span></td>
                             </tr>
                             <?php endif; ?>
                             <tr>
-                                <th class="text-muted">Mobile Number:</th>
+                                <th class="text-muted"><?= lang('App.mobile_number') ?>:</th>
                                 <td><?= esc($employee['mobile_number'] ?: '-') ?></td>
                             </tr>
                             <tr>
-                                <th class="text-muted">Email:</th>
+                                <th class="text-muted"><?= lang('App.email') ?>:</th>
                                 <td><?= esc($employee['email'] ?: '-') ?></td>
                             </tr>
                             <tr>
-                                <th class="text-muted">Joining Date:</th>
+                                <th class="text-muted"><?= lang('App.joining_date') ?>:</th>
                                 <td><?= !empty($employee['joining_date']) ? date('d/m/Y', strtotime($employee['joining_date'])) : '-' ?></td>
                             </tr>
                             <tr>
-                                <th class="text-muted">Address:</th>
+                                <th class="text-muted"><?= lang('App.address') ?>:</th>
                                 <td><?= !empty($addrParts) ? esc(implode(', ', $addrParts)) : '-' ?></td>
                             </tr>
                             <?php if (!empty($employee['guardian_first_name']) || !empty($employee['guardian_mobile_number'])): ?>

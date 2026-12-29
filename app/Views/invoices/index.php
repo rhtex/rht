@@ -5,20 +5,20 @@
 <?= $this->section('header') ?>
 <div class="row mb-3 align-items-center">
     <div class="col-sm-6">
-        <h1 class="m-0"><i class="fas fa-file-invoice-dollar text-primary me-2"></i>Invoices</h1>
+        <h1 class="m-0"><i class="fas fa-file-invoice-dollar text-primary me-2"></i><?= lang('App.invoices') ?></h1>
     </div>
     <div class="col-sm-6 text-end">
         <div class="d-inline-flex gap-2 align-items-center">
             <!-- View Mode Toggle: Split View vs Full List View -->
             <button type="button" id="btnToggleSplit" class="btn btn-sm btn-outline-primary fw-semibold shadow-sm" title="Toggle between Split View and Full View">
-                <i class="fas fa-expand me-1" id="splitToggleIcon"></i> <span id="splitToggleText">Full View</span>
+                <i class="fas fa-expand me-1" id="splitToggleIcon"></i> <span id="splitToggleText"><?= lang('App.full_page_view') ?></span>
             </button>
-            <a href="<?= site_url('invoices') ?>" class="btn btn-sm btn-outline-secondary" title="Refresh List">
-                <i class="fas fa-sync-alt me-1"></i> Refresh
+            <a href="<?= site_url('invoices') ?>" class="btn btn-sm btn-outline-secondary" title="<?= esc(lang('App.refresh')) ?>">
+                <i class="fas fa-sync-alt me-1"></i> <?= lang('App.refresh') ?>
             </a>
             <?php if (can('invoice.create')): ?>
             <a href="<?= site_url('invoices/create') ?>" class="btn btn-sm btn-primary">
-                <i class="fas fa-plus me-1"></i> New Invoice
+                <i class="fas fa-plus me-1"></i> <?= lang('App.create_new') ?>
             </a>
             <?php endif; ?>
         </div>
@@ -77,7 +77,7 @@
 <!-- Filter Card -->
 <div class="card card-outline card-primary mb-3 shadow-sm">
     <div class="card-header py-2 text-white d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false">
-        <h3 class="card-title fw-bold mb-0"><i class="fas fa-filter me-1"></i> Filter Invoices</h3>
+        <h3 class="card-title fw-bold mb-0"><i class="fas fa-filter me-1"></i> <?= lang('App.filter') ?></h3>
         <div class="card-tools ms-auto">
             <button type="button" class="btn btn-tool" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-label="Toggle Filters">
                 <i class="fas fa-plus filter-toggle-icon"></i>
@@ -88,13 +88,13 @@
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end" id="invoiceFilterForm">
             <div class="col-lg-2 col-md-4 col-sm-6">
-                <label class="form-label">Invoice #</label>
-                <input type="text" name="invoice_number" id="filter_invoice_number" class="form-control" placeholder="Search Invoice #" value="<?= esc($filters['invoice_number'] ?? '') ?>">
+                <label class="form-label"><?= lang('App.invoices') ?> #</label>
+                <input type="text" name="invoice_number" id="filter_invoice_number" class="form-control" placeholder="<?= esc(lang('App.search_placeholder')) ?>" value="<?= esc($filters['invoice_number'] ?? '') ?>">
             </div>
             <div class="col-lg-3 col-md-4 col-sm-6">
-                <label class="form-label">Customer</label>
+                <label class="form-label"><?= lang('App.customers') ?></label>
                 <select name="customer_id" id="filter_customer_id" class="form-select select2">
-                    <option value="">All Customers</option>
+                    <option value=""><?= lang('App.all_customers') ?></option>
                     <?php foreach ($customers as $customer): ?>
                         <option value="<?= $customer['id'] ?>" <?= (isset($filters['customer_id']) && $filters['customer_id'] == $customer['id']) ? 'selected' : '' ?>>
                             <?= esc($customer['name']) ?>
@@ -103,9 +103,9 @@
                 </select>
             </div>
             <div class="col-lg-2 col-md-4 col-sm-6">
-                <label class="form-label">Status</label>
+                <label class="form-label"><?= lang('App.status') ?></label>
                 <select name="status" id="filter_status" class="form-select">
-                    <option value="">All Statuses</option>
+                    <option value=""><?= lang('App.all_statuses') ?></option>
                     <option value="Unpaid" <?= (isset($filters['status']) && $filters['status'] == 'Unpaid') ? 'selected' : '' ?>>Unpaid (Open / Partial / Overdue)</option>
                     <option value="Draft" <?= (isset($filters['status']) && $filters['status'] == 'Draft') ? 'selected' : '' ?>>Draft</option>
                     <option value="Open" <?= (isset($filters['status']) && $filters['status'] == 'Open') ? 'selected' : '' ?>>Open</option>
@@ -116,16 +116,16 @@
                 </select>
             </div>
             <div class="col-lg-2 col-md-4 col-sm-6">
-                <label class="form-label">From Date</label>
+                <label class="form-label"><?= lang('App.from_date') ?></label>
                 <input type="date" name="date_from" id="filter_date_from" class="form-control" value="<?= esc($filters['date_from'] ?? '') ?>">
             </div>
             <div class="col-lg-2 col-md-4 col-sm-6">
-                <label class="form-label">To Date</label>
+                <label class="form-label"><?= lang('App.to_date') ?></label>
                 <input type="date" name="date_to" id="filter_date_to" class="form-control" value="<?= esc($filters['date_to'] ?? '') ?>">
             </div>
             <div class="col-lg-1 col-md-4 col-12 d-flex gap-1">
-                <button type="submit" class="btn btn-primary w-100" title="Apply Filters"><i class="fas fa-search"></i></button>
-                <a href="<?= site_url('invoices') ?>" class="btn btn-outline-secondary" title="Reset Filters"><i class="fas fa-undo"></i></a>
+                <button type="submit" class="btn btn-primary w-100" title="<?= esc(lang('App.apply_filters')) ?>"><i class="fas fa-search"></i></button>
+                <a href="<?= site_url('invoices') ?>" class="btn btn-outline-secondary" title="<?= esc(lang('App.reset_filters')) ?>"><i class="fas fa-undo"></i></a>
             </div>
         </form>
     </div>

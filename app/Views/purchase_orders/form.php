@@ -12,9 +12,9 @@ $existingItems = $po['items'] ?? [];
         </div>
         <div class="col-sm-6 d-none d-sm-block">
             <ol class="breadcrumb float-sm-end mb-0">
-                <li class="breadcrumb-item"><a href="<?= base_url('dashboard') ?>">Home</a></li>
-                <li class="breadcrumb-item"><a href="<?= base_url('purchase_orders') ?>">Purchase Orders</a></li>
-                <li class="breadcrumb-item active"><?= $po ? 'Edit' : 'Create' ?></li>
+                <li class="breadcrumb-item"><a href="<?= base_url('dashboard') ?>"><?= lang('App.home') ?></a></li>
+                <li class="breadcrumb-item"><a href="<?= base_url('purchase_orders') ?>"><?= lang('App.purchase_orders') ?></a></li>
+                <li class="breadcrumb-item active"><?= $po ? lang('App.edit') : lang('App.create_new') ?></li>
             </ol>
         </div>
     </div>
@@ -76,16 +76,16 @@ $existingItems = $po['items'] ?? [];
             <!-- LEFT: Vendor Details -->
             <div class="col-lg-6 border-bottom border-bottom-lg-0 border-end-lg border-secondary-subtle p-3">
                 <div class="d-flex justify-content-between align-items-center rounded-2 px-3 py-2 mb-3 text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
-                    <h6 class="fw-bold mb-0 text-uppercase"><i class="fas fa-truck me-1"></i> Vendor Details</h6>
+                    <h6 class="fw-bold mb-0 text-uppercase"><i class="fas fa-truck me-1"></i> <?= lang('App.vendors') ?></h6>
                     <span id="taxModeIndicator" class="badge bg-light text-dark">
                         <span id="taxModeText"><?= !empty($po['is_inter_state']) ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)' ?></span>
                     </span>
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Select Vendor <span class="text-danger">*</span></label>
+                    <label class="form-label"><?= lang('App.vendors') ?> <span class="text-danger">*</span></label>
                     <select name="vendor_id" id="vendorSelect" class="form-select select2" required>
-                        <option value="">-- Search Vendor --</option>
+                        <option value=""><?= lang('App.select_vendor') ?></option>
                         <?php $selectedVendId = old('vendor_id', $po['vendor_id'] ?? ''); ?>
                         <?php foreach ($vendors as $v): ?>
                             <?php $vState = strtolower(trim((string) ($v['state_name'] ?? ''))); ?>
@@ -123,17 +123,17 @@ $existingItems = $po['items'] ?? [];
                                value="<?= esc(old('purchase_order_number', $po['purchase_order_number'] ?? $po_number)) ?>" required>
                     </div>
                     <div class="col-sm-6">
-                        <label class="form-label">Order Date <span class="text-danger">*</span></label>
+                        <label class="form-label"><?= lang('App.order_date') ?> <span class="text-danger">*</span></label>
                         <input type="date" name="order_date" class="form-control"
                                value="<?= esc(old('order_date', $po['order_date'] ?? date('Y-m-d'))) ?>" required>
                     </div>
                     <div class="col-sm-6">
-                        <label class="form-label">Expected Delivery Date</label>
+                        <label class="form-label"><?= lang('App.expected_delivery') ?></label>
                         <input type="date" name="delivery_date" class="form-control"
                                value="<?= esc(old('delivery_date', $po['delivery_date'] ?? date('Y-m-d', strtotime('+7 days')))) ?>">
                     </div>
                     <div class="col-sm-6">
-                        <label class="form-label">Status</label>
+                        <label class="form-label"><?= lang('App.status') ?></label>
                         <?php $curStatus = old('status', $po['status'] ?? 'Draft'); ?>
                         <select name="status" class="form-select">
                             <?php foreach (\App\Controllers\PurchaseOrderController::MANUAL_STATUSES as $st): ?>
@@ -152,16 +152,16 @@ $existingItems = $po['items'] ?? [];
 
         <!-- BARCODE & QUICK SCANNER -->
         <div class="d-flex flex-wrap align-items-center gap-2 position-relative text-white border-bottom border-secondary-subtle p-2 px-3" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);">
-            <h6 class="mb-0 text-uppercase fw-bold me-2"><i class="fas fa-list me-1"></i> Item Details</h6>
+            <h6 class="mb-0 text-uppercase fw-bold me-2"><i class="fas fa-list me-1"></i> <?= lang('App.item_details') ?></h6>
             <div class="input-group input-group-sm flex-grow-1" style="min-width: 190px; max-width: 320px;">
                 <span class="input-group-text bg-white text-dark"><i class="fas fa-barcode"></i></span>
-                <input type="text" id="barcodeScannerInput" class="form-control" placeholder="Scan barcode or type & press enter...">
+                <input type="text" id="barcodeScannerInput" class="form-control" placeholder="<?= esc(lang('App.scan_barcode_hint')) ?>">
             </div>
             <span id="scanFeedback" class="small text-white-50"></span>
 
             <div class="ms-sm-auto d-flex gap-2">
                 <button type="button" class="btn btn-sm btn-success" id="addEmptyRowBtn">
-                    <i class="fas fa-plus me-1"></i> Add Line Item
+                    <i class="fas fa-plus me-1"></i> <?= lang('App.add_line_item') ?>
                 </button>
             </div>
         </div>
@@ -171,8 +171,8 @@ $existingItems = $po['items'] ?? [];
             <div id="lineItemsOverlay" class="glass-overlay <?= !empty($selectedVendId) ? '' : 'active' ?>">
                 <div class="bg-white p-3 border border-secondary-subtle text-center shadow rounded-3">
                     <i class="fas fa-lock fs-3 text-muted mb-2"></i>
-                    <h6 class="fw-bold text-uppercase">Vendor Required</h6>
-                    <p class="small text-muted mb-0">Please select a vendor above to enable item entry.</p>
+                    <h6 class="fw-bold text-uppercase"><?= lang('App.vendor_required') ?></h6>
+                    <p class="small text-muted mb-0"><?= lang('App.vendor_required_hint') ?></p>
                 </div>
             </div>
             <div id="tableGlassOverlay" class="glass-overlay">
@@ -253,27 +253,27 @@ $existingItems = $po['items'] ?? [];
         <div class="row g-0 border-top border-secondary-subtle">
             <div class="col-lg-7 p-3 border-bottom border-bottom-lg-0 border-end-lg border-secondary-subtle">
                 <div class="mb-3">
-                    <label class="form-label">Notes</label>
-                    <textarea name="notes" rows="2" class="form-control" placeholder="Notes for vendor..."><?= esc(old('notes', $po['notes'] ?? '')) ?></textarea>
+                    <label class="form-label"><?= lang('App.notes') ?></label>
+                    <textarea name="notes" rows="2" class="form-control" placeholder="<?= esc(lang('App.notes_for_vendor_hint')) ?>"><?= esc(old('notes', $po['notes'] ?? '')) ?></textarea>
                 </div>
                 <div>
-                    <label class="form-label">Terms & Conditions</label>
-                    <textarea name="terms" rows="2" class="form-control" placeholder="Delivery / payment terms..."><?= esc(old('terms', $po['terms'] ?? '')) ?></textarea>
+                    <label class="form-label"><?= lang('App.terms_and_conditions') ?></label>
+                    <textarea name="terms" rows="2" class="form-control" placeholder="<?= esc(lang('App.terms_hint')) ?>"><?= esc(old('terms', $po['terms'] ?? '')) ?></textarea>
                 </div>
             </div>
 
             <div class="col-lg-5">
                 <table class="table table-borderless gst-summary-table mb-0 w-100">
                     <tr>
-                        <td width="42%" class="gst-summary-label">Total Quantity</td>
+                        <td width="42%" class="gst-summary-label"><?= lang('App.total_quantity') ?></td>
                         <td width="58%"><input type="text" id="totalQtyDisplay" class="form-control text-end fw-bold bg-light" readonly value="0"></td>
                     </tr>
                     <tr>
-                        <td width="42%" class="gst-summary-label">Taxable Subtotal</td>
+                        <td width="42%" class="gst-summary-label"><?= lang('App.taxable_subtotal') ?></td>
                         <td width="58%"><input type="text" id="subtotal" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                     </tr>
                     <tr>
-                        <td class="gst-summary-label align-middle">Less: Discount</td>
+                        <td class="gst-summary-label align-middle"><?= lang('App.less_discount') ?></td>
                         <td>
                             <div class="d-flex flex-column flex-sm-row gap-1">
                                 <div class="input-group flex-grow-1">
@@ -288,18 +288,18 @@ $existingItems = $po['items'] ?? [];
                         </td>
                     </tr>
                     <tr>
-                        <td class="gst-summary-label">Total Taxable Amount</td>
+                        <td class="gst-summary-label"><?= lang('App.total_taxable_amount') ?></td>
                         <td><input type="text" id="taxableAmount" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                     </tr>
 
                     <tbody id="taxBreakdownBody"></tbody>
 
                     <tr>
-                        <td class="gst-summary-label border-top border-secondary-subtle">Total Tax</td>
+                        <td class="gst-summary-label border-top border-secondary-subtle"><?= lang('App.total_tax') ?></td>
                         <td class="border-top border-secondary-subtle"><input type="text" id="taxAmount" class="form-control text-end fw-bold bg-light" readonly value="0.00"></td>
                     </tr>
                     <tr>
-                        <td class="gst-summary-label">Add: Shipping</td>
+                        <td class="gst-summary-label"><?= lang('App.add_shipping') ?></td>
                         <td><input type="number" step="any" min="0" name="shipping_charge" id="shippingChargeInput" class="form-control text-end" value="<?= esc(old('shipping_charge', $po['shipping_charge'] ?? 0)) ?>"></td>
                     </tr>
                     <tr>
@@ -309,11 +309,11 @@ $existingItems = $po['items'] ?? [];
                         <td><input type="number" step="any" name="adjustment_amount" id="customAdjustmentInput" class="form-control text-end" value="<?= esc(old('adjustment_amount', $po['adjustment_amount'] ?? 0)) ?>"></td>
                     </tr>
                     <tr>
-                        <td class="gst-summary-label">Round Off</td>
+                        <td class="gst-summary-label"><?= lang('App.round_off') ?></td>
                         <td><input type="number" step="any" name="roundoff_amount" id="roundoffInput" class="form-control text-end no-spinner" data-auto="<?= !empty($po) ? 'false' : 'true' ?>" value="<?= esc(number_format((float) ($po['roundoff_amount'] ?? 0), 2, '.', '')) ?>"></td>
                     </tr>
                     <tr class="grand-total-row border-top border-secondary-subtle">
-                        <td class="py-3">Grand Total (₹)</td>
+                        <td class="py-3"><?= lang('App.grand_total') ?> (₹)</td>
                         <td class="py-3"><input type="text" id="grandTotalDisplay" class="form-control text-end fw-bold bg-transparent border-0 fs-5" readonly value="0.00"></td>
                     </tr>
                 </table>
@@ -324,11 +324,11 @@ $existingItems = $po['items'] ?? [];
         <div class="card-footer bg-white p-3">
             <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center w-100">
                 <a href="<?= site_url('purchase_orders') ?>" class="btn btn-outline-secondary">
-                    <i class="fas fa-arrow-left me-1"></i> Back to Purchase Orders
+                    <i class="fas fa-arrow-left me-1"></i> <?= lang('App.back_to_list') ?>
                 </a>
                 <div class="d-flex gap-2 ms-sm-auto">
                     <button type="submit" class="btn btn-primary px-4 shadow-sm">
-                        <i class="fas fa-check-circle me-1"></i> <?= $po ? 'Update Purchase Order' : 'Save Purchase Order' ?>
+                        <i class="fas fa-check-circle me-1"></i> <?= $po ? lang('App.update_purchase_order') : lang('App.save_purchase_order') ?>
                     </button>
                 </div>
             </div>

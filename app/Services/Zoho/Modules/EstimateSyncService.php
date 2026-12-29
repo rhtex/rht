@@ -109,40 +109,18 @@ class EstimateSyncService extends AbstractModuleSyncService
         $zohoEst        = $res['data']['estimate'] ?? [];
         $newZohoId      = (string) ($zohoEst['estimate_id'] ?? $zohoId);
 
-        // Immediately mark newly created Zoho estimates as Sent (unless Expired -> Declined)
-        if ($wasCreated && $newZohoId !== '' && ($quotation['status'] ?? '') !== 'Expired' && strtolower((string) ($zohoEst['status'] ?? 'draft')) === 'draft') {
-            $sentRes = $this->client->request('POST', "/estimates/{$newZohoId}/status/sent", null, [], [
-                'module'          => 'quotations',
-                'local_record_id' => $localId,
-                'zoho_record_id'  => $newZohoId,
-                'operation'       => 'MARK_SENT_ON_CREATE',
-            ]);
-            if (!empty($sentRes['success'])) {
-                $zohoEst['status'] = 'sent';
-            }
-        }
+        // Sync lifecycle status in Zoho Books (Sent on create, Accepted on Accepted/Invoiced/Converted, Declined on Declined/Expired)
+        if ($newZohoId !== '') {
+            $localStatus = (string) ($quotation['status'] ?? 'Sent');
+            $isConverted = !empty($quotation['converted_to_so_id']) || !empty($quotation['converted_to_invoice_id']);
+            $targetZohoStatus = $this->resolveZohoStatusTarget($localStatus, $isConverted);
+            $currentZohoStatus = strtolower((string) ($zohoEst['status'] ?? ($wasCreated ? 'draft' : '')));
 
-        // If local status is Expired and Zoho estimate is still draft, mark it as Declined in Zoho Books.
-        if (($quotation['status'] ?? '') === 'Expired' && $newZohoId !== '' && strtolower((string) ($zohoEst['status'] ?? '')) === 'draft') {
-            $decRes = $this->client->request('POST', "/estimates/{$newZohoId}/status/declined", null, [], [
-                'module'          => 'quotations',
-                'local_record_id' => $localId,
-                'zoho_record_id'  => $newZohoId,
-                'operation'       => 'MARK_DECLINED',
-            ]);
-            if (empty($decRes['success'])) {
-                $this->client->request('POST', "/estimates/{$newZohoId}/status/sent", null, [], [
-                    'module'          => 'quotations',
-                    'local_record_id' => $localId,
-                    'zoho_record_id'  => $newZohoId,
-                    'operation'       => 'MARK_SENT_BEFORE_DECLINED',
-                ]);
-                $this->client->request('POST', "/estimates/{$newZohoId}/status/declined", null, [], [
-                    'module'          => 'quotations',
-                    'local_record_id' => $localId,
-                    'zoho_record_id'  => $newZohoId,
-                    'operation'       => 'MARK_DECLINED',
-                ]);
+            if ($targetZohoStatus !== null && $currentZohoStatus !== $targetZohoStatus && $currentZohoStatus !== 'invoiced') {
+                $stRes = $this->applyZohoStatusTransition($newZohoId, $localId, $targetZohoStatus, $currentZohoStatus);
+                if (!empty($stRes['success'])) {
+                    $zohoEst['status'] = $targetZohoStatus;
+                }
             }
         }
 
@@ -249,6 +227,128 @@ class EstimateSyncService extends AbstractModuleSyncService
             'success'        => true,
             'zoho_record_id' => $zohoId,
             'message'        => 'Estimate marked as Declined in Zoho Books.',
+        ];
+    }
+
+    /**
+     * Map local quotation status / conversion state to Zoho Books status endpoint target.
+     */
+    protected function resolveZohoStatusTarget(string $localStatus, bool $isConverted = false): ?string
+    {
+        if ($isConverted || in_array($localStatus, ['Accepted', 'Invoiced'], true)) {
+            return 'accepted';
+        }
+        if (in_array($localStatus, ['Declined', 'Expired'], true)) {
+            return 'declined';
+        }
+        if (in_array($localStatus, ['Sent', 'Samples Sent to Customer'], true)) {
+            return 'sent';
+        }
+        return null;
+    }
+
+    /**
+     * Apply a status transition (sent / accepted / declined) on a Zoho Books Estimate,
+     * automatically falling back through status/sent if Zoho rejects leaving Draft directly.
+     */
+    protected function applyZohoStatusTransition(string $zohoId, int $localId, string $target, string $currentZohoStatus = ''): array
+    {
+        $op = 'MARK_' . strtoupper($target);
+        $res = $this->client->request('POST', "/estimates/{$zohoId}/status/{$target}", null, [], [
+            'module'          => 'quotations',
+            'local_record_id' => $localId,
+            'zoho_record_id'  => $zohoId,
+            'operation'       => $op,
+        ]);
+
+        if (empty($res['success']) && $target !== 'sent' && ($currentZohoStatus === 'draft' || $currentZohoStatus === '')) {
+            $sentRes = $this->client->request('POST', "/estimates/{$zohoId}/status/sent", null, [], [
+                'module'          => 'quotations',
+                'local_record_id' => $localId,
+                'zoho_record_id'  => $zohoId,
+                'operation'       => 'MARK_SENT_BEFORE_' . strtoupper($target),
+            ]);
+            if (!empty($sentRes['success'])) {
+                $res = $this->client->request('POST', "/estimates/{$zohoId}/status/{$target}", null, [], [
+                    'module'          => 'quotations',
+                    'local_record_id' => $localId,
+                    'zoho_record_id'  => $zohoId,
+                    'operation'       => $op,
+                ]);
+            }
+        }
+
+        return $res;
+    }
+
+    /**
+     * Synchronize a quotation's status to Zoho Books:
+     * - Accepted / Invoiced / Converted to SO -> Accepted in Zoho
+     * - Declined / Expired                    -> Declined in Zoho
+     * - Sent / Samples Sent to Customer       -> Sent in Zoho
+     */
+    public function syncStatusInZoho(int $localId, ?string $overrideLocalStatus = null): array
+    {
+        $quotation = $this->quotationModel->getQuotationById($localId);
+        if (!$quotation) {
+            return ['success' => false, 'message' => 'Quotation not found.'];
+        }
+
+        $localStatus = $overrideLocalStatus ?? (string) ($quotation['status'] ?? '');
+        $isConverted = !empty($quotation['converted_to_so_id']) || !empty($quotation['converted_to_invoice_id']);
+        $target = $this->resolveZohoStatusTarget($localStatus, $isConverted);
+        if ($target === null) {
+            return ['success' => true, 'skipped' => true, 'message' => 'No Zoho status transition needed.'];
+        }
+
+        $mapping = $this->mappingModel->findByLocal('quotations', $localId);
+        $zohoId  = $mapping['zoho_record_id'] ?? null;
+        if (empty($zohoId) && !empty($quotation['quotation_number'])) {
+            $zohoId = $this->resolveUnmappedZohoIdByNumber(
+                'quotations',
+                $localId,
+                '/estimates',
+                ['estimate_number' => $quotation['quotation_number']],
+                'estimates',
+                'estimate_id',
+                (string) ($quotation['quotation_date'] ?? '')
+            );
+        }
+
+        if (empty($zohoId)) {
+            return ['success' => true, 'skipped' => true, 'message' => 'Quotation is not linked to Zoho Books.'];
+        }
+
+        $currentZohoStatus = '';
+        $detailRes = $this->client->get("/estimates/{$zohoId}", [], [
+            'module'          => 'quotations',
+            'local_record_id' => $localId,
+            'zoho_record_id'  => $zohoId,
+            'operation'       => 'CHECK_STATUS',
+        ]);
+        if (!empty($detailRes['success'])) {
+            $currentZohoStatus = strtolower((string) ($detailRes['data']['estimate']['status'] ?? ''));
+            if ($currentZohoStatus === $target || $currentZohoStatus === 'invoiced') {
+                return [
+                    'success'        => true,
+                    'skipped'        => true,
+                    'zoho_record_id' => $zohoId,
+                    'message'        => "Zoho estimate is already '{$currentZohoStatus}'.",
+                ];
+            }
+        }
+
+        $res = $this->applyZohoStatusTransition($zohoId, $localId, $target, $currentZohoStatus);
+        if (empty($res['success'])) {
+            $this->mappingModel->markStatus('quotations', $localId, 'FAILED', $res['message'] ?? "Failed to mark estimate as {$target} in Zoho");
+            return $res;
+        }
+
+        $this->mappingModel->markStatus('quotations', $localId, 'SYNCED', null);
+        return [
+            'success'        => true,
+            'zoho_record_id' => $zohoId,
+            'message'        => "Estimate marked as {$target} in Zoho Books.",
         ];
     }
 

@@ -126,18 +126,39 @@ class QuotationModel extends Model
 
     public function markConvertedToSo($id, $soId)
     {
-        return $this->update($id, [
+        $ok = $this->update($id, [
             'status'             => 'Accepted',
             'converted_to_so_id' => $soId,
         ]);
+        if ($ok) {
+            $this->syncStatusToZohoSafe((int) $id, 'Accepted');
+        }
+        return $ok;
     }
 
     public function markConvertedToInvoice($id, $invoiceId)
     {
-        return $this->update($id, [
+        $ok = $this->update($id, [
             'status'                  => 'Invoiced',
             'converted_to_invoice_id' => $invoiceId,
         ]);
+        if ($ok) {
+            $this->syncStatusToZohoSafe((int) $id, 'Accepted');
+        }
+        return $ok;
+    }
+
+    protected function syncStatusToZohoSafe(int $quotationId, string $status): void
+    {
+        try {
+            $zohoSettings = new \App\Models\Zoho\ZohoSettingModel();
+            $cfg = $zohoSettings->getConfig(false);
+            if (!empty($cfg['organization_id'])) {
+                (new \App\Services\Zoho\Modules\EstimateSyncService())->syncStatusInZoho($quotationId, $status);
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'QuotationModel::syncStatusToZohoSafe error: ' . $e->getMessage());
+        }
     }
 
     public function generateQuotationNumber()

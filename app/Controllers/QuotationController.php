@@ -439,15 +439,15 @@ class QuotationController extends BaseController
         }
 
         if (function_exists('zoho_auto_sync')) {
-            if ($status === 'Expired') {
-                try {
-                    (new \App\Services\Zoho\Modules\EstimateSyncService())->markExpiredInZoho((int) $id);
-                } catch (\Throwable $e) {
-                    log_message('error', 'QuotationController::update Zoho expire error: ' . $e->getMessage());
-                }
-            } else {
-                zoho_auto_sync('quotations', (int) $id, 'UPDATE');
+            zoho_auto_sync('quotations', (int) $id, 'UPDATE');
+        }
+        try {
+            $zohoSettings = new \App\Models\Zoho\ZohoSettingModel();
+            if (!empty($zohoSettings->getConfig(false)['organization_id'])) {
+                (new \App\Services\Zoho\Modules\EstimateSyncService())->syncStatusInZoho((int) $id, $status);
             }
+        } catch (\Throwable $e) {
+            log_message('error', 'QuotationController::update Zoho status sync error: ' . $e->getMessage());
         }
 
         return redirect()->to('quotations/view/' . $id)->with('success', 'Quotation updated successfully.');
@@ -474,16 +474,13 @@ class QuotationController extends BaseController
             'updated_by' => session('user_id'),
         ]);
 
-        if (function_exists('zoho_auto_sync')) {
-            if ($newStatus === 'Expired') {
-                try {
-                    (new \App\Services\Zoho\Modules\EstimateSyncService())->markExpiredInZoho((int) $id);
-                } catch (\Throwable $e) {
-                    log_message('error', 'QuotationController::updateStatus Zoho expire error: ' . $e->getMessage());
-                }
-            } else {
-                zoho_auto_sync('quotations', (int) $id, 'UPDATE');
+        try {
+            $zohoSettings = new \App\Models\Zoho\ZohoSettingModel();
+            if (!empty($zohoSettings->getConfig(false)['organization_id'])) {
+                (new \App\Services\Zoho\Modules\EstimateSyncService())->syncStatusInZoho((int) $id, $newStatus);
             }
+        } catch (\Throwable $e) {
+            log_message('error', 'QuotationController::updateStatus Zoho status sync error: ' . $e->getMessage());
         }
 
         return redirect()->back()->with('success', 'Quotation status updated to "' . $newStatus . '".');

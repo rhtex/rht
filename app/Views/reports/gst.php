@@ -411,7 +411,7 @@ ob_start(); ?>
                         <th>Supplier Name</th>
                         <th class="text-end">Qty</th>
                         <th class="text-end">Amount (₹)</th>
-                        <th>Notes</th>
+                        <th>Invoice #</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -426,7 +426,7 @@ ob_start(); ?>
                                 <td class="fw-semibold"><?= esc($bn['supplier_name'] ?? '-') ?></td>
                                 <td class="text-end"><?= rtrim(rtrim(number_format((float) ($bn['qty'] ?? 0), 2, '.', ''), '0'), '.') ?></td>
                                 <td class="text-end fw-bold">₹<?= number_format((float) ($bn['amount'] ?? 0), 2) ?></td>
-                                <td class="small text-muted"><?= esc($bn['notes'] ?? '-') ?></td>
+                                <td class="small text-muted"><?= esc($bn['invoice_no'] ?? '-') ?></td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>

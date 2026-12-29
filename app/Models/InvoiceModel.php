@@ -149,7 +149,17 @@ class InvoiceModel extends Model
         }
 
         if (!empty($filters['status'])) {
-            $builder->where('invoices.status', $filters['status']);
+            if ($filters['status'] === 'Unpaid') {
+                $builder->groupStart()
+                    ->whereIn('invoices.status', ['Open', 'Partially Paid', 'Overdue'])
+                    ->orGroupStart()
+                        ->where('invoices.balance >', 0.01)
+                        ->where('invoices.status !=', 'Void')
+                    ->groupEnd()
+                ->groupEnd();
+            } else {
+                $builder->where('invoices.status', $filters['status']);
+            }
         }
 
         if (!empty($filters['date_from'])) {

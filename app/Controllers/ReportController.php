@@ -507,12 +507,12 @@ class ReportController extends BaseController
         $boughtNoteTotals = ['count' => 0, 'qty' => 0.0, 'amount' => 0.0];
         if ($db->tableExists('bought_notes')) {
             $bnb = $db->table('bought_notes')
-                ->select('id, period, entry_date, supplier_name, qty, amount, notes');
-            if (!empty($filters['from'])) {
-                $bnb->where('entry_date >=', $filters['from']);
+                ->select('id, period, entry_date, invoice_no, supplier_name, qty, amount');
+            if (!empty($filters['date_from'])) {
+                $bnb->where('entry_date >=', $filters['date_from']);
             }
-            if (!empty($filters['to'])) {
-                $bnb->where('entry_date <=', $filters['to']);
+            if (!empty($filters['date_to'])) {
+                $bnb->where('entry_date <=', $filters['date_to']);
             }
             $boughtNoteRows = $bnb->orderBy('entry_date', 'ASC')->orderBy('id', 'ASC')->get()->getResultArray();
             foreach ($boughtNoteRows as $bn) {

@@ -31,7 +31,7 @@
 <div class="row g-3 mb-3">
     <!-- Total Outstanding Receivables (current and Due) -->
     <div class="col-xl-3 col-sm-6">
-        <a href="<?= site_url('invoices?status=Open') ?>" class="bt-stat bt-g-blue text-decoration-none <?= in_array($filters['status'] ?? '', ['Open', 'Overdue', 'Partially Paid']) ? 'active' : '' ?>">
+        <a href="<?= site_url('invoices?status=Unpaid') ?>" class="bt-stat bt-g-blue text-decoration-none <?= in_array($filters['status'] ?? '', ['Unpaid', 'Open', 'Overdue', 'Partially Paid']) ? 'active' : '' ?>">
             <i class="fas fa-hand-holding-usd bt-stat-icon"></i>
             <div class="bt-stat-num">₹<?= number_format($stats['total_receivables'] ?? 0, 2) ?></div>
             <div class="bt-stat-label">Total Outstanding Receivables</div>
@@ -106,6 +106,7 @@
                 <label class="form-label">Status</label>
                 <select name="status" id="filter_status" class="form-select">
                     <option value="">All Statuses</option>
+                    <option value="Unpaid" <?= (isset($filters['status']) && $filters['status'] == 'Unpaid') ? 'selected' : '' ?>>Unpaid (Open / Partial / Overdue)</option>
                     <option value="Draft" <?= (isset($filters['status']) && $filters['status'] == 'Draft') ? 'selected' : '' ?>>Draft</option>
                     <option value="Open" <?= (isset($filters['status']) && $filters['status'] == 'Open') ? 'selected' : '' ?>>Open</option>
                     <option value="Paid" <?= (isset($filters['status']) && $filters['status'] == 'Paid') ? 'selected' : '' ?>>Paid</option>

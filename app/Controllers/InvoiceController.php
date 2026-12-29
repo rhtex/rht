@@ -289,7 +289,17 @@ class InvoiceController extends BaseController
             $summaryBuilder->where('customer_id', $filters['customer_id']);
         }
         if (!empty($filters['status'])) {
-            $summaryBuilder->where('status', $filters['status']);
+            if ($filters['status'] === 'Unpaid') {
+                $summaryBuilder->groupStart()
+                    ->whereIn('status', ['Open', 'Partially Paid', 'Overdue'])
+                    ->orGroupStart()
+                        ->where('balance >', 0.01)
+                        ->where('status !=', 'Void')
+                    ->groupEnd()
+                ->groupEnd();
+            } else {
+                $summaryBuilder->where('status', $filters['status']);
+            }
         }
         if (!empty($filters['date_from'])) {
             $summaryBuilder->where('invoice_date >=', $filters['date_from']);

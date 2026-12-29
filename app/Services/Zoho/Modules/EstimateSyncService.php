@@ -108,15 +108,28 @@ class EstimateSyncService extends AbstractModuleSyncService
         $zohoEst        = $res['data']['estimate'] ?? [];
         $newZohoId      = (string) ($zohoEst['estimate_id'] ?? $zohoId);
 
-        // If local status is Expired and Zoho estimate is still draft, mark as sent with past expiry_date
-        // so Zoho Books transitions it to Expired automatically.
+        // If local status is Expired and Zoho estimate is still draft, mark it as Declined in Zoho Books.
         if (($quotation['status'] ?? '') === 'Expired' && $newZohoId !== '' && strtolower((string) ($zohoEst['status'] ?? '')) === 'draft') {
-            $this->client->post("/estimates/{$newZohoId}/status/sent", [], [], [
+            $decRes = $this->client->post("/estimates/{$newZohoId}/status/declined", [], [], [
                 'module'          => 'quotations',
                 'local_record_id' => $localId,
                 'zoho_record_id'  => $newZohoId,
-                'operation'       => 'MARK_EXPIRED',
+                'operation'       => 'MARK_DECLINED',
             ]);
+            if (empty($decRes['success'])) {
+                $this->client->post("/estimates/{$newZohoId}/status/sent", [], [], [
+                    'module'          => 'quotations',
+                    'local_record_id' => $localId,
+                    'zoho_record_id'  => $newZohoId,
+                    'operation'       => 'MARK_SENT_BEFORE_DECLINED',
+                ]);
+                $this->client->post("/estimates/{$newZohoId}/status/declined", [], [], [
+                    'module'          => 'quotations',
+                    'local_record_id' => $localId,
+                    'zoho_record_id'  => $newZohoId,
+                    'operation'       => 'MARK_DECLINED',
+                ]);
+            }
         }
 
         $normalizedZoho = !empty($zohoEst) ? $this->normalizeZohoEstimate($zohoEst) : $normalizedLocal;
@@ -139,8 +152,8 @@ class EstimateSyncService extends AbstractModuleSyncService
     }
 
     /**
-     * Mark a Zoho Books Estimate as Expired by ensuring its expiry_date is in the past
-     * and transitioning it out of Draft (POST /estimates/{id}/status/sent).
+     * Mark a Zoho Books Draft Estimate as Declined (POST /estimates/{id}/status/declined).
+     * Falls back to status/sent -> status/declined if Zoho requires leaving Draft first.
      */
     public function markExpiredInZoho(int $localId): array
     {
@@ -167,46 +180,61 @@ class EstimateSyncService extends AbstractModuleSyncService
             return ['success' => true, 'skipped' => true, 'message' => 'Quotation is not linked to Zoho Books.'];
         }
 
-        $yesterday = date('Y-m-d', strtotime('-1 day'));
-        $expiryDate = (string) ($quotation['expiry_date'] ?? '');
-        if ($expiryDate === '' || $expiryDate >= date('Y-m-d')) {
-            $qDate = (string) ($quotation['quotation_date'] ?? '');
-            $plus30 = $qDate !== '' ? date('Y-m-d', strtotime($qDate . ' +30 days')) : $yesterday;
-            $expiryDate = ($plus30 < date('Y-m-d')) ? $plus30 : $yesterday;
-        }
-
-        // 1. Ensure Zoho estimate has a past expiry_date
-        $putRes = $this->client->put("/estimates/{$zohoId}", ['expiry_date' => $expiryDate], [], [
+        // Check current Zoho status first so we only decline if it is still in Draft status in Zoho
+        $detailRes = $this->client->get("/estimates/{$zohoId}", [], [
             'module'          => 'quotations',
             'local_record_id' => $localId,
             'zoho_record_id'  => $zohoId,
-            'operation'       => 'EXPIRE_UPDATE_DATE',
+            'operation'       => 'CHECK_STATUS',
         ]);
-        if (empty($putRes['success'])) {
-            $this->mappingModel->markStatus('quotations', $localId, 'FAILED', $putRes['message'] ?? 'Failed to update expiry date in Zoho');
-            return $putRes;
+        if (!empty($detailRes['success'])) {
+            $zohoStatus = strtolower((string) ($detailRes['data']['estimate']['status'] ?? ''));
+            if ($zohoStatus !== '' && $zohoStatus !== 'draft') {
+                return [
+                    'success'        => true,
+                    'skipped'        => true,
+                    'zoho_record_id' => $zohoId,
+                    'message'        => "Skipped Zoho update: estimate is already '{$zohoStatus}' (not Draft).",
+                ];
+            }
         }
 
-        // 2. Mark draft estimate as sent so Zoho Books evaluates past expiry_date -> expired
-        $zohoStatus = strtolower((string) ($putRes['data']['estimate']['status'] ?? 'draft'));
-        if ($zohoStatus === 'draft') {
+        // Mark as Declined in Zoho Books
+        $decRes = $this->client->post("/estimates/{$zohoId}/status/declined", [], [], [
+            'module'          => 'quotations',
+            'local_record_id' => $localId,
+            'zoho_record_id'  => $zohoId,
+            'operation'       => 'MARK_DECLINED',
+        ]);
+
+        if (empty($decRes['success'])) {
+            // Fallback: some Zoho orgs require moving Draft -> Sent before Declined
             $sentRes = $this->client->post("/estimates/{$zohoId}/status/sent", [], [], [
                 'module'          => 'quotations',
                 'local_record_id' => $localId,
                 'zoho_record_id'  => $zohoId,
-                'operation'       => 'MARK_EXPIRED',
+                'operation'       => 'MARK_SENT_BEFORE_DECLINED',
             ]);
-            if (empty($sentRes['success'])) {
-                $this->mappingModel->markStatus('quotations', $localId, 'FAILED', $sentRes['message'] ?? 'Failed to transition draft estimate in Zoho');
-                return $sentRes;
+            if (!empty($sentRes['success'])) {
+                $decRes = $this->client->post("/estimates/{$zohoId}/status/declined", [], [], [
+                    'module'          => 'quotations',
+                    'local_record_id' => $localId,
+                    'zoho_record_id'  => $zohoId,
+                    'operation'       => 'MARK_DECLINED',
+                ]);
             }
+        }
+
+        if (empty($decRes['success'])) {
+            $this->mappingModel->markStatus('quotations', $localId, 'FAILED', $decRes['message'] ?? 'Failed to mark estimate as declined in Zoho');
+            return $decRes;
         }
 
         $this->mappingModel->markStatus('quotations', $localId, 'SYNCED', null);
         return [
             'success'        => true,
             'zoho_record_id' => $zohoId,
-            'message'        => 'Estimate marked as expired in Zoho Books.',
+            'message'        => 'Estimate marked as Declined in Zoho Books.',
         ];
     }
 

@@ -859,9 +859,9 @@ class QuotationController extends BaseController
         if ($expiredLocal === 0) {
             $msg = 'No Draft quotations older than 1 month (on or before ' . date('d/m/Y', strtotime($cutoffDate)) . ') found.';
         } else {
-            $msg = "Marked {$expiredLocal} Draft quotation(s) older than 1 month as Expired.";
+            $msg = "Marked {$expiredLocal} Draft quotation(s) older than 1 month as Expired in ERP.";
             if ($estimateSync !== null) {
-                $msg .= " Zoho synced: {$zohoSynced}, skipped (unlinked): {$zohoSkipped}, failed: {$zohoFailed}.";
+                $msg .= " Marked Declined in Zoho: {$zohoSynced}, skipped: {$zohoSkipped}, failed: {$zohoFailed}.";
             }
         }
 

@@ -68,8 +68,8 @@ class QuotationController extends BaseController
         $filters = [
             'quotation_number' => $this->request->getGet('quotation_number'),
             'customer_id'      => $this->request->getGet('customer_id'),
-            'status'           => $hasExplicitParams ? $this->request->getGet('status') : 'sent_accepted',
-            'date_from'        => $hasExplicitParams ? $this->request->getGet('date_from') : date('Y-m-d', strtotime('-1 month')),
+            'status'           => $hasExplicitParams ? $this->request->getGet('status') : 'active_or_recent',
+            'date_from'        => $this->request->getGet('date_from'),
             'date_to'          => $this->request->getGet('date_to'),
         ];
 
@@ -81,8 +81,12 @@ class QuotationController extends BaseController
         if (!empty($filters['customer_id'])) {
             $summaryBuilder->where('customer_id', $filters['customer_id']);
         }
-        if ($filters['status'] === 'sent_accepted') {
-            $summaryBuilder->whereIn('status', ['Sent', 'Samples Sent to Customer', 'Accepted']);
+        if ($filters['status'] === 'active_or_recent') {
+            $oneMonthAgo = date('Y-m-d', strtotime('-1 month'));
+            $summaryBuilder->groupStart()
+                ->whereIn('status', ['Sent', 'Samples Sent to Customer', 'Accepted'])
+                ->orWhere('quotation_date >=', $oneMonthAgo)
+            ->groupEnd();
         } elseif (!empty($filters['status'])) {
             $summaryBuilder->where('status', $filters['status']);
         }

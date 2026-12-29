@@ -109,7 +109,7 @@
                 <label class="form-label">Status</label>
                 <select name="status" class="form-select">
                     <option value="">All Statuses</option>
-                    <option value="sent_accepted" <?= (($filters['status'] ?? '') === 'sent_accepted') ? 'selected' : '' ?>>Sent &amp; Accepted (Default)</option>
+                    <option value="active_or_recent" <?= (($filters['status'] ?? '') === 'active_or_recent') ? 'selected' : '' ?>>Sent / Accepted + Last 1 Month (Default)</option>
                     <option value="Sent" <?= (isset($filters['status']) && $filters['status'] == 'Sent') ? 'selected' : '' ?>>Sent</option>
                     <option value="Samples Sent to Customer" <?= (isset($filters['status']) && $filters['status'] == 'Samples Sent to Customer') ? 'selected' : '' ?>>Samples Sent to Customer</option>
                     <option value="Accepted" <?= (isset($filters['status']) && $filters['status'] == 'Accepted') ? 'selected' : '' ?>>Accepted</option>

@@ -75,8 +75,12 @@ class QuotationModel extends Model
             $builder->where('quotations.customer_id', $filters['customer_id']);
         }
 
-        if (($filters['status'] ?? '') === 'sent_accepted') {
-            $builder->whereIn('quotations.status', ['Sent', 'Samples Sent to Customer', 'Accepted']);
+        if (($filters['status'] ?? '') === 'active_or_recent') {
+            $oneMonthAgo = date('Y-m-d', strtotime('-1 month'));
+            $builder->groupStart()
+                ->whereIn('quotations.status', ['Sent', 'Samples Sent to Customer', 'Accepted'])
+                ->orWhere('quotations.quotation_date >=', $oneMonthAgo)
+            ->groupEnd();
         } elseif (!empty($filters['status'])) {
             $builder->where('quotations.status', $filters['status']);
         }

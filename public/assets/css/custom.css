@@ -1753,13 +1753,13 @@ body.is-mobile-device .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.si
 :where(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) :where(.btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.erp-auto-back-btn)) {
     background-color: #334155 !important;
     border-color: rgba(255, 255, 255, 0.22) !important;
-    color: #ffffff !important;
     font-weight: 600;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
     transition: filter 0.15s ease, transform 0.1s ease;
 }
-:where(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) :where(.btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.erp-auto-back-btn)) i,
-:where(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) :where(.btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.erp-auto-back-btn)) span {
+/* High-specificity white text & icon override so Bootstrap .text-dark/.text-primary/.text-warning never win */
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.erp-auto-back-btn),
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.erp-auto-back-btn) :is(i, span, svg) {
     color: #ffffff !important;
 }
 :where(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) :where(.btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.erp-auto-back-btn)):hover,

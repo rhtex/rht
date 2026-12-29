@@ -717,8 +717,9 @@ class SalesReturnController extends BaseController
         if ($this->request->getGet('format') !== 'html') {
             try {
                 $html = view('sales_returns/print', array_merge($data, ['auto_print' => false]));
+                $srInvPart  = !empty($data['return']['invoice_number']) ? '_Inv_' . $data['return']['invoice_number'] : '';
                 $srDatePart = !empty($data['return']['return_date']) ? '_' . date('Y-m-d', strtotime((string) $data['return']['return_date'])) : '';
-                return \App\Libraries\PdfRenderer::streamDocument('credit_note', $html, 'CreditNote_' . $data['return']['return_number'] . $srDatePart);
+                return \App\Libraries\PdfRenderer::streamDocument('credit_note', $html, 'CreditNote_' . $data['return']['return_number'] . $srInvPart . $srDatePart);
             } catch (\Throwable $e) {
                 log_message('error', 'Credit Note PDF generation error: ' . $e->getMessage());
             }

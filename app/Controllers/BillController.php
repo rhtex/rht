@@ -1276,13 +1276,29 @@ class BillController extends BaseController
             $pdfBinary = \App\Libraries\PdfRenderer::render($html);
             $payNo       = $adviceData['payment']['payment_number'] ?? ('PAY-' . $paymentId);
             $safePayNo   = preg_replace('/[^A-Za-z0-9_.-]/', '_', $payNo);
+            $billNums    = [];
+            $allocs      = method_exists($this->paymentModel, 'getAllocationsByPayment')
+                ? $this->paymentModel->getAllocationsByPayment($paymentId)
+                : [];
+            foreach ($allocs as $al) {
+                if (!empty($al['bill_number'])) {
+                    $billNums[] = (string) $al['bill_number'];
+                }
+            }
+            if (empty($billNums) && !empty($adviceData['bill']['bill_number'])) {
+                $billNums[] = (string) $adviceData['bill']['bill_number'];
+            }
+            $billNums    = array_values(array_unique($billNums));
+            $safeBillStr = !empty($billNums)
+                ? '_Bill_' . preg_replace('/[^A-Za-z0-9_.-]+/', '_', implode('_', $billNums))
+                : '';
             $payDateRaw  = $adviceData['payment']['payment_date'] ?? '';
             $safePayDate = $payDateRaw !== '' ? '_' . date('Y-m-d', strtotime((string) $payDateRaw)) : '';
             $disp        = $this->request->getGet('download') === '1' ? 'attachment' : 'inline';
 
             return $this->response
                 ->setHeader('Content-Type', 'application/pdf')
-                ->setHeader('Content-Disposition', $disp . '; filename="Payment_Advice_' . $safePayNo . $safePayDate . '.pdf"')
+                ->setHeader('Content-Disposition', $disp . '; filename="Payment_Advice_' . $safePayNo . $safeBillStr . $safePayDate . '.pdf"')
                 ->setBody($pdfBinary);
         }
 

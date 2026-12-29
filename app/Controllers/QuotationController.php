@@ -58,11 +58,18 @@ class QuotationController extends BaseController
 
     public function index()
     {
+        $hasExplicitParams = $this->request->getGet('all') !== null
+            || $this->request->getGet('status') !== null
+            || $this->request->getGet('date_from') !== null
+            || $this->request->getGet('date_to') !== null
+            || $this->request->getGet('quotation_number') !== null
+            || $this->request->getGet('customer_id') !== null;
+
         $filters = [
             'quotation_number' => $this->request->getGet('quotation_number'),
             'customer_id'      => $this->request->getGet('customer_id'),
-            'status'           => $this->request->getGet('status'),
-            'date_from'        => $this->request->getGet('date_from'),
+            'status'           => $hasExplicitParams ? $this->request->getGet('status') : 'sent_accepted',
+            'date_from'        => $hasExplicitParams ? $this->request->getGet('date_from') : date('Y-m-d', strtotime('-1 month')),
             'date_to'          => $this->request->getGet('date_to'),
         ];
 
@@ -74,7 +81,9 @@ class QuotationController extends BaseController
         if (!empty($filters['customer_id'])) {
             $summaryBuilder->where('customer_id', $filters['customer_id']);
         }
-        if (!empty($filters['status'])) {
+        if ($filters['status'] === 'sent_accepted') {
+            $summaryBuilder->whereIn('status', ['Sent', 'Samples Sent to Customer', 'Accepted']);
+        } elseif (!empty($filters['status'])) {
             $summaryBuilder->where('status', $filters['status']);
         }
         if (!empty($filters['date_from'])) {

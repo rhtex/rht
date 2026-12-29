@@ -75,7 +75,9 @@ class QuotationModel extends Model
             $builder->where('quotations.customer_id', $filters['customer_id']);
         }
 
-        if (!empty($filters['status'])) {
+        if (($filters['status'] ?? '') === 'sent_accepted') {
+            $builder->whereIn('quotations.status', ['Sent', 'Samples Sent to Customer', 'Accepted']);
+        } elseif (!empty($filters['status'])) {
             $builder->where('quotations.status', $filters['status']);
         }
 

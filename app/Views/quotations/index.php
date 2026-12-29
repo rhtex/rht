@@ -44,7 +44,7 @@
 <!-- Summary Stat Cards -->
 <div class="row g-3 mb-3">
     <div class="col-xl-3 col-sm-6">
-        <a href="<?= site_url('quotations') ?>" class="bt-stat bt-g-blue text-decoration-none <?= empty($filters['status']) ? 'active' : '' ?>">
+        <a href="<?= site_url('quotations?all=1') ?>" class="bt-stat bt-g-blue text-decoration-none <?= empty($filters['status']) ? 'active' : '' ?>">
             <i class="fas fa-file-invoice bt-stat-icon"></i>
             <div class="bt-stat-num"><?= number_format($stats['total'] ?? count($quotations)) ?></div>
             <div class="bt-stat-label">Total Quotations</div>
@@ -109,6 +109,7 @@
                 <label class="form-label">Status</label>
                 <select name="status" class="form-select">
                     <option value="">All Statuses</option>
+                    <option value="sent_accepted" <?= (($filters['status'] ?? '') === 'sent_accepted') ? 'selected' : '' ?>>Sent &amp; Accepted (Default)</option>
                     <option value="Sent" <?= (isset($filters['status']) && $filters['status'] == 'Sent') ? 'selected' : '' ?>>Sent</option>
                     <option value="Samples Sent to Customer" <?= (isset($filters['status']) && $filters['status'] == 'Samples Sent to Customer') ? 'selected' : '' ?>>Samples Sent to Customer</option>
                     <option value="Accepted" <?= (isset($filters['status']) && $filters['status'] == 'Accepted') ? 'selected' : '' ?>>Accepted</option>
@@ -126,7 +127,7 @@
             </div>
             <div class="col-lg-1 col-md-4 col-12 d-flex gap-1">
                 <button type="submit" class="btn btn-primary w-100" title="Apply Filters"><i class="fas fa-search"></i></button>
-                <a href="<?= site_url('quotations') ?>" class="btn btn-outline-secondary" title="Reset Filters"><i class="fas fa-undo"></i></a>
+                <a href="<?= site_url('quotations?all=1') ?>" class="btn btn-outline-secondary" title="Show All Quotations (Clear Filters)"><i class="fas fa-undo"></i></a>
             </div>
         </form>
     </div>

@@ -167,6 +167,47 @@ class AllTrackingController extends BaseController
             ];
         }
 
+        // Also include Quotations marked as "Sent to Customer"
+        \App\Models\QuotationModel::ensureTrackingColumns();
+        if ($db->tableExists('quotations')) {
+            $qRows = $db->table('quotations q')
+                ->select('q.id, q.quotation_number, q.quotation_date, q.transport_name, q.waybill_number, q.waybill_date, q.delivery_status, q.delivered_date, q.created_at, c.name as customer_name')
+                ->join('customers c', 'c.id = q.customer_id', 'left')
+                ->where('q.status', 'Sent to Customer')
+                ->groupStart()
+                    ->where('q.transport_name !=', 'HAND in Person')
+                    ->orWhere('q.transport_name IS NULL', null, false)
+                ->groupEnd()
+                ->orderBy('q.id', 'DESC')
+                ->limit(150)
+                ->get()
+                ->getResultArray();
+
+            foreach ($qRows as $qr) {
+                $out[] = [
+                    'source'            => 'quotation_parcel',
+                    'source_label'      => 'Quotation Parcel',
+                    'id'                => (int) $qr['id'],
+                    'doc_number'        => $qr['quotation_number'],
+                    'sub_ref'           => 'Quotation Parcel',
+                    'party_name'        => $qr['customer_name'] ?: '-',
+                    'courier_transport' => $qr['transport_name'] ?: '-',
+                    'tracking_number'   => $qr['waybill_number'] ?: '',
+                    'dispatch_date'     => $qr['waybill_date'] ?: $qr['quotation_date'],
+                    'delivered_date'    => $qr['delivered_date'] ?? null,
+                    'status'            => $qr['delivery_status'] ?: 'Pending',
+                    'notes'             => '',
+                    'created_at'        => $qr['created_at'],
+                    'view_url'          => site_url('quotations/view/' . $qr['id'] . '?mode=single'),
+                    'module_url'        => site_url('invoices/tracking'),
+                ];
+            }
+        }
+
+        usort($out, static function ($a, $b) {
+            return strcmp((string) ($b['dispatch_date'] ?? $b['created_at'] ?? ''), (string) ($a['dispatch_date'] ?? $a['created_at'] ?? ''));
+        });
+
         return $this->applySearchAndStatusFilter($out, $filters);
     }
 
@@ -545,6 +586,23 @@ class AllTrackingController extends BaseController
             return redirect()->back()->with('success', 'Parcel tracking status updated to ' . $status . '.');
         }
 
+        if ($source === 'quotation_parcel') {
+            \App\Models\QuotationModel::ensureTrackingColumns();
+            $allowed = ['Pending', 'Booked', 'In Transit', 'Delivered', 'Cancelled'];
+            if (!in_array($status, $allowed, true)) {
+                return redirect()->back()->with('error', 'Invalid quotation parcel delivery status.');
+            }
+            $qRow = $db->table('quotations')->where('id', $id)->get()->getRowArray();
+            if (!$qRow) {
+                return redirect()->back()->with('error', 'Quotation not found.');
+            }
+            $db->table('quotations')->where('id', $id)->update([
+                'delivery_status' => $status,
+                'delivered_date'  => $deliveredDate !== '' ? $deliveredDate : null,
+            ]);
+            return redirect()->back()->with('success', 'Quotation parcel tracking status updated to ' . $status . '.');
+        }
+
         if ($source === 'doc') {
             $allowed = ['Pending', 'Dispatched', 'Delivered', 'Returned', 'Not Needed'];
             if (!in_array($status, $allowed, true)) {
@@ -621,6 +679,44 @@ class AllTrackingController extends BaseController
             return [
                 'doc_number'    => $inv['invoice_number'] ?? '',
                 'party_name'    => $inv['customer_name'] ?? '',
+                'party_phone'   => implode(' / ', $phones),
+                'party_address' => implode(', ', $addrParts),
+            ];
+        }
+
+        if ($source === 'quotation_parcel') {
+            $q = $db->table('quotations q')
+                ->select('q.id, q.quotation_number, q.customer_id, c.name as customer_name, c.phone as customer_phone, c.whatsapp_number as customer_whatsapp')
+                ->join('customers c', 'c.id = q.customer_id', 'left')
+                ->where('q.id', $id)
+                ->get()
+                ->getRowArray();
+            if (!$q) {
+                return null;
+            }
+            $addr = $db->table('addresses a')
+                ->select('a.address_line1, a.address_line2, a.city, a.pincode, s.name as state_name')
+                ->join('states s', 's.id = a.state_id', 'left')
+                ->where('a.owner_id', (int) ($q['customer_id'] ?? 0))
+                ->where('a.owner_type', 'customer')
+                ->where('a.is_active', 1)
+                ->orderBy("CASE WHEN a.address_type = 'shipping' THEN 0 ELSE 1 END", '', false)
+                ->get()
+                ->getRowArray();
+            $addrParts = $addr ? array_filter([
+                trim((string) ($addr['address_line1'] ?? '')),
+                trim((string) ($addr['address_line2'] ?? '')),
+                trim((string) ($addr['city'] ?? '')),
+                trim((string) ($addr['state_name'] ?? '')),
+                trim((string) ($addr['pincode'] ?? '')),
+            ]) : [];
+            $phones = array_unique(array_filter([
+                trim((string) ($q['customer_phone'] ?? '')),
+                trim((string) ($q['customer_whatsapp'] ?? '')),
+            ]));
+            return [
+                'doc_number'    => $q['quotation_number'] ?? '',
+                'party_name'    => $q['customer_name'] ?? '',
                 'party_phone'   => implode(' / ', $phones),
                 'party_address' => implode(', ', $addrParts),
             ];

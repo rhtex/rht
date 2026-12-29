@@ -21,6 +21,7 @@ class QuotationController extends BaseController
     public const MANUAL_STATUSES = [
         'Draft',
         'Sent',
+        'Sent to Customer',
         'Waiting for Approval',
         'Accepted',
         'Declined',
@@ -30,6 +31,7 @@ class QuotationController extends BaseController
 
     public function __construct()
     {
+        QuotationModel::ensureTrackingColumns();
         $this->quotationModel = new QuotationModel();
         $this->itemModel = new QuotationItemModel();
         $this->customerModel = new CustomerModel();
@@ -210,6 +212,9 @@ class QuotationController extends BaseController
         $agentCommissionPercent = (float) ($this->request->getPost('agent_commission_percent') ?? 0);
         $agentCommissionAmount = ($agentId && $agentCommissionPercent > 0) ? ($subtotal * $agentCommissionPercent / 100) : 0;
 
+        $postedStatus = trim((string) ($this->request->getPost('status') ?? 'Draft'));
+        $finalStatus = in_array($postedStatus, self::MANUAL_STATUSES, true) ? $postedStatus : 'Draft';
+
         $quotationData = [
             'customer_id'              => $this->request->getPost('customer_id'),
             'agent_id'                 => $agentId,
@@ -219,8 +224,8 @@ class QuotationController extends BaseController
             'quotation_date'           => $this->request->getPost('quotation_date'),
             'expiry_date'              => $this->request->getPost('expiry_date') ?: null,
             'reference_number'         => $this->request->getPost('reference_number'),
-            'transport_name'           => $this->request->getPost('transport_name'),
-            'waybill_number'           => $this->request->getPost('waybill_number'),
+            'transport_name'           => $finalStatus === 'Sent to Customer' ? ($this->request->getPost('transport_name') ?: null) : null,
+            'waybill_number'           => $finalStatus === 'Sent to Customer' ? ($this->request->getPost('waybill_number') ?: null) : null,
             'notes'                    => $this->request->getPost('notes'),
             'terms'                    => $this->request->getPost('terms'),
             'subtotal'                 => $subtotal,
@@ -234,9 +239,7 @@ class QuotationController extends BaseController
             'total_amount'             => $totalAmount,
             'is_inter_state'           => $this->request->getPost('is_inter_state') ? 1 : 0,
             'created_by'               => session('user_id'),
-            'status'                   => in_array(trim((string) ($this->request->getPost('status') ?? 'Draft')), self::MANUAL_STATUSES, true)
-                ? trim((string) $this->request->getPost('status'))
-                : 'Draft',
+            'status'                   => $finalStatus,
         ];
 
         if (!$this->quotationModel->insert($quotationData)) {
@@ -399,8 +402,8 @@ class QuotationController extends BaseController
             'quotation_date'           => $this->request->getPost('quotation_date'),
             'expiry_date'              => $this->request->getPost('expiry_date') ?: null,
             'reference_number'         => $this->request->getPost('reference_number'),
-            'transport_name'           => $this->request->getPost('transport_name'),
-            'waybill_number'           => $this->request->getPost('waybill_number'),
+            'transport_name'           => $status === 'Sent to Customer' ? ($this->request->getPost('transport_name') ?: null) : null,
+            'waybill_number'           => $status === 'Sent to Customer' ? ($this->request->getPost('waybill_number') ?: null) : null,
             'notes'                    => $this->request->getPost('notes'),
             'terms'                    => $this->request->getPost('terms'),
             'subtotal'                 => $subtotal,
@@ -637,7 +640,9 @@ class QuotationController extends BaseController
     }
 
     /**
-     * Update Transport Name & Waybill/LR directly from Quotation View modal.
+     * Update Transport Name, Waybill/LR, Bales, Delivery Status & Waybill Image
+     * directly from Quotation View modal or Parcel Tracking page.
+     * Allowed only when quotation status is "Sent to Customer".
      */
     public function updateTransport($id)
     {
@@ -646,15 +651,86 @@ class QuotationController extends BaseController
             return redirect()->back()->with('error', 'Quotation not found.');
         }
 
+        if (($quotation['status'] ?? '') !== 'Sent to Customer') {
+            return redirect()->back()->with('error', 'Transport details can only be updated when status is "Sent to Customer".');
+        }
+
         $transportName = trim((string) $this->request->getPost('transport_name'));
         $waybillNumber = trim((string) $this->request->getPost('waybill_number'));
+        $waybillDate   = trim((string) $this->request->getPost('waybill_date'));
+        $balesRaw      = trim((string) $this->request->getPost('bales_count'));
+        $delStatus     = trim((string) ($this->request->getPost('delivery_status') ?? ''));
+        $deliveredDate = trim((string) ($this->request->getPost('delivered_date') ?? ''));
+
+        $allowedDel = ['Pending', 'Booked', 'In Transit', 'Delivered', 'Cancelled'];
+        if (!in_array($delStatus, $allowedDel, true)) {
+            $delStatus = $quotation['delivery_status'] ?: 'Pending';
+            if ($waybillNumber !== '' && $delStatus === 'Pending') {
+                $delStatus = 'Booked';
+            }
+        }
+        if ($delStatus === 'Delivered' && $deliveredDate === '') {
+            $deliveredDate = date('Y-m-d');
+        }
+
+        $update = [
+            'transport_name'  => $transportName !== '' ? $transportName : null,
+            'waybill_number'  => $waybillNumber !== '' ? $waybillNumber : null,
+            'waybill_date'    => $waybillDate !== '' ? $waybillDate : ($waybillNumber !== '' && empty($quotation['waybill_date']) ? date('Y-m-d') : ($quotation['waybill_date'] ?? null)),
+            'bales_count'     => $balesRaw !== '' && is_numeric($balesRaw) ? (int) $balesRaw : null,
+            'delivery_status' => $delStatus,
+            'delivered_date'  => $delStatus === 'Delivered' ? $deliveredDate : ($deliveredDate !== '' ? $deliveredDate : null),
+            'updated_by'      => session('user_id'),
+        ];
+
+        $imgFile = $this->request->getFile('waybill_image');
+        if ($imgFile && $imgFile->getError() !== UPLOAD_ERR_NO_FILE && $imgFile->isValid() && !$imgFile->hasMoved()) {
+            $uploadDir = FCPATH . 'uploads/waybills/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $newName = 'qwb_' . $id . '_' . time() . '.' . strtolower($imgFile->getExtension());
+            $imgFile->move($uploadDir, $newName);
+            try {
+                \App\Libraries\ImageCompressor::compress($uploadDir . $newName);
+            } catch (\Throwable $e) {
+                log_message('error', 'Quotation waybill compress error: ' . $e->getMessage());
+            }
+            $update['waybill_image'] = $newName;
+        }
+
+        $this->quotationModel->update($id, $update);
+
+        return redirect()->back()->with('success', 'Quotation transport & parcel tracking details updated successfully.');
+    }
+
+    /**
+     * Update only parcel delivery status for a "Sent to Customer" quotation.
+     */
+    public function updateDeliveryStatus($id)
+    {
+        $quotation = $this->quotationModel->find($id);
+        if (!$quotation) {
+            return redirect()->back()->with('error', 'Quotation not found.');
+        }
+
+        $status = trim((string) ($this->request->getPost('delivery_status') ?? ''));
+        $allowed = ['Pending', 'Booked', 'In Transit', 'Delivered', 'Cancelled'];
+        if (!in_array($status, $allowed, true)) {
+            return redirect()->back()->with('error', 'Invalid delivery status.');
+        }
+
+        $deliveredDate = trim((string) ($this->request->getPost('delivered_date') ?? ''));
+        if ($status === 'Delivered' && $deliveredDate === '') {
+            $deliveredDate = date('Y-m-d');
+        }
 
         $this->quotationModel->update($id, [
-            'transport_name' => $transportName !== '' ? $transportName : null,
-            'waybill_number' => $waybillNumber !== '' ? $waybillNumber : null,
-            'updated_by'     => session('user_id'),
+            'delivery_status' => $status,
+            'delivered_date'  => $status === 'Delivered' ? $deliveredDate : null,
+            'updated_by'      => session('user_id'),
         ]);
 
-        return redirect()->back()->with('success', 'Transport details updated successfully.');
+        return redirect()->back()->with('success', 'Quotation delivery status updated to ' . $status . '.');
     }
 }

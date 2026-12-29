@@ -25,6 +25,11 @@ class QuotationModel extends Model
         'reference_number',
         'transport_name',
         'waybill_number',
+        'waybill_date',
+        'bales_count',
+        'waybill_image',
+        'delivery_status',
+        'delivered_date',
         'status',
         'converted_to_so_id',
         'converted_to_invoice_id',
@@ -150,5 +155,41 @@ class QuotationModel extends Model
         }
 
         return $prefix . str_pad($newNumber, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Auto-add parcel tracking columns on quotations table (shared-hosting safe, no CLI migrate needed).
+     */
+    public static function ensureTrackingColumns(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        try {
+            $db = \Config\Database::connect();
+            if (!$db->tableExists('quotations')) {
+                return;
+            }
+            if (!$db->fieldExists('waybill_date', 'quotations')) {
+                $db->query("ALTER TABLE `quotations` ADD COLUMN `waybill_date` DATE NULL DEFAULT NULL AFTER `waybill_number`");
+            }
+            if (!$db->fieldExists('bales_count', 'quotations')) {
+                $db->query("ALTER TABLE `quotations` ADD COLUMN `bales_count` INT NULL DEFAULT NULL AFTER `waybill_date`");
+            }
+            if (!$db->fieldExists('waybill_image', 'quotations')) {
+                $db->query("ALTER TABLE `quotations` ADD COLUMN `waybill_image` VARCHAR(255) NULL DEFAULT NULL AFTER `bales_count`");
+            }
+            if (!$db->fieldExists('delivery_status', 'quotations')) {
+                $db->query("ALTER TABLE `quotations` ADD COLUMN `delivery_status` VARCHAR(30) NOT NULL DEFAULT 'Pending' AFTER `waybill_image`");
+            }
+            if (!$db->fieldExists('delivered_date', 'quotations')) {
+                $db->query("ALTER TABLE `quotations` ADD COLUMN `delivered_date` DATE NULL DEFAULT NULL AFTER `delivery_status`");
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'QuotationModel::ensureTrackingColumns error: ' . $e->getMessage());
+        }
     }
 }

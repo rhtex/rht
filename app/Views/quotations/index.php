@@ -97,6 +97,7 @@
                     <option value="">All Statuses</option>
                     <option value="Draft" <?= (isset($filters['status']) && $filters['status'] == 'Draft') ? 'selected' : '' ?>>Draft</option>
                     <option value="Sent" <?= (isset($filters['status']) && $filters['status'] == 'Sent') ? 'selected' : '' ?>>Sent</option>
+                    <option value="Sent to Customer" <?= (isset($filters['status']) && $filters['status'] == 'Sent to Customer') ? 'selected' : '' ?>>Sent to Customer</option>
                     <option value="Waiting for Approval" <?= (isset($filters['status']) && $filters['status'] == 'Waiting for Approval') ? 'selected' : '' ?>>Waiting for Approval</option>
                     <option value="Accepted" <?= (isset($filters['status']) && $filters['status'] == 'Accepted') ? 'selected' : '' ?>>Accepted</option>
                     <option value="Declined" <?= (isset($filters['status']) && $filters['status'] == 'Declined') ? 'selected' : '' ?>>Declined</option>
@@ -140,6 +141,7 @@
                         $mobStatusColors = [
                             'Draft'                => 'secondary',
                             'Sent'                 => 'info',
+                            'Sent to Customer'     => 'primary',
                             'Waiting for Approval' => 'warning',
                             'Accepted'             => 'success',
                             'Declined'             => 'danger',
@@ -210,6 +212,7 @@
                                     $statusColors = [
                                         'Draft'                => 'secondary',
                                         'Sent'                 => 'info',
+                            'Sent to Customer'     => 'primary',
                                         'Waiting for Approval' => 'warning',
                                         'Accepted'             => 'success',
                                         'Declined'             => 'danger',

@@ -206,7 +206,7 @@
                     <div class="col-sm-6">
                         <label class="form-label">Status</label>
                         <?php $currentStatus = $quotation['status'] ?? 'Draft'; ?>
-                        <select name="status" class="form-select">
+                        <select name="status" id="quotationStatusSelect" class="form-select">
                             <?php foreach (\App\Controllers\QuotationController::MANUAL_STATUSES as $st): ?>
                                 <option value="<?= esc($st) ?>" <?= $currentStatus === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
                             <?php endforeach; ?>
@@ -232,7 +232,7 @@
                             value="<?= esc($quotation['agent_commission_percent'] ?? 0) ?>" placeholder="0.00">
                     </div>
 
-                    <div class="col-sm-6">
+                    <div class="col-sm-6 quotation-transport-field <?= $currentStatus === 'Sent to Customer' ? '' : 'd-none' ?>">
                         <label class="form-label">Preferred Transport</label>
                         <select name="transport_name" class="form-select select2">
                             <option value="">-- Select Transport --</option>
@@ -243,11 +243,25 @@
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="col-sm-6">
+                    <div class="col-sm-6 quotation-transport-field <?= $currentStatus === 'Sent to Customer' ? '' : 'd-none' ?>">
                         <label class="form-label">Waybill / LR No</label>
                         <input type="text" name="waybill_number" class="form-control"
                             value="<?= esc($quotation['waybill_number'] ?? '') ?>" placeholder="LR / Reference">
                     </div>
+                    <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const stSel = document.getElementById('quotationStatusSelect');
+                        if (!stSel) return;
+                        function toggleQTransport() {
+                            const show = stSel.value === 'Sent to Customer';
+                            document.querySelectorAll('.quotation-transport-field').forEach(el => {
+                                el.classList.toggle('d-none', !show);
+                            });
+                        }
+                        stSel.addEventListener('change', toggleQTransport);
+                        toggleQTransport();
+                    });
+                    </script>
                 </div>
             </div>
         </div>

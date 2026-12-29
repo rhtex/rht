@@ -361,7 +361,8 @@
                         <?php foreach ($rows as $r): ?>
                             <?php
                                 $srcBadge = match ($r['source']) {
-                                    'parcel'          => 'info-subtle text-info-emphasis border border-info-subtle',
+                                    'parcel'           => 'info-subtle text-info-emphasis border border-info-subtle',
+            'quotation_parcel' => 'primary-subtle text-primary-emphasis border border-primary-subtle',
                                     'doc'             => 'warning-subtle text-warning-emphasis border border-warning-subtle',
                                     'return_shipment' => 'danger-subtle text-danger-emphasis border border-danger-subtle',
                                     default           => 'success-subtle text-success-emphasis border border-success-subtle',
@@ -644,6 +645,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     var statusMap = {
         parcel: ['Pending', 'Booked', 'In Transit', 'Delivered', 'Cancelled'],
+        quotation_parcel: ['Pending', 'Booked', 'In Transit', 'Delivered', 'Cancelled'],
         doc: ['Pending', 'Dispatched', 'Delivered', 'Returned', 'Not Needed'],
         return_shipment: ['Pending', 'Dispatched', 'In Transit', 'Delivered', 'Cancelled'],
         custom: ['Pending', 'Dispatched', 'In Transit', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled']
@@ -689,7 +691,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         var notesWrap = document.getElementById('vcStatusNotes').closest('.mb-0');
         if (notesWrap) {
-            notesWrap.classList.toggle('d-none', src === 'parcel' || src === 'doc');
+            notesWrap.classList.toggle('d-none', src === 'parcel' || src === 'quotation_parcel' || src === 'doc');
         }
         document.getElementById('vcStatusNotes').value = data.notes || '';
 

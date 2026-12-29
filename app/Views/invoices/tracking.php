@@ -84,6 +84,93 @@
         </div>
     </div>
 
+    <?php if (!empty($quotation_parcels)): ?>
+    <div class="card card-outline card-info mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center text-white" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
+            <h3 class="card-title text-white fw-bold mb-0">
+                <i class="fas fa-file-invoice me-2"></i>Quotation Parcels — Sent to Customer (<?= count($quotation_parcels) ?>)
+            </h3>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0 align-middle lu-keep-actions">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Quotation #</th>
+                            <th>Customer</th>
+                            <th>Transport</th>
+                            <th>Waybill / LR</th>
+                            <th class="text-center">Bales</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php
+                        $qpColors = [
+                            'Pending'    => 'secondary',
+                            'Booked'     => 'info',
+                            'In Transit' => 'primary',
+                            'Delivered'  => 'success',
+                            'Cancelled'  => 'danger',
+                        ];
+                        ?>
+                        <?php foreach ($quotation_parcels as $qp): ?>
+                            <?php
+                            $qpStatus = $qp['delivery_status'] ?: 'Pending';
+                            $qpBadge  = $qpColors[$qpStatus] ?? 'secondary';
+                            $qpUrl    = \App\Models\TransportModel::resolveTrackingUrl($qp['transport_name'] ?? '', $qp['waybill_number'] ?? '');
+                            ?>
+                            <tr>
+                                <td>
+                                    <a href="<?= site_url('quotations/view/' . $qp['id']) ?>?mode=single" class="fw-bold text-primary text-decoration-none">
+                                        <?= esc($qp['quotation_number']) ?>
+                                    </a>
+                                    <small class="text-muted d-block"><?= !empty($qp['quotation_date']) ? date('d/m/Y', strtotime($qp['quotation_date'])) : '-' ?></small>
+                                </td>
+                                <td class="fw-semibold"><?= esc($qp['customer_name'] ?? '-') ?></td>
+                                <td><?= esc($qp['transport_name'] ?? '-') ?: '-' ?></td>
+                                <td>
+                                    <?php if ($qpUrl): ?>
+                                        <a href="<?= esc($qpUrl) ?>" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">
+                                            <?= esc($qp['waybill_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i>
+                                        </a>
+                                    <?php else: ?>
+                                        <?= esc($qp['waybill_number'] ?? '') ?: '-' ?>
+                                    <?php endif; ?>
+                                    <?php if (!empty($qp['waybill_date'])): ?>
+                                        <small class="text-muted d-block"><?= date('d/m/Y', strtotime($qp['waybill_date'])) ?></small>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-center"><?= ($qp['bales_count'] ?? '') !== '' && $qp['bales_count'] !== null ? (int) $qp['bales_count'] : '-' ?></td>
+                                <td>
+                                    <span class="badge bg-<?= $qpBadge ?>"><?= esc($qpStatus) ?></span>
+                                    <?php if (!empty($qp['delivered_date'])): ?>
+                                        <small class="text-muted d-block"><?= date('d/m/Y', strtotime($qp['delivered_date'])) ?></small>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <?php if (can('quotation.edit')): ?>
+                                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#quotationTransportModal_<?= (int) $qp['id'] ?>" title="Update Transport & Delivery">
+                                            <i class="fas fa-truck me-1"></i> Update
+                                        </button>
+                                    <?php endif; ?>
+                                    <a href="<?= site_url('quotations/view/' . $qp['id']) ?>?mode=single" class="btn btn-sm btn-info text-white" title="View Quotation">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <?php foreach ($quotation_parcels as $qp): ?>
+        <?= view('quotations/_update_transport_modal', ['quotation' => $qp, 'transports' => $transports ?? []]) ?>
+    <?php endforeach; ?>
+    <?php endif; ?>
+
     <div class="card card-outline card-primary">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h3 class="card-title">Shipments (Total: <?= $total_count ?>)</h3>

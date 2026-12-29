@@ -1273,6 +1273,18 @@ class InvoiceController extends BaseController
             ->whereIn('delivery_status', ['Pending', 'Booked', 'In Transit'])
             ->countAllResults();
 
+        \App\Models\QuotationModel::ensureTrackingColumns();
+        if ($db->tableExists('quotations')) {
+            $parcelPending += (int) $db->table('quotations')
+                ->where('status', 'Sent to Customer')
+                ->groupStart()
+                    ->where('transport_name !=', 'HAND in Person')
+                    ->orWhere('transport_name IS NULL', null, false)
+                ->groupEnd()
+                ->whereIn('delivery_status', ['Pending', 'Booked', 'In Transit'])
+                ->countAllResults();
+        }
+
         $docPending = (int) $db->table('invoices')
             ->whereIn('doc_status', ['Pending', 'Dispatched', 'Returned'])
             ->countAllResults();
@@ -1324,9 +1336,34 @@ class InvoiceController extends BaseController
         $invoices = $this->invoiceModel->orderBy('invoices.invoice_date', 'DESC')
             ->findAll($limit, $offset);
 
+        // Fetch "Sent to Customer" quotations for Parcel Tracking
+        \App\Models\QuotationModel::ensureTrackingColumns();
+        $db = \Config\Database::connect();
+        $qBuilder = $db->table('quotations q')
+            ->select('q.*, customers.name as customer_name')
+            ->join('customers', 'customers.id = q.customer_id', 'left')
+            ->where('q.status', 'Sent to Customer')
+            ->groupStart()
+                ->where('q.transport_name !=', 'HAND in Person')
+                ->orWhere('q.transport_name IS NULL', null, false)
+            ->groupEnd();
+        if ($customer_id !== null && $customer_id !== '') {
+            $qBuilder->where('q.customer_id', $customer_id);
+        }
+        if ($delivery_status === 'pending_active') {
+            $qBuilder->whereIn('q.delivery_status', ['Pending', 'Booked', 'In Transit']);
+        } elseif ($delivery_status !== 'all') {
+            $qBuilder->where('q.delivery_status', $delivery_status);
+        }
+        if ($search !== null && $search !== '') {
+            $qBuilder->like('q.quotation_number', $search);
+        }
+        $quotationParcels = $qBuilder->orderBy('q.quotation_date', 'DESC')->limit(100)->get()->getResultArray();
+
         $data = [
             'title' => 'Invoice Tracking',
             'invoices' => $invoices,
+            'quotation_parcels' => $quotationParcels,
             'customers' => $this->customerModel->where('status', 'active')->findAll(),
             'transports' => $this->transportModel->orderBy('transport_name', 'ASC')->findAll(),
             'employees'  => (new \App\Models\EmployeeModel())->groupStart()->where('status !=', 'Inactive')->orWhere('status', null)->groupEnd()->orderBy('first_name', 'ASC')->orderBy('last_name', 'ASC')->findAll(),

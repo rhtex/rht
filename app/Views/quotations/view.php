@@ -11,6 +11,7 @@ $isConverted = $isConvertedToSO || $isConvertedToInv || in_array($quotation['sta
 $statusColors = [
     'Draft'                => 'secondary',
     'Sent'                 => 'info',
+    'Sent to Customer'     => 'primary',
     'Waiting for Approval' => 'warning',
     'Accepted'             => 'success',
     'Declined'             => 'danger',
@@ -246,11 +247,12 @@ ksort($taxSlabs, SORT_NUMERIC);
                 </div>
 
                 <!-- Column 2: Dispatch & Tax Details -->
+                <?php $isSentToCustomer = (($quotation['status'] ?? '') === 'Sent to Customer'); ?>
                 <div class="col-lg-4">
                     <div class="card card-outline card-success h-100 shadow-none border">
                         <div class="card-header py-2 text-white d-flex justify-content-between align-items-center gap-2" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
                             <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-truck me-1"></i> Dispatch &amp; Tax Details</h6>
-                            <?php if (can('quotation.edit')): ?>
+                            <?php if ($isSentToCustomer && can('quotation.edit')): ?>
                                 <button type="button" class="btn btn-xs btn-light text-dark fw-semibold py-0 px-2" data-bs-toggle="modal" data-bs-target="#quotationTransportModal_<?= (int) $quotation['id'] ?>">
                                     <i class="fas fa-edit me-1"></i> Update Transport
                                 </button>
@@ -258,21 +260,45 @@ ksort($taxSlabs, SORT_NUMERIC);
                         </div>
                         <div class="card-body p-2">
                             <table class="table table-sm table-borderless mb-0">
-                                <tr><th class="text-muted" width="42%">Transport:</th><td><?= esc($quotation['transport_name']) ?: '-' ?></td></tr>
-                                <?php $wbUrl = \App\Models\TransportModel::resolveTrackingUrl($quotation['transport_name'] ?? '', $quotation['waybill_number'] ?? ''); ?>
-                                <tr>
-                                    <th class="text-muted">Waybill / LR:</th>
-                                    <td>
-                                        <?php if ($wbUrl): ?>
-                                            <a href="<?= esc($wbUrl) ?>" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none"><?= esc($quotation['waybill_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i></a>
-                                        <?php else: ?>
-                                            <?= esc($quotation['waybill_number']) ?: '-' ?>
-                                        <?php endif; ?>
-                                        <?php if (!empty($quotation['waybill_number'])): ?>
-                                            <button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="<?= esc($quotation['waybill_number']) ?>" title="Copy Waybill / LR #"><i class="far fa-copy"></i></button>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
+                                <?php if ($isSentToCustomer): ?>
+                                    <tr><th class="text-muted" width="42%">Transport:</th><td><?= esc($quotation['transport_name']) ?: '-' ?></td></tr>
+                                    <?php $wbUrl = \App\Models\TransportModel::resolveTrackingUrl($quotation['transport_name'] ?? '', $quotation['waybill_number'] ?? ''); ?>
+                                    <tr>
+                                        <th class="text-muted">Waybill / LR:</th>
+                                        <td>
+                                            <?php if ($wbUrl): ?>
+                                                <a href="<?= esc($wbUrl) ?>" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none"><?= esc($quotation['waybill_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i></a>
+                                            <?php else: ?>
+                                                <?= esc($quotation['waybill_number']) ?: '-' ?>
+                                            <?php endif; ?>
+                                            <?php if (!empty($quotation['waybill_number'])): ?>
+                                                <button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="<?= esc($quotation['waybill_number']) ?>" title="Copy Waybill / LR #"><i class="far fa-copy"></i></button>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                    <tr><th class="text-muted">Waybill Date:</th><td><?= !empty($quotation['waybill_date']) ? date('d/m/Y', strtotime($quotation['waybill_date'])) : '-' ?></td></tr>
+                                    <tr><th class="text-muted">No. of Bales:</th><td><?= ($quotation['bales_count'] ?? '') !== '' && $quotation['bales_count'] !== null ? (int) $quotation['bales_count'] : '-' ?></td></tr>
+                                    <?php
+                                    $qDelStatus = $quotation['delivery_status'] ?: 'Pending';
+                                    $qDelColors = ['Pending' => 'secondary', 'Booked' => 'info', 'In Transit' => 'primary', 'Delivered' => 'success', 'Cancelled' => 'danger'];
+                                    ?>
+                                    <tr><th class="text-muted">Delivery Status:</th><td><span class="badge bg-<?= $qDelColors[$qDelStatus] ?? 'secondary' ?>"><?= esc($qDelStatus) ?></span></td></tr>
+                                    <?php if (!empty($quotation['delivered_date'])): ?>
+                                        <tr><th class="text-muted">Delivered Date:</th><td><?= date('d/m/Y', strtotime($quotation['delivered_date'])) ?></td></tr>
+                                    <?php endif; ?>
+                                    <?php if (!empty($quotation['waybill_image'])): ?>
+                                        <tr>
+                                            <th class="text-muted">Waybill Image:</th>
+                                            <td>
+                                                <a href="<?= base_url('uploads/waybills/' . rawurlencode($quotation['waybill_image'])) ?>" class="erp-img-view" data-img-title="Quotation Waybill Image">
+                                                    <img src="<?= base_url('uploads/waybills/' . rawurlencode($quotation['waybill_image'])) ?>" alt="Waybill" style="max-width: 110px; cursor: pointer;" class="img-thumbnail">
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <tr><td colspan="2" class="small text-muted fst-italic">Change status to <strong>Sent to Customer</strong> to add transport &amp; parcel tracking details.</td></tr>
+                                <?php endif; ?>
                                 <tr>
                                     <th class="text-muted">Tax Mode:</th>
                                     <td>

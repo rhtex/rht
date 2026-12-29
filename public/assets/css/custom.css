@@ -812,6 +812,32 @@ table.dataTable thead > tr > th.dt-orderable-desc span.dt-column-order:after {
    Comprehensive Mobile & Small Devices Optimization
    ========================================================================== */
 
+/* Mobile-friendly fixed full-width notifications panel */
+@media (max-width: 575.98px) {
+    .app-header .hdr-notif-dropdown.show {
+        position: fixed !important;
+        top: 3.75rem !important;
+        left: 0.65rem !important;
+        right: 0.65rem !important;
+        width: auto !important;
+        max-width: none !important;
+        margin: 0 !important;
+        transform: none !important;
+        border-radius: 14px !important;
+    }
+
+    .app-header .hdr-notif-dropdown .dropdown-item {
+        padding: 0.75rem 0.9rem !important;
+        border-radius: 0 !important;
+    }
+
+    .app-header .hdr-notif-dropdown .dropdown-footer {
+        padding: 0.75rem !important;
+        border-bottom-left-radius: 14px !important;
+        border-bottom-right-radius: 14px !important;
+    }
+}
+
 /* 1. Global Viewport & Container Overflow Fixes */
 @media (max-width: 991.98px) {
     /* Prevent root and container horizontal clipping */
@@ -837,6 +863,11 @@ table.dataTable thead > tr > th.dt-orderable-desc span.dt-column-order:after {
 
     .app-header .dropdown-menu {
         z-index: 1060 !important;
+    }
+
+    .app-header .hdr-notif-dropdown .hdr-notif-list {
+        max-height: 60vh !important;
+        -webkit-overflow-scrolling: touch;
     }
 
     .container-fluid {

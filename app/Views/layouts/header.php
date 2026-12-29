@@ -40,7 +40,7 @@
                 ?>
                 <!-- Notifications Dropdown -->
                 <li class="nav-item dropdown">
-                    <a class="nav-link position-relative" data-bs-toggle="dropdown" href="#" aria-label="Notifications" title="Notifications">
+                    <a class="nav-link position-relative" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false" aria-label="Notifications" title="Notifications">
                         <i class="fas fa-bell"></i>
                         <?php if ($hdrNotifCount > 0): ?>
                             <span class="badge bg-<?= $hdrOverdueCount > 0 ? 'danger' : 'warning text-dark' ?> navbar-badge rounded-pill" style="font-size: 0.65rem;">
@@ -48,12 +48,12 @@
                             </span>
                         <?php endif; ?>
                     </a>
-                    <div class="dropdown-menu dropdown-menu-lg dropdown-menu-end p-0 shadow" data-bs-theme="light" style="width: 350px; max-width: 92vw;">
+                    <div class="dropdown-menu dropdown-menu-lg dropdown-menu-end p-0 shadow hdr-notif-dropdown" data-bs-theme="light" style="width: 350px; max-width: 92vw;">
                         <div class="dropdown-header bg-light d-flex justify-content-between align-items-center py-2 px-3 border-bottom">
                             <span class="fw-bold text-dark"><i class="fas fa-bell text-warning me-1"></i> Notifications</span>
                             <span class="badge bg-<?= $hdrOverdueCount > 0 ? 'danger' : 'primary' ?> rounded-pill"><?= $hdrNotifCount ?></span>
                         </div>
-                        <div style="max-height: 360px; overflow-y: auto;">
+                        <div class="hdr-notif-list" style="max-height: 360px; overflow-y: auto;">
                             <?php if ($hdrNotifCount === 0): ?>
                                 <div class="text-center text-muted py-4 px-3 small">
                                     <i class="fas fa-check-circle text-success fa-lg mb-1 d-block"></i>
@@ -68,7 +68,7 @@
                                     ?>
                                     <a href="<?= site_url('cheque_deposits/view/' . $hc['id']) ?>" class="dropdown-item py-2 px-3 border-bottom <?= $hcOverdue ? 'bg-danger-subtle bg-opacity-25' : '' ?>" style="white-space: normal;">
                                         <div class="d-flex justify-content-between align-items-start gap-2">
-                                            <span class="fw-semibold text-dark small text-truncate" style="max-width: 210px;">
+                                            <span class="fw-semibold text-dark small flex-grow-1" style="min-width: 0; line-height: 1.35; word-break: break-word;">
                                                 <i class="fas fa-money-check-alt text-info me-1"></i>Cheque #<?= esc($hc['cheque_number']) ?> — <?= esc($hc['customer_name'] ?? 'Customer') ?>
                                             </span>
                                             <span class="d-inline-flex gap-1 flex-shrink-0">
@@ -95,7 +95,7 @@
                                     <?php $hnOverdue = (string) $hn['reminder_date'] < $hdrToday; ?>
                                     <a href="<?= site_url('calendar/view/' . $hn['id']) ?>" class="dropdown-item py-2 px-3 border-bottom <?= $hnOverdue ? 'bg-danger-subtle bg-opacity-25' : '' ?>" style="white-space: normal;">
                                         <div class="d-flex justify-content-between align-items-start gap-2">
-                                            <span class="fw-semibold text-dark small text-truncate" style="max-width: 215px;">
+                                            <span class="fw-semibold text-dark small flex-grow-1" style="min-width: 0; line-height: 1.35; word-break: break-word;">
                                                 <?= esc($hn['title']) ?>
                                             </span>
                                             <span class="badge <?= $hnOverdue ? 'bg-danger' : 'bg-info text-dark' ?> flex-shrink-0" style="font-size: 0.65rem;">

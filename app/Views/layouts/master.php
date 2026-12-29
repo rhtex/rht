@@ -1540,7 +1540,7 @@
 
     <script>
     (function() {
-        const SELECTOR = 'select.product-select, select.co-product-select';
+        const SELECTOR = 'select.product-select, select.co-product-select, select.vc-prod-select';
         const canCreateProduct = <?= can('product.create') ? 'true' : 'false' ?>;
         const csrfName = '<?= csrf_token() ?>';
         const csrfHash = '<?= csrf_hash() ?>';

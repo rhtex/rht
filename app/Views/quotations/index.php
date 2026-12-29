@@ -136,10 +136,33 @@
                     <?php if (empty($quotations)): ?>
                         <div class="text-center py-4 text-muted">No quotations found matching criteria.</div>
                     <?php else: ?>
+                        <?php
+                        $mobStatusColors = [
+                            'Draft'                => 'secondary',
+                            'Sent'                 => 'info',
+                            'Waiting for Approval' => 'warning',
+                            'Accepted'             => 'success',
+                            'Declined'             => 'danger',
+                            'Order Cancelled'      => 'danger',
+                            'Invoiced'             => 'primary',
+                            'Expired'              => 'dark',
+                        ];
+                        ?>
                         <?php foreach ($quotations as $q): ?>
-                            <a href="<?= site_url('quotations/view/' . $q['id']) ?>" class="erp-mobile-card">
-                                <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">
-                                    <?= esc($q['customer_name']) ?>
+                            <?php $mobColor = $mobStatusColors[$q['status'] ?? ''] ?? 'secondary'; ?>
+                            <a href="<?= site_url('quotations/view/' . $q['id']) ?>?mode=single" class="erp-mobile-card">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">
+                                        <?= esc($q['customer_name']) ?>
+                                    </div>
+                                    <div class="d-flex flex-wrap justify-content-end gap-1" style="flex: 0 0 auto;">
+                                        <span class="badge text-bg-<?= $mobColor ?>" style="font-size:0.68rem;"><?= esc($q['status']) ?></span>
+                                        <?php if (!empty($q['converted_to_so_id']) || !empty($q['linked_so_id'])): ?>
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size:0.65rem;">SO Converted</span>
+                                        <?php elseif (!empty($q['converted_to_invoice_id']) || !empty($q['linked_invoice_id'])): ?>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:0.65rem;">Invoiced</span>
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
                                     <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">
@@ -536,9 +559,13 @@ document.addEventListener('DOMContentLoaded', function() {
                         const docDate = tr.querySelector('td:nth-child(1) small')?.textContent.trim() || '';
                         const party = tr.querySelector('td:nth-child(2) .fw-semibold')?.textContent.trim() || '';
                         const amt = tr.querySelector('td:nth-child(3) .fw-bold')?.textContent.trim() || '';
+                        const badgesHtml = Array.from(tr.querySelectorAll('td:nth-child(1) .badge')).map(b => b.outerHTML).join(' ');
                         const cardHtml = `
-                            <a href="<?= site_url('quotations/view/') ?>${id}" class="erp-mobile-card">
-                                <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35;">${escapeHtml(party)}</div>
+                            <a href="<?= site_url('quotations/view/') ?>${id}?mode=single" class="erp-mobile-card">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div class="fw-bold text-dark" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 0; flex: 1 1 auto;">${escapeHtml(party)}</div>
+                                    <div class="d-flex flex-wrap justify-content-end gap-1" style="flex: 0 0 auto;">${badgesHtml}</div>
+                                </div>
                                 <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
                                     <span class="text-muted small" style="white-space: normal; word-break: break-word; min-width: 0; flex: 1 1 auto;">${escapeHtml(docNo)} &middot; ${escapeHtml(docDate)}</span>
                                     <span class="fw-bold small text-dark" style="flex: 0 0 auto; white-space: nowrap;">${escapeHtml(amt)}</span>

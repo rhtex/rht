@@ -5,26 +5,59 @@
     $invTargetId = !empty($quotation['converted_to_invoice_id']) ? $quotation['converted_to_invoice_id'] : (!empty($quotation['linked_invoice_id']) ? $quotation['linked_invoice_id'] : null);
     $isConvertedToSO = !empty($soTargetId);
     $isConvertedToInv = !empty($invTargetId);
-    $isConverted = $isConvertedToSO || $isConvertedToInv || in_array($quotation['status'], ['Accepted', 'Invoiced']);
+    $isConverted = $isConvertedToSO || $isConvertedToInv || in_array($quotation['status'], ['Accepted', 'Invoiced'], true);
+
+    $colors = [
+        'Draft'                => 'secondary',
+        'Sent'                 => 'info',
+        'Waiting for Approval' => 'warning',
+        'Accepted'             => 'success',
+        'Declined'             => 'danger',
+        'Order Cancelled'      => 'danger',
+        'Invoiced'             => 'primary',
+        'Expired'              => 'dark',
+    ];
+    $color = $colors[$quotation['status']] ?? 'secondary';
+
+    $subtotal = (float) ($quotation['subtotal'] ?? 0);
+    $discAmt = (float) ($quotation['discount_amount'] ?? 0);
+    $discType = $quotation['discount_type'] ?? 'Fixed';
+    $actualDisc = ($discAmt > 0) ? (($discType === 'Percentage') ? ($subtotal * $discAmt / 100) : $discAmt) : 0.0;
+    $taxableTotal = max(0, $subtotal - $actualDisc);
+    $isInterState = !empty($quotation['is_inter_state']);
+
+    $dpTotalQty = 0.0;
+    $cgstGroups = [];
+    $sgstGroups = [];
+    $igstGroups = [];
+    foreach (($quotation['items'] ?? []) as $it) {
+        $q = (float) ($it['quantity'] ?? 0);
+        $r = (float) ($it['rate'] ?? 0);
+        $dpTotalQty += $q;
+        $lineAmt = $q * $r;
+        $lineDisc = ($subtotal > 0) ? ($lineAmt / $subtotal * $actualDisc) : 0.0;
+        $lineTaxable = max(0, $lineAmt - $lineDisc);
+        $taxPct = (float) ($it['tax_percentage'] ?? 0);
+        if ($taxPct > 0) {
+            if ($isInterState) {
+                $k = (string) ($taxPct + 0);
+                $igstGroups[$k] = ($igstGroups[$k] ?? 0.0) + ($lineTaxable * $taxPct / 100);
+            } else {
+                $half = (string) (($taxPct / 2) + 0);
+                $cgstGroups[$half] = ($cgstGroups[$half] ?? 0.0) + ($lineTaxable * ($taxPct / 2) / 100);
+                $sgstGroups[$half] = ($sgstGroups[$half] ?? 0.0) + ($lineTaxable * ($taxPct / 2) / 100);
+            }
+        }
+    }
+    ksort($cgstGroups, SORT_NUMERIC);
+    ksort($sgstGroups, SORT_NUMERIC);
+    ksort($igstGroups, SORT_NUMERIC);
     ?>
 
-    <!-- Action Bar -->
+    <!-- Action Bar (matching invoices/detail_pane.php) -->
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
         <div class="d-flex align-items-center gap-2">
             <h4 class="mb-0 fw-bold text-dark"><i class="fas fa-file-invoice text-primary me-2"></i><?= esc($quotation['quotation_number']) ?></h4>
-            <?php
-            $colors = [
-                'Draft'                => 'secondary',
-                'Sent'                 => 'info',
-                'Waiting for Approval' => 'warning',
-                'Accepted'             => 'success',
-                'Declined'             => 'danger',
-                'Order Cancelled'      => 'danger',
-                'Invoiced'             => 'primary',
-                'Expired'              => 'dark',
-            ];
-            $color = $colors[$quotation['status']] ?? 'secondary';
-            ?>
             <span class="badge text-bg-<?= $color ?>"><?= esc($quotation['status']) ?></span>
             <?= function_exists('zoho_sync_badge') ? zoho_sync_badge('quotations', (int) $quotation['id']) : '' ?>
         </div>
@@ -57,7 +90,7 @@
                 </a>
                 <?php endif; ?>
             <?php endif; ?>
-            <a href="<?= site_url('quotations/print/' . $quotation['id']) ?>" target="_blank" class="btn btn-sm btn-info text-white">
+            <a href="<?= site_url('quotations/print/' . $quotation['id']) ?>" class="btn btn-sm btn-info text-white erp-print-modal">
                 <i class="fas fa-print me-1"></i> Print
             </a>
             <?php if (can('quotation.delete')): ?>
@@ -89,17 +122,18 @@
         </div>
     <?php endif; ?>
 
-    <!-- Overview Cards -->
+    <!-- Overview Details Cards (3-column matching invoices/detail_pane.php) -->
     <div class="row g-3 mb-3">
-        <div class="col-md-6">
+        <!-- Column 1: Customer & Quotation Details -->
+        <div class="col-lg-4">
             <div class="card card-outline card-primary h-100 shadow-none border">
                 <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%) !important;">
-                    <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-user me-1"></i> Customer &amp; Reference</h6>
+                    <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-user me-1"></i> Customer &amp; Quotation Details</h6>
                 </div>
                 <div class="card-body p-2">
                     <table class="table table-sm table-borderless mb-0">
                         <tr>
-                            <th class="text-muted" width="40%">Customer:</th>
+                            <th class="text-muted" width="42%">Customer:</th>
                             <td class="fw-bold text-dark">
                                 <?php if (!empty($quotation['customer_id'])): ?>
                                     <a href="<?= site_url('customers/view/' . $quotation['customer_id']) ?>" class="text-decoration-none text-primary" title="View Customer Details">
@@ -110,26 +144,15 @@
                                 <?php endif; ?>
                             </td>
                         </tr>
+                        <?php if (!empty($quotation['customer_state'])): ?>
+                            <tr><th class="text-muted">Place of Supply:</th><td><?= esc($quotation['customer_state']) ?></td></tr>
+                        <?php endif; ?>
                         <?php if (!empty($quotation['customer_gstin'])): ?>
                             <tr><th class="text-muted">GSTIN:</th><td><span class="badge bg-light text-dark border"><?= esc($quotation['customer_gstin']) ?></span></td></tr>
                         <?php endif; ?>
+                        <tr><th class="text-muted">Quotation Date:</th><td class="fw-semibold"><?= date('d/m/Y', strtotime($quotation['quotation_date'])) ?></td></tr>
+                        <tr><th class="text-muted">Valid Until:</th><td class="fw-semibold"><?= !empty($quotation['expiry_date']) ? date('d/m/Y', strtotime($quotation['expiry_date'])) : '-' ?></td></tr>
                         <tr><th class="text-muted">P.O / Ref #:</th><td><?= esc($quotation['reference_number']) ?: '-' ?></td></tr>
-                        <tr><th class="text-muted">Transport:</th><td><?= esc($quotation['transport_name']) ?: '-' ?></td></tr>
-                        <tr><th class="text-muted">Waybill:</th><td><?= esc($quotation['waybill_number']) ?: '-' ?></td></tr>
-                    </table>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card card-outline card-info h-100 shadow-none border">
-                <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
-                    <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-calendar-alt me-1"></i> Dates &amp; Status</h6>
-                </div>
-                <div class="card-body p-2">
-                    <table class="table table-sm table-borderless mb-0">
-                        <tr><th class="text-muted" width="40%">Quotation Date:</th><td class="fw-semibold"><?= date('d/m/Y', strtotime($quotation['quotation_date'])) ?></td></tr>
-                        <tr><th class="text-muted">Valid Until:</th><td><?= $quotation['expiry_date'] ? date('d/m/Y', strtotime($quotation['expiry_date'])) : '-' ?></td></tr>
-                        <tr><th class="text-muted">Tax Mode:</th><td><span class="badge <?= !empty($quotation['is_inter_state']) ? 'bg-info' : 'bg-primary' ?>"><?= !empty($quotation['is_inter_state']) ? 'IGST' : 'CGST + SGST' ?></span></td></tr>
                         <?php if (!$isConvertedToSO && !$isConvertedToInv && ($quotation['status'] ?? '') !== 'Invoiced' && can('quotation.edit')): ?>
                         <tr>
                             <th class="text-muted align-middle">Status:</th>
@@ -146,20 +169,93 @@
                             </td>
                         </tr>
                         <?php endif; ?>
-                        <tr><th class="text-muted">Total:</th><td class="fw-bold text-primary fs-6">₹<?= number_format($quotation['total_amount'], 2) ?></td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Column 2: Waybill & Dispatch Details -->
+        <div class="col-lg-4">
+            <div class="card card-outline card-success h-100 shadow-none border">
+                <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
+                    <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-truck me-1"></i> Dispatch &amp; Tax Details</h6>
+                </div>
+                <div class="card-body p-2">
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr><th class="text-muted" width="42%">Transport:</th><td><?= esc($quotation['transport_name']) ?: '-' ?></td></tr>
+                        <?php $wbUrl = \App\Models\TransportModel::resolveTrackingUrl($quotation['transport_name'] ?? '', $quotation['waybill_number'] ?? ''); ?>
+                        <tr>
+                            <th class="text-muted">Waybill / LR:</th>
+                            <td>
+                                <?php if ($wbUrl): ?>
+                                    <a href="<?= esc($wbUrl) ?>" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none"><?= esc($quotation['waybill_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i></a>
+                                <?php else: ?>
+                                    <?= esc($quotation['waybill_number']) ?: '-' ?>
+                                <?php endif; ?>
+                                <?php if (!empty($quotation['waybill_number'])): ?>
+                                    <button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-2 copy-tracking-btn" data-copy="<?= esc($quotation['waybill_number']) ?>" title="Copy Waybill / LR #"><i class="far fa-copy"></i></button>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted">Tax Mode:</th>
+                            <td>
+                                <span class="badge <?= $isInterState ? 'bg-info' : 'bg-primary' ?>">
+                                    <?= $isInterState ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)' ?>
+                                </span>
+                            </td>
+                        </tr>
+                        <?php if ($isConvertedToSO): ?>
+                            <tr>
+                                <th class="text-muted">Sales Order:</th>
+                                <td>
+                                    <a href="<?= site_url('sales_orders/view/' . $soTargetId) ?>" class="badge bg-primary text-decoration-none">
+                                        <i class="fas fa-shopping-cart me-1"></i> <?= esc($quotation['converted_so_number'] ?? 'SO #' . $soTargetId) ?>
+                                    </a>
+                                </td>
+                            </tr>
+                        <?php endif; ?>
+                        <?php if ($isConvertedToInv): ?>
+                            <tr>
+                                <th class="text-muted">Invoice:</th>
+                                <td>
+                                    <a href="<?= site_url('invoices/view/' . $invTargetId) ?>" class="badge bg-success text-decoration-none">
+                                        <i class="fas fa-file-invoice-dollar me-1"></i> <?= esc($quotation['converted_invoice_number'] ?? 'INV #' . $invTargetId) ?>
+                                    </a>
+                                </td>
+                            </tr>
+                        <?php endif; ?>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Column 3: Amount & Agent Summary -->
+        <div class="col-lg-4">
+            <div class="card card-outline card-info h-100 shadow-none border">
+                <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #9d174d 0%, #db2777 100%) !important;">
+                    <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-calculator me-1"></i> Amount &amp; Agent Summary</h6>
+                </div>
+                <div class="card-body p-2">
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr><th class="text-muted" width="42%">Subtotal:</th><td class="fw-semibold">₹<?= number_format($subtotal, 2) ?></td></tr>
+                        <?php if ($actualDisc > 0): ?>
+                            <tr><th class="text-danger">Discount:</th><td class="text-danger fw-semibold">-₹<?= number_format($actualDisc, 2) ?></td></tr>
+                        <?php endif; ?>
+                        <tr><th class="text-muted">Taxable:</th><td class="fw-semibold">₹<?= number_format($taxableTotal, 2) ?></td></tr>
+                        <tr><th class="text-muted">Total GST:</th><td>₹<?= number_format((float) ($quotation['tax_amount'] ?? 0), 2) ?></td></tr>
+                        <tr><th class="text-muted">Grand Total:</th><td class="fw-bold text-primary fs-6">₹<?= number_format((float) $quotation['total_amount'], 2) ?></td></tr>
+                        <?php if (!empty($quotation['agent_id'])): ?>
+                            <tr><th class="text-muted">Agent:</th><td><?= esc($quotation['agent_name'] ?? '-') ?> (<?= number_format((float) ($quotation['agent_commission_percent'] ?? 0), 2) ?>%)</td></tr>
+                            <tr><th class="text-muted">Commission:</th><td class="fw-semibold">₹<?= number_format((float) ($quotation['agent_commission_amount'] ?? 0), 2) ?></td></tr>
+                        <?php endif; ?>
                     </table>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Line Items Table -->
-    <?php
-    $dpTotalQty = 0.0;
-    foreach (($quotation['items'] ?? []) as $it) {
-        $dpTotalQty += (float) ($it['quantity'] ?? 0);
-    }
-    ?>
+    <!-- Line Items Table (matching invoices/detail_pane.php) -->
     <div class="card card-outline card-secondary mb-3 shadow-none border">
         <div class="card-header py-2 text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%) !important;">
             <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-boxes me-1"></i> Line Items (<?= count($quotation['items'] ?? []) ?>)</h6>
@@ -167,61 +263,78 @@
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-striped table-sm mb-0">
+                <table class="table table-striped table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th width="5%">#</th>
-                            <th>Description</th>
-                            <th>HSN</th>
-                            <th class="text-end">Qty</th>
+                            <th width="4%">#</th>
+                            <th width="38%">Item &amp; Description</th>
+                            <th>HSN Code</th>
+                            <th class="text-center">Qty</th>
                             <th class="text-end">Rate</th>
-                            <th class="text-end">GST%</th>
+                            <th class="text-center">GST %</th>
                             <th class="text-end">Amount</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php if (!empty($quotation['items'])): ?>
-                            <?php foreach ($quotation['items'] as $index => $item): ?>
-                                <tr>
-                                    <td><?= $index + 1 ?></td>
-                                    <td>
-                                        <div class="fw-bold text-dark"><?= esc(!empty($item['product_name']) ? $item['product_name'] : ($item['description'] ?? '-')) ?></div>
-                                        <?php if (!empty($item['description']) && !empty($item['product_name']) && $item['description'] !== $item['product_name']): ?>
-                                            <small class="text-muted"><?= esc($item['description']) ?></small>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td><?= esc(!empty($item['hsn_code']) ? $item['hsn_code'] : ($item['product_hsn'] ?? '-')) ?></td>
-                                    <td class="text-end fw-semibold"><?= $item['quantity'] + 0 ?></td>
-                                    <td class="text-end">₹<?= number_format($item['rate'], 2) ?></td>
-                                    <td class="text-end"><?= $item['tax_percentage'] + 0 ?>%</td>
-                                    <td class="text-end fw-bold">₹<?= number_format($item['amount'], 2) ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
+                        <?php foreach (($quotation['items'] ?? []) as $index => $item): ?>
+                            <tr>
+                                <td><?= $index + 1 ?></td>
+                                <td>
+                                    <strong><?= esc(!empty($item['product_name']) ? $item['product_name'] : ($item['description'] ?? '-')) ?></strong>
+                                    <?php if (!empty($item['description']) && !empty($item['product_name']) && $item['description'] !== $item['product_name']): ?>
+                                        <br><small class="text-muted"><?= esc($item['description']) ?></small>
+                                    <?php endif; ?>
+                                </td>
+                                <td><?= esc(!empty($item['hsn_code']) ? $item['hsn_code'] : ($item['product_hsn'] ?? '-')) ?></td>
+                                <td class="text-center fw-semibold"><?= $item['quantity'] + 0 ?></td>
+                                <td class="text-end">₹<?= number_format((float) $item['rate'], 2) ?></td>
+                                <td class="text-center"><span class="badge bg-light text-dark border"><?= ($item['tax_percentage'] ?? 0) + 0 ?>%</span></td>
+                                <td class="text-end fw-bold">₹<?= number_format((float) $item['amount'], 2) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
                     </tbody>
                     <tfoot class="table-secondary">
                         <tr>
                             <td colspan="3" class="text-end fw-bold">Total Qty:</td>
-                            <td class="text-end fw-bold"><?= $dpTotalQty + 0 ?></td>
-                            <td colspan="2" class="text-end fw-semibold">Subtotal:</td>
-                            <td class="text-end fw-bold">₹<?= number_format($quotation['subtotal'], 2) ?></td>
+                            <td class="text-center fw-bold"><?= $dpTotalQty + 0 ?></td>
+                            <td colspan="2" class="text-end fw-bold">Subtotal:</td>
+                            <td class="text-end fw-bold">₹<?= number_format($subtotal, 2) ?></td>
                         </tr>
-                        <?php $actualDisc = ($quotation['discount_amount'] > 0) ? (($quotation['discount_type'] == 'Percentage') ? ($quotation['subtotal'] * $quotation['discount_amount'] / 100) : $quotation['discount_amount']) : 0; ?>
-                        <?php if ($quotation['discount_amount'] > 0): ?>
-                            <tr><td colspan="6" class="text-end text-danger">Discount (<?= $quotation['discount_type'] == 'Percentage' ? esc($quotation['discount_amount']).'%' : 'Fixed' ?>):</td><td class="text-end text-danger">-₹<?= number_format($actualDisc, 2) ?></td></tr>
+                        <?php if ($actualDisc > 0): ?>
+                            <tr>
+                                <td colspan="6" class="text-end text-danger">Discount (<?= $discType === 'Percentage' ? ($discAmt + 0) . '%' : 'Fixed' ?>):</td>
+                                <td class="text-end text-danger fw-bold">-₹<?= number_format($actualDisc, 2) ?></td>
+                            </tr>
                         <?php endif; ?>
-                        <tr><td colspan="6" class="text-end fw-semibold">Total Taxable Amount:</td><td class="text-end fw-bold">₹<?= number_format(max(0, (float)$quotation['subtotal'] - (float)$actualDisc), 2) ?></td></tr>
-                        <tr><td colspan="6" class="text-end">Tax Amount:</td><td class="text-end">₹<?= number_format($quotation['tax_amount'], 2) ?></td></tr>
-                        <?php if ($quotation['shipping_charge'] > 0): ?>
-                            <tr><td colspan="6" class="text-end">Shipping Charges:</td><td class="text-end">₹<?= number_format($quotation['shipping_charge'], 2) ?></td></tr>
+                        <tr>
+                            <td colspan="6" class="text-end fw-bold">Total Taxable Amount:</td>
+                            <td class="text-end fw-bold">₹<?= number_format($taxableTotal, 2) ?></td>
+                        </tr>
+                        <?php if ($isInterState): ?>
+                            <?php foreach ($igstGroups as $r => $amt): ?>
+                                <tr><td colspan="6" class="text-end">IGST (<?= $r ?>%):</td><td class="text-end">₹<?= number_format($amt, 2) ?></td></tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <?php foreach ($cgstGroups as $r => $amt): ?>
+                                <tr><td colspan="6" class="text-end">CGST (<?= $r ?>%):</td><td class="text-end">₹<?= number_format($amt, 2) ?></td></tr>
+                            <?php endforeach; ?>
+                            <?php foreach ($sgstGroups as $r => $amt): ?>
+                                <tr><td colspan="6" class="text-end">SGST (<?= $r ?>%):</td><td class="text-end">₹<?= number_format($amt, 2) ?></td></tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                        <?php if (!empty($quotation['shipping_charge']) && (float) $quotation['shipping_charge'] > 0): ?>
+                            <tr><td colspan="6" class="text-end">Shipping Charges:</td><td class="text-end">₹<?= number_format((float) $quotation['shipping_charge'], 2) ?></td></tr>
                         <?php endif; ?>
                         <?php if (!empty($quotation['adjustment_amount']) && (float) $quotation['adjustment_amount'] != 0): ?>
                             <tr><td colspan="6" class="text-end"><?= esc(!empty($quotation['adjustment_label']) ? $quotation['adjustment_label'] : 'Adjustment') ?>:</td><td class="text-end">₹<?= number_format((float) $quotation['adjustment_amount'], 2) ?></td></tr>
                         <?php endif; ?>
-                        <?php if (!empty($quotation['roundoff_amount']) && $quotation['roundoff_amount'] != 0): ?>
-                            <tr><td colspan="6" class="text-end">Roundoff:</td><td class="text-end">₹<?= number_format($quotation['roundoff_amount'], 2) ?></td></tr>
+                        <?php if (!empty($quotation['roundoff_amount']) && (float) $quotation['roundoff_amount'] != 0): ?>
+                            <tr><td colspan="6" class="text-end">Roundoff:</td><td class="text-end">₹<?= number_format((float) $quotation['roundoff_amount'], 2) ?></td></tr>
                         <?php endif; ?>
-                        <tr class="table-primary"><td colspan="6" class="text-end fw-bold fs-5">Total:</td><td class="text-end fw-bold fs-5">₹<?= number_format($quotation['total_amount'], 2) ?></td></tr>
+                        <tr class="table-primary">
+                            <td colspan="6" class="text-end fw-bold fs-5">Total:</td>
+                            <td class="text-end fw-bold fs-5">₹<?= number_format((float) $quotation['total_amount'], 2) ?></td>
+                        </tr>
                     </tfoot>
                 </table>
             </div>
@@ -250,4 +363,3 @@
         </div>
     <?php endif; ?>
 </div>
-

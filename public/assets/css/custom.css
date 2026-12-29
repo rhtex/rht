@@ -1748,96 +1748,100 @@ body.is-mobile-device .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.si
     border-radius: 0.45rem !important;
 }
 
-/* View Page Header Action Buttons — Distinct Solid BG per Action + Crisp White Text (No Transparent BG) */
-.card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link) {
+/* All View, Split-View & List Page Action Buttons — Distinct Solid BG per Action + Crisp White Text (No Transparent BG) */
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.erp-auto-back-btn) {
     background-color: #334155 !important;
     border-color: rgba(255, 255, 255, 0.22) !important;
     color: #ffffff !important;
     font-weight: 600;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
     transition: filter 0.15s ease, transform 0.1s ease;
 }
-.card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link) i,
-.card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link) span {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.erp-auto-back-btn) i,
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.erp-auto-back-btn) span {
     color: #ffffff !important;
 }
-.card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link):hover,
-.card-header .card-tools .btn:not(.btn-tool):not(.btn-close):not(.btn-link):focus {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.erp-auto-back-btn):hover,
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:not(.btn-tool):not(.btn-close):not(.btn-link):not(.erp-auto-back-btn):focus {
     filter: brightness(0.88);
     color: #ffffff !important;
     border-color: rgba(255, 255, 255, 0.45) !important;
 }
 /* Semantic base colors */
-.card-header .card-tools .btn.btn-primary,
-.card-header .card-tools .btn.btn-outline-primary {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:is(.btn-primary, .btn-outline-primary) {
     background-color: #1d4ed8 !important;
     border-color: #1e40af !important;
 }
-.card-header .card-tools .btn.btn-info,
-.card-header .card-tools .btn.btn-outline-info {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:is(.btn-info, .btn-outline-info) {
     background-color: #0284c7 !important;
     border-color: #0369a1 !important;
 }
-.card-header .card-tools .btn.btn-success,
-.card-header .card-tools .btn.btn-outline-success {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:is(.btn-success, .btn-outline-success) {
     background-color: #15803d !important;
     border-color: #166534 !important;
 }
-.card-header .card-tools .btn.btn-warning,
-.card-header .card-tools .btn.btn-outline-warning {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:is(.btn-warning, .btn-outline-warning) {
     background-color: #d97706 !important;
     border-color: #b45309 !important;
 }
-.card-header .card-tools .btn.btn-danger,
-.card-header .card-tools .btn.btn-outline-danger {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:is(.btn-danger, .btn-outline-danger) {
     background-color: #dc2626 !important;
     border-color: #b91c1c !important;
 }
-.card-header .card-tools .btn.btn-secondary,
-.card-header .card-tools .btn.btn-outline-secondary {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) .btn:is(.btn-secondary, .btn-outline-secondary) {
     background-color: #4f46e5 !important;
     border-color: #4338ca !important;
 }
 /* Distinct action-specific colors so neighboring buttons never share the same background */
-.card-header .card-tools a.btn[href*="mode=single"],
-.card-header .card-tools a.btn[title*="Split"] {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) a.btn:is([href*="mode=single"], [title*="Split"], [title*="Full"]) {
     background-color: #334155 !important;
     border-color: #1e293b !important;
 }
-.card-header .card-tools a.btn[href*="/clone/"] {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) a.btn[href*="/clone/"] {
     background-color: #4f46e5 !important;
     border-color: #4338ca !important;
 }
-.card-header .card-tools a.btn[href*="sales_returns"],
-.card-header .card-tools a.btn[href*="vendor_credits"] {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) a.btn:is([href*="sales_returns"], [href*="vendor_credits"], [href*="/statement/"]) {
     background-color: #7c3aed !important;
     border-color: #6d28d9 !important;
 }
-.card-header .card-tools a.btn[href*="eway_bills"] {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td .btn-group, table td) a.btn[href*="eway_bills"] {
     background-color: #0e7490 !important;
     border-color: #155e75 !important;
 }
-.card-header .card-tools form[action*="pull-ewaybill"] .btn {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td) :is(form[action*="pull-ewaybill"] .btn, .btn-pull-zoho-ewb) {
     background-color: #2563eb !important;
     border-color: #1d4ed8 !important;
 }
-.card-header .card-tools form[action*="send-whatsapp-invoice"] .btn {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td) form[action*="send-whatsapp-invoice"] .btn {
     background-color: #16a34a !important;
     border-color: #15803d !important;
 }
-.card-header .card-tools form[action*="send-whatsapp-dispatch"] .btn {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td) form[action*="send-whatsapp-dispatch"] .btn {
     background-color: #0d9488 !important;
     border-color: #0f766e !important;
 }
-.card-header .card-tools a.btn[href*="convert-so"] {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td) a.btn[href*="convert-so"] {
     background-color: #6366f1 !important;
     border-color: #4f46e5 !important;
 }
-.card-header .card-tools a.btn[href*="convert-invoice"] {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td) a.btn[href*="convert-invoice"] {
     background-color: #059669 !important;
     border-color: #047857 !important;
 }
-.card-header .card-tools a.btn[href*="/payment/"] {
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td) a.btn:is([href*="/payment/"], [href*="/pay/"]) {
     background-color: #047857 !important;
     border-color: #065f46 !important;
+}
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td) a.btn:is([href*="/print/"], .erp-print-modal) {
+    background-color: #0284c7 !important;
+    border-color: #0369a1 !important;
+}
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td) a.btn[href*="/edit/"] {
+    background-color: #d97706 !important;
+    border-color: #b45309 !important;
+}
+:is(.card-header .card-tools, [class*="-detail-content"] > .border-bottom, .erp-detail-pane, table td) :is(a.btn[href*="/delete/"], button.btn[data-erp-delete-url]) {
+    background-color: #dc2626 !important;
+    border-color: #b91c1c !important;
 }

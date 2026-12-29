@@ -210,10 +210,10 @@
             </div>
             <div class="card-body small text-muted">
                 <ol class="ps-3 mb-0">
-                    <li class="mb-1">Go to <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Meta for Developers</a> and create/open a <strong>Business</strong> app.</li>
-                    <li class="mb-1">Add the <strong>WhatsApp</strong> product and open <em>API Setup</em>.</li>
+                    <li class="mb-1">Go to <a href="https://developers.facebook.com/" target="_blank" rel="noopener noreferrer">Meta for Developers</a> (My Apps) and create/open a <strong>Business</strong> app.</li>
+                    <li class="mb-1">Add the <strong>WhatsApp</strong> product and open <em>API Setup</em> (<a href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started/" target="_blank" rel="noopener noreferrer">setup guide</a>).</li>
                     <li class="mb-1">Copy your <strong>Phone Number ID</strong> and <strong>WhatsApp Business Account ID</strong>.</li>
-                    <li class="mb-1">In <em>Meta Business Settings → System Users</em>, create a System User with <code>whatsapp_business_messaging</code> &amp; <code>whatsapp_business_management</code> and generate a permanent token.</li>
+                    <li class="mb-1">In <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noopener noreferrer">Meta Business Settings → System Users</a>, create a System User with <code>whatsapp_business_messaging</code> &amp; <code>whatsapp_business_management</code> and generate a permanent token.</li>
                     <li>Save here, click <strong>Test Meta API Connection</strong>, and send a <code>hello_world</code> test template.</li>
                 </ol>
             </div>

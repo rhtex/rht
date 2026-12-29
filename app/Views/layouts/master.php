@@ -715,6 +715,9 @@
                         <a href="#" id="erpPrintDownloadBtn" class="btn btn-sm btn-outline-secondary" download>
                             <i class="fas fa-download me-1"></i> Download
                         </a>
+                        <button type="button" id="erpPrintShareBtn" class="btn btn-sm btn-success d-inline-flex d-lg-none align-items-center">
+                            <i class="fas fa-share-alt me-1"></i> Share
+                        </button>
                         <button type="button" id="erpPrintNowBtn" class="btn btn-sm btn-primary">
                             <i class="fas fa-print me-1"></i> Print
                         </button>
@@ -738,8 +741,104 @@
             const loading = document.getElementById('erpPrintLoading');
             const titleEl = document.getElementById('erpPrintModalTitle');
             const dlBtn = document.getElementById('erpPrintDownloadBtn');
+            const shareBtn = document.getElementById('erpPrintShareBtn');
             const printBtn = document.getElementById('erpPrintNowBtn');
             if (!modalEl || !iframe) return;
+
+            window.erpSharePdf = async function(pdfUrl, docTitle, btn) {
+                if (!pdfUrl || pdfUrl === '#') return;
+                const title = (docTitle || 'Document').trim();
+                const origHtml = btn ? btn.innerHTML : null;
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Sharing...';
+                }
+                try {
+                    const absUrl = new URL(pdfUrl, window.location.origin).href;
+                    if (navigator.share) {
+                        try {
+                            const resp = await fetch(absUrl, { credentials: 'same-origin' });
+                            if (resp.ok) {
+                                const blob = await resp.blob();
+                                const safeName = title.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'document';
+                                const file = new File([blob], safeName + '.pdf', { type: blob.type || 'application/pdf' });
+                                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                                    await navigator.share({ title: title, files: [file] });
+                                    return;
+                                }
+                            }
+                        } catch (e) {
+                            if (e && e.name === 'AbortError') return;
+                        }
+                        await navigator.share({ title: title, url: absUrl });
+                        return;
+                    }
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(absUrl);
+                        alert('PDF link copied. You can paste and share it.');
+                    } else {
+                        window.open(absUrl, '_blank');
+                    }
+                } catch (err) {
+                    if (!err || err.name !== 'AbortError') {
+                        window.open(pdfUrl, '_blank');
+                    }
+                } finally {
+                    if (btn && origHtml !== null) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
+                    }
+                }
+            };
+
+            if (shareBtn) {
+                shareBtn.addEventListener('click', function() {
+                    const url = (dlBtn && dlBtn.getAttribute('href')) || iframe.src;
+                    window.erpSharePdf(url, titleEl ? titleEl.textContent : 'Document PDF', shareBtn);
+                });
+            }
+
+            // Also add a mobile/tablet Share button next to standalone PDF / Print links
+            function attachPdfShareButtons(root) {
+                if (!root || !root.querySelectorAll) return;
+                const selector = 'a.erp-print-modal, a[href*="/bills/print/"], a[href*="/invoices/print/"], a[href*="/sales_returns/print/"], a[href*="/vendor_credits/print/"], a[href*="/bills/preview-payment-advice/"], a[href*="pdf=1"], a[href*="download-pdf"]';
+                root.querySelectorAll(selector).forEach(function(link) {
+                    if (link.closest('#erpPrintPreviewModal') || link.dataset.erpShareAttached === '1') return;
+                    if (link.closest('nav.app-header, aside.app-sidebar')) return;
+                    const href = link.getAttribute('href');
+                    if (!href || href === '#') return;
+                    link.dataset.erpShareAttached = '1';
+
+                    const sBtn = document.createElement('button');
+                    sBtn.type = 'button';
+                    sBtn.className = 'btn btn-sm btn-success d-inline-flex d-lg-none align-items-center erp-mobile-pdf-share-btn';
+                    sBtn.title = 'Share PDF';
+                    sBtn.innerHTML = '<i class="fas fa-share-alt me-1"></i> Share';
+                    sBtn.addEventListener('click', function(ev) {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        const isInv = href.indexOf('/invoices/print/') !== -1;
+                        const dlUrl = isInv
+                            ? href + (href.indexOf('?') === -1 ? '?' : '&') + 'pdf=1&original=1&transporter=1&ewaybill=1&download=1'
+                            : href + (href.indexOf('?') === -1 ? '?' : '&') + 'download=1';
+                        const docTitle = link.getAttribute('title') || (link.textContent || 'Document').trim() || 'Document PDF';
+                        window.erpSharePdf(dlUrl, docTitle, sBtn);
+                    });
+                    link.insertAdjacentElement('afterend', sBtn);
+                });
+            }
+
+            document.addEventListener('DOMContentLoaded', function() {
+                attachPdfShareButtons(document.body);
+                const obs = new MutationObserver(function(muts) {
+                    muts.forEach(function(m) {
+                        m.addedNodes.forEach(function(n) {
+                            if (n.nodeType === 1) attachPdfShareButtons(n);
+                        });
+                    });
+                });
+                obs.observe(document.body, { childList: true, subtree: true });
+            });
 
             iframe.addEventListener('load', function() {
                 if (loading) loading.style.display = 'none';

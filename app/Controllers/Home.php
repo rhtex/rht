@@ -89,7 +89,7 @@ class Home extends BaseController
         $data['payableOverdue']     = (float) ($billBalances['overdue'] ?? 0);
 
         // 5. Sales Funnel & Operational Metrics
-        $data['pendingQuotations'] = $quotationModel->whereIn('status', ['Draft', 'Sent'])->countAllResults();
+        $data['pendingQuotations'] = $quotationModel->whereIn('status', ['Sent', 'Accepted', 'Samples Sent to Customer'])->countAllResults();
         $data['activeSalesOrders'] = $salesOrderModel->whereIn('status', ['Pending', 'Processing'])->countAllResults();
         
         $data['pendingSuspense'] = 0;

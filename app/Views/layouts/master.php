@@ -1680,15 +1680,18 @@
 
             // Find an existing "+ Add Item" / "+ Add Row" / "+ Add Design" button
             const candidates = Array.from(document.querySelectorAll('button, a.btn'));
-            let anchorBtn = document.getElementById('addItemBtn')
+            let anchorBtn = document.getElementById('addEmptyRowBtn')
+                || document.getElementById('addItemBtn')
                 || document.getElementById('addRowBtn')
                 || document.getElementById('coAddDesignBtn')
-                || candidates.find(b => /\+\s*(add item|add row|add design|add line)/i.test((b.textContent || '').trim()));
+                || document.getElementById('vcAddItemBtn')
+                || document.querySelector('button[onclick*="addRow"], button[onclick*="addItem"]')
+                || candidates.find(b => /\b(add item|add item line|add row|add design|add line)\b/i.test((b.textContent || '').trim()));
 
             const newBtn = document.createElement('button');
             newBtn.type = 'button';
             newBtn.id = 'erpQuickAddProductBtn';
-            newBtn.className = 'btn btn-sm btn-outline-light fw-semibold bg-white text-primary border';
+            newBtn.className = 'btn btn-sm btn-light fw-semibold text-primary border shadow-sm';
             newBtn.title = 'Create a new inventory product directly';
             newBtn.innerHTML = '<i class="fas fa-plus-circle me-1"></i> New Product';
             newBtn.addEventListener('click', function() {

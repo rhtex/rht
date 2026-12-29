@@ -280,8 +280,8 @@
                     </a>
                 </div>
             </div>
-            <!-- Quotation Details Container: natural height, no inner scroll -->
-            <div class="card-body p-3" id="quotationDetailContainer" style="overflow: visible;">
+            <!-- Quotation Details Container: natural height, no horizontal overflow -->
+            <div class="card-body p-3" id="quotationDetailContainer" style="overflow-x: hidden; min-width: 0;">
                 <div class="text-center py-5 text-muted" id="detailPlaceholder">
                     <div class="spinner-border text-primary mb-2" role="status">
                         <span class="visually-hidden">Loading...</span>

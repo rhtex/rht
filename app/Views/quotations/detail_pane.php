@@ -1,4 +1,37 @@
 <!-- Quotation Detail Pane Content -->
+<style>
+.quotation-detail-content {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+}
+.quotation-detail-content .q-overview-table {
+    table-layout: fixed;
+    width: 100%;
+}
+.quotation-detail-content .q-overview-table th {
+    width: 40%;
+    white-space: normal !important;
+    word-break: break-word;
+    vertical-align: top;
+}
+.quotation-detail-content .q-overview-table td {
+    white-space: normal !important;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+}
+.quotation-detail-content .q-overview-table .form-select-sm {
+    min-width: 0;
+    width: 100%;
+    flex: 1 1 auto;
+}
+.quotation-detail-content .q-items-table td,
+.quotation-detail-content .q-items-table th {
+    white-space: normal;
+    word-break: break-word;
+}
+</style>
 <div class="quotation-detail-content">
     <?php
     $soTargetId = !empty($quotation['converted_to_so_id']) ? $quotation['converted_to_so_id'] : (!empty($quotation['linked_so_id']) ? $quotation['linked_so_id'] : null);
@@ -122,16 +155,16 @@
         </div>
     <?php endif; ?>
 
-    <!-- Overview Details Cards (3-column matching invoices/detail_pane.php) -->
+    <!-- Overview Details Cards (Responsive wrap inside split pane) -->
     <div class="row g-3 mb-3">
-        <!-- Column 1: Customer & Quotation Details -->
-        <div class="col-lg-4">
+        <!-- Card 1: Customer & Quotation Details -->
+        <div class="col-12 col-xl-6">
             <div class="card card-outline card-primary h-100 shadow-none border">
                 <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%) !important;">
                     <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-user me-1"></i> Customer &amp; Quotation Details</h6>
                 </div>
                 <div class="card-body p-2">
-                    <table class="table table-sm table-borderless mb-0">
+                    <table class="table table-sm table-borderless mb-0 q-overview-table">
                         <tr>
                             <th class="text-muted" width="42%">Customer:</th>
                             <td class="fw-bold text-dark">
@@ -174,10 +207,10 @@
             </div>
         </div>
 
-        <!-- Column 2: Waybill & Dispatch Details -->
-        <div class="col-lg-4">
+        <!-- Card 2: Dispatch & Tax Details -->
+        <div class="col-12 col-xl-6">
             <div class="card card-outline card-success h-100 shadow-none border">
-                <div class="card-header py-2 text-white d-flex justify-content-between align-items-center gap-2" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
+                <div class="card-header py-2 text-white d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
                     <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-truck me-1"></i> Dispatch &amp; Tax Details</h6>
                     <?php if (can('quotation.edit')): ?>
                         <button type="button" class="btn btn-xs btn-light text-dark fw-semibold py-0 px-2" data-bs-toggle="modal" data-bs-target="#quotationTransportModal_<?= (int) $quotation['id'] ?>">
@@ -186,7 +219,7 @@
                     <?php endif; ?>
                 </div>
                 <div class="card-body p-2">
-                    <table class="table table-sm table-borderless mb-0">
+                    <table class="table table-sm table-borderless mb-0 q-overview-table">
                         <tr><th class="text-muted" width="42%">Transport:</th><td><?= esc($quotation['transport_name']) ?: '-' ?></td></tr>
                         <?php $wbUrl = \App\Models\TransportModel::resolveTrackingUrl($quotation['transport_name'] ?? '', $quotation['waybill_number'] ?? ''); ?>
                         <tr>
@@ -235,26 +268,33 @@
             </div>
         </div>
 
-        <!-- Column 3: Amount & Agent Summary -->
-        <div class="col-lg-4">
+        <!-- Card 3: Amount & Agent Summary -->
+        <div class="col-12">
             <div class="card card-outline card-info h-100 shadow-none border">
                 <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #9d174d 0%, #db2777 100%) !important;">
                     <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-calculator me-1"></i> Amount &amp; Agent Summary</h6>
                 </div>
                 <div class="card-body p-2">
-                    <table class="table table-sm table-borderless mb-0">
-                        <tr><th class="text-muted" width="42%">Subtotal:</th><td class="fw-semibold">₹<?= number_format($subtotal, 2) ?></td></tr>
-                        <?php if ($actualDisc > 0): ?>
-                            <tr><th class="text-danger">Discount:</th><td class="text-danger fw-semibold">-₹<?= number_format($actualDisc, 2) ?></td></tr>
-                        <?php endif; ?>
-                        <tr><th class="text-muted">Taxable:</th><td class="fw-semibold">₹<?= number_format($taxableTotal, 2) ?></td></tr>
-                        <tr><th class="text-muted">Total GST:</th><td>₹<?= number_format((float) ($quotation['tax_amount'] ?? 0), 2) ?></td></tr>
-                        <tr><th class="text-muted">Grand Total:</th><td class="fw-bold text-primary fs-6">₹<?= number_format((float) $quotation['total_amount'], 2) ?></td></tr>
-                        <?php if (!empty($quotation['agent_id'])): ?>
-                            <tr><th class="text-muted">Agent:</th><td><?= esc($quotation['agent_name'] ?? '-') ?> (<?= number_format((float) ($quotation['agent_commission_percent'] ?? 0), 2) ?>%)</td></tr>
-                            <tr><th class="text-muted">Commission:</th><td class="fw-semibold">₹<?= number_format((float) ($quotation['agent_commission_amount'] ?? 0), 2) ?></td></tr>
-                        <?php endif; ?>
-                    </table>
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <table class="table table-sm table-borderless mb-0 q-overview-table">
+                                <tr><th class="text-muted">Subtotal:</th><td class="fw-semibold">₹<?= number_format($subtotal, 2) ?></td></tr>
+                                <?php if ($actualDisc > 0): ?>
+                                    <tr><th class="text-danger">Discount:</th><td class="text-danger fw-semibold">-₹<?= number_format($actualDisc, 2) ?></td></tr>
+                                <?php endif; ?>
+                                <tr><th class="text-muted">Taxable:</th><td class="fw-semibold">₹<?= number_format($taxableTotal, 2) ?></td></tr>
+                            </table>
+                        </div>
+                        <div class="col-sm-6">
+                            <table class="table table-sm table-borderless mb-0 q-overview-table">
+                                <tr><th class="text-muted">Total GST:</th><td>₹<?= number_format((float) ($quotation['tax_amount'] ?? 0), 2) ?></td></tr>
+                                <tr><th class="text-muted">Grand Total:</th><td class="fw-bold text-primary fs-6">₹<?= number_format((float) $quotation['total_amount'], 2) ?></td></tr>
+                                <?php if (!empty($quotation['agent_id'])): ?>
+                                    <tr><th class="text-muted">Agent:</th><td><?= esc($quotation['agent_name'] ?? '-') ?> (<?= number_format((float) ($quotation['agent_commission_percent'] ?? 0), 2) ?>%) · ₹<?= number_format((float) ($quotation['agent_commission_amount'] ?? 0), 2) ?></td></tr>
+                                <?php endif; ?>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -268,7 +308,7 @@
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-striped table-hover align-middle mb-0">
+                <table class="table table-striped table-hover align-middle mb-0 q-items-table">
                     <thead class="table-light">
                         <tr>
                             <th width="4%">#</th>

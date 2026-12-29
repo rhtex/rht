@@ -519,4 +519,101 @@ class ProductController extends BaseController
             'message' => 'Product not found'
         ]);
     }
+
+    /**
+     * Always fetch active inventory products directly from DB for line-item dropdowns.
+     */
+    public function liveList()
+    {
+        $products = $this->productModel
+            ->select('products.id, products.product_name, products.barcode, products.category_id, products.hsn_code, products.unit, products.selling_price, products.tax_id, products.total_stock, products.status, taxes.percentage as tax_percentage, product_categories.category_name')
+            ->join('taxes', 'taxes.id = products.tax_id', 'left')
+            ->join('product_categories', 'product_categories.id = products.category_id', 'left')
+            ->where('products.status', 'active')
+            ->orderBy('products.product_name', 'ASC')
+            ->findAll();
+
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->setJSON([
+                'success'  => true,
+                'products' => $products,
+            ]);
+    }
+
+    /**
+     * Return categories and taxes for the Quick Add Product modal.
+     */
+    public function quickMeta()
+    {
+        $categories = $this->categoryModel->getCategoryTree();
+        $taxModel = new \App\Models\TaxModel();
+        $taxes = $taxModel->where('status', 'Active')->orderBy('percentage', 'ASC')->findAll();
+
+        return $this->response->setJSON([
+            'success'    => true,
+            'categories' => $categories,
+            'taxes'      => $taxes,
+        ]);
+    }
+
+    /**
+     * Create a new inventory product via modal from any line-item form.
+     */
+    public function quickStore()
+    {
+        $rules = [
+            'product_name'  => 'required|min_length[2]|max_length[255]',
+            'category_id'   => 'required|integer',
+            'selling_price' => 'permit_empty|numeric',
+        ];
+
+        if (!$this->validate($rules)) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'message' => implode(' ', $this->validator->getErrors()),
+            ]);
+        }
+
+        $data = [
+            'product_name'  => trim((string) $this->request->getPost('product_name')),
+            'barcode'       => trim((string) $this->request->getPost('barcode')) ?: null,
+            'category_id'   => (int) $this->request->getPost('category_id'),
+            'hsn_code'      => trim((string) $this->request->getPost('hsn_code')),
+            'description'   => trim((string) $this->request->getPost('description')),
+            'unit'          => trim((string) $this->request->getPost('unit')) ?: 'Pcs',
+            'selling_price' => (float) ($this->request->getPost('selling_price') ?: 0),
+            'tax_id'        => $this->request->getPost('tax_id') ? (int) $this->request->getPost('tax_id') : null,
+            'status'        => 'active',
+        ];
+
+        $productId = $this->productModel->insert($data);
+        if (!$productId) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'success' => false,
+                'message' => 'Failed to save product.',
+            ]);
+        }
+
+        if (function_exists('zoho_auto_sync')) {
+            try {
+                zoho_auto_sync('items', (int) $productId, 'CREATE');
+            } catch (\Throwable $e) {
+                log_message('error', 'ProductController::quickStore Zoho sync error: ' . $e->getMessage());
+            }
+        }
+
+        $created = $this->productModel
+            ->select('products.id, products.product_name, products.barcode, products.category_id, products.hsn_code, products.unit, products.selling_price, products.tax_id, products.total_stock, products.status, taxes.percentage as tax_percentage, product_categories.category_name')
+            ->join('taxes', 'taxes.id = products.tax_id', 'left')
+            ->join('product_categories', 'product_categories.id = products.category_id', 'left')
+            ->where('products.id', (int) $productId)
+            ->first();
+
+        return $this->response->setJSON([
+            'success' => true,
+            'message' => 'Product added to inventory successfully.',
+            'product' => $created,
+        ]);
+    }
 }

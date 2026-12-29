@@ -1476,6 +1476,346 @@
         });
     })();
     </script>
+
+    <!-- Global Quick Add Inventory Product Modal & Live DB Product Sync -->
+    <div class="modal fade" id="erpQuickProductModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white py-2">
+                    <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-box-open me-2"></i>Add New Inventory Product</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="erpQuickProductForm">
+                    <div class="modal-body">
+                        <div id="erpQuickProductAlert" class="alert alert-danger py-2 px-3 small d-none"></div>
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label class="form-label small fw-semibold">Product Name <span class="text-danger">*</span></label>
+                                <input type="text" name="product_name" id="erpQpName" class="form-control form-control-sm" required placeholder="e.g. Pure Silk Kanchipuram Saree">
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small fw-semibold">Category <span class="text-danger">*</span></label>
+                                <select name="category_id" id="erpQpCategory" class="form-select form-select-sm" required>
+                                    <option value="">Loading categories...</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">HSN Code</label>
+                                <input type="text" name="hsn_code" id="erpQpHsn" class="form-control form-control-sm" placeholder="e.g. 5007">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Unit</label>
+                                <input type="text" name="unit" id="erpQpUnit" class="form-control form-control-sm" value="Pcs" placeholder="Pcs / Kg / Mtr">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Selling Price (₹)</label>
+                                <input type="number" name="selling_price" id="erpQpPrice" class="form-control form-control-sm" step="any" min="0" value="0">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Default Tax (GST)</label>
+                                <select name="tax_id" id="erpQpTax" class="form-select form-select-sm">
+                                    <option value="">No Tax (0%)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Barcode (Optional)</label>
+                                <input type="text" name="barcode" id="erpQpBarcode" class="form-control form-control-sm" placeholder="Scan or enter barcode">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Description (Optional)</label>
+                                <textarea name="description" id="erpQpDesc" class="form-control form-control-sm" rows="2"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer py-2">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="erpQpSubmitBtn">
+                            <i class="fas fa-save me-1"></i> Save Product &amp; Select
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        const SELECTOR = 'select.product-select, select.co-product-select';
+        const canCreateProduct = <?= can('product.create') ? 'true' : 'false' ?>;
+        const csrfName = '<?= csrf_token() ?>';
+        const csrfHash = '<?= csrf_hash() ?>';
+
+        let lastFetchAt = 0;
+        let inflightPromise = null;
+        let cachedProducts = null;
+        let metaLoaded = false;
+        let targetSelectAfterCreate = null;
+
+        function hasProductLineItems() {
+            return document.querySelector(SELECTOR) !== null;
+        }
+
+        function buildOptionsHtml(products, placeholderText) {
+            let html = `<option value="">${escapeHtml(placeholderText || '-- Select Product --')}</option>`;
+            for (const p of products) {
+                const id = String(p.id);
+                const name = String(p.product_name || '');
+                const hsn = String(p.hsn_code || '');
+                const rate = p.selling_price != null ? String(p.selling_price) : '0';
+                const gst = p.tax_percentage != null ? String(p.tax_percentage) : '0';
+                const unit = String(p.unit || 'Pcs');
+                const barcode = String(p.barcode || '');
+                html += `<option value="${escapeHtml(id)}" data-name="${escapeHtml(name)}" data-hsn="${escapeHtml(hsn)}" data-rate="${escapeHtml(rate)}" data-gst="${escapeHtml(gst)}" data-tax="${escapeHtml(gst)}" data-unit="${escapeHtml(unit)}" data-barcode="${escapeHtml(barcode)}">${escapeHtml(name)}</option>`;
+            }
+            return html;
+        }
+
+        function escapeHtml(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function(m) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+            });
+        }
+
+        function syncAllSelects(products) {
+            const selects = document.querySelectorAll(SELECTOR);
+            selects.forEach(function(sel) {
+                const currentVal = sel.value;
+                const firstOpt = sel.querySelector('option[value=""]') || sel.options[0];
+                const placeholder = firstOpt ? firstOpt.textContent : '-- Select Product --';
+                const nextHtml = buildOptionsHtml(products, placeholder);
+
+                // Avoid unnecessary DOM thrash if identical
+                if (sel.dataset.erpProdCount === String(products.length) && sel.dataset.erpProdSig === (products[0]?.id + ':' + products[products.length - 1]?.id)) {
+                    // Still update if a product name/price changed or new product added
+                }
+                sel.innerHTML = nextHtml;
+                if (currentVal !== '' && sel.querySelector(`option[value="${CSS.escape(currentVal)}"]`)) {
+                    sel.value = currentVal;
+                }
+                if (window.jQuery && window.jQuery(sel).data('select2')) {
+                    window.jQuery(sel).trigger('change.select2');
+                }
+            });
+            // Keep global cached template strings fresh if any view uses _productOptionsHtml
+            if (typeof window._productOptionsHtml !== 'undefined') {
+                window._productOptionsHtml = buildOptionsHtml(products, '-- Select Product --');
+            }
+        }
+
+        function refreshProductsFromDb(force) {
+            if (!hasProductLineItems()) return Promise.resolve([]);
+            const now = Date.now();
+            if (!force && inflightPromise) return inflightPromise;
+            if (!force && cachedProducts && (now - lastFetchAt) < 1500) {
+                syncAllSelects(cachedProducts);
+                return Promise.resolve(cachedProducts);
+            }
+
+            inflightPromise = fetch('<?= site_url('products/live-list') ?>?_=' + now, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                cache: 'no-store'
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res && res.success && Array.isArray(res.products)) {
+                    cachedProducts = res.products;
+                    lastFetchAt = Date.now();
+                    syncAllSelects(cachedProducts);
+                    return cachedProducts;
+                }
+                return cachedProducts || [];
+            })
+            .catch(() => cachedProducts || [])
+            .finally(() => { inflightPromise = null; });
+
+            return inflightPromise;
+        }
+        window._erpRefreshProductsFromDb = refreshProductsFromDb;
+
+        function loadQuickMeta() {
+            if (metaLoaded) return Promise.resolve();
+            return fetch('<?= site_url('products/quick-meta') ?>', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (!res || !res.success) return;
+                const catSel = document.getElementById('erpQpCategory');
+                const taxSel = document.getElementById('erpQpTax');
+                if (catSel && Array.isArray(res.categories)) {
+                    catSel.innerHTML = '<option value="">-- Select Category --</option>' +
+                        res.categories.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.indented_name || c.category_name)}</option>`).join('');
+                }
+                if (taxSel && Array.isArray(res.taxes)) {
+                    taxSel.innerHTML = '<option value="">No Tax (0%)</option>' +
+                        res.taxes.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${escapeHtml(t.percentage)}%)</option>`).join('');
+                }
+                metaLoaded = true;
+            })
+            .catch(() => {});
+        }
+
+        function openQuickProductModal(targetSelect) {
+            targetSelectAfterCreate = targetSelect || null;
+            const modalEl = document.getElementById('erpQuickProductModal');
+            const alertEl = document.getElementById('erpQuickProductAlert');
+            const formEl  = document.getElementById('erpQuickProductForm');
+            if (!modalEl || !formEl) return;
+            if (alertEl) alertEl.classList.add('d-none');
+            formEl.reset();
+            const unitEl = document.getElementById('erpQpUnit');
+            if (unitEl) unitEl.value = 'Pcs';
+            loadQuickMeta();
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            setTimeout(() => {
+                const nameEl = document.getElementById('erpQpName');
+                if (nameEl) nameEl.focus();
+            }, 250);
+        }
+        window.openErpQuickProductModal = openQuickProductModal;
+
+        function injectNewProductButton() {
+            if (!canCreateProduct || !hasProductLineItems()) return;
+            if (document.getElementById('erpQuickAddProductBtn')) return;
+
+            // Find an existing "+ Add Item" / "+ Add Row" / "+ Add Design" button
+            const candidates = Array.from(document.querySelectorAll('button, a.btn'));
+            let anchorBtn = document.getElementById('addItemBtn')
+                || document.getElementById('addRowBtn')
+                || document.getElementById('coAddDesignBtn')
+                || candidates.find(b => /\+\s*(add item|add row|add design|add line)/i.test((b.textContent || '').trim()));
+
+            const newBtn = document.createElement('button');
+            newBtn.type = 'button';
+            newBtn.id = 'erpQuickAddProductBtn';
+            newBtn.className = 'btn btn-sm btn-outline-light fw-semibold bg-white text-primary border';
+            newBtn.title = 'Create a new inventory product directly';
+            newBtn.innerHTML = '<i class="fas fa-plus-circle me-1"></i> New Product';
+            newBtn.addEventListener('click', function() {
+                // Find first empty product select as target
+                const emptySel = Array.from(document.querySelectorAll(SELECTOR)).find(s => !s.value);
+                openQuickProductModal(emptySel || null);
+            });
+
+            if (anchorBtn && anchorBtn.parentElement) {
+                anchorBtn.parentElement.insertBefore(newBtn, anchorBtn);
+            } else {
+                const firstSel = document.querySelector(SELECTOR);
+                const card = firstSel ? firstSel.closest('.card') : null;
+                const header = card ? card.querySelector('.card-header') : null;
+                if (header) {
+                    newBtn.className = 'btn btn-sm btn-light text-primary fw-semibold ms-auto';
+                    header.appendChild(newBtn);
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!hasProductLineItems()) return;
+
+            injectNewProductButton();
+            // Always pull fresh products from DB on page load
+            refreshProductsFromDb(true);
+
+            // Refresh from DB whenever a product dropdown is opened or focused
+            if (window.jQuery) {
+                window.jQuery(document).on('select2:open', SELECTOR, function() {
+                    refreshProductsFromDb(false);
+                });
+            }
+            document.addEventListener('focusin', function(e) {
+                const sel = e.target.closest ? e.target.closest(SELECTOR) : null;
+                if (sel) refreshProductsFromDb(false);
+            });
+
+            // Watch for newly added line-item rows and populate them with fresh DB products
+            const tbodies = new Set();
+            document.querySelectorAll(SELECTOR).forEach(s => {
+                const tb = s.closest('tbody');
+                if (tb) tbodies.add(tb);
+            });
+            tbodies.forEach(tb => {
+                const obs = new MutationObserver(function(mutations) {
+                    let addedSelect = false;
+                    for (const m of mutations) {
+                        for (const node of m.addedNodes) {
+                            if (node.nodeType === 1 && (node.matches?.(SELECTOR) || node.querySelector?.(SELECTOR))) {
+                                addedSelect = true;
+                                break;
+                            }
+                        }
+                        if (addedSelect) break;
+                    }
+                    if (addedSelect) {
+                        refreshProductsFromDb(true);
+                    }
+                });
+                obs.observe(tb, { childList: true, subtree: true });
+            });
+
+            // Quick Add Product form submit
+            const qpForm = document.getElementById('erpQuickProductForm');
+            const qpAlert = document.getElementById('erpQuickProductAlert');
+            const qpBtn = document.getElementById('erpQpSubmitBtn');
+            if (qpForm && qpBtn) {
+                qpForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    if (qpAlert) qpAlert.classList.add('d-none');
+                    qpBtn.disabled = true;
+                    qpBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Saving...';
+
+                    const fd = new FormData(qpForm);
+                    fd.append(csrfName, csrfHash);
+
+                    fetch('<?= site_url('products/quick-store') ?>', {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        body: fd
+                    })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (!res || !res.success || !res.product) {
+                            if (qpAlert) {
+                                qpAlert.textContent = (res && res.message) ? res.message : 'Failed to save product.';
+                                qpAlert.classList.remove('d-none');
+                            }
+                            return;
+                        }
+
+                        const newProdId = String(res.product.id);
+                        refreshProductsFromDb(true).then(() => {
+                            let target = targetSelectAfterCreate && document.body.contains(targetSelectAfterCreate)
+                                ? targetSelectAfterCreate
+                                : Array.from(document.querySelectorAll(SELECTOR)).find(s => !s.value);
+
+                            if (target) {
+                                target.value = newProdId;
+                                if (window.jQuery) {
+                                    window.jQuery(target).val(newProdId).trigger('change');
+                                } else {
+                                    target.dispatchEvent(new Event('change', { bubbles: true }));
+                                }
+                            }
+
+                            const modalEl = document.getElementById('erpQuickProductModal');
+                            if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                        });
+                    })
+                    .catch(() => {
+                        if (qpAlert) {
+                            qpAlert.textContent = 'Network error saving product.';
+                            qpAlert.classList.remove('d-none');
+                        }
+                    })
+                    .finally(() => {
+                        qpBtn.disabled = false;
+                        qpBtn.innerHTML = '<i class="fas fa-save me-1"></i> Save Product &amp; Select';
+                    });
+                });
+            }
+        });
+    })();
+    </script>
 <?php if (session('lang') === 'ta'): ?>
     <script src="<?= base_url('assets/js/i18n-ta-map.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/i18n-ta-map.js') ?>"></script>
     <script src="<?= base_url('assets/js/i18n-ta.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/i18n-ta.js') ?>"></script>

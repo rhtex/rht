@@ -356,6 +356,9 @@ $routes->post('webhook/whatsapp', 'WhatsAppWebhookController::receive');
     $routes->post('products/rejectItem/(:num)', 'ProductController::rejectItem/$1', ['filter' => 'permission:product.edit']);
     $routes->post('products/markDamaged/(:num)', 'ProductController::markDamaged/$1', ['filter' => 'permission:product.edit']);
     $routes->get('products/barcode/(:segment)', 'ProductController::getByBarcode/$1', ['filter' => 'permission:product.view']);
+    $routes->get('products/live-list', 'ProductController::liveList', ['filter' => 'permission:product.view']);
+    $routes->get('products/quick-meta', 'ProductController::quickMeta', ['filter' => 'permission:product.view']);
+    $routes->post('products/quick-store', 'ProductController::quickStore', ['filter' => 'permission:product.create']);
 
     // Production (Weavers)
     $routes->get('production/weavers', 'WeaverController::index', ['filter' => 'permission:weaver.view']);
@@ -611,6 +614,9 @@ $routes->post('webhook/whatsapp', 'WhatsAppWebhookController::receive');
     $routes->post('products/rejectItem/(:num)', 'ProductController::rejectItem/$1', ['filter' => 'permission:product.edit']);
     $routes->post('products/markDamaged/(:num)', 'ProductController::markDamaged/$1', ['filter' => 'permission:product.edit']);
     $routes->get('products/barcode/(:segment)', 'ProductController::getByBarcode/$1', ['filter' => 'permission:product.view']);
+    $routes->get('products/live-list', 'ProductController::liveList', ['filter' => 'permission:product.view']);
+    $routes->get('products/quick-meta', 'ProductController::quickMeta', ['filter' => 'permission:product.view']);
+    $routes->post('products/quick-store', 'ProductController::quickStore', ['filter' => 'permission:product.create']);
 
     // Production (Weavers)
     $routes->get('production/weavers', 'WeaverController::index', ['filter' => 'permission:weaver.view']);

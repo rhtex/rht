@@ -751,51 +751,65 @@
                 const origHtml = btn ? btn.innerHTML : null;
                 if (btn) {
                     btn.disabled = true;
-                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Sharing...';
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Preparing PDF...';
                 }
                 try {
                     const absUrl = new URL(pdfUrl, window.location.origin).href;
+                    const resp = await fetch(absUrl, { credentials: 'same-origin' });
+                    if (!resp.ok) throw new Error('PDF fetch failed: ' + resp.status);
+                    const blob = await resp.blob();
+                    let pdfName = '';
+                    const cd = resp.headers.get('Content-Disposition') || '';
+                    const mUtf = cd.match(/filename\*=UTF-8''([^;]+)/i);
+                    const mPlain = cd.match(/filename="?([^";]+)"?/i);
+                    if (mUtf && mUtf[1]) {
+                        pdfName = decodeURIComponent(mUtf[1].trim());
+                    } else if (mPlain && mPlain[1]) {
+                        pdfName = mPlain[1].trim();
+                    }
+                    if (!pdfName) {
+                        const safeName = title.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'document';
+                        pdfName = safeName + '.pdf';
+                    } else if (!/\.pdf$/i.test(pdfName)) {
+                        pdfName += '.pdf';
+                    }
+                    const file = new File([blob], pdfName, { type: blob.type || 'application/pdf' });
+
+                    if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+                        try {
+                            await navigator.share({ title: pdfName.replace(/\.pdf$/i, ''), files: [file] });
+                            return;
+                        } catch (shareErr) {
+                            if (shareErr && shareErr.name === 'AbortError') return;
+                            // Mobile browsers expire user-gesture during slow PDF generation -> show one-tap Share modal with ready File
+                            if (typeof window.showReadyPdfShare === 'function') {
+                                window.showReadyPdfShare(file, pdfName, absUrl);
+                                return;
+                            }
+                        }
+                    }
+
                     if (navigator.share) {
                         try {
-                            const resp = await fetch(absUrl, { credentials: 'same-origin' });
-                            if (resp.ok) {
-                                const blob = await resp.blob();
-                                let pdfName = '';
-                                const cd = resp.headers.get('Content-Disposition') || '';
-                                const mUtf = cd.match(/filename\*=UTF-8''([^;]+)/i);
-                                const mPlain = cd.match(/filename="?([^";]+)"?/i);
-                                if (mUtf && mUtf[1]) {
-                                    pdfName = decodeURIComponent(mUtf[1].trim());
-                                } else if (mPlain && mPlain[1]) {
-                                    pdfName = mPlain[1].trim();
-                                }
-                                if (!pdfName) {
-                                    const safeName = title.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'document';
-                                    pdfName = safeName + '.pdf';
-                                } else if (!/\.pdf$/i.test(pdfName)) {
-                                    pdfName += '.pdf';
-                                }
-                                const file = new File([blob], pdfName, { type: blob.type || 'application/pdf' });
-                                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                                    await navigator.share({ title: pdfName.replace(/\.pdf$/i, ''), files: [file] });
-                                    return;
-                                }
-                            }
-                        } catch (e) {
-                            if (e && e.name === 'AbortError') return;
+                            await navigator.share({ title: pdfName.replace(/\.pdf$/i, ''), url: absUrl });
+                            return;
+                        } catch (urlErr) {
+                            if (urlErr && urlErr.name === 'AbortError') return;
                         }
-                        await navigator.share({ title: title, url: absUrl });
-                        return;
                     }
-                    if (navigator.clipboard && window.isSecureContext) {
-                        await navigator.clipboard.writeText(absUrl);
-                        alert('PDF link copied. You can paste and share it.');
-                    } else {
-                        window.open(absUrl, '_blank');
-                    }
+
+                    // Fallback: trigger direct file download
+                    const objUrl = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = objUrl;
+                    a.download = pdfName;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
                 } catch (err) {
                     if (!err || err.name !== 'AbortError') {
-                        window.open(pdfUrl, '_blank');
+                        window.location.href = pdfUrl;
                     }
                 } finally {
                     if (btn && origHtml !== null) {
@@ -803,6 +817,33 @@
                         btn.innerHTML = origHtml;
                     }
                 }
+            };
+
+            window.showReadyPdfShare = function(file, pdfName, fallbackUrl) {
+                const pickerEl = document.getElementById('erpInvoiceShareModal');
+                const readyBox = document.getElementById('erpReadyShareBox');
+                const readyBtn = document.getElementById('erpReadyShareTapBtn');
+                const readyName = document.getElementById('erpReadyShareName');
+                if (!pickerEl || !readyBox || !readyBtn) return;
+                if (readyName) readyName.textContent = pdfName;
+                readyBox.classList.remove('d-none');
+                readyBtn.onclick = function() {
+                    if (navigator.share) {
+                        navigator.share({ title: pdfName.replace(/\.pdf$/i, ''), files: [file] })
+                            .then(() => {
+                                readyBox.classList.add('d-none');
+                                bootstrap.Modal.getOrCreateInstance(pickerEl).hide();
+                            })
+                            .catch(err => {
+                                if (err && err.name !== 'AbortError') {
+                                    window.location.href = fallbackUrl;
+                                }
+                            });
+                    } else {
+                        window.location.href = fallbackUrl;
+                    }
+                };
+                bootstrap.Modal.getOrCreateInstance(pickerEl).show();
             };
 
             if (shareBtn) {
@@ -827,13 +868,22 @@
                 pickerEl.dataset.docTitle = docTitle || 'Invoice PDF';
                 const errEl = document.getElementById('erpInvShareErr');
                 if (errEl) errEl.classList.add('d-none');
+                const readyBox = document.getElementById('erpReadyShareBox');
+                if (readyBox) readyBox.classList.add('d-none');
                 const chkOrig = document.getElementById('erpInvShareOriginal');
                 const chkTrans = document.getElementById('erpInvShareTransporter');
                 const chkEwb = document.getElementById('erpInvShareEwaybill');
                 if (chkOrig) chkOrig.checked = true;
                 if (chkTrans) chkTrans.checked = true;
                 if (chkEwb) chkEwb.checked = true;
-                bootstrap.Modal.getOrCreateInstance(pickerEl).show();
+                // Close parent preview modal if open so backdrop never blocks clicks on mobile
+                const previewModal = document.getElementById('erpPrintPreviewModal');
+                if (previewModal && previewModal.classList.contains('show')) {
+                    bootstrap.Modal.getOrCreateInstance(previewModal).hide();
+                }
+                setTimeout(() => {
+                    bootstrap.Modal.getOrCreateInstance(pickerEl).show();
+                }, (previewModal && previewModal.classList.contains('show')) ? 180 : 0);
             };
 
             const confirmInvShareBtn = document.getElementById('erpInvoiceShareConfirmBtn');
@@ -852,7 +902,6 @@
                     const base = pickerEl.dataset.baseUrl || '';
                     const title = pickerEl.dataset.docTitle || 'Invoice PDF';
                     const finalUrl = `${base}?pdf=1&original=${orig}&transporter=${trans}&ewaybill=${ewb}&download=1`;
-                    bootstrap.Modal.getOrCreateInstance(pickerEl).hide();
                     window.erpSharePdf(finalUrl, title, confirmInvShareBtn);
                 });
             }
@@ -954,7 +1003,7 @@
     </script>
 
     <!-- Invoice Share Document Picker Modal -->
-    <div class="modal fade" id="erpInvoiceShareModal" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
+    <div class="modal fade" id="erpInvoiceShareModal" tabindex="-1" aria-hidden="true" style="z-index: 1080;">
         <div class="modal-dialog modal-dialog-centered modal-sm">
             <div class="modal-content shadow border-0">
                 <div class="modal-header bg-success text-white py-2">
@@ -977,6 +1026,12 @@
                     </div>
                     <div id="erpInvShareErr" class="text-danger small fw-semibold d-none mt-2">
                         Please select at least one document to share.
+                    </div>
+                    <div id="erpReadyShareBox" class="alert alert-success py-2 px-2 mt-3 mb-0 d-none">
+                        <div class="small fw-semibold mb-1"><i class="fas fa-check-circle me-1"></i>PDF ready: <span id="erpReadyShareName"></span></div>
+                        <button type="button" id="erpReadyShareTapBtn" class="btn btn-sm btn-success w-100 fw-semibold">
+                            <i class="fas fa-paper-plane me-1"></i> Tap to Share PDF
+                        </button>
                     </div>
                 </div>
                 <div class="modal-footer py-2">

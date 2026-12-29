@@ -8,11 +8,19 @@
         <h1 class="m-0"><i class="fas fa-file-invoice text-primary me-2"></i>Quotations / Estimates</h1>
     </div>
     <div class="col-sm-6 text-end">
-        <div class="d-inline-flex gap-2 align-items-center">
+        <div class="d-inline-flex flex-wrap gap-2 align-items-center justify-content-end">
             <!-- View Mode Toggle: Split View vs Full List View -->
             <button type="button" id="btnToggleSplit" class="btn btn-sm btn-outline-primary fw-semibold shadow-sm" title="Toggle between Split View and Full View">
                 <i class="fas fa-expand me-1" id="splitToggleIcon"></i> <span id="splitToggleText">Full View</span>
             </button>
+            <?php if (can('quotation.edit')): ?>
+            <form action="<?= site_url('quotations/expire-old-drafts') ?>" method="post" class="d-inline" onsubmit="return confirm('Mark all Draft quotations older than 1 month as Expired in both ERP and Zoho Books?');">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn btn-sm btn-dark" title="Mark all Draft quotes older than 1 month as Expired (App + Zoho)">
+                    <i class="fas fa-hourglass-end me-1"></i> Expire Drafts (&gt;1 Mo)
+                </button>
+            </form>
+            <?php endif; ?>
             <a href="<?= site_url('quotations') ?>" class="btn btn-sm btn-outline-secondary" title="Refresh List">
                 <i class="fas fa-sync-alt me-1"></i> Refresh
             </a>

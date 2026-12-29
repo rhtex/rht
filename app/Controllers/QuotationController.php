@@ -443,7 +443,15 @@ class QuotationController extends BaseController
         }
 
         if (function_exists('zoho_auto_sync')) {
-            zoho_auto_sync('quotations', (int) $id, 'UPDATE');
+            if ($status === 'Expired') {
+                try {
+                    (new \App\Services\Zoho\Modules\EstimateSyncService())->markExpiredInZoho((int) $id);
+                } catch (\Throwable $e) {
+                    log_message('error', 'QuotationController::update Zoho expire error: ' . $e->getMessage());
+                }
+            } else {
+                zoho_auto_sync('quotations', (int) $id, 'UPDATE');
+            }
         }
 
         return redirect()->to('quotations/view/' . $id)->with('success', 'Quotation updated successfully.');
@@ -471,7 +479,15 @@ class QuotationController extends BaseController
         ]);
 
         if (function_exists('zoho_auto_sync')) {
-            zoho_auto_sync('quotations', (int) $id, 'UPDATE');
+            if ($newStatus === 'Expired') {
+                try {
+                    (new \App\Services\Zoho\Modules\EstimateSyncService())->markExpiredInZoho((int) $id);
+                } catch (\Throwable $e) {
+                    log_message('error', 'QuotationController::updateStatus Zoho expire error: ' . $e->getMessage());
+                }
+            } else {
+                zoho_auto_sync('quotations', (int) $id, 'UPDATE');
+            }
         }
 
         return redirect()->back()->with('success', 'Quotation status updated to "' . $newStatus . '".');
@@ -732,5 +748,132 @@ class QuotationController extends BaseController
         ]);
 
         return redirect()->back()->with('success', 'Quotation delivery status updated to ' . $status . '.');
+    }
+
+    /**
+     * Mark all Draft quotations older than 1 month as Expired in the app and in Zoho Books.
+     */
+    public function expireOldDrafts()
+    {
+        $summary = $this->runExpireOldDrafts();
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON($summary);
+        }
+
+        return redirect()->to('quotations')->with(
+            $summary['zoho_failed'] > 0 ? 'warning' : 'success',
+            $summary['message']
+        );
+    }
+
+    /**
+     * Token-protected cron endpoint for shared hosting to auto-expire >1 month old Draft quotations.
+     * GET /cron/quotations/expire-old-drafts?key=<whatsapp_cron_key>
+     */
+    public function cronExpireOldDrafts()
+    {
+        $providedKey = trim((string) $this->request->getGet('key'));
+        $settingModel = new \App\Models\SettingModel();
+        $row = $settingModel->where('setting_key', 'whatsapp_cron_key')->first();
+        $storedKey = trim((string) ($row['setting_value'] ?? ''));
+
+        if ($storedKey === '' || $providedKey === '' || !hash_equals($storedKey, $providedKey)) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'success' => false,
+                'message' => 'Invalid or missing cron key.',
+            ]);
+        }
+
+        $summary = $this->runExpireOldDrafts();
+        return $this->response->setJSON($summary);
+    }
+
+    /**
+     * Core helper: expire all Draft quotations with quotation_date <= 1 month ago
+     * in the local DB and sync expiry to Zoho Books when connected.
+     */
+    protected function runExpireOldDrafts(): array
+    {
+        $cutoffDate = date('Y-m-d', strtotime('-1 month'));
+        $yesterday  = date('Y-m-d', strtotime('-1 day'));
+        $today      = date('Y-m-d');
+
+        $oldDrafts = $this->quotationModel
+            ->where('status', 'Draft')
+            ->where('converted_to_so_id', null)
+            ->where('converted_to_invoice_id', null)
+            ->where('quotation_date <=', $cutoffDate)
+            ->orderBy('id', 'ASC')
+            ->findAll();
+
+        $expiredLocal = 0;
+        $zohoSynced   = 0;
+        $zohoSkipped  = 0;
+        $zohoFailed   = 0;
+        $zohoErrors   = [];
+
+        $estimateSync = null;
+        try {
+            $zohoSettings = new \App\Models\ZohoSettingModel();
+            if ($zohoSettings->isSyncEnabled()) {
+                $estimateSync = new \App\Services\Zoho\Modules\EstimateSyncService();
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'QuotationController::runExpireOldDrafts Zoho init error: ' . $e->getMessage());
+        }
+
+        foreach ($oldDrafts as $q) {
+            $qId = (int) $q['id'];
+            $expiryDate = (string) ($q['expiry_date'] ?? '');
+            if ($expiryDate === '' || $expiryDate >= $today) {
+                $plus30 = !empty($q['quotation_date']) ? date('Y-m-d', strtotime($q['quotation_date'] . ' +30 days')) : $yesterday;
+                $expiryDate = ($plus30 < $today) ? $plus30 : $yesterday;
+            }
+
+            $this->quotationModel->update($qId, [
+                'status'      => 'Expired',
+                'expiry_date' => $expiryDate,
+                'updated_by'  => session('user_id') ?: null,
+            ]);
+            $expiredLocal++;
+
+            if ($estimateSync !== null) {
+                try {
+                    $zRes = $estimateSync->markExpiredInZoho($qId);
+                    if (!empty($zRes['skipped'])) {
+                        $zohoSkipped++;
+                    } elseif (!empty($zRes['success'])) {
+                        $zohoSynced++;
+                    } else {
+                        $zohoFailed++;
+                        $zohoErrors[] = ($q['quotation_number'] ?? ('#' . $qId)) . ': ' . ($zRes['message'] ?? 'Unknown error');
+                    }
+                } catch (\Throwable $e) {
+                    $zohoFailed++;
+                    $zohoErrors[] = ($q['quotation_number'] ?? ('#' . $qId)) . ': ' . $e->getMessage();
+                }
+            }
+        }
+
+        if ($expiredLocal === 0) {
+            $msg = 'No Draft quotations older than 1 month (on or before ' . date('d/m/Y', strtotime($cutoffDate)) . ') found.';
+        } else {
+            $msg = "Marked {$expiredLocal} Draft quotation(s) older than 1 month as Expired.";
+            if ($estimateSync !== null) {
+                $msg .= " Zoho synced: {$zohoSynced}, skipped (unlinked): {$zohoSkipped}, failed: {$zohoFailed}.";
+            }
+        }
+
+        return [
+            'success'       => true,
+            'cutoff_date'   => $cutoffDate,
+            'expired_local' => $expiredLocal,
+            'zoho_synced'   => $zohoSynced,
+            'zoho_skipped'  => $zohoSkipped,
+            'zoho_failed'   => $zohoFailed,
+            'zoho_errors'   => $zohoErrors,
+            'message'       => $msg,
+        ];
     }
 }

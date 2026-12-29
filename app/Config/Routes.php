@@ -13,6 +13,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
 
 // Token-protected cron URL for shared hosting (no CLI/spark required)
 $routes->get('cron/whatsapp/owner-summary', 'WhatsAppSettingsController::cronOwnerSummary');
+$routes->get('cron/quotations/expire-old-drafts', 'QuotationController::cronExpireOldDrafts');
 
 // Official Meta WhatsApp Cloud API Webhook (verification GET + events POST)
 $routes->get('webhook/whatsapp', 'WhatsAppWebhookController::verify');
@@ -417,6 +418,7 @@ $routes->post('webhook/whatsapp', 'WhatsAppWebhookController::receive');
     $routes->post('quotations/update-status/(:num)', 'QuotationController::updateStatus/$1', ['filter' => 'permission:quotation.edit']);
     $routes->post('quotations/update-transport/(:num)', 'QuotationController::updateTransport/$1', ['filter' => 'permission:quotation.edit']);
     $routes->post('quotations/update-delivery-status/(:num)', 'QuotationController::updateDeliveryStatus/$1', ['filter' => 'permission:quotation.edit']);
+    $routes->post('quotations/expire-old-drafts', 'QuotationController::expireOldDrafts', ['filter' => 'permission:quotation.edit']);
     $routes->get('quotations/delete-check/(:num)', 'QuotationController::deleteCheck/$1', ['filter' => 'permission:quotation.delete']);
     $routes->get('quotations/delete/(:num)', 'QuotationController::delete/$1', ['filter' => 'permission:quotation.delete']);
     $routes->post('quotations/delete/(:num)', 'QuotationController::delete/$1', ['filter' => 'permission:quotation.delete']);
@@ -795,6 +797,7 @@ $routes->post('webhook/whatsapp', 'WhatsAppWebhookController::receive');
     $routes->post('quotations/update-status/(:num)', 'QuotationController::updateStatus/$1', ['filter' => 'permission:quotation.edit']);
     $routes->post('quotations/update-transport/(:num)', 'QuotationController::updateTransport/$1', ['filter' => 'permission:quotation.edit']);
     $routes->post('quotations/update-delivery-status/(:num)', 'QuotationController::updateDeliveryStatus/$1', ['filter' => 'permission:quotation.edit']);
+    $routes->post('quotations/expire-old-drafts', 'QuotationController::expireOldDrafts', ['filter' => 'permission:quotation.edit']);
     $routes->get('quotations/delete-check/(:num)', 'QuotationController::deleteCheck/$1', ['filter' => 'permission:quotation.delete']);
     $routes->get('quotations/delete/(:num)', 'QuotationController::delete/$1', ['filter' => 'permission:quotation.delete']);
     $routes->post('quotations/delete/(:num)', 'QuotationController::delete/$1', ['filter' => 'permission:quotation.delete']);

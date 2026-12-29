@@ -73,17 +73,9 @@ $canEditInv = function_exists('can') ? can('invoice.edit') : (function_exists('h
         <h6 class="card-title m-0 fw-bold"><i class="fas fa-address-card text-primary me-1"></i> GST &amp; Address Details</h6>
         <div class="d-flex flex-wrap align-items-center gap-1 gap-sm-2">
             <span class="badge bg-dark"><?= esc($gstType ?: 'Unregistered') ?></span>
-            <?php if ($gstin !== ''): ?>
-                <span class="badge bg-primary">GSTIN: <?= esc($gstin) ?></span>
-            <?php endif; ?>
             <span class="badge <?= $isInter ? 'bg-info text-dark' : 'bg-success' ?>">
                 <?= $isInter ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)' ?>
             </span>
-            <?php if ($invId > 0 && $custId > 0 && $canEditInv): ?>
-                <button type="button" class="btn btn-outline-primary btn-xs py-1 px-2" data-bs-toggle="modal" data-bs-target="#<?= $modalId ?>">
-                    <i class="fas fa-edit me-1"></i> <?= $hasGstAddress ? 'Update GST & Address' : 'Add GST & Address' ?>
-                </button>
-            <?php endif; ?>
         </div>
     </div>
     <div class="card-body py-2 bg-light-subtle">

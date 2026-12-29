@@ -449,11 +449,7 @@
                     <h6 class="card-title m-0 fw-bold"><i class="fas fa-address-card text-primary me-1"></i> GST &amp; Address Details</h6>
                     <div class="d-flex flex-wrap align-items-center gap-1 gap-sm-2">
                         <span id="formGaGstTypeBadge" class="badge bg-dark">Unregistered</span>
-                        <span id="formGaGstinBadge" class="badge bg-primary d-none"></span>
                         <span id="formGaTaxModeBadge" class="badge bg-success">Intra-State (CGST + SGST)</span>
-                        <button type="button" id="openFormGstAddressModalBtn" class="btn btn-outline-primary btn-xs py-1 px-2" onclick="openFormGstAddressModal()">
-                            <i class="fas fa-edit me-1"></i> Update GST &amp; Address
-                        </button>
                     </div>
                 </div>
                 <div class="card-body py-2 bg-light-subtle">

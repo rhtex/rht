@@ -825,9 +825,18 @@ table.dataTable thead > tr > th.dt-orderable-desc span.dt-column-order:after {
     .app-main,
     .app-content,
     .app-content-header,
-    .container-fluid {
+    .app-main .container-fluid {
         overflow-x: hidden !important;
         max-width: 100vw !important;
+    }
+
+    .app-header,
+    .app-header > .container-fluid {
+        overflow: visible !important;
+    }
+
+    .app-header .dropdown-menu {
+        z-index: 1060 !important;
     }
 
     .container-fluid {

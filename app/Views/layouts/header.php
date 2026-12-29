@@ -126,7 +126,7 @@
 
                 <!-- Language Dropdown -->
                 <li class="nav-item dropdown">
-                    <a class="nav-link" data-bs-toggle="dropdown" href="#">
+                    <a class="nav-link" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false" aria-label="Change Language">
                         <i class="fas fa-globe me-1"></i>
                         <span class="d-none d-md-inline"><?= session('lang') == 'ta' ? 'தமிழ்' : 'English' ?></span>
                     </a>

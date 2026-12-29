@@ -1166,7 +1166,7 @@
             var total = cost + gstAmt + door + move;
             var badge = modalEl.querySelector('.inv-tr-total-badge');
             if (badge) {
-                badge.textContent = 'Total: ₹' + total.toFixed(2);
+                badge.textContent = 'Total: â‚¹' + total.toFixed(2);
                 badge.classList.toggle('d-none', !tType);
             }
         }
@@ -1192,7 +1192,7 @@
             var gstAmt = (gst > 0 && cost > 0) ? (cost * gst / 100) : 0;
             var total = cost + gstAmt + unload + doorDel;
             var badge = modalEl.querySelector('.bill-tr-total-badge');
-            if (badge) badge.textContent = 'Total: ₹' + total.toFixed(2);
+            if (badge) badge.textContent = 'Total: â‚¹' + total.toFixed(2);
         }
 
         document.addEventListener('shown.bs.modal', function(e) {
@@ -1317,82 +1317,8 @@
     })();
     </script>
 <?php if (session('lang') === 'ta'): ?>
-    <script>
-    (function() {
-        const rawMap = <?= json_encode(require APPPATH . 'Language/ta/UiMap.php', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
-        const map = new Map();
-        for (const [k, v] of Object.entries(rawMap)) {
-            map.set(k.trim().toLowerCase(), v);
-        }
-
-        function lookup(str) {
-            if (!str) return null;
-            const trimmed = str.replace(/\s+/g, ' ').trim();
-            if (!trimmed || trimmed.length > 90) return null;
-            const match = trimmed.match(/^(.+?)(\s*[:*]+)?$/);
-            if (!match) return null;
-            const core = match[1].trim();
-            const suffix = match[2] || '';
-            const tr = map.get(core.toLowerCase());
-            return tr ? (tr + suffix) : null;
-        }
-
-        const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'CODE', 'PRE', 'SVG']);
-        const SAFE_TEXT_SELECTOR = 'h1,h2,h3,h4,h5,h6,label,th,button,a.btn,.badge,.card-title,.card-header,.breadcrumb-item,.nav-link,.dropdown-item,.form-label,.gst-summary-label,.lbl,.bt-stat-label,option,span.text-muted,div.text-muted,td.text-muted';
-
-        function translateNode(root) {
-            if (!root || root.nodeType !== 1) return;
-
-            if (root.matches && root.matches('[placeholder]')) {
-                const tr = lookup(root.getAttribute('placeholder'));
-                if (tr) root.setAttribute('placeholder', tr);
-            }
-            root.querySelectorAll && root.querySelectorAll('[placeholder]').forEach(el => {
-                const tr = lookup(el.getAttribute('placeholder'));
-                if (tr) el.setAttribute('placeholder', tr);
-            });
-
-            root.querySelectorAll && root.querySelectorAll('[title]').forEach(el => {
-                const tr = lookup(el.getAttribute('title'));
-                if (tr) el.setAttribute('title', tr);
-            });
-
-            const candidates = [];
-            if (root.matches && root.matches(SAFE_TEXT_SELECTOR)) candidates.push(root);
-            if (root.querySelectorAll) {
-                root.querySelectorAll(SAFE_TEXT_SELECTOR).forEach(el => candidates.push(el));
-            }
-
-            candidates.forEach(el => {
-                if (SKIP_TAGS.has(el.tagName)) return;
-                el.childNodes.forEach(node => {
-                    if (node.nodeType === 3) {
-                        const raw = node.nodeValue;
-                        if (!raw || !raw.trim()) return;
-                        const tr = lookup(raw);
-                        if (tr) {
-                            const lead = raw.match(/^\s*/)[0];
-                            const trail = raw.match(/\s*$/)[0];
-                            node.nodeValue = lead + tr + trail;
-                        }
-                    }
-                });
-            });
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            translateNode(document.body);
-            const observer = new MutationObserver(mutations => {
-                for (const m of mutations) {
-                    m.addedNodes.forEach(n => {
-                        if (n.nodeType === 1) translateNode(n);
-                    });
-                }
-            });
-            observer.observe(document.body, { childList: true, subtree: true });
-        });
-    })();
-    </script>
+    <script src="<?= base_url('assets/js/i18n-ta-map.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/i18n-ta-map.js') ?>"></script>
+    <script src="<?= base_url('assets/js/i18n-ta.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/i18n-ta.js') ?>"></script>
 <?php endif; ?>
 </body>
 </html>

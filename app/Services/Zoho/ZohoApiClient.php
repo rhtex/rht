@@ -307,6 +307,8 @@ class ZohoApiClient
             if ($payload !== null && in_array(strtoupper($method), ['POST', 'PUT', 'PATCH'], true)) {
                 $headers[] = 'Content-Type: application/json;charset=UTF-8';
                 $curlOpts[CURLOPT_POSTFIELDS] = json_encode($payload, JSON_UNESCAPED_UNICODE);
+            } elseif ($payload === null && in_array(strtoupper($method), ['POST', 'PUT', 'PATCH'], true)) {
+                $headers[] = 'Content-Length: 0';
             }
 
             $curlOpts[CURLOPT_HTTPHEADER] = $headers;

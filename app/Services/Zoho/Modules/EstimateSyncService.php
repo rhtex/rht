@@ -238,6 +238,86 @@ class EstimateSyncService extends AbstractModuleSyncService
         ];
     }
 
+    /**
+     * Bulk-decline all Zoho Books estimates currently in 'draft' status with date <= $cutoffDate.
+     * Uses a single paginated list query (GET /estimates?status=draft) so it runs fast on shared hosting
+     * and catches even unmapped estimates like D-000082.
+     */
+    public function declineOldDraftsInZoho(string $cutoffDate): array
+    {
+        $listRes = $this->client->getAllPages('/estimates', 'estimates', ['status' => 'draft'], 20, [
+            'module'    => 'quotations',
+            'operation' => 'LIST_DRAFT_ESTIMATES_FOR_DECLINE',
+        ]);
+
+        if (empty($listRes['success'])) {
+            return [
+                'success'  => false,
+                'declined' => 0,
+                'skipped'  => 0,
+                'failed'   => 1,
+                'errors'   => [$listRes['message'] ?? 'Failed to list draft estimates from Zoho Books.'],
+            ];
+        }
+
+        $declined = 0;
+        $skipped  = 0;
+        $failed   = 0;
+        $errors   = [];
+
+        foreach (($listRes['records'] ?? []) as $est) {
+            $zohoId  = (string) ($est['estimate_id'] ?? '');
+            $estNo   = (string) ($est['estimate_number'] ?? $zohoId);
+            $estDate = (string) ($est['date'] ?? '');
+
+            if ($zohoId === '' || $estDate === '' || $estDate > $cutoffDate) {
+                $skipped++;
+                continue;
+            }
+
+            $decRes = $this->client->request('POST', "/estimates/{$zohoId}/status/declined", null, [], [
+                'module'         => 'quotations',
+                'zoho_record_id' => $zohoId,
+                'operation'      => 'MARK_DECLINED',
+            ]);
+
+            if (empty($decRes['success'])) {
+                $sentRes = $this->client->request('POST', "/estimates/{$zohoId}/status/sent", null, [], [
+                    'module'         => 'quotations',
+                    'zoho_record_id' => $zohoId,
+                    'operation'      => 'MARK_SENT_BEFORE_DECLINED',
+                ]);
+                if (!empty($sentRes['success'])) {
+                    $decRes = $this->client->request('POST', "/estimates/{$zohoId}/status/declined", null, [], [
+                        'module'         => 'quotations',
+                        'zoho_record_id' => $zohoId,
+                        'operation'      => 'MARK_DECLINED',
+                    ]);
+                }
+            }
+
+            if (!empty($decRes['success'])) {
+                $declined++;
+                // Sync local quotation status to Expired if still Draft
+                $localQ = $this->quotationModel->where('quotation_number', $estNo)->first();
+                if ($localQ && ($localQ['status'] ?? '') === 'Draft') {
+                    $this->quotationModel->update((int) $localQ['id'], ['status' => 'Expired']);
+                }
+            } else {
+                $failed++;
+                $errors[] = "{$estNo}: " . ($decRes['message'] ?? 'Failed to decline in Zoho');
+            }
+        }
+
+        return [
+            'success'  => $failed === 0,
+            'declined' => $declined,
+            'skipped'  => $skipped,
+            'failed'   => $failed,
+            'errors'   => $errors,
+        ];
+    }
+
     public function pullFromZoho(bool $incremental = false, bool $checkConflicts = true): array
     {
         $query = [];

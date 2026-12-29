@@ -795,77 +795,73 @@ class QuotationController extends BaseController
      */
     protected function runExpireOldDrafts(): array
     {
+        @set_time_limit(180);
+
         $cutoffDate = date('Y-m-d', strtotime('-1 month'));
         $yesterday  = date('Y-m-d', strtotime('-1 day'));
         $today      = date('Y-m-d');
 
-        // Include both Draft and already-Expired (>1 month old, unconverted) so any previously expired
-        // quote that is still Draft in Zoho (e.g. D-000082) also gets marked Declined in Zoho.
         $oldDrafts = $this->quotationModel
-            ->whereIn('status', ['Draft', 'Expired'])
-            ->where('converted_to_so_id', null)
-            ->where('converted_to_invoice_id', null)
+            ->where('status', 'Draft')
+            ->groupStart()
+                ->where('converted_to_so_id', null)
+                ->orWhere('converted_to_so_id', 0)
+            ->groupEnd()
+            ->groupStart()
+                ->where('converted_to_invoice_id', null)
+                ->orWhere('converted_to_invoice_id', 0)
+            ->groupEnd()
             ->where('quotation_date <=', $cutoffDate)
             ->orderBy('id', 'ASC')
             ->findAll();
 
         $expiredLocal = 0;
-        $zohoSynced   = 0;
-        $zohoSkipped  = 0;
-        $zohoFailed   = 0;
-        $zohoErrors   = [];
+        foreach ($oldDrafts as $q) {
+            $qId = (int) $q['id'];
+            $expiryDate = (string) ($q['expiry_date'] ?? '');
+            if ($expiryDate === '' || $expiryDate === '0000-00-00' || $expiryDate >= $today) {
+                $plus30 = !empty($q['quotation_date']) ? date('Y-m-d', strtotime($q['quotation_date'] . ' +30 days')) : $yesterday;
+                $expiryDate = ($plus30 < $today) ? $plus30 : $yesterday;
+            }
 
-        $estimateSync = null;
+            $this->quotationModel->update($qId, [
+                'status'      => 'Expired',
+                'expiry_date' => $expiryDate,
+                'updated_by'  => session('user_id') ?: null,
+            ]);
+            $expiredLocal++;
+        }
+
+        $zohoSynced  = 0;
+        $zohoSkipped = 0;
+        $zohoFailed  = 0;
+        $zohoErrors  = [];
+        $zohoRan     = false;
+
         try {
             $zohoSettings = new \App\Models\Zoho\ZohoSettingModel();
             $zCfg = $zohoSettings->getConfig(false);
             if (!empty($zCfg['organization_id'])) {
+                $zohoRan = true;
                 $estimateSync = new \App\Services\Zoho\Modules\EstimateSyncService();
+                $zSummary = $estimateSync->declineOldDraftsInZoho($cutoffDate);
+                $zohoSynced  = (int) ($zSummary['declined'] ?? 0);
+                $zohoSkipped = (int) ($zSummary['skipped'] ?? 0);
+                $zohoFailed  = (int) ($zSummary['failed'] ?? 0);
+                $zohoErrors  = $zSummary['errors'] ?? [];
             }
         } catch (\Throwable $e) {
-            log_message('error', 'QuotationController::runExpireOldDrafts Zoho init error: ' . $e->getMessage());
-        }
-
-        foreach ($oldDrafts as $q) {
-            $qId = (int) $q['id'];
-            if (($q['status'] ?? '') === 'Draft') {
-                $expiryDate = (string) ($q['expiry_date'] ?? '');
-                if ($expiryDate === '' || $expiryDate >= $today) {
-                    $plus30 = !empty($q['quotation_date']) ? date('Y-m-d', strtotime($q['quotation_date'] . ' +30 days')) : $yesterday;
-                    $expiryDate = ($plus30 < $today) ? $plus30 : $yesterday;
-                }
-
-                $this->quotationModel->update($qId, [
-                    'status'      => 'Expired',
-                    'expiry_date' => $expiryDate,
-                    'updated_by'  => session('user_id') ?: null,
-                ]);
-                $expiredLocal++;
-            }
-
-            if ($estimateSync !== null) {
-                try {
-                    $zRes = $estimateSync->markExpiredInZoho($qId);
-                    if (!empty($zRes['skipped'])) {
-                        $zohoSkipped++;
-                    } elseif (!empty($zRes['success'])) {
-                        $zohoSynced++;
-                    } else {
-                        $zohoFailed++;
-                        $zohoErrors[] = ($q['quotation_number'] ?? ('#' . $qId)) . ': ' . ($zRes['message'] ?? 'Unknown error');
-                    }
-                } catch (\Throwable $e) {
-                    $zohoFailed++;
-                    $zohoErrors[] = ($q['quotation_number'] ?? ('#' . $qId)) . ': ' . $e->getMessage();
-                }
-            }
+            $zohoRan = true;
+            $zohoFailed++;
+            $zohoErrors[] = $e->getMessage();
+            log_message('error', 'QuotationController::runExpireOldDrafts Zoho error: ' . $e->getMessage());
         }
 
         if ($expiredLocal === 0 && $zohoSynced === 0 && $zohoFailed === 0) {
             $msg = 'No Draft quotations older than 1 month (on or before ' . date('d/m/Y', strtotime($cutoffDate)) . ') found to expire or decline in Zoho.';
         } else {
             $msg = "Marked {$expiredLocal} Draft quotation(s) as Expired in ERP.";
-            if ($estimateSync !== null) {
+            if ($zohoRan) {
                 $msg .= " Marked Declined in Zoho: {$zohoSynced}, skipped: {$zohoSkipped}, failed: {$zohoFailed}.";
                 if (!empty($zohoErrors)) {
                     $msg .= ' Errors: ' . implode(' | ', array_slice($zohoErrors, 0, 3));

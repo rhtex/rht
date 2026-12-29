@@ -164,7 +164,7 @@
                 <div class="dash-kpi-card grad-blue flex-fill d-flex flex-column justify-content-between">
                     <i class="fas fa-landmark dash-kpi-icon"></i>
                     <div>
-                        <div class="dash-kpi-label">Approx GST To Pay (<?= esc($currentMonthLabel) ?>)</div>
+                        <div class="dash-kpi-label"><?= lang("App.approx_gst_to_pay") ?> (<?= esc($currentMonthLabel) ?>)</div>
                         <div class="dash-kpi-num">
                             <?php if ($currentMonthGst['to_pay'] >= 0): ?>
                                 ₹<?= format_inr($currentMonthGst['to_pay']) ?>
@@ -174,11 +174,11 @@
                         </div>
                     </div>
                     <div class="dash-kpi-sub d-flex flex-wrap gap-1 mt-1">
-                        <span>Output: <strong>₹<?= format_inr($currentMonthGst['payable']) ?></strong></span>
+                        <span><?= lang("App.output_short") ?>: <strong>₹<?= format_inr($currentMonthGst['payable']) ?></strong></span>
                         <span>-</span>
-                        <span>Input: <strong>₹<?= format_inr($currentMonthGst['receivable']) ?></strong></span>
+                        <span><?= lang("App.input_short") ?>: <strong>₹<?= format_inr($currentMonthGst['receivable']) ?></strong></span>
                         <span>-</span>
-                        <span>Prev ITC: <strong>₹<?= format_inr((float) ($currentMonthGst['prev_credit'] ?? 0)) ?></strong></span>
+                        <span><?= lang("App.prev_itc") ?>: <strong>₹<?= format_inr((float) ($currentMonthGst['prev_credit'] ?? 0)) ?></strong></span>
                     </div>
                 </div>
             </a>
@@ -188,7 +188,7 @@
                 <div class="dash-kpi-card grad-emerald flex-fill d-flex flex-column justify-content-between">
                     <i class="fas fa-calendar-check dash-kpi-icon"></i>
                     <div>
-                        <div class="dash-kpi-label">Approx GST To Pay (<?= esc($lastMonthLabel) ?>)</div>
+                        <div class="dash-kpi-label"><?= lang("App.approx_gst_to_pay") ?> (<?= esc($lastMonthLabel) ?>)</div>
                         <div class="dash-kpi-num">
                             <?php if ($lastMonthGst['to_pay'] >= 0): ?>
                                 ₹<?= format_inr($lastMonthGst['to_pay']) ?>
@@ -198,11 +198,11 @@
                         </div>
                     </div>
                     <div class="dash-kpi-sub d-flex flex-wrap gap-1 mt-1">
-                        <span>Output: <strong>₹<?= format_inr($lastMonthGst['payable']) ?></strong></span>
+                        <span><?= lang("App.output_short") ?>: <strong>₹<?= format_inr($lastMonthGst['payable']) ?></strong></span>
                         <span>-</span>
-                        <span>Input: <strong>₹<?= format_inr($lastMonthGst['receivable']) ?></strong></span>
+                        <span><?= lang("App.input_short") ?>: <strong>₹<?= format_inr($lastMonthGst['receivable']) ?></strong></span>
                         <span>-</span>
-                        <span>Prev ITC: <strong>₹<?= format_inr((float) ($lastMonthGst['prev_credit'] ?? 0)) ?></strong></span>
+                        <span><?= lang("App.prev_itc") ?>: <strong>₹<?= format_inr((float) ($lastMonthGst['prev_credit'] ?? 0)) ?></strong></span>
                     </div>
                 </div>
             </a>
@@ -263,7 +263,7 @@
             <a href="<?= site_url('suspense') ?>" class="text-decoration-none d-block h-100">
                 <div class="metric-box-v2 h-100">
                     <div class="val" style="color: #9a3412 !important;"><?= number_format($pendingSuspense) ?></div>
-                    <div class="lbl">Pending Suspense</div>
+                    <div class="lbl"><?= lang("App.pending_suspense") ?></div>
                 </div>
             </a>
         </div>
@@ -271,7 +271,7 @@
             <a href="<?= site_url('purchase_orders') ?>" class="text-decoration-none d-block h-100">
                 <div class="metric-box-v2 h-100">
                     <div class="val" style="color: #065f46 !important;"><?= number_format($pendingPurchaseOrders) ?></div>
-                    <div class="lbl">Pending Purchase Orders</div>
+                    <div class="lbl"><?= lang("App.pending_purchase_orders") ?></div>
                 </div>
             </a>
         </div>
@@ -370,7 +370,7 @@
         <div class="col-xl-4 col-md-6 mb-3 mb-xl-0">
             <div class="card chart-card card-warning h-100 mb-0">
                 <div class="card-header d-flex justify-content-between align-items-center gap-1">
-                    <span class="text-truncate">Purchase by Category</span>
+                    <span class="text-truncate"><?= lang("App.purchase_by_category") ?></span>
                     <select id="purchaseCategoryFilter" class="form-select form-select-sm border-0 fw-semibold text-dark" style="background-color: rgba(255,255,255,0.55); width: auto; font-size: 0.72rem; padding: 2px 22px 2px 8px; cursor: pointer; border-radius: 6px;">
                         <option value="current_month" style="color:#000;" selected>Current Month</option>
                         <option value="last_month" style="color:#000;">Last Month</option>
@@ -389,7 +389,7 @@
         <div class="col-xl-4 col-md-12">
             <div class="card chart-card card-danger h-100 mb-0">
                 <div class="card-header d-flex justify-content-between align-items-center gap-1">
-                    <span class="text-truncate">Expense</span>
+                    <span class="text-truncate"><?= lang("App.expense_single") ?></span>
                     <select id="expenseCategoryFilter" class="form-select form-select-sm border-0 fw-semibold text-white" style="background-color: rgba(255,255,255,0.18); width: auto; font-size: 0.72rem; padding: 2px 22px 2px 8px; cursor: pointer; border-radius: 6px;">
                         <option value="current_month" style="color:#000;" selected>Current Month</option>
                         <option value="last_month" style="color:#000;">Last Month</option>
@@ -532,7 +532,7 @@
                                     <?php endforeach; ?>
                                 </div>
                             <?php else: ?>
-                                <div class="text-center text-muted py-4 small">No recent invoices found.</div>
+                                <div class="text-center text-muted py-4 small"><?= lang("App.no_recent_invoices") ?></div>
                             <?php endif; ?>
                         </div>
                         <div class="tab-pane fade" id="bil" role="tabpanel">
@@ -564,7 +564,7 @@
                                     <?php endforeach; ?>
                                 </div>
                             <?php else: ?>
-                                <div class="text-center text-muted py-4 small">No recent bills found.</div>
+                                <div class="text-center text-muted py-4 small"><?= lang("App.no_recent_bills") ?></div>
                             <?php endif; ?>
                         </div>
                     </div>

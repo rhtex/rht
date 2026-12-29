@@ -71,7 +71,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                 <li class="nav-item has-notif-badge">
                     <a href="<?= site_url('calendar/notifications') ?>" class="nav-link <?= ($segment1 == 'calendar' && ($segment2 ?? '') === 'notifications') ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-bell text-warning"></i>
-                        <p>Notifications</p>
+                        <p><?= lang("App.notifications") ?></p>
                         <span class="sidebar-notif-badge <?= $sbNotifCount > 0 ? 'has-pending' : 'is-empty' ?>"><?= $sbNotifCount ?></span>
                     </a>
                 </li>
@@ -119,7 +119,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('customer_orders') ?>" class="nav-link <?= $segment1 === 'customer_orders' ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-swatchbook text-primary"></i>
-                                <p>Customer Orders</p>
+                                <p><?= lang("App.customer_orders") ?></p>
                             </a>
                             <?= $quickAdd('customer_orders/create', 'sales_order.create', 'New Customer Order') ?>
                         </li>
@@ -135,13 +135,13 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item">
                             <a href="<?= site_url('invoices/tracking') ?>" class="nav-link <?= ($segment1 === 'invoices' && in_array($segment2, ['tracking', 'doc-tracking'], true)) ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-truck-loading text-info"></i>
-                                <p>Tracking</p>
+                                <p><?= lang("App.tracking") ?></p>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a href="<?= site_url('eway_bills') ?>" class="nav-link <?= ($segment1 === 'eway_bills') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-truck text-primary"></i>
-                                <p>e-Way Bills</p>
+                                <p><?= lang("App.eway_bills") ?></p>
                             </a>
                         </li>
                         <li class="nav-item has-quick-add">
@@ -212,7 +212,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                     <a href="#" class="nav-link <?= $isAmazon ? 'active' : '' ?>">
                         <i class="nav-icon fab fa-amazon text-warning"></i>
                         <p>
-                            Amazon E-Commerce
+                            <?= lang("App.amazon_ecommerce") ?>
                             <i class="nav-arrow fas fa-angle-right"></i>
                         </p>
                     </a>
@@ -220,25 +220,25 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item">
                             <a href="<?= site_url('amazon_orders') ?>" class="nav-link <?= $segment1 === 'amazon_orders' ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-shopping-cart text-info"></i>
-                                <p>Orders</p>
+                                <p><?= lang("App.orders") ?></p>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a href="<?= site_url('amazon_products') ?>" class="nav-link <?= $segment1 === 'amazon_products' ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-boxes text-primary"></i>
-                                <p>Products / Catalog</p>
+                                <p><?= lang("App.products_catalog") ?></p>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a href="<?= site_url('amazon_credit_notes') ?>" class="nav-link <?= $segment1 === 'amazon_credit_notes' ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-undo-alt text-danger"></i>
-                                <p>Credit Notes / Returns</p>
+                                <p><?= lang("App.credit_notes_returns") ?></p>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a href="<?= site_url('amazon_reports') ?>" class="nav-link <?= $segment1 === 'amazon_reports' ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-chart-bar text-success"></i>
-                                <p>Reports</p>
+                                <p><?= lang("App.reports") ?></p>
                             </a>
                         </li>
                     </ul>
@@ -276,7 +276,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('purchase_orders') ?>" class="nav-link <?= ($segment1 === 'purchase_orders') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-file-signature text-primary"></i>
-                                <p>Purchase Orders</p>
+                                <p><?= lang("App.purchase_orders") ?></p>
                             </a>
                             <?= $quickAdd('purchase_orders/create', 'purchase_order.create', 'New Purchase Order') ?>
                         </li>
@@ -293,7 +293,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('vendor_credits') ?>" class="nav-link <?= ($segment1 === 'vendor_credits') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-undo-alt text-warning"></i>
-                                <p>Purchase Returns</p>
+                                <p><?= lang("App.purchase_returns") ?></p>
                             </a>
                             <?= $quickAdd('vendor_credits/create', 'vendor_credit.create', 'Add Vendor Credit') ?>
                         </li>
@@ -306,7 +306,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('bought_notes') ?>" class="nav-link <?= ($segment1 === 'bought_notes') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-clipboard-list text-info"></i>
-                                <p>Bought Note</p>
+                                <p><?= lang("App.bought_note") ?></p>
                             </a>
                             <?= $quickAdd('bought_notes/manage', 'bill.view', 'Add Bought Note') ?>
                         </li>
@@ -315,7 +315,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('suspense') ?>" class="nav-link <?= ($segment1 === 'suspense') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-hourglass-half text-warning"></i>
-                                <p>Suspense</p>
+                                <p><?= lang("App.suspense") ?></p>
                             </a>
                             <?= $quickAdd('suspense/create', 'suspense.create', 'Add Suspense') ?>
                         </li>
@@ -423,7 +423,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('production/spinning-mills') ?>" class="nav-link <?= $segment2 === 'spinning-mills' ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-city text-primary"></i>
-                                <p>Spinning Mills</p>
+                                <p><?= lang("App.spinning_mills") ?></p>
                             </a>
                             <?= $quickAdd('production/spinning-mills/create', 'spinning_mill.create', 'Add Spinning Mill') ?>
                         </li>
@@ -537,7 +537,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('vehicles') ?>" class="nav-link <?= ($segment1 === 'vehicles') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-truck-moving text-warning"></i>
-                                <p>Vehicles</p>
+                                <p><?= lang("App.vehicles") ?></p>
                             </a>
                             <?= $quickAdd('vehicles/create', 'vehicle.create', 'Add Vehicle') ?>
                         </li>
@@ -546,7 +546,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('indian_banks') ?>" class="nav-link <?= ($segment1 === 'indian_banks') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-landmark text-info"></i>
-                                <p>Indian Banks</p>
+                                <p><?= lang("App.indian_banks") ?></p>
                             </a>
                             <?= $quickAdd('indian_banks/create', 'indian_bank.create', 'Add Indian Bank') ?>
                         </li>
@@ -555,7 +555,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item">
                             <a href="<?= site_url('gst_verification') ?>" class="nav-link <?= ($segment1 === 'gst_verification') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-check-double text-success"></i>
-                                <p>GST Verification</p>
+                                <p><?= lang("App.gst_verification") ?></p>
                             </a>
                         </li>
                         <?php endif; ?>
@@ -563,7 +563,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item">
                             <a href="<?= site_url('all_tracking') ?>" class="nav-link <?= ($segment1 === 'all_tracking') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-route text-primary"></i>
-                                <p>All Tracking</p>
+                                <p><?= lang("App.all_tracking") ?></p>
                             </a>
                         </li>
                         <?php endif; ?>
@@ -571,7 +571,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item">
                             <a href="<?= site_url('print_labels') ?>" class="nav-link <?= ($segment1 === 'print_labels') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-tags text-warning"></i>
-                                <p>Print Label</p>
+                                <p><?= lang("App.print_label") ?></p>
                             </a>
                         </li>
                         <?php endif; ?>
@@ -607,7 +607,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item">
                             <a href="<?= site_url('upi_qr') ?>" class="nav-link <?= ($segment1 === 'upi_qr') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-qrcode text-warning"></i>
-                                <p>UPI QR</p>
+                                <p><?= lang("App.upi_qr") ?></p>
                             </a>
                         </li>
                         <?php endif; ?>
@@ -615,7 +615,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item has-quick-add">
                             <a href="<?= site_url('cheque_deposits') ?>" class="nav-link <?= ($segment1 === 'cheque_deposits') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-money-check-alt text-info"></i>
-                                <p>Cheque Deposit</p>
+                                <p><?= lang("App.cheque_deposit") ?></p>
                             </a>
                             <?= $quickAdd('cheque_deposits/create', 'cheque_deposit.create', 'Add Cheque Deposit') ?>
                         </li>
@@ -709,14 +709,14 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                         <li class="nav-item">
                             <a href="<?= site_url('reports') ?>" class="nav-link <?= $isReports ? 'active' : '' ?>">
                                 <i class="fas fa-percent nav-icon text-success"></i>
-                                <p>GST Reports</p>
+                                <p><?= lang("App.gst_reports") ?></p>
                             </a>
                         </li>
                         <?php if(can('invoice.view')): ?>
                         <li class="nav-item">
                             <a href="<?= site_url('gst_filings') ?>" class="nav-link <?= $isGstFilings ? 'active' : '' ?>">
                                 <i class="fas fa-file-invoice nav-icon text-warning"></i>
-                                <p>GST Filings</p>
+                                <p><?= lang("App.gst_filings") ?></p>
                             </a>
                         </li>
                         <?php endif; ?>
@@ -766,7 +766,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                                 <li class="nav-item">
                                     <a href="<?= site_url('modules') ?>" class="nav-link <?= $segment1 === 'modules' ? 'active' : '' ?>">
                                         <i class="fas fa-cubes nav-icon text-success"></i>
-                                        <p>Modules</p>
+                                        <p><?= lang("App.modules") ?></p>
                                     </a>
                                 </li>
                                 <?php endif; ?>
@@ -775,7 +775,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                                 <li class="nav-item">
                                     <a href="<?= site_url('permissions') ?>" class="nav-link <?= $segment1 === 'permissions' ? 'active' : '' ?>">
                                         <i class="fas fa-key nav-icon text-warning"></i>
-                                        <p>Permissions</p>
+                                        <p><?= lang("App.permissions") ?></p>
                                     </a>
                                 </li>
                                 <?php endif; ?>
@@ -803,7 +803,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                                 <li class="nav-item">
                                     <a href="<?= site_url('settings/print') ?>" class="nav-link <?= ($segment1 === 'settings' && $segment2 === 'print') ? 'active' : '' ?>">
                                         <i class="fas fa-print nav-icon text-primary"></i>
-                                        <p>Print Settings</p>
+                                        <p><?= lang("App.print_settings") ?></p>
                                     </a>
                                 </li>
                                 <?php endif; ?>
@@ -848,31 +848,31 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                                         <li class="nav-item">
                                             <a href="<?= site_url('settings/integrations/zoho') ?>" class="nav-link <?= ($isIntegrations && $segment3 === 'zoho' && ($segment4 === '' || empty($segment4))) ? 'active' : '' ?>">
                                                 <i class="fas fa-book-open nav-icon text-info"></i>
-                                                <p>Zoho Books</p>
+                                                <p><?= lang("App.zoho_books") ?></p>
                                             </a>
                                         </li>
                                         <li class="nav-item">
                                             <a href="<?= site_url('settings/integrations/amazon') ?>" class="nav-link <?= ($isIntegrations && $segment3 === 'amazon') ? 'active' : '' ?>">
                                                 <i class="fab fa-amazon nav-icon text-warning"></i>
-                                                <p>Amazon Seller</p>
+                                                <p><?= lang("App.amazon_seller") ?></p>
                                             </a>
                                         </li>
                                         <li class="nav-item">
                                             <a href="<?= site_url('settings/integrations/zoho/sync') ?>" class="nav-link <?= ($isIntegrations && $segment4 === 'sync') ? 'active' : '' ?>">
                                                 <i class="fas fa-sync-alt nav-icon text-success"></i>
-                                                <p>Zoho Synchronization</p>
+                                                <p><?= lang("App.zoho_sync") ?></p>
                                             </a>
                                         </li>
                                         <li class="nav-item">
                                             <a href="<?= site_url('settings/integrations/zoho/conflicts') ?>" class="nav-link <?= ($isIntegrations && $segment4 === 'conflicts') ? 'active' : '' ?>">
                                                 <i class="fas fa-code-branch nav-icon text-danger"></i>
-                                                <p>Zoho Conflicts</p>
+                                                <p><?= lang("App.zoho_conflicts") ?></p>
                                             </a>
                                         </li>
                                         <li class="nav-item">
                                             <a href="<?= site_url('settings/integrations/zoho/reconciliation') ?>" class="nav-link <?= ($isIntegrations && $segment4 === 'reconciliation') ? 'active' : '' ?>">
                                                 <i class="fas fa-balance-scale nav-icon text-primary"></i>
-                                                <p>Zoho Reconciliation</p>
+                                                <p><?= lang("App.zoho_reconciliation") ?></p>
                                             </a>
                                         </li>
                                     </ul>
@@ -883,19 +883,19 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                                 <li class="nav-item">
                                     <a href="<?= site_url('settings/telegram') ?>" class="nav-link <?= ($segment1 === 'settings' && $segment2 === 'telegram') ? 'active' : '' ?>">
                                         <i class="fab fa-telegram-plane nav-icon text-info"></i>
-                                        <p>Telegram Bot</p>
+                                        <p><?= lang("App.telegram_bot") ?></p>
                                     </a>
                                 </li>
                                 <li class="nav-item">
                                     <a href="<?= site_url('settings/backup') ?>" class="nav-link <?= ($segment1 === 'settings' && $segment2 === 'backup') ? 'active' : '' ?>">
                                         <i class="fas fa-database nav-icon text-warning"></i>
-                                        <p>Database Backup</p>
+                                        <p><?= lang("App.database_backup") ?></p>
                                     </a>
                                 </li>
                                 <li class="nav-item">
                                     <a href="<?= site_url('settings/maintenance') ?>" class="nav-link <?= ($segment1 === 'settings' && $segment2 === 'maintenance') ? 'active' : '' ?>">
                                         <i class="fas fa-tools nav-icon text-danger"></i>
-                                        <p>Maintenance Mode</p>
+                                        <p><?= lang("App.maintenance_mode") ?></p>
                                     </a>
                                 </li>
                                 <?php endif; ?>

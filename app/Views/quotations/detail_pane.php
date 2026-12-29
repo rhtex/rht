@@ -3,22 +3,21 @@
 .quotation-detail-content {
     max-width: 100%;
     min-width: 0;
-    overflow-x: hidden;
 }
 .quotation-detail-content .q-overview-table {
-    table-layout: fixed;
     width: 100%;
 }
 .quotation-detail-content .q-overview-table th {
-    width: 40%;
+    width: 38%;
     white-space: normal !important;
-    word-break: break-word;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
     vertical-align: top;
 }
 .quotation-detail-content .q-overview-table td {
     white-space: normal !important;
-    word-break: break-word;
-    overflow-wrap: anywhere;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
     vertical-align: top;
 }
 .quotation-detail-content .q-overview-table .form-select-sm {
@@ -29,7 +28,8 @@
 .quotation-detail-content .q-items-table td,
 .quotation-detail-content .q-items-table th {
     white-space: normal;
-    word-break: break-word;
+    word-break: normal;
+    overflow-wrap: normal;
 }
 </style>
 <div class="quotation-detail-content">

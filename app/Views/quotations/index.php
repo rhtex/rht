@@ -188,14 +188,14 @@
                         <?php endif; ?>
                     <?php endif; ?>
                 </div>
-                <div id="quotationListScrollContainer" class="erp-desktop-wrap" style="overflow-y: auto; overflow-x: hidden;">
-                    <table class="table table-hover align-middle mb-0 w-100" id="quotationsMasterTable" data-no-enhance="true" style="table-layout: fixed;">
+                <div id="quotationListScrollContainer" class="erp-desktop-wrap" style="overflow-y: auto; overflow-x: auto;">
+                    <table class="table table-hover align-middle mb-0 w-100" id="quotationsMasterTable" data-no-enhance="true">
                         <thead class="table-light sticky-top bg-light" style="z-index: 10;">
                             <tr>
-                                <th style="width: 34%;">Quotation #</th>
-                                <th style="width: 32%;">Customer</th>
-                                <th class="text-end" style="width: 22%;">Total</th>
-                                <th class="text-center" style="width: 12%;"></th>
+                                <th>Quotation #</th>
+                                <th>Customer</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-center" style="width: 44px;"></th>
                             </tr>
                         </thead>
                         <tbody id="quotationsMasterTbody">
@@ -226,29 +226,29 @@
                                         data-id="<?= $q['id'] ?>"
                                         id="quotation-row-<?= $q['id'] ?>"
                                         style="cursor: pointer;">
-                                        <td style="white-space: normal; word-break: break-word;">
-                                            <div class="fw-bold text-primary"><?= esc($q['quotation_number']) ?></div>
-                                            <small class="text-muted d-block"><?= date('d/m/Y', strtotime($q['quotation_date'])) ?></small>
+                                        <td style="white-space: normal; word-break: normal; overflow-wrap: normal;">
+                                            <div class="fw-bold text-primary text-nowrap"><?= esc($q['quotation_number']) ?></div>
+                                            <small class="text-muted d-block text-nowrap"><?= date('d/m/Y', strtotime($q['quotation_date'])) ?></small>
                                             <div class="d-flex flex-wrap gap-1 mt-1">
-                                                <span class="badge text-bg-<?= $color ?>" style="font-size:0.68rem; white-space: normal; text-align: left;"><?= esc($q['status']) ?></span>
+                                                <span class="badge text-bg-<?= $color ?>" style="font-size:0.68rem; white-space: normal; word-break: normal; text-align: left;"><?= esc($q['status']) ?></span>
                                                 <?php if (!empty($q['converted_to_so_id']) || !empty($q['linked_so_id'])): ?>
-                                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size:0.65rem; white-space: normal;">
+                                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size:0.65rem; white-space: normal; word-break: normal;">
                                                         <i class="fas fa-shopping-cart me-1"></i>SO Converted
                                                     </span>
                                                 <?php elseif (!empty($q['converted_to_invoice_id']) || !empty($q['linked_invoice_id'])): ?>
-                                                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:0.65rem; white-space: normal;">
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:0.65rem; white-space: normal; word-break: normal;">
                                                         <i class="fas fa-file-invoice me-1"></i>Invoiced
                                                     </span>
                                                 <?php endif; ?>
                                             </div>
                                         </td>
-                                        <td style="white-space: normal; word-break: break-word;">
+                                        <td style="white-space: normal; word-break: normal; overflow-wrap: normal;">
                                             <div class="fw-semibold text-dark" title="<?= esc($q['customer_name']) ?>"><?= esc($q['customer_name']) ?></div>
                                             <small class="text-muted d-block">
                                                 <?= !empty($q['city']) ? esc($q['city']) : '-' ?>
                                             </small>
                                         </td>
-                                        <td class="text-end" style="white-space: normal; word-break: break-word;">
+                                        <td class="text-end text-nowrap">
                                             <div class="fw-bold text-dark small">₹<?= number_format($q['total_amount'], 2) ?></div>
                                         </td>
                                         <td class="text-center">

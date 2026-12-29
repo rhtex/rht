@@ -134,11 +134,19 @@ class InvoicePaymentController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Failed to update receipt.');
         }
 
+        $zohoWarning = null;
         if (function_exists('zoho_auto_sync')) {
-            zoho_auto_sync('customer_payments', (int) $id, 'UPDATE');
+            $zohoRes = zoho_auto_sync('customer_payments', (int) $id, 'UPDATE');
+            if (is_array($zohoRes) && empty($zohoRes['success']) && empty($zohoRes['skipped'])) {
+                $zohoWarning = $zohoRes['message'] ?? 'Zoho sync failed.';
+            }
         }
 
-        return redirect()->to('invoice_payments/view/' . $id)->with('success', 'Receipt updated successfully.');
+        $redirect = redirect()->to('invoice_payments/view/' . $id)->with('success', 'Receipt updated successfully.');
+        if ($zohoWarning) {
+            $redirect->with('warning', 'Receipt updated locally, but Zoho sync failed: ' . $zohoWarning);
+        }
+        return $redirect;
     }
 
     public function delete($id)

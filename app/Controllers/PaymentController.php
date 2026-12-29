@@ -480,11 +480,19 @@ class PaymentController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Failed to update payment.');
         }
 
+        $zohoWarning = null;
         if (function_exists('zoho_auto_sync')) {
-            zoho_auto_sync('vendor_payments', (int) $id, 'UPDATE');
+            $zohoRes = zoho_auto_sync('vendor_payments', (int) $id, 'UPDATE');
+            if (is_array($zohoRes) && empty($zohoRes['success']) && empty($zohoRes['skipped'])) {
+                $zohoWarning = $zohoRes['message'] ?? 'Zoho sync failed.';
+            }
         }
 
-        return redirect()->to('payments/view/' . $id)->with('success', 'Payment updated successfully.');
+        $redirect = redirect()->to('payments/view/' . $id)->with('success', 'Payment updated successfully.');
+        if ($zohoWarning) {
+            $redirect->with('warning', 'Payment updated locally, but Zoho sync failed: ' . $zohoWarning);
+        }
+        return $redirect;
     }
 
     public function delete($id)

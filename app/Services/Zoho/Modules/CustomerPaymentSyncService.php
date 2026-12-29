@@ -118,6 +118,23 @@ class CustomerPaymentSyncService extends AbstractModuleSyncService
         $payload = $this->buildZohoPayload($payment, $zohoCustomerId, $zohoInvoiceId);
 
         if (!empty($zohoId)) {
+            if (!empty($payload['invoices'][0]['invoice_id'])) {
+                $existingRes = $this->client->get("/customerpayments/{$zohoId}", [], [
+                    'module'          => 'customer_payments',
+                    'local_record_id' => $localId,
+                    'zoho_record_id'  => $zohoId,
+                    'operation'       => 'GET_FOR_UPDATE',
+                ]);
+                if (!empty($existingRes['success'])) {
+                    $existingInvoices = $existingRes['data']['payment']['invoices'] ?? [];
+                    foreach ($existingInvoices as $ei) {
+                        if ((string) ($ei['invoice_id'] ?? '') === (string) $zohoInvoiceId && !empty($ei['invoice_payment_id'])) {
+                            $payload['invoices'][0]['invoice_payment_id'] = (string) $ei['invoice_payment_id'];
+                            break;
+                        }
+                    }
+                }
+            }
             $res = $this->client->put("/customerpayments/{$zohoId}", $payload, [], [
                 'module'          => 'customer_payments',
                 'local_record_id' => $localId,

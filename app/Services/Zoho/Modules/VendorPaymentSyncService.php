@@ -90,6 +90,23 @@ class VendorPaymentSyncService extends AbstractModuleSyncService
         $payload = $this->buildZohoPayload($payment, $zohoVendorId, $zohoBillId);
 
         if (!empty($zohoId)) {
+            if (!empty($payload['bills'][0]['bill_id'])) {
+                $existingRes = $this->client->get("/vendorpayments/{$zohoId}", [], [
+                    'module'          => 'vendor_payments',
+                    'local_record_id' => $localId,
+                    'zoho_record_id'  => $zohoId,
+                    'operation'       => 'GET_FOR_UPDATE',
+                ]);
+                if (!empty($existingRes['success'])) {
+                    $existingBills = $existingRes['data']['vendorpayment']['bills'] ?? [];
+                    foreach ($existingBills as $eb) {
+                        if ((string) ($eb['bill_id'] ?? '') === (string) $zohoBillId && !empty($eb['bill_payment_id'])) {
+                            $payload['bills'][0]['bill_payment_id'] = (string) $eb['bill_payment_id'];
+                            break;
+                        }
+                    }
+                }
+            }
             $res = $this->client->put("/vendorpayments/{$zohoId}", $payload, [], [
                 'module'          => 'vendor_payments',
                 'local_record_id' => $localId,

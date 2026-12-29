@@ -95,11 +95,13 @@ class QuotationModel extends Model
 
     public function getQuotationById($id)
     {
-        $quotation = $this->select('quotations.*, customers.name as customer_name, customers.gstin as customer_gstin, customers.phone as customer_phone, customers.whatsapp_number as customer_whatsapp, agents.agent_name, states.name as customer_state, states.id as customer_state_id, addresses.address_line1 as customer_address1, addresses.address_line2 as customer_address2, addresses.city as customer_city, addresses.pincode as customer_pincode, sales_orders.id as linked_so_id, sales_orders.sales_order_number as converted_so_number, invoices.id as linked_invoice_id, invoices.invoice_number as converted_invoice_number')
+        $quotation = $this->select('quotations.*, customers.name as customer_name, customers.gstin as customer_gstin, customers.email as customer_email, customers.credit_period_days as customer_credit_period_days, customers.phone as customer_phone, customers.whatsapp_number as customer_whatsapp, agents.agent_name, states.name as customer_state, states.id as customer_state_id, states.gst_code as customer_state_gst_code, addresses.address_line1 as customer_address1, addresses.address_line2 as customer_address2, addresses.city as customer_city, addresses.pincode as customer_pincode, ship_addr.address_line1 as shipping_address_1, ship_addr.address_line2 as shipping_address_2, ship_addr.city as shipping_city, ship_addr.pincode as shipping_pincode, ship_state.name as shipping_state, sales_orders.id as linked_so_id, sales_orders.sales_order_number as converted_so_number, invoices.id as linked_invoice_id, invoices.invoice_number as converted_invoice_number')
             ->join('customers', 'customers.id = quotations.customer_id', 'left')
             ->join('agents', 'agents.id = quotations.agent_id', 'left')
             ->join('addresses', 'addresses.owner_id = customers.id AND addresses.owner_type = "customer" AND addresses.address_type = "billing" AND addresses.is_active = 1', 'left')
             ->join('states', 'states.id = addresses.state_id', 'left')
+            ->join('addresses ship_addr', 'ship_addr.owner_id = customers.id AND ship_addr.owner_type = "customer" AND ship_addr.address_type = "shipping" AND ship_addr.is_active = 1', 'left')
+            ->join('states ship_state', 'ship_state.id = ship_addr.state_id', 'left')
             ->join('sales_orders', 'sales_orders.id = quotations.converted_to_so_id OR (quotations.converted_to_so_id IS NULL AND sales_orders.quotation_id = quotations.id)', 'left')
             ->join('invoices', 'invoices.id = quotations.converted_to_invoice_id', 'left')
             ->find($id);

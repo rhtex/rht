@@ -160,76 +160,84 @@
     <!-- Top Row: Financial KPIs -->
     <div class="row compact-row mb-3">
         <div class="col-xl-3 col-sm-6 mb-2 d-flex">
-            <div class="dash-kpi-card grad-blue flex-fill d-flex flex-column justify-content-between">
-                <i class="fas fa-landmark dash-kpi-icon"></i>
-                <div>
-                    <div class="dash-kpi-label">Approx GST To Pay (<?= esc($currentMonthLabel) ?>)</div>
-                    <div class="dash-kpi-num">
-                        <?php if ($currentMonthGst['to_pay'] >= 0): ?>
-                            ₹<?= format_inr($currentMonthGst['to_pay']) ?>
-                        <?php else: ?>
-                            -₹<?= format_inr(abs($currentMonthGst['to_pay'])) ?>
-                        <?php endif; ?>
+            <a href="<?= site_url('reports/gst?period=this_month') ?>" class="text-decoration-none d-flex flex-fill">
+                <div class="dash-kpi-card grad-blue flex-fill d-flex flex-column justify-content-between">
+                    <i class="fas fa-landmark dash-kpi-icon"></i>
+                    <div>
+                        <div class="dash-kpi-label">Approx GST To Pay (<?= esc($currentMonthLabel) ?>)</div>
+                        <div class="dash-kpi-num">
+                            <?php if ($currentMonthGst['to_pay'] >= 0): ?>
+                                ₹<?= format_inr($currentMonthGst['to_pay']) ?>
+                            <?php else: ?>
+                                -₹<?= format_inr(abs($currentMonthGst['to_pay'])) ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <div class="dash-kpi-sub d-flex flex-wrap gap-1 mt-1">
+                        <span>Output: <strong>₹<?= format_inr($currentMonthGst['payable']) ?></strong></span>
+                        <span>-</span>
+                        <span>Input: <strong>₹<?= format_inr($currentMonthGst['receivable']) ?></strong></span>
+                        <span>-</span>
+                        <span>Prev ITC: <strong>₹<?= format_inr((float) ($currentMonthGst['prev_credit'] ?? 0)) ?></strong></span>
                     </div>
                 </div>
-                <div class="dash-kpi-sub d-flex flex-wrap gap-1 mt-1">
-                    <span>Output: <strong>₹<?= format_inr($currentMonthGst['payable']) ?></strong></span>
-                    <span>-</span>
-                    <span>Input: <strong>₹<?= format_inr($currentMonthGst['receivable']) ?></strong></span>
-                    <span>-</span>
-                    <span>Prev ITC: <strong>₹<?= format_inr((float) ($currentMonthGst['prev_credit'] ?? 0)) ?></strong></span>
-                </div>
-            </div>
+            </a>
         </div>
         <div class="col-xl-3 col-sm-6 mb-2 d-flex">
-            <div class="dash-kpi-card grad-emerald flex-fill d-flex flex-column justify-content-between">
-                <i class="fas fa-calendar-check dash-kpi-icon"></i>
-                <div>
-                    <div class="dash-kpi-label">Approx GST To Pay (<?= esc($lastMonthLabel) ?>)</div>
-                    <div class="dash-kpi-num">
-                        <?php if ($lastMonthGst['to_pay'] >= 0): ?>
-                            ₹<?= format_inr($lastMonthGst['to_pay']) ?>
-                        <?php else: ?>
-                            -₹<?= format_inr(abs($lastMonthGst['to_pay'])) ?>
-                        <?php endif; ?>
+            <a href="<?= site_url('reports/gst?period=last_month') ?>" class="text-decoration-none d-flex flex-fill">
+                <div class="dash-kpi-card grad-emerald flex-fill d-flex flex-column justify-content-between">
+                    <i class="fas fa-calendar-check dash-kpi-icon"></i>
+                    <div>
+                        <div class="dash-kpi-label">Approx GST To Pay (<?= esc($lastMonthLabel) ?>)</div>
+                        <div class="dash-kpi-num">
+                            <?php if ($lastMonthGst['to_pay'] >= 0): ?>
+                                ₹<?= format_inr($lastMonthGst['to_pay']) ?>
+                            <?php else: ?>
+                                -₹<?= format_inr(abs($lastMonthGst['to_pay'])) ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <div class="dash-kpi-sub d-flex flex-wrap gap-1 mt-1">
+                        <span>Output: <strong>₹<?= format_inr($lastMonthGst['payable']) ?></strong></span>
+                        <span>-</span>
+                        <span>Input: <strong>₹<?= format_inr($lastMonthGst['receivable']) ?></strong></span>
+                        <span>-</span>
+                        <span>Prev ITC: <strong>₹<?= format_inr((float) ($lastMonthGst['prev_credit'] ?? 0)) ?></strong></span>
                     </div>
                 </div>
-                <div class="dash-kpi-sub d-flex flex-wrap gap-1 mt-1">
-                    <span>Output: <strong>₹<?= format_inr($lastMonthGst['payable']) ?></strong></span>
-                    <span>-</span>
-                    <span>Input: <strong>₹<?= format_inr($lastMonthGst['receivable']) ?></strong></span>
-                    <span>-</span>
-                    <span>Prev ITC: <strong>₹<?= format_inr((float) ($lastMonthGst['prev_credit'] ?? 0)) ?></strong></span>
-                </div>
-            </div>
+            </a>
         </div>
         <div class="col-xl-3 col-sm-6 mb-2 d-flex">
-            <div class="dash-kpi-card grad-amber flex-fill d-flex flex-column justify-content-between">
-                <i class="fas fa-hand-holding-usd dash-kpi-icon"></i>
-                <div>
-                    <div class="dash-kpi-label"><?= lang('App.total_receivables_unpaid') ?></div>
-                    <div class="dash-kpi-num">₹<?= format_inr($accountsReceivable) ?></div>
+            <a href="<?= site_url('invoices?status=Unpaid') ?>" class="text-decoration-none d-flex flex-fill">
+                <div class="dash-kpi-card grad-amber flex-fill d-flex flex-column justify-content-between">
+                    <i class="fas fa-hand-holding-usd dash-kpi-icon"></i>
+                    <div>
+                        <div class="dash-kpi-label"><?= lang('App.total_receivables_unpaid') ?></div>
+                        <div class="dash-kpi-num">₹<?= format_inr($accountsReceivable) ?></div>
+                    </div>
+                    <div class="dash-kpi-sub d-flex flex-wrap gap-2 mt-1">
+                        <span><?= lang('App.cur_short') ?>: <strong>₹<?= format_inr($receivableCurrent) ?></strong></span>
+                        <span>|</span>
+                        <span><?= lang('App.overdue') ?>: <strong>₹<?= format_inr($receivableOverdue) ?></strong></span>
+                    </div>
                 </div>
-                <div class="dash-kpi-sub d-flex flex-wrap gap-2 mt-1">
-                    <span><?= lang('App.cur_short') ?>: <strong>₹<?= format_inr($receivableCurrent) ?></strong></span>
-                    <span>|</span>
-                    <span><?= lang('App.overdue') ?>: <strong>₹<?= format_inr($receivableOverdue) ?></strong></span>
-                </div>
-            </div>
+            </a>
         </div>
         <div class="col-xl-3 col-sm-6 mb-2 d-flex">
-            <div class="dash-kpi-card grad-rose flex-fill d-flex flex-column justify-content-between">
-                <i class="fas fa-file-invoice-dollar dash-kpi-icon"></i>
-                <div>
-                    <div class="dash-kpi-label"><?= lang('App.total_payables_unpaid') ?></div>
-                    <div class="dash-kpi-num">₹<?= format_inr($accountsPayable) ?></div>
+            <a href="<?= site_url('bills?status=Unpaid') ?>" class="text-decoration-none d-flex flex-fill">
+                <div class="dash-kpi-card grad-rose flex-fill d-flex flex-column justify-content-between">
+                    <i class="fas fa-file-invoice-dollar dash-kpi-icon"></i>
+                    <div>
+                        <div class="dash-kpi-label"><?= lang('App.total_payables_unpaid') ?></div>
+                        <div class="dash-kpi-num">₹<?= format_inr($accountsPayable) ?></div>
+                    </div>
+                    <div class="dash-kpi-sub d-flex flex-wrap gap-2 mt-1">
+                        <span><?= lang('App.cur_short') ?>: <strong>₹<?= format_inr($payableCurrent) ?></strong></span>
+                        <span>|</span>
+                        <span><?= lang('App.overdue') ?>: <strong>₹<?= format_inr($payableOverdue) ?></strong></span>
+                    </div>
                 </div>
-                <div class="dash-kpi-sub d-flex flex-wrap gap-2 mt-1">
-                    <span><?= lang('App.cur_short') ?>: <strong>₹<?= format_inr($payableCurrent) ?></strong></span>
-                    <span>|</span>
-                    <span><?= lang('App.overdue') ?>: <strong>₹<?= format_inr($payableOverdue) ?></strong></span>
-                </div>
-            </div>
+            </a>
         </div>
     </div>
 

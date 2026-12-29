@@ -117,7 +117,7 @@
                                 <input class="form-check-input" type="checkbox" id="whatsapp_owner_summary_enabled" name="whatsapp_owner_summary_enabled" value="1" <?= ($config['whatsapp_owner_summary_enabled'] ?? '0') === '1' ? 'checked' : '' ?>>
                                 <label class="form-check-label fw-semibold" for="whatsapp_owner_summary_enabled">Enable Daily Owner Summary</label>
                             </div>
-                            <div class="form-text">Schedule via cron: <code>php spark whatsapp:owner-summary</code></div>
+                            <div class="form-text">Works on shared hosting via the Cron URL below (no <code>php spark</code> required).</div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small">Owner WhatsApp Number(s)</label>
@@ -125,6 +125,28 @@
                             <div class="form-text">Comma-separated for multiple management numbers.</div>
                         </div>
                     </div>
+
+                    <?php if (!empty($cronUrl)): ?>
+                        <div class="bg-light border rounded p-2 mb-3">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                                <span class="small fw-semibold"><i class="fas fa-clock text-primary me-1"></i> Shared Hosting Cron URL (cPanel / cron-job.org)</span>
+                                <?php if (!empty($lastSummaryDate)): ?>
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle">Last sent: <?= esc($lastSummaryDate) ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="input-group input-group-sm mb-1">
+                                <input type="text" class="form-control font-monospace" id="waCronUrlInput" value="<?= esc($cronUrl) ?>" readonly>
+                                <button type="button" class="btn btn-outline-primary" id="btnCopyCronUrl" title="Copy Cron URL"><i class="fas fa-copy"></i> Copy URL</button>
+                            </div>
+                            <div class="small text-muted">
+                                cPanel Cron command (runs once daily at 8:00 AM):
+                                <code class="user-select-all d-block mt-1">curl -s "<?= esc($cronUrl) ?>" &gt;/dev/null 2&gt;&amp;1</code>
+                            </div>
+                            <div class="mt-2">
+                                <small class="text-muted">Auto-skipped if already sent today. Add <code>&amp;force=1</code> to test re-sending.</small>
+                            </div>
+                        </div>
+                    <?php endif; ?>
 
                     <hr class="my-3">
                     <h6 class="fw-bold mb-3"><i class="fas fa-file-alt text-info me-2"></i>Approved Meta Template Mapping (Optional)</h6>
@@ -318,6 +340,23 @@ document.addEventListener('DOMContentLoaded', function () {
                 btnTest.disabled = false;
                 btnTest.innerHTML = '<i class="fas fa-check-circle me-1"></i> Test Meta API Connection';
             });
+        });
+    }
+
+    const btnCopyCron = document.getElementById('btnCopyCronUrl');
+    const cronInput = document.getElementById('waCronUrlInput');
+    if (btnCopyCron && cronInput) {
+        btnCopyCron.addEventListener('click', function () {
+            cronInput.select();
+            cronInput.setSelectionRange(0, 99999);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(cronInput.value);
+            } else {
+                document.execCommand('copy');
+            }
+            const orig = btnCopyCron.innerHTML;
+            btnCopyCron.innerHTML = '<i class="fas fa-check"></i> Copied';
+            setTimeout(() => { btnCopyCron.innerHTML = orig; }, 1800);
         });
     }
 

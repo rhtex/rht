@@ -23,6 +23,8 @@ class WhatsAppSettingsController extends BaseController
     {
         $config = $this->whatsappService->getConfig();
         $notifConfig = $this->notifier->getNotificationConfig();
+        $cronKey = $this->ensureCronKey();
+        $lastSentRow = $this->settingModel->where('setting_key', 'whatsapp_owner_summary_last_sent_date')->first();
 
         return view('settings/whatsapp', [
             'title'               => 'WhatsApp Meta Cloud API Settings',
@@ -30,7 +32,21 @@ class WhatsAppSettingsController extends BaseController
             'apiVersions'         => WhatsAppMetaService::getSupportedApiVersions(),
             'isConfigured'        => $this->whatsappService->isConfigured($config),
             'ownerSummaryPreview' => $this->notifier->buildDailyOwnerSummaryText(),
+            'cronKey'             => $cronKey,
+            'cronUrl'             => site_url('cron/whatsapp/owner-summary?key=' . urlencode($cronKey)),
+            'lastSummaryDate'     => (string) ($lastSentRow['setting_value'] ?? ''),
         ]);
+    }
+
+    protected function ensureCronKey(): string
+    {
+        $row = $this->settingModel->where('setting_key', 'whatsapp_cron_key')->first();
+        $key = trim((string) ($row['setting_value'] ?? ''));
+        if ($key === '') {
+            $key = bin2hex(random_bytes(20));
+            $this->settingModel->updateSetting('whatsapp_cron_key', $key);
+        }
+        return $key;
     }
 
     public function save()
@@ -140,5 +156,64 @@ class WhatsAppSettingsController extends BaseController
             return redirect()->to('settings/integrations/whatsapp')->with('success', $res['message']);
         }
         return redirect()->to('settings/integrations/whatsapp')->with('error', $res['message']);
+    }
+
+    /**
+     * Regenerate the secret token used for the shared-hosting cron URL.
+     */
+    public function regenerateCronKey()
+    {
+        $newKey = bin2hex(random_bytes(20));
+        $this->settingModel->updateSetting('whatsapp_cron_key', $newKey);
+
+        return redirect()->to('settings/integrations/whatsapp')->with('success', 'Cron secret key regenerated. Please update your cPanel / cron-job.org URL.');
+    }
+
+    /**
+     * Public token-protected endpoint for shared hosting cron (cPanel curl/wget or cron-job.org).
+     * Usage: GET /cron/whatsapp/owner-summary?key=YOUR_SECRET_KEY
+     * Optional: &force=1 to bypass the once-per-day guard.
+     */
+    public function cronOwnerSummary()
+    {
+        $providedKey = trim((string) $this->request->getGet('key'));
+        $row = $this->settingModel->where('setting_key', 'whatsapp_cron_key')->first();
+        $storedKey = trim((string) ($row['setting_value'] ?? ''));
+
+        if ($storedKey === '' || $providedKey === '' || !hash_equals($storedKey, $providedKey)) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'success' => false,
+                'message' => 'Invalid or missing cron key.',
+            ]);
+        }
+
+        $notifCfg = $this->notifier->getNotificationConfig();
+        if (($notifCfg['whatsapp_owner_summary_enabled'] ?? '0') !== '1') {
+            return $this->response->setJSON([
+                'success' => false,
+                'skipped' => true,
+                'message' => 'Daily Owner Summary is disabled in settings.',
+            ]);
+        }
+
+        $today = date('Y-m-d');
+        $force = $this->request->getGet('force') === '1';
+        $lastRow = $this->settingModel->where('setting_key', 'whatsapp_owner_summary_last_sent_date')->first();
+        $lastSent = trim((string) ($lastRow['setting_value'] ?? ''));
+
+        if (!$force && $lastSent === $today) {
+            return $this->response->setJSON([
+                'success' => true,
+                'skipped' => true,
+                'message' => "Already sent today ({$today}). Pass &force=1 to re-send.",
+            ]);
+        }
+
+        $res = $this->notifier->sendDailyOwnerSummary();
+        if (!empty($res['success'])) {
+            $this->settingModel->updateSetting('whatsapp_owner_summary_last_sent_date', $today);
+        }
+
+        return $this->response->setStatusCode(!empty($res['success']) ? 200 : 500)->setJSON($res);
     }
 }

@@ -11,6 +11,9 @@ $routes->post('attemptLogin', 'AuthController::attemptLogin');
 $routes->get('logout', 'AuthController::logout');
 $routes->get('lang/(:segment)', 'Home::lang/$1');
 
+// Token-protected cron URL for shared hosting (no CLI/spark required)
+$routes->get('cron/whatsapp/owner-summary', 'WhatsAppSettingsController::cronOwnerSummary');
+
 
 
     // Dashboard protected group
@@ -971,6 +974,7 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
         $routes->post('test', 'WhatsAppSettingsController::testConnection', ['filter' => 'permission:setting.edit']);
         $routes->post('send-test', 'WhatsAppSettingsController::sendTestMessage', ['filter' => 'permission:setting.edit']);
         $routes->post('send-owner-summary', 'WhatsAppSettingsController::sendOwnerSummary', ['filter' => 'permission:setting.edit']);
+        $routes->post('regenerate-cron-key', 'WhatsAppSettingsController::regenerateCronKey', ['filter' => 'permission:setting.edit']);
         $routes->get('templates', 'WhatsAppSettingsController::fetchTemplates', ['filter' => 'permission:setting.view']);
     });
 

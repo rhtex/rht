@@ -10,7 +10,7 @@ class CalendarNotifyCommand extends BaseCommand
 {
     protected $group       = 'Calendar';
     protected $name        = 'calendar:notify';
-    protected $description = 'Send due task reminders to assigned employees via Telegram.';
+    protected $description = 'Check due task reminders (Telegram messaging removed).';
     protected $usage       = 'calendar:notify';
 
     public function run(array $params)

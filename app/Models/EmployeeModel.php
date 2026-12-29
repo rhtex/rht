@@ -21,7 +21,6 @@ class EmployeeModel extends Model
         'mobile_number',
         'guardian_mobile_number',
         'email',
-        'telegram_chat_id',
         'photo',
         'joining_date',
         'inactive_date',

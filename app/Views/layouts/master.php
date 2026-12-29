@@ -572,139 +572,6 @@
         };
     </script>
 
-    <!-- Send Payment Notification via Telegram Modal -->
-    <div class="modal fade" id="erpManualPaymentTelegramModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-fullscreen-md-down modal-dialog-centered">
-            <form id="erpManualTelegramForm" action="" method="post" class="modal-content">
-                <?= csrf_field() ?>
-                <div class="modal-header bg-info text-white py-2">
-                    <h5 class="modal-title fs-6 fw-bold"><i class="fab fa-telegram-plane me-2"></i>Send Payment Notification via Telegram</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-3">
-                    <div id="erpTelegramNotConfiguredAlert" class="alert alert-warning py-2 small mb-2 d-none">
-                        <i class="fas fa-exclamation-triangle me-1"></i> Telegram Bot Token is not configured. Please add it in <a href="<?= site_url('settings/telegram') ?>" class="alert-link">Settings &rarr; Telegram Bot</a>.
-                    </div>
-                    <div class="small text-muted mb-2">
-                        Payment: <strong id="erpTelegramPayNo" class="text-dark"></strong> &middot; Vendor: <strong id="erpTelegramVendorName" class="text-dark"></strong>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold mb-1">Vendor Telegram Chat ID <span class="text-danger">*</span></label>
-                        <input type="text" name="telegram_chat_id" id="erpTelegramChatIdInput" class="form-control form-control-sm" placeholder="e.g. 123456789 or @channel" required>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold mb-1">Message (HTML supported) <span class="text-danger">*</span></label>
-                        <textarea name="telegram_message" id="erpTelegramMessageInput" rows="8" class="form-control form-control-sm" required></textarea>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="attach_pdf" value="1" id="erpTelegramAttachPdf" checked>
-                        <label class="form-check-label small" for="erpTelegramAttachPdf">
-                            Attach Payment Advice PDF document
-                        </label>
-                    </div>
-                </div>
-                <div class="modal-footer flex-wrap gap-2">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-info text-white">
-                        <i class="fab fa-telegram-plane me-1"></i> Send Telegram Message
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-    <script>
-        window.openSendPaymentTelegramModal = function(paymentId, paymentNo, vendorName, vendorChatId) {
-            const modalEl  = document.getElementById('erpManualPaymentTelegramModal');
-            const form     = document.getElementById('erpManualTelegramForm');
-            const noEl     = document.getElementById('erpTelegramPayNo');
-            const vendEl   = document.getElementById('erpTelegramVendorName');
-            const chatEl   = document.getElementById('erpTelegramChatIdInput');
-            const msgEl    = document.getElementById('erpTelegramMessageInput');
-            const alertEl  = document.getElementById('erpTelegramNotConfiguredAlert');
-            if (!modalEl || !form) return;
-
-            form.action = '<?= site_url('bills/send-payment-telegram/') ?>' + paymentId;
-            if (noEl) noEl.textContent = paymentNo || ('#' + paymentId);
-            if (vendEl) vendEl.textContent = vendorName || 'Vendor';
-            if (chatEl) chatEl.value = vendorChatId || '';
-            if (msgEl) msgEl.value = 'Loading message...';
-            if (alertEl) alertEl.classList.add('d-none');
-
-            bootstrap.Modal.getOrCreateInstance(modalEl).show();
-
-            fetch('<?= site_url('bills/telegram-preview-data/') ?>' + paymentId)
-                .then(r => r.json())
-                .then(data => {
-                    if (noEl && data.payment_number) noEl.textContent = data.payment_number;
-                    if (vendEl && data.vendor_name) vendEl.textContent = data.vendor_name;
-                    if (chatEl && !chatEl.value && data.vendor_telegram_chat_id) chatEl.value = data.vendor_telegram_chat_id;
-                    if (msgEl && data.message) msgEl.value = data.message;
-                    if (alertEl) alertEl.classList.toggle('d-none', Boolean(data.telegram_configured));
-                })
-                .catch(() => {});
-        };
-    </script>
-
-    <!-- Send Vendor Statement via Telegram Modal -->
-    <div class="modal fade" id="erpVendorStatementTelegramModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <form id="erpVendorStmtTelegramForm" action="" method="post" class="modal-content">
-                <?= csrf_field() ?>
-                <input type="hidden" name="return_to" id="erpVendorStmtReturnTo" value="">
-                <div class="modal-header bg-info text-white py-2">
-                    <h5 class="modal-title fs-6 fw-bold"><i class="fab fa-telegram-plane me-2"></i>Send Vendor Statement via Telegram</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-3">
-                    <div class="small text-muted mb-2">
-                        Vendor: <strong id="erpVendorStmtName" class="text-dark"></strong> &middot; Chat ID: <code id="erpVendorStmtChatId"></code>
-                    </div>
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold mb-1">From Date (Optional)</label>
-                            <input type="date" name="date_from" id="erpVendorStmtFrom" class="form-control form-control-sm">
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold mb-1">To Date (Optional)</label>
-                            <input type="date" name="date_to" id="erpVendorStmtTo" class="form-control form-control-sm">
-                        </div>
-                    </div>
-                    <div class="mb-1">
-                        <label class="form-label small fw-semibold mb-1">Caption / Message <span class="text-muted fw-normal">(Optional)</span></label>
-                        <textarea name="telegram_message" id="erpVendorStmtMsg" rows="4" class="form-control form-control-sm" placeholder="Leave blank to send default statement summary with PDF attachment"></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer flex-wrap gap-2 py-2">
-                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-info text-white btn-sm">
-                        <i class="fab fa-telegram-plane me-1"></i> Send Statement PDF
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-    <script>
-        window.openSendVendorStatementTelegramModal = function(vendorId, vendorName, chatId, dateFrom, dateTo, returnTo) {
-            const modalEl = document.getElementById('erpVendorStatementTelegramModal');
-            const form    = document.getElementById('erpVendorStmtTelegramForm');
-            if (!modalEl || !form) return;
-            form.action = '<?= site_url('vendors/send-statement-telegram/') ?>' + vendorId;
-            const nameEl = document.getElementById('erpVendorStmtName');
-            const cidEl  = document.getElementById('erpVendorStmtChatId');
-            const fromEl = document.getElementById('erpVendorStmtFrom');
-            const toEl   = document.getElementById('erpVendorStmtTo');
-            const retEl  = document.getElementById('erpVendorStmtReturnTo');
-            const msgEl  = document.getElementById('erpVendorStmtMsg');
-            if (nameEl) nameEl.textContent = vendorName || 'Vendor';
-            if (cidEl) cidEl.textContent = chatId || '';
-            if (fromEl) fromEl.value = dateFrom || '';
-            if (toEl) toEl.value = dateTo || '';
-            if (retEl) retEl.value = returnTo || '';
-            if (msgEl) msgEl.value = '';
-            bootstrap.Modal.getOrCreateInstance(modalEl).show();
-        };
-    </script>
-
     <!-- Global Print Preview Modal (Bills, Invoices, Sales Returns, Purchase Returns) -->
     <div class="modal fade" id="erpPrintPreviewModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-centered">
@@ -1418,7 +1285,7 @@
             var total = cost + gstAmt + door + move;
             var badge = modalEl.querySelector('.inv-tr-total-badge');
             if (badge) {
-                badge.textContent = 'Total: â‚¹' + total.toFixed(2);
+                badge.textContent = 'Total: Ã¢â€šÂ¹' + total.toFixed(2);
                 badge.classList.toggle('d-none', !tType);
             }
         }
@@ -1444,7 +1311,7 @@
             var gstAmt = (gst > 0 && cost > 0) ? (cost * gst / 100) : 0;
             var total = cost + gstAmt + unload + doorDel;
             var badge = modalEl.querySelector('.bill-tr-total-badge');
-            if (badge) badge.textContent = 'Total: â‚¹' + total.toFixed(2);
+            if (badge) badge.textContent = 'Total: Ã¢â€šÂ¹' + total.toFixed(2);
         }
 
         document.addEventListener('shown.bs.modal', function(e) {
@@ -1582,7 +1449,7 @@
             }
             var hasBackText = Array.prototype.some.call(main.querySelectorAll('a.btn, button.btn'), function(el) {
                 var txt = (el.textContent || '').trim().toLowerCase();
-                return txt === 'back' || txt.indexOf('back to ') === 0 || txt === 'பின்செல்';
+                return txt === 'back' || txt.indexOf('back to ') === 0 || txt === 'à®ªà®¿à®©à¯à®šà¯†à®²à¯';
             });
             if (hasBackText) return;
 

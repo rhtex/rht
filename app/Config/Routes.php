@@ -157,12 +157,6 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     // Setting Management
     $routes->get('settings', 'SettingController::index', ['filter' => 'permission:setting.view']);
     $routes->post('settings/update', 'SettingController::update', ['filter' => 'permission:setting.edit']);
-    $routes->get('settings/telegram', 'SettingController::telegram', ['filter' => 'permission:setting.view']);
-    $routes->post('settings/telegram/save', 'SettingController::saveTelegram', ['filter' => 'permission:setting.edit']);
-    $routes->post('settings/telegram/test', 'SettingController::testTelegram', ['filter' => 'permission:setting.edit']);
-    $routes->get('settings/telegram-subscribers', 'SettingController::telegramSubscribers', ['filter' => 'permission:setting.view']);
-    $routes->post('settings/telegram-link-vendor', 'SettingController::telegramLinkVendor', ['filter' => 'permission:setting.edit']);
-    $routes->post('settings/telegram-unlink-entity', 'SettingController::telegramUnlinkEntity', ['filter' => 'permission:setting.edit']);
 
     // Print Settings / Document Print Configuration
     $routes->group('settings/print', ['filter' => 'permission:setting.view'], function ($routes) {
@@ -328,7 +322,6 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('vendors/update/(:num)', 'VendorController::update/$1', ['filter' => 'permission:vendor.edit']);
     $routes->get('vendors/delete/(:num)', 'VendorController::delete/$1', ['filter' => 'permission:vendor.delete']);
     $routes->get('vendors/statement/(:num)', 'VendorController::statement/$1', ['filter' => 'permission:vendor.view']);
-    $routes->post('vendors/send-statement-telegram/(:num)', 'VendorController::sendStatementTelegram/$1', ['filter' => 'permission:vendor.view']);
 
     // Return Shipments
     $routes->get('vendors/returns/shipments', 'VendorController::listShipments', ['filter' => 'permission:vendor.view']);
@@ -385,8 +378,6 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('bills/preview-payment-advice/(:num)', 'BillController::previewPaymentAdvice/$1', ['filter' => 'permission:bill.view']);
     $routes->get('bills/advice-preview-data/(:num)', 'BillController::advicePreviewData/$1', ['filter' => 'permission:bill.view']);
     $routes->post('bills/send-payment-advice/(:num)', 'BillController::sendPaymentAdvice/$1', ['filter' => 'permission:bill.edit']);
-    $routes->get('bills/telegram-preview-data/(:num)', 'BillController::telegramPreviewData/$1', ['filter' => 'permission:bill.view']);
-    $routes->post('bills/send-payment-telegram/(:num)', 'BillController::sendPaymentTelegram/$1', ['filter' => 'permission:bill.edit']);
     $routes->get('bills/print/(:num)', 'BillController::print/$1', ['filter' => 'permission:bill.view']);
     $routes->post('bills/upload-copy/(:num)', 'BillController::uploadCopy/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('bills/delete-copy/(:num)', 'BillController::deleteCopy/$1', ['filter' => 'permission:bill.edit']);
@@ -583,7 +574,6 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->post('vendors/update/(:num)', 'VendorController::update/$1', ['filter' => 'permission:vendor.edit']);
     $routes->get('vendors/delete/(:num)', 'VendorController::delete/$1', ['filter' => 'permission:vendor.delete']);
     $routes->get('vendors/statement/(:num)', 'VendorController::statement/$1', ['filter' => 'permission:vendor.view']);
-    $routes->post('vendors/send-statement-telegram/(:num)', 'VendorController::sendStatementTelegram/$1', ['filter' => 'permission:vendor.view']);
     $routes->post('vendors/processReturn/(:num)', 'VendorController::processReturn/$1', ['filter' => 'permission:vendor.edit']);
 
     // Return Shipments
@@ -774,8 +764,6 @@ $routes->get('lang/(:segment)', 'Home::lang/$1');
     $routes->get('bills/preview-payment-advice/(:num)', 'BillController::previewPaymentAdvice/$1', ['filter' => 'permission:bill.view']);
     $routes->get('bills/advice-preview-data/(:num)', 'BillController::advicePreviewData/$1', ['filter' => 'permission:bill.view']);
     $routes->post('bills/send-payment-advice/(:num)', 'BillController::sendPaymentAdvice/$1', ['filter' => 'permission:bill.edit']);
-    $routes->get('bills/telegram-preview-data/(:num)', 'BillController::telegramPreviewData/$1', ['filter' => 'permission:bill.view']);
-    $routes->post('bills/send-payment-telegram/(:num)', 'BillController::sendPaymentTelegram/$1', ['filter' => 'permission:bill.edit']);
     $routes->get('bills/print/(:num)', 'BillController::print/$1', ['filter' => 'permission:bill.view']);
     $routes->post('bills/upload-copy/(:num)', 'BillController::uploadCopy/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('bills/delete-copy/(:num)', 'BillController::deleteCopy/$1', ['filter' => 'permission:bill.edit']);

@@ -218,7 +218,6 @@ return [
     'zoho_sync' => 'Zoho Synchronization',
     'zoho_conflicts' => 'Zoho Conflicts',
     'zoho_reconciliation' => 'Zoho Reconciliation',
-    'telegram_bot' => 'Telegram Bot',
     'database_backup' => 'Database Backup',
     'maintenance_mode' => 'Maintenance Mode',
     'approx_gst_to_pay' => 'Approx GST To Pay',

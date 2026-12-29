@@ -218,7 +218,6 @@ return [
     'zoho_sync' => 'Zoho ஒத்திசைவு',
     'zoho_conflicts' => 'Zoho முரண்பாடுகள்',
     'zoho_reconciliation' => 'Zoho சரிபார்ப்பு',
-    'telegram_bot' => 'டெலிகிராம் பாட்',
     'database_backup' => 'தரவுத்தள காப்பு',
     'maintenance_mode' => 'பராமரிப்பு நிலை',
     'approx_gst_to_pay' => 'செலுத்த வேண்டிய தோராய GST',

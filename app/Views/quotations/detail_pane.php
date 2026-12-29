@@ -159,7 +159,7 @@
     <!-- Overview Details Cards (Responsive wrap inside split pane) -->
     <div class="row g-3 mb-3">
         <!-- Card 1: Customer & Quotation Details -->
-        <div class="col-12 col-xl-6">
+        <div class="col-12 col-xxl-6">
             <div class="card card-outline card-primary h-100 shadow-none border">
                 <div class="card-header py-2 text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%) !important;">
                     <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-user me-1"></i> Customer &amp; Quotation Details</h6>
@@ -191,14 +191,14 @@
                         <tr>
                             <th class="text-muted align-middle">Status:</th>
                             <td>
-                                <form action="<?= site_url('quotations/update-status/' . $quotation['id']) ?>" method="post" class="d-flex align-items-center gap-1">
+                                <form action="<?= site_url('quotations/update-status/' . $quotation['id']) ?>" method="post" class="d-flex flex-wrap align-items-center gap-1">
                                     <?= csrf_field() ?>
-                                    <select name="status" class="form-select form-select-sm">
+                                    <select name="status" class="form-select form-select-sm" style="min-width: 140px; flex: 1 1 140px;">
                                         <?php foreach (\App\Controllers\QuotationController::MANUAL_STATUSES as $st): ?>
                                             <option value="<?= esc($st) ?>" <?= ($quotation['status'] ?? '') === $st ? 'selected' : '' ?>><?= esc($st) ?></option>
                                         <?php endforeach; ?>
                                     </select>
-                                    <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+                                    <button type="submit" class="btn btn-sm btn-primary flex-shrink-0">Update</button>
                                 </form>
                             </td>
                         </tr>
@@ -210,7 +210,7 @@
 
         <!-- Card 2: Dispatch & Tax Details -->
         <?php $isSentToCustomer = (($quotation['status'] ?? '') === 'Samples Sent to Customer'); ?>
-        <div class="col-12 col-xl-6">
+        <div class="col-12 col-xxl-6">
             <div class="card card-outline card-success h-100 shadow-none border">
                 <div class="card-header py-2 text-white d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
                     <h6 class="card-title m-0 fw-bold text-white"><i class="fas fa-truck me-1"></i> Dispatch &amp; Tax Details</h6>

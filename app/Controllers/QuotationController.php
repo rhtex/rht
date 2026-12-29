@@ -817,12 +817,12 @@ class QuotationController extends BaseController
     {
         @set_time_limit(180);
 
-        $cutoffDate = date('Y-m-d', strtotime('-1 month'));
+        $cutoffDate = date('Y-m-d', strtotime('-30 days'));
         $yesterday  = date('Y-m-d', strtotime('-1 day'));
         $today      = date('Y-m-d');
 
-        $oldDrafts = $this->quotationModel
-            ->where('status', 'Draft')
+        $oldQuotes = $this->quotationModel
+            ->whereIn('status', ['Draft', 'Sent', 'Samples Sent to Customer'])
             ->groupStart()
                 ->where('converted_to_so_id', null)
                 ->orWhere('converted_to_so_id', 0)
@@ -835,8 +835,8 @@ class QuotationController extends BaseController
             ->orderBy('id', 'ASC')
             ->findAll();
 
-        $expiredLocal = 0;
-        foreach ($oldDrafts as $q) {
+        $declinedLocal = 0;
+        foreach ($oldQuotes as $q) {
             $qId = (int) $q['id'];
             $expiryDate = (string) ($q['expiry_date'] ?? '');
             if ($expiryDate === '' || $expiryDate === '0000-00-00' || $expiryDate >= $today) {
@@ -845,11 +845,11 @@ class QuotationController extends BaseController
             }
 
             $this->quotationModel->update($qId, [
-                'status'      => 'Expired',
+                'status'      => 'Declined',
                 'expiry_date' => $expiryDate,
                 'updated_by'  => session('user_id') ?: null,
             ]);
-            $expiredLocal++;
+            $declinedLocal++;
         }
 
         $zohoSynced  = 0;
@@ -877,10 +877,10 @@ class QuotationController extends BaseController
             log_message('error', 'QuotationController::runExpireOldDrafts Zoho error: ' . $e->getMessage());
         }
 
-        if ($expiredLocal === 0 && $zohoSynced === 0 && $zohoFailed === 0) {
-            $msg = 'No Draft quotations older than 1 month (on or before ' . date('d/m/Y', strtotime($cutoffDate)) . ') found to expire or decline in Zoho.';
+        if ($declinedLocal === 0 && $zohoSynced === 0 && $zohoFailed === 0) {
+            $msg = 'No Sent/Draft quotations older than 30 days (on or before ' . date('d/m/Y', strtotime($cutoffDate)) . ') found.';
         } else {
-            $msg = "Marked {$expiredLocal} Draft quotation(s) as Expired in ERP.";
+            $msg = "Marked {$declinedLocal} quotation(s) older than 30 days as Declined in ERP.";
             if ($zohoRan) {
                 $msg .= " Marked Declined in Zoho: {$zohoSynced}, skipped: {$zohoSkipped}, failed: {$zohoFailed}.";
                 if (!empty($zohoErrors)) {
@@ -892,7 +892,7 @@ class QuotationController extends BaseController
         return [
             'success'       => true,
             'cutoff_date'   => $cutoffDate,
-            'expired_local' => $expiredLocal,
+            'expired_local' => $declinedLocal,
             'zoho_synced'   => $zohoSynced,
             'zoho_skipped'  => $zohoSkipped,
             'zoho_failed'   => $zohoFailed,

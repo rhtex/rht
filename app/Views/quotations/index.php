@@ -20,10 +20,10 @@
                     <i class="fas fa-sync me-1"></i> Sync Statuses to Zoho
                 </button>
             </form>
-            <form action="<?= site_url('quotations/expire-old-drafts') ?>" method="post" class="d-inline" onsubmit="return confirm('Mark all Draft quotations older than 1 month as Expired in ERP and Declined in Zoho Books?');">
+            <form action="<?= site_url('quotations/expire-old-drafts') ?>" method="post" class="d-inline" onsubmit="return confirm('Mark all Sent / Draft quotations older than 30 days as Declined in both ERP and Zoho Books?');">
                 <?= csrf_field() ?>
-                <button type="submit" class="btn btn-sm btn-dark" title="Mark Draft quotes older than 1 month as Expired in ERP &amp; Declined in Zoho">
-                    <i class="fas fa-hourglass-end me-1"></i> Expire Drafts (&gt;1 Mo)
+                <button type="submit" class="btn btn-sm btn-dark" title="Mark Sent / Draft quotes older than 30 days as Declined in ERP &amp; Zoho">
+                    <i class="fas fa-hourglass-end me-1"></i> Decline Old (&gt;30d)
                 </button>
             </form>
             <?php endif; ?>

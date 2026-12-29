@@ -72,4 +72,34 @@ class ProductModel extends Model
         
         return $this->update($productId, ['total_stock' => $count]);
     }
+
+    /**
+     * Fetch active products ordered from most sold to least sold (by invoiced quantity),
+     * then alphabetically by product_name.
+     */
+    public function getActiveProductsSortedBySales(): array
+    {
+        $db = \Config\Database::connect();
+        $hasSalesTables = $db->tableExists('invoice_items') && $db->tableExists('invoices');
+
+        $builder = $db->table('products')
+            ->select('products.id, products.product_name, products.barcode, products.category_id, products.hsn_code, products.unit, products.selling_price, products.tax_id, products.total_stock, products.status, taxes.percentage as tax_percentage, product_categories.category_name' . ($hasSalesTables ? ', COALESCE(sales.sold_qty, 0) as sold_qty' : ', 0 as sold_qty'))
+            ->join('taxes', 'taxes.id = products.tax_id', 'left')
+            ->join('product_categories', 'product_categories.id = products.category_id', 'left');
+
+        if ($hasSalesTables) {
+            $salesSubquery = "(SELECT ii.product_id, SUM(ii.quantity) AS sold_qty
+                               FROM invoice_items ii
+                               INNER JOIN invoices inv ON inv.id = ii.invoice_id
+                               WHERE inv.status NOT IN ('Void', 'Draft') AND ii.product_id IS NOT NULL
+                               GROUP BY ii.product_id) sales";
+            $builder->join($salesSubquery, 'sales.product_id = products.id', 'left', false)
+                    ->orderBy('sold_qty', 'DESC');
+        }
+
+        return $builder->orderBy('products.product_name', 'ASC')
+                       ->where('products.status', 'active')
+                       ->get()
+                       ->getResultArray();
+    }
 }

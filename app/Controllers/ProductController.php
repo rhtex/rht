@@ -525,13 +525,7 @@ class ProductController extends BaseController
      */
     public function liveList()
     {
-        $products = $this->productModel
-            ->select('products.id, products.product_name, products.barcode, products.category_id, products.hsn_code, products.unit, products.selling_price, products.tax_id, products.total_stock, products.status, taxes.percentage as tax_percentage, product_categories.category_name')
-            ->join('taxes', 'taxes.id = products.tax_id', 'left')
-            ->join('product_categories', 'product_categories.id = products.category_id', 'left')
-            ->where('products.status', 'active')
-            ->orderBy('products.product_name', 'ASC')
-            ->findAll();
+        $products = $this->productModel->getActiveProductsSortedBySales();
 
         return $this->response
             ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')

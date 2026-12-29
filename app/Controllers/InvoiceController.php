@@ -505,18 +505,27 @@ class InvoiceController extends BaseController
             if ($desc === '' && !empty($item['design_no'])) {
                 $desc = trim((string) $item['design_no']);
             }
+            $enteredRate = floatval($item['rate']);
+            $pid = !empty($item['product_id']) ? (int) $item['product_id'] : null;
+
             $this->itemModel->insert([
                 'invoice_id' => $invoiceId,
-                'product_id' => !empty($item['product_id']) ? $item['product_id'] : null,
+                'product_id' => $pid,
                 'description' => $desc,
                 'design_no' => trim((string) ($item['design_no'] ?? '')) ?: null,
                 'customer_order_id' => !empty($item['customer_order_id']) ? (int) $item['customer_order_id'] : null,
                 'hsn_code' => $item['hsn_code'] ?? '',
                 'quantity' => floatval($item['quantity']),
-                'rate' => floatval($item['rate']),
+                'rate' => $enteredRate,
                 'tax_percentage' => floatval($item['tax_percentage'] ?? 0),
-                'amount' => floatval($item['quantity']) * floatval($item['rate'])
+                'amount' => floatval($item['quantity']) * $enteredRate
             ]);
+
+            if ($pid && $enteredRate > 0) {
+                $db->table('products')
+                    ->where('id', $pid)
+                    ->update(['selling_price' => $enteredRate]);
+            }
         }
 
         // Calculate Taxes and Totals

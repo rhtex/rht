@@ -143,6 +143,13 @@ class InvoiceSyncService extends AbstractModuleSyncService
         $payload = $this->buildZohoPayload($invoice, $items, $zohoCustomerId);
         $query   = ['ignore_auto_number_generation' => 'true'];
 
+        // If this invoice was converted from a Quotation, attach its Zoho estimate ID via `invoiced_estimate_id`
+        // so Zoho Books automatically links them and marks the Estimate as "Invoiced" (works on both CREATE and UPDATE).
+        $linkedZohoEstimateId = $this->resolveLinkedZohoEstimateId($localId);
+        if ($linkedZohoEstimateId !== null) {
+            $payload['invoiced_estimate_id'] = $linkedZohoEstimateId;
+        }
+
         if (!empty($zohoId)) {
             // When updating a sent/existing invoice, Zoho Books requires a reason string in the payload
             if (empty($payload['reason'])) {
@@ -155,24 +162,26 @@ class InvoiceSyncService extends AbstractModuleSyncService
                 'zoho_record_id'  => $zohoId,
                 'operation'       => 'UPDATE',
             ]);
-        } else {
-            // If this invoice was converted from a Quotation, attach its Zoho estimate_id
-            // so Zoho Books automatically links them and marks the Estimate as "Invoiced".
-            $linkedZohoEstimateId = $this->resolveLinkedZohoEstimateId($localId);
-            if ($linkedZohoEstimateId !== null) {
-                $payload['estimate_id'] = $linkedZohoEstimateId;
+            if (empty($res['success']) && !empty($payload['invoiced_estimate_id'])) {
+                unset($payload['invoiced_estimate_id']);
+                $res = $this->client->put("/invoices/{$zohoId}", $payload, $query, [
+                    'module'          => 'invoices',
+                    'local_record_id' => $localId,
+                    'zoho_record_id'  => $zohoId,
+                    'operation'       => 'UPDATE_RETRY_NO_ESTIMATE',
+                ]);
             }
-
+        } else {
             $res = $this->client->post('/invoices', $payload, $query, [
                 'module'          => 'invoices',
                 'local_record_id' => $localId,
                 'operation'       => 'CREATE',
             ]);
 
-            // Safety fallback: if Zoho rejects estimate_id (e.g., already invoiced or different customer),
-            // retry creating the invoice without estimate_id so invoice sync never fails.
-            if (empty($res['success']) && !empty($payload['estimate_id'])) {
-                unset($payload['estimate_id']);
+            // Safety fallback: if Zoho rejects invoiced_estimate_id (e.g., already invoiced or different customer),
+            // retry creating the invoice without invoiced_estimate_id so invoice sync never fails.
+            if (empty($res['success']) && !empty($payload['invoiced_estimate_id'])) {
+                unset($payload['invoiced_estimate_id']);
                 $res = $this->client->post('/invoices', $payload, $query, [
                     'module'          => 'invoices',
                     'local_record_id' => $localId,

@@ -886,25 +886,26 @@
                 }, (previewModal && previewModal.classList.contains('show')) ? 180 : 0);
             };
 
-            const confirmInvShareBtn = document.getElementById('erpInvoiceShareConfirmBtn');
-            if (confirmInvShareBtn) {
-                confirmInvShareBtn.addEventListener('click', function() {
-                    const pickerEl = document.getElementById('erpInvoiceShareModal');
-                    const orig = document.getElementById('erpInvShareOriginal')?.checked ? '1' : '0';
-                    const trans = document.getElementById('erpInvShareTransporter')?.checked ? '1' : '0';
-                    const ewb = document.getElementById('erpInvShareEwaybill')?.checked ? '1' : '0';
-                    const errEl = document.getElementById('erpInvShareErr');
-                    if (orig === '0' && trans === '0' && ewb === '0') {
-                        if (errEl) errEl.classList.remove('d-none');
-                        return;
-                    }
-                    if (errEl) errEl.classList.add('d-none');
-                    const base = pickerEl.dataset.baseUrl || '';
-                    const title = pickerEl.dataset.docTitle || 'Invoice PDF';
-                    const finalUrl = `${base}?pdf=1&original=${orig}&transporter=${trans}&ewaybill=${ewb}&download=1`;
-                    window.erpSharePdf(finalUrl, title, confirmInvShareBtn);
-                });
-            }
+            // Event delegation so the listener always works even though #erpInvoiceShareModal markup appears below this script
+            document.addEventListener('click', function(e) {
+                const confirmInvShareBtn = e.target.closest('#erpInvoiceShareConfirmBtn');
+                if (!confirmInvShareBtn) return;
+                const pickerEl = document.getElementById('erpInvoiceShareModal');
+                if (!pickerEl) return;
+                const orig = document.getElementById('erpInvShareOriginal')?.checked ? '1' : '0';
+                const trans = document.getElementById('erpInvShareTransporter')?.checked ? '1' : '0';
+                const ewb = document.getElementById('erpInvShareEwaybill')?.checked ? '1' : '0';
+                const errEl = document.getElementById('erpInvShareErr');
+                if (orig === '0' && trans === '0' && ewb === '0') {
+                    if (errEl) errEl.classList.remove('d-none');
+                    return;
+                }
+                if (errEl) errEl.classList.add('d-none');
+                const base = pickerEl.dataset.baseUrl || '';
+                const title = pickerEl.dataset.docTitle || 'Invoice PDF';
+                const finalUrl = `${base}?pdf=1&original=${orig}&transporter=${trans}&ewaybill=${ewb}&download=1`;
+                window.erpSharePdf(finalUrl, title, confirmInvShareBtn);
+            });
 
             // Also add a mobile/tablet Share button next to standalone PDF / Print links
             function attachPdfShareButtons(root) {

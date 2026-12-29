@@ -41,8 +41,49 @@ class WhatsAppMessageModel extends Model
     {
         if (self::$hasTable === null) {
             self::$hasTable = $this->db->tableExists($this->table);
+            if (!self::$hasTable) {
+                $this->ensureTable();
+                self::$hasTable = $this->db->tableExists($this->table);
+            }
         }
         return self::$hasTable;
+    }
+
+    /**
+     * Auto-create whatsapp_messages table on shared hosting where CLI migrate is unavailable.
+     */
+    public function ensureTable(): void
+    {
+        try {
+            $sql = "CREATE TABLE IF NOT EXISTS `{$this->table}` (
+                `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                `wa_message_id` VARCHAR(191) NULL DEFAULT NULL,
+                `contact_phone` VARCHAR(30) NOT NULL,
+                `contact_name` VARCHAR(150) NULL DEFAULT NULL,
+                `direction` ENUM('inbound','outbound') NOT NULL DEFAULT 'outbound',
+                `message_type` VARCHAR(30) NOT NULL DEFAULT 'text',
+                `body` TEXT NULL,
+                `media_url` VARCHAR(255) NULL DEFAULT NULL,
+                `status` VARCHAR(20) NOT NULL DEFAULT 'sent',
+                `error_message` TEXT NULL,
+                `is_read` TINYINT(1) NOT NULL DEFAULT 0,
+                `related_type` VARCHAR(40) NULL DEFAULT NULL,
+                `related_id` INT UNSIGNED NULL DEFAULT NULL,
+                `meta_payload` LONGTEXT NULL,
+                `message_timestamp` DATETIME NULL DEFAULT NULL,
+                `created_by` INT UNSIGNED NULL DEFAULT NULL,
+                `created_at` DATETIME NULL DEFAULT NULL,
+                `updated_at` DATETIME NULL DEFAULT NULL,
+                PRIMARY KEY (`id`),
+                KEY `idx_wa_contact_phone` (`contact_phone`),
+                KEY `idx_wa_message_id` (`wa_message_id`),
+                KEY `idx_wa_message_timestamp` (`message_timestamp`),
+                KEY `idx_wa_direction_read` (`direction`, `is_read`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;";
+            $this->db->query($sql);
+        } catch (\Throwable $e) {
+            log_message('error', 'WhatsAppMessageModel::ensureTable failed: ' . $e->getMessage());
+        }
     }
 
     /**

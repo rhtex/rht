@@ -142,14 +142,40 @@
     .badge-soft { font-weight: 700; font-size: 0.65rem; padding: 4px 8px; border-radius: 6px; }
     .chart-body-wrap { height: 320px; }
     .list-card-body-min { min-height: 310px; }
+    .cat-legend-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+        gap: 6px;
+        width: 100%;
+    }
+    .cat-legend-item {
+        line-height: 1.25;
+        border-radius: 8px;
+        white-space: normal;
+        word-break: normal;
+        min-width: 0;
+    }
+    .cat-legend-val {
+        font-size: 0.76rem;
+        margin-top: 2px;
+        white-space: nowrap !important;
+        word-break: keep-all !important;
+    }
     @media (max-width: 991.98px) {
         .dashboard-container { padding: 2px; border-radius: 8px; }
-        .chart-body-wrap { height: 230px !important; }
+        .chart-body-wrap { height: 240px !important; }
         .list-card-body-min { min-height: auto !important; }
         .metric-box-v2 { padding: 10px 8px; border-radius: 12px; }
         .metric-box-v2 .lbl { font-size: 0.72rem !important; }
         .custom-table { font-size: 0.85rem !important; }
         .custom-table td { padding: 8px 6px; }
+        .cat-legend-grid {
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 6px;
+        }
+        .cat-legend-val {
+            font-size: 0.74rem;
+        }
     }
 </style>
 <?= $this->endSection() ?>
@@ -363,7 +389,7 @@
                     <div style="position: relative; height: 200px; width: 100%; flex: 0 0 auto; padding: 4px;">
                         <canvas id="categoryDoughnutChart"></canvas>
                     </div>
-                    <div id="revCatLegend" class="mt-3" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 6px; width: 100%;"></div>
+                    <div id="revCatLegend" class="mt-3 cat-legend-grid"></div>
                 </div>
             </div>
         </div>
@@ -382,7 +408,7 @@
                     <div style="position: relative; height: 200px; width: 100%; flex: 0 0 auto; padding: 4px;">
                         <canvas id="purchaseCategoryDoughnutChart"></canvas>
                     </div>
-                    <div id="purCatLegend" class="mt-3" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 6px; width: 100%;"></div>
+                    <div id="purCatLegend" class="mt-3 cat-legend-grid"></div>
                 </div>
             </div>
         </div>
@@ -401,7 +427,7 @@
                     <div style="position: relative; height: 200px; width: 100%; flex: 0 0 auto; padding: 4px;">
                         <canvas id="expenseCategoryDoughnutChart"></canvas>
                     </div>
-                    <div id="expCatLegend" class="mt-3" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 6px; width: 100%;"></div>
+                    <div id="expCatLegend" class="mt-3 cat-legend-grid"></div>
                 </div>
             </div>
         </div>
@@ -607,8 +633,31 @@
                     }
                 },
                 scales: {
-                    y: { beginAtZero: true, grid: { borderDash: [2, 2], color: '#f1f5f9' }, ticks: { callback: v => '₹' + Number(v).toLocaleString('en-IN') } },
-                    x: { grid: { display: false } }
+                    y: {
+                        beginAtZero: true,
+                        grid: { borderDash: [2, 2], color: '#f1f5f9' },
+                        ticks: {
+                            font: { size: window.innerWidth < 992 ? 10 : 12 },
+                            callback: function (v) {
+                                const num = Number(v);
+                                if (window.innerWidth < 992) {
+                                    const abs = Math.abs(num);
+                                    if (abs >= 10000000) return '₹' + (num / 10000000).toFixed(1).replace(/\.0$/, '') + 'Cr';
+                                    if (abs >= 100000) return '₹' + (num / 100000).toFixed(1).replace(/\.0$/, '') + 'L';
+                                    if (abs >= 1000) return '₹' + (num / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+                                }
+                                return '₹' + num.toLocaleString('en-IN');
+                            }
+                        }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            autoSkip: true,
+                            maxRotation: window.innerWidth < 992 ? 45 : 0,
+                            font: { size: window.innerWidth < 992 ? 10 : 12 }
+                        }
+                    }
                 }
             }
         });
@@ -671,8 +720,7 @@
                 item.href = href;
                 item.target = '_blank';
                 item.rel = 'noopener noreferrer';
-                item.className = 'btn btn-light btn-sm border px-2 py-1 text-center w-100 text-decoration-none';
-                item.style.cssText = 'line-height: 1.25; border-radius: 8px; white-space: normal; word-break: break-word;';
+                item.className = 'btn btn-light btn-sm border px-2 py-1 text-center w-100 text-decoration-none cat-legend-item';
                 item.title = 'View ' + label + ' records';
 
                 const top = document.createElement('div');
@@ -683,11 +731,11 @@
                 dot.style.cssText = 'width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; background-color: ' + color + ';';
 
                 const lbl = document.createElement('span');
+                lbl.style.cssText = 'word-break: normal; overflow-wrap: break-word;';
                 lbl.textContent = label;
 
                 const val = document.createElement('div');
-                val.className = 'fw-bold text-dark';
-                val.style.cssText = 'font-size: 0.74rem; margin-top: 2px;';
+                val.className = 'fw-bold text-dark cat-legend-val';
                 val.textContent = formatted;
 
                 top.appendChild(dot);

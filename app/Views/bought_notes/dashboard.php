@@ -209,6 +209,18 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
         '#16a34a', '#ea580c', '#4f46e5', '#db2777', '#0d9488', '#ca8a04'
     ];
 
+    const isCompactViewport = window.innerWidth < 992;
+    const formatInrTick = (v) => {
+        const num = Number(v);
+        if (isCompactViewport) {
+            const abs = Math.abs(num);
+            if (abs >= 10000000) return '₹' + (num / 10000000).toFixed(1).replace(/\.0$/, '') + 'Cr';
+            if (abs >= 100000) return '₹' + (num / 100000).toFixed(1).replace(/\.0$/, '') + 'L';
+            if (abs >= 1000) return '₹' + (num / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+        }
+        return '₹' + num.toLocaleString('en-IN');
+    };
+
     if (document.getElementById('bnChartMonthly')) {
         new Chart(document.getElementById('bnChartMonthly'), {
             type: 'bar',
@@ -221,7 +233,34 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
                     borderRadius: 4
                 }]
             },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => 'Amount: ₹' + Number(ctx.raw || 0).toLocaleString('en-IN')
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            font: { size: isCompactViewport ? 10 : 12 },
+                            callback: formatInrTick
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            autoSkip: true,
+                            maxRotation: isCompactViewport ? 45 : 0,
+                            font: { size: isCompactViewport ? 10 : 12 }
+                        }
+                    }
+                }
+            }
         });
     }
 
@@ -235,7 +274,21 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
                     backgroundColor: ['#1d4ed8','#059669','#d97706','#7c3aed','#e11d48','#0891b2','#ca8a04','#4f46e5','#db2777','#0d9488']
                 }]
             },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } } } }
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: isCompactViewport ? 'bottom' : 'right',
+                        labels: { boxWidth: 10, padding: isCompactViewport ? 8 : 10, font: { size: isCompactViewport ? 10 : 11 } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => (ctx.label || '') + ': ₹' + Number(ctx.raw || 0).toLocaleString('en-IN')
+                        }
+                    }
+                }
+            }
         });
     }
 
@@ -248,7 +301,15 @@ $qtyFmt = static fn($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '
                 labels: [],
                 datasets: [{ label: 'Bills', data: [], borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.15)', fill: true, tension: 0.3 }]
             },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0, font: { size: isCompactViewport ? 10 : 12 } } },
+                    x: { ticks: { autoSkip: true, maxRotation: isCompactViewport ? 45 : 0, font: { size: isCompactViewport ? 10 : 12 } } }
+                }
+            }
         });
 
         function buildFyMonths(fyStr) {

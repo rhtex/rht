@@ -993,14 +993,37 @@ table.dataTable thead > tr > th.dt-orderable-desc span.dt-column-order:after {
     }
 }
 
-/* 2. Responsive Summary Stat Cards Grid */
+/* 2. Responsive Summary Stat Cards Grid & Global Mobile/Tablet Value Wrapping Protection */
+@media (max-width: 991.98px) {
+    .bt-stat .bt-stat-num,
+    .info-box-number,
+    .small-box h3 {
+        white-space: nowrap !important;
+        word-break: keep-all !important;
+        font-size: clamp(0.92rem, 3.6vw, 1.15rem) !important;
+    }
+    .bt-stat .bt-stat-label {
+        word-break: normal !important;
+        overflow-wrap: break-word;
+    }
+    .badge {
+        white-space: nowrap;
+        word-break: normal;
+    }
+    .table td.text-end,
+    .table th.text-end {
+        white-space: nowrap !important;
+        word-break: keep-all !important;
+    }
+}
+
 @media (max-width: 767.98px) {
     /* Ensure summary / top cards wrap nicely into 2 columns on small screens without overlapping */
     .bt-stat {
         padding: 12px 14px !important;
     }
     .bt-stat .bt-stat-num {
-        font-size: 1.1rem !important;
+        font-size: clamp(0.9rem, 3.8vw, 1.1rem) !important;
     }
     .bt-stat .bt-stat-label {
         font-size: 0.72rem !important;
@@ -1040,7 +1063,12 @@ table.dataTable thead > tr > th.dt-orderable-desc span.dt-column-order:after {
     .table td, .table th {
         white-space: normal !important;
         word-break: normal !important;
+        overflow-wrap: break-word;
         padding: 6px 8px !important;
+    }
+    .table td.text-end, .table th.text-end {
+        white-space: nowrap !important;
+        word-break: keep-all !important;
     }
 
     /* Responsive action buttons inside table rows */

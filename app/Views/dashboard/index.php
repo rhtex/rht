@@ -176,6 +176,16 @@
         .cat-legend-val {
             font-size: 0.74rem;
         }
+        .dash-kpi-num,
+        .metric-box-v2 .val {
+            white-space: nowrap !important;
+            word-break: keep-all !important;
+            font-size: clamp(0.95rem, 4vw, 1.35rem) !important;
+        }
+        .dash-kpi-sub span,
+        .dash-kpi-sub strong {
+            white-space: nowrap;
+        }
     }
 </style>
 <?= $this->endSection() ?>

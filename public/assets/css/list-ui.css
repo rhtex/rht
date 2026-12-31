@@ -397,7 +397,8 @@ code {
         border-bottom: 1px dashed #eef1f6 !important;
         padding: 7px 12px !important;
         min-width: 0;
-        word-break: break-word;
+        word-break: normal;
+        overflow-wrap: break-word;
     }
     .lu-table.lu-stack tbody tr td:last-child { border-bottom: 0 !important; }
     .lu-table.lu-stack tbody tr td::before { display: none !important; }
@@ -442,7 +443,8 @@ body.is-mobile-device .lu-table.lu-stack tbody tr td {
     border-bottom: 1px dashed #eef1f6 !important;
     padding: 7px 12px !important;
     min-width: 0;
-    word-break: break-word;
+    word-break: normal;
+    overflow-wrap: break-word;
 }
 body.is-mobile-device .lu-table.lu-stack tbody tr td:last-child { border-bottom: 0 !important; }
 body.is-mobile-device .lu-table.lu-stack tbody tr td::before { display: none !important; }

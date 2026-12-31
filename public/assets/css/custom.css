@@ -910,11 +910,16 @@ table.dataTable thead > tr > th.dt-orderable-desc span.dt-column-order:after {
         touch-action: pan-y !important;
     }
 
-    .sidebar-overlay {
+    body.sidebar-open .sidebar-overlay {
         position: fixed !important;
         inset: 0 !important;
         z-index: 1040 !important;
         touch-action: none !important;
+    }
+
+    body:not(.sidebar-open) .sidebar-overlay {
+        display: none !important;
+        pointer-events: none !important;
     }
 
     body.sidebar-open {

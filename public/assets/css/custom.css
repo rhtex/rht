@@ -838,16 +838,31 @@ table.dataTable thead > tr > th.dt-orderable-desc span.dt-column-order:after {
     }
 }
 
+/* Native touch scrolling on touch/tablet devices where OverlayScrollbars is skipped */
+@media (pointer: coarse) {
+    .app-sidebar .sidebar-wrapper {
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior: contain !important;
+        touch-action: pan-y !important;
+    }
+}
+
 /* 1. Global Viewport & Container Overflow Fixes */
 @media (max-width: 991.98px) {
-    /* Prevent root and container horizontal clipping */
+    /* Prevent root and container horizontal clipping without breaking sticky/fixed positioning */
     html, body {
-        overflow-x: hidden !important;
+        overflow-x: clip !important;
         width: 100% !important;
         max-width: 100vw !important;
     }
 
-    .app-wrapper,
+    .app-wrapper {
+        overflow-x: clip !important;
+        max-width: 100vw !important;
+    }
+
     .app-main,
     .app-content,
     .app-content-header,
@@ -856,9 +871,54 @@ table.dataTable thead > tr > th.dt-orderable-desc span.dt-column-order:after {
         max-width: 100vw !important;
     }
 
+    .app-header {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 1035 !important;
+    }
+
     .app-header,
     .app-header > .container-fluid {
         overflow: visible !important;
+    }
+
+    /* Mobile & Tablet Sidebar: stay fixed to viewport at any scroll position with isolated touch scroll */
+    .app-sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        z-index: 1045 !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .app-sidebar .sidebar-brand {
+        flex: 0 0 auto !important;
+    }
+
+    .app-sidebar .sidebar-wrapper {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior: contain !important;
+        touch-action: pan-y !important;
+    }
+
+    .sidebar-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 1040 !important;
+        touch-action: none !important;
+    }
+
+    body.sidebar-open {
+        overflow: hidden !important;
     }
 
     .app-header .dropdown-menu {

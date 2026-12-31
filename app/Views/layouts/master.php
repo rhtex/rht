@@ -93,6 +93,23 @@
     <script src="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.3.0/browser/overlayscrollbars.browser.es6.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.min.js" crossorigin="anonymous"></script>
+    <script>
+        // Prevent AdminLTE 4 PushMenu from auto-collapsing the mobile/tablet sidebar
+        // when vertical scrolling hides/shows the browser address bar (height-only resize).
+        (function () {
+            let lastViewportWidth = window.innerWidth;
+            window.addEventListener('resize', function (e) {
+                const currentWidth = window.innerWidth;
+                if (currentWidth === lastViewportWidth) {
+                    if (currentWidth <= 992 && document.body && document.body.classList.contains('sidebar-open')) {
+                        e.stopImmediatePropagation();
+                    }
+                    return;
+                }
+                lastViewportWidth = currentWidth;
+            }, true);
+        })();
+    </script>
     <script src="https://unpkg.com/admin-lte@4.0.0-beta2/dist/js/adminlte.min.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <!-- DataTables -->
@@ -109,8 +126,10 @@
         };
         document.addEventListener("DOMContentLoaded", function() {
             const sidebarWrapper = document.querySelector(SELECTOR_SIDEBAR_WRAPPER);
+            const isTouchOrCompact = window.innerWidth < 992 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
             if (
                 sidebarWrapper &&
+                !isTouchOrCompact &&
                 typeof OverlayScrollbarsGlobal?.OverlayScrollbars !== "undefined"
             ) {
                 OverlayScrollbarsGlobal.OverlayScrollbars(sidebarWrapper, {

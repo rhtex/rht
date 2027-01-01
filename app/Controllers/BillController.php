@@ -77,6 +77,9 @@ class BillController extends BaseController
         if (!$db->fieldExists('transport_lr_image', 'bills')) {
             $db->query("ALTER TABLE `bills` ADD COLUMN `transport_lr_image` VARCHAR(255) NULL DEFAULT NULL AFTER `transport_delivery_charges`");
         }
+        if (!$db->fieldExists('transport_delivery_date', 'bills')) {
+            $db->query("ALTER TABLE `bills` ADD COLUMN `transport_delivery_date` DATE NULL DEFAULT NULL AFTER `transport_name`");
+        }
     }
 
     private function getTransportsList(): array
@@ -102,10 +105,16 @@ class BillController extends BaseController
 
         $tCost      = max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0));
         $tUnloading = max(0.0, (float) ($this->request->getPost('transport_unloading_cost') ?? 0));
+        $tDelDate   = trim((string) ($this->request->getPost('transport_delivery_date') ?? ''));
+        if ($tDelDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $tDelDate)) {
+            $parsedTs = strtotime($tDelDate);
+            $tDelDate = $parsedTs ? date('Y-m-d', $parsedTs) : '';
+        }
         $data = [
             'transport_type'                  => $tType,
             'transport_paid_type'             => $tPaidType,
             'transport_name'                  => null,
+            'transport_delivery_date'         => $tDelDate !== '' ? $tDelDate : null,
             'transport_cost'                  => round($tCost, 2),
             'transport_gst'                   => 0.00,
             'transport_delivery_charges'      => 0.00,
@@ -210,8 +219,12 @@ class BillController extends BaseController
             }
         }
 
+        $expenseDate = !empty($tr['transport_delivery_date'])
+            ? (string) $tr['transport_delivery_date']
+            : ($billDate ?: date('Y-m-d'));
+
         $expData = [
-            'expense_date'     => $billDate ?: date('Y-m-d'),
+            'expense_date'     => $expenseDate,
             'category_id'      => $catId,
             'category'         => 'Transport Cost',
             'vendor_id'        => null,

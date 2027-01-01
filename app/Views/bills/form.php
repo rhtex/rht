@@ -627,6 +627,10 @@
                             </select>
                         </div>
                         <div class="col-12 col-sm-4">
+                            <label class="form-label">Delivery Date <small class="text-muted">(Expense Month)</small></label>
+                            <input type="date" name="transport_delivery_date" id="billTransportDeliveryDate" class="form-control form-control-sm" value="<?= esc(!empty($bill['transport_delivery_date']) ? date('Y-m-d', strtotime($bill['transport_delivery_date'])) : '') ?>">
+                        </div>
+                        <div class="col-12 col-sm-4">
                             <label class="form-label">Transport Cost (₹)</label>
                             <input type="number" step="0.01" min="0" name="transport_cost" id="billTransportCost" class="form-control form-control-sm text-end" value="<?= esc($selTrCost) ?>">
                         </div>

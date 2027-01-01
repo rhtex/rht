@@ -3,6 +3,7 @@ $billId     = (int) ($bill['id'] ?? 0);
 $trType     = trim((string) ($bill['transport_type'] ?? ''));
 $trPaidType = trim((string) ($bill['transport_paid_type'] ?? ''));
 $trName     = trim((string) ($bill['transport_name'] ?? ''));
+$trDelDate  = trim((string) ($bill['transport_delivery_date'] ?? ''));
 $trCost     = (float) ($bill['transport_cost'] ?? 0);
 $trGst      = (float) ($bill['transport_gst'] ?? 0);
 $trDel      = (float) ($bill['transport_delivery_charges'] ?? 0);
@@ -11,7 +12,7 @@ $trDoorDel  = ($trType === 'Transport') ? (float) ($bill['transport_door_deliver
 $trLr       = trim((string) ($bill['transport_lr_image'] ?? ''));
 $trGstAmt   = ($trType === 'Transport' && $trGst > 0 && $trCost > 0) ? round($trCost * $trGst / 100, 2) : 0.0;
 $trTotal    = round($trCost + ($trType === 'Transport' ? ($trGstAmt + $trDel) : 0.0) + $trUnload + $trDoorDel, 2);
-$hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel > 0 || $trUnload > 0 || $trDoorDel > 0 || $trLr !== '');
+$hasTransportInfo = ($trType !== '' || $trName !== '' || $trDelDate !== '' || $trCost > 0 || $trDel > 0 || $trUnload > 0 || $trDoorDel > 0 || $trLr !== '');
 
 $transportsList = $transports ?? [];
 if (empty($transportsList)) {
@@ -64,6 +65,14 @@ $modalId = 'billUpdateTransportModal_' . $billId;
                         <div class="border rounded px-2 py-1 bg-white h-100">
                             <div class="text-muted">Transport Name</div>
                             <div class="fw-semibold text-break"><?= esc($trName ?: '-') ?></div>
+                        </div>
+                    </div>
+                <?php endif; ?>
+                <?php if ($trDelDate !== ''): ?>
+                    <div class="col-6 col-sm-4 col-xl-3">
+                        <div class="border rounded px-2 py-1 bg-white h-100">
+                            <div class="text-muted">Delivery Date</div>
+                            <div class="fw-semibold"><?= date('d/m/Y', strtotime($trDelDate)) ?></div>
                         </div>
                     </div>
                 <?php endif; ?>
@@ -201,6 +210,10 @@ $modalId = 'billUpdateTransportModal_' . $billId;
                                     <option value="<?= esc($trName) ?>" selected><?= esc($trName) ?></option>
                                 <?php endif; ?>
                             </select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-lg-3">
+                            <label class="form-label small fw-semibold mb-1">Delivery Date <span class="text-muted fw-normal">(Expense Month)</span></label>
+                            <input type="date" name="transport_delivery_date" class="form-control form-control-sm" value="<?= esc($trDelDate !== '' ? date('Y-m-d', strtotime($trDelDate)) : '') ?>">
                         </div>
                         <div class="col-12 col-sm-6 col-lg-3">
                             <label class="form-label small fw-semibold mb-1">Transport Cost</label>

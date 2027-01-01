@@ -156,9 +156,8 @@ foreach ($invoiceTransportNotifications as $it) {
                                     $itDate = (string) ($it['invoice_date'] ?? '');
                                     $itOverdue = $itDate !== '' && $itDate < $today;
                                     $itMissing = [];
-                                    if (empty($it['transport_type'])) $itMissing[] = 'Transport Type';
+                                    if (empty($it['transport_type'])) $itMissing[] = 'Transport Details';
                                     if (empty($it['waybill_number'])) $itMissing[] = 'Waybill / LR No';
-                                    if ((float) ($it['transport_cost'] ?? 0) <= 0) $itMissing[] = 'Transport Cost';
                                 ?>
                                 <div class="list-group-item notif-item <?= $itOverdue ? 'notif-overdue' : '' ?>"
                                      data-cat="invoice_transport"

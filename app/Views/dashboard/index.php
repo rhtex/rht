@@ -405,8 +405,8 @@
                                 <i class="fas fa-shipping-fast me-1"></i> Invoice Transport
                             </div>
                             <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
-                                <span class="badge fw-semibold" style="background: #bae6fd; color: #0c4a6e;">No Details: <?= number_format((int) ($ts['invoice_transport']['no_type'] ?? 0)) ?></span>
-                                <span class="badge fw-semibold text-white" style="background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.28);">No Cost: <?= number_format((int) ($ts['invoice_transport']['no_cost'] ?? 0)) ?></span>
+                                <span class="badge fw-semibold" style="background: #bae6fd; color: #0c4a6e;">No LR / Waybill: <?= number_format((int) ($ts['invoice_transport']['total'] ?? 0)) ?></span>
+                                <span class="badge fw-semibold text-white" style="background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.28);">Last 30 Days</span>
                             </div>
                         </div>
                         <div class="text-end flex-shrink-0">

@@ -392,6 +392,8 @@ $routes->post('webhook/whatsapp', 'WhatsAppWebhookController::receive');
     $routes->get('bills/print/(:num)', 'BillController::print/$1', ['filter' => 'permission:bill.view']);
     $routes->post('bills/upload-copy/(:num)', 'BillController::uploadCopy/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('bills/delete-copy/(:num)', 'BillController::deleteCopy/$1', ['filter' => 'permission:bill.edit']);
+    $routes->post('bills/upload-transport-lr/(:num)', 'BillController::uploadTransportLr/$1', ['filter' => 'permission:bill.edit']);
+    $routes->post('bills/delete-transport-lr/(:num)', 'BillController::deleteTransportLr/$1', ['filter' => 'permission:bill.edit']);
 
     // Vendor Credits
     $routes->get('vendor_credits', 'VendorCreditController::index', ['filter' => 'permission:vendor_credit.view']);
@@ -789,6 +791,8 @@ $routes->post('webhook/whatsapp', 'WhatsAppWebhookController::receive');
     $routes->get('bills/print/(:num)', 'BillController::print/$1', ['filter' => 'permission:bill.view']);
     $routes->post('bills/upload-copy/(:num)', 'BillController::uploadCopy/$1', ['filter' => 'permission:bill.edit']);
     $routes->post('bills/delete-copy/(:num)', 'BillController::deleteCopy/$1', ['filter' => 'permission:bill.edit']);
+    $routes->post('bills/upload-transport-lr/(:num)', 'BillController::uploadTransportLr/$1', ['filter' => 'permission:bill.edit']);
+    $routes->post('bills/delete-transport-lr/(:num)', 'BillController::deleteTransportLr/$1', ['filter' => 'permission:bill.edit']);
 
     // Quotations
     $routes->get('quotations', 'QuotationController::index', ['filter' => 'permission:quotation.view']);

@@ -135,11 +135,23 @@ $modalId = 'billUpdateTransportModal_' . $billId;
     </div>
 </div>
 
+<?php if ($billId > 0 && ($trType === 'Transport' || $trLr !== '')): ?>
+<?= view('common/_copy_upload_card', [
+    'title'     => 'Transport LR Image',
+    'filePath'  => $trLr,
+    'uploadUrl' => site_url('bills/upload-transport-lr/' . $billId),
+    'deleteUrl' => site_url('bills/delete-transport-lr/' . $billId),
+    'fieldName' => 'transport_lr_image',
+    'canEdit'   => function_exists('can') ? can('bill.edit') : (function_exists('has_permission') ? has_permission('bill.edit') : true),
+    'emptyText' => 'No transport LR image uploaded.',
+]) ?>
+<?php endif; ?>
+
 <?php if ($billId > 0 && (function_exists('has_permission') ? has_permission('bill.edit') : true)): ?>
 <div class="modal fade bill-transport-modal" id="<?= $modalId ?>" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
-            <form action="<?= site_url('bills/update-transport/' . $billId) ?>" method="post" enctype="multipart/form-data" class="d-flex flex-column h-100" style="min-height: 0; max-height: 100%; overflow: hidden;">
+            <form action="<?= site_url('bills/update-transport/' . $billId) ?>" method="post" enctype="multipart/form-data" class="d-flex flex-column h-100" style="min-height: 0; max-height: 100%; overflow: hidden;" onsubmit="var f=this.querySelector('.bill-tr-lr-input'); if(f && f.files && f.files.length){ return confirm('<?= $trLr !== '' ? 'Replace' : 'Upload' ?> this Transport LR Image and save transport details?'); } return true;">
                 <?= csrf_field() ?>
                 <div class="modal-header py-2">
                     <h6 class="modal-title fw-bold mb-0"><i class="fas fa-truck text-primary me-2"></i>Update Transport &amp; Delivery Details (Bill #<?= esc($bill['bill_number'] ?? $billId) ?>)</h6>

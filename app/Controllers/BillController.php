@@ -1490,6 +1490,81 @@ class BillController extends BaseController
         return redirect()->back()->with('success', 'Bill copy removed.');
     }
 
+    /**
+     * Upload or replace the Transport LR Image for an existing bill (with confirmation flow matching Bill Copy).
+     */
+    public function uploadTransportLr($id)
+    {
+        $bill = $this->billModel->find($id);
+        if (!$bill) {
+            return redirect()->to('bills')->with('error', 'Bill not found.');
+        }
+
+        $file = $this->request->getFile('transport_lr_image');
+        if (!$file || !$file->isValid() || $file->hasMoved()) {
+            return redirect()->back()->with('error', 'Please select a valid Transport LR image file.');
+        }
+
+        $ext = strtolower($file->getExtension());
+        if (!in_array($ext, ['pdf', 'jpg', 'jpeg', 'png', 'webp'], true)) {
+            return redirect()->back()->with('error', 'Only PDF, JPG, PNG, or WEBP files are allowed.');
+        }
+        if ($file->getSizeByUnit('mb') > 10) {
+            return redirect()->back()->with('error', 'File size must be 10 MB or less.');
+        }
+
+        $uploadDir = FCPATH . 'uploads/transport_lr';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0775, true);
+        }
+
+        $newName = $file->getRandomName();
+        $file->move($uploadDir, $newName);
+        \App\Libraries\ImageCompressor::compress($uploadDir . '/' . $newName);
+
+        if (!empty($bill['transport_lr_image'])) {
+            $oldPath = FCPATH . ltrim((string) $bill['transport_lr_image'], '/');
+            if (is_file($oldPath)) {
+                @unlink($oldPath);
+            }
+        }
+
+        $updateData = [
+            'transport_lr_image' => 'uploads/transport_lr/' . $newName,
+            'updated_by'         => session('user_id'),
+        ];
+        if (empty($bill['transport_type'])) {
+            $updateData['transport_type'] = 'Transport';
+        }
+        $this->billModel->update($id, $updateData);
+
+        return redirect()->back()->with('success', 'Transport LR image uploaded successfully.');
+    }
+
+    /**
+     * Remove the uploaded Transport LR Image from an existing bill.
+     */
+    public function deleteTransportLr($id)
+    {
+        $bill = $this->billModel->find($id);
+        if (!$bill) {
+            return redirect()->to('bills')->with('error', 'Bill not found.');
+        }
+
+        if (!empty($bill['transport_lr_image'])) {
+            $oldPath = FCPATH . ltrim((string) $bill['transport_lr_image'], '/');
+            if (is_file($oldPath)) {
+                @unlink($oldPath);
+            }
+            $this->billModel->update($id, [
+                'transport_lr_image' => null,
+                'updated_by'         => session('user_id'),
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Transport LR image removed.');
+    }
+
     public function print($id)
     {
         $bill = $this->billModel->getBillById($id);

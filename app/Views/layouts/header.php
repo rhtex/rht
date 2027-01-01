@@ -7,8 +7,10 @@
                     <i class="fas fa-bars"></i>
                 </a>
             </li>
-            <li class="nav-item d-none d-md-block">
-                <a href="<?= site_url('dashboard') ?>" class="nav-link"><?= lang('App.home') ?></a>
+            <li class="nav-item">
+                <a href="<?= site_url('dashboard') ?>" class="nav-link" title="<?= lang('App.home') ?>">
+                    <i class="fas fa-home me-1"></i><span><?= lang('App.home') ?></span>
+                </a>
             </li>
         </ul>
         <!-- End Navbar Links -->

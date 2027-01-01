@@ -228,6 +228,9 @@
                         </div>
                         <input type="file" id="modalDocCameraInput" accept="image/*" capture="environment" class="d-none">
                         <small class="text-muted d-block" id="docImageHelp">Accepted formats: JPG, PNG. Max size: 4MB</small>
+                        <div id="docCapturedThumbWrap" class="mt-2 d-none">
+                            <img id="docCapturedThumbImg" src="" alt="LR Preview" class="img-thumbnail" style="max-height: 75px;">
+                        </div>
                         <div id="docExistingImageWrap" class="mt-2" style="display: none;">
                             <a id="docExistingImageLink" href="#" target="_blank" class="small text-decoration-none">
                                 <i class="fas fa-image me-1"></i> View Uploaded LR Image
@@ -240,6 +243,33 @@
                     <button type="submit" class="btn btn-primary">Update Details</button>
                 </div>
             </form>
+        </div>
+    </div>
+</div>
+
+<!-- Doc Tracking LR / Document Image Preview & Confirm Modal -->
+<div class="modal" id="docLrConfirmModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" style="z-index: 1090;">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+        <div class="modal-content bg-dark text-white border-0">
+            <div class="modal-header py-2 border-secondary">
+                <h6 class="modal-title fw-bold mb-0"><i class="fas fa-image text-success me-2"></i>Confirm LR / Document Image</h6>
+                <button type="button" class="btn-close btn-close-white doc-lr-confirm-cancel" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-2 text-center d-flex flex-column justify-content-center align-items-center">
+                <img src="" alt="LR / Document Preview" class="img-fluid rounded" id="docLrConfirmImg" style="max-height: 65vh; object-fit: contain;">
+                <div class="text-white-50 small mt-2">Review the image and tap <strong>Confirm</strong> to attach it, or <strong>Retake</strong> to open the camera again.</div>
+            </div>
+            <div class="modal-footer py-2 border-secondary justify-content-between">
+                <button type="button" class="btn btn-sm btn-warning fw-semibold" id="docLrConfirmRetakeBtn">
+                    <i class="fas fa-redo me-1"></i> Retake
+                </button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-secondary doc-lr-confirm-cancel">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-success fw-bold px-3" id="docLrConfirmOkBtn">
+                        <i class="fas fa-check me-1"></i> Confirm Image
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -380,24 +410,113 @@ $(document).ready(function() {
         }
     });
 
-    // Camera capture for LR / Document image upload
+    // Camera capture & file selection with Preview + Confirm/Retake modal
+    let docPendingFile = null;
+    let docPendingUrl  = null;
+    const docConfirmModalEl = document.getElementById('docLrConfirmModal');
+    const docConfirmImgEl   = document.getElementById('docLrConfirmImg');
+    const docThumbWrap      = document.getElementById('docCapturedThumbWrap');
+    const docThumbImg       = document.getElementById('docCapturedThumbImg');
+    const docMainInput      = document.getElementById('modalDocImage');
+    const docCamInput       = document.getElementById('modalDocCameraInput');
+    const docHelpEl         = document.getElementById('docImageHelp');
+
+    function revokeDocPendingUrl() {
+        if (docPendingUrl) {
+            try { URL.revokeObjectURL(docPendingUrl); } catch (e) {}
+            docPendingUrl = null;
+        }
+    }
+
+    function openDocLrConfirm(file) {
+        if (!file || !docConfirmModalEl) return;
+        docPendingFile = file;
+        revokeDocPendingUrl();
+        docPendingUrl = URL.createObjectURL(file);
+        if (docConfirmImgEl) docConfirmImgEl.src = docPendingUrl;
+        setTimeout(function() {
+            bootstrap.Modal.getOrCreateInstance(docConfirmModalEl).show();
+        }, 80);
+    }
+
+    if (docConfirmModalEl) {
+        docConfirmModalEl.addEventListener('shown.bs.modal', function() {
+            const backdrops = document.querySelectorAll('.modal-backdrop');
+            if (backdrops.length > 1) {
+                backdrops[backdrops.length - 1].style.zIndex = '1088';
+            }
+        });
+        docConfirmModalEl.addEventListener('hidden.bs.modal', function() {
+            if (document.querySelector('.modal.show')) {
+                document.body.classList.add('modal-open');
+            }
+        });
+    }
+
     $('#btnDocCamera').on('click', function() {
-        document.getElementById('modalDocCameraInput').click();
+        if (docCamInput) {
+            docCamInput.value = '';
+            docCamInput.click();
+        }
     });
+
     $('#modalDocCameraInput').on('change', function() {
         const file = this.files && this.files[0];
         if (!file) return;
-        const mainInput = document.getElementById('modalDocImage');
-        try {
-            const dt = new DataTransfer();
-            dt.items.add(file);
-            mainInput.files = dt.files;
-            document.getElementById('docImageHelp').textContent = 'Captured: ' + file.name;
-        } catch (err) {
-            mainInput.removeAttribute('name');
-            this.setAttribute('name', 'doc_image');
-            document.getElementById('docImageHelp').textContent = 'Captured: ' + file.name;
+        openDocLrConfirm(file);
+    });
+
+    $('#modalDocImage').on('change', function() {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        openDocLrConfirm(file);
+    });
+
+    $('#docLrConfirmOkBtn').on('click', function() {
+        if (docPendingFile && docMainInput) {
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(docPendingFile);
+                docMainInput.files = dt.files;
+                docMainInput.setAttribute('name', 'doc_image');
+                if (docCamInput) docCamInput.removeAttribute('name');
+            } catch (err) {
+                docMainInput.removeAttribute('name');
+                if (docCamInput) docCamInput.setAttribute('name', 'doc_image');
+            }
+            if (docHelpEl) docHelpEl.textContent = 'Confirmed: ' + docPendingFile.name;
+            if (docThumbImg && docPendingUrl) docThumbImg.src = docPendingUrl;
+            if (docThumbWrap) docThumbWrap.classList.remove('d-none');
         }
+        bootstrap.Modal.getOrCreateInstance(docConfirmModalEl).hide();
+    });
+
+    $('#docLrConfirmRetakeBtn').on('click', function() {
+        docPendingFile = null;
+        if (docMainInput) docMainInput.value = '';
+        if (docCamInput) docCamInput.value = '';
+        revokeDocPendingUrl();
+        if (docThumbImg) docThumbImg.src = '';
+        if (docThumbWrap) docThumbWrap.classList.add('d-none');
+        if (docHelpEl) docHelpEl.textContent = 'Accepted formats: JPG, PNG. Max size: 4MB';
+        bootstrap.Modal.getOrCreateInstance(docConfirmModalEl).hide();
+        setTimeout(function() {
+            if (docCamInput) {
+                docCamInput.value = '';
+                docCamInput.click();
+            }
+        }, 120);
+    });
+
+    $('.doc-lr-confirm-cancel').on('click', function() {
+        docPendingFile = null;
+        if (docMainInput) docMainInput.value = '';
+        if (docCamInput) docCamInput.value = '';
+        revokeDocPendingUrl();
+        if (docThumbImg) docThumbImg.src = '';
+        if (docThumbWrap) docThumbWrap.classList.add('d-none');
+        if (docHelpEl) docHelpEl.textContent = 'Accepted formats: JPG, PNG. Max size: 4MB';
+        bootstrap.Modal.getOrCreateInstance(docConfirmModalEl).hide();
     });
 });
 
@@ -476,6 +595,10 @@ function openDocDetailsModal(data) {
         camImgInput.removeAttribute('name');
     }
     document.getElementById('docImageHelp').textContent = 'Accepted formats: JPG, PNG. Max size: 4MB';
+    const thumbWrap = document.getElementById('docCapturedThumbWrap');
+    const thumbImg = document.getElementById('docCapturedThumbImg');
+    if (thumbImg) thumbImg.src = '';
+    if (thumbWrap) thumbWrap.classList.add('d-none');
 
     const existingWrap = document.getElementById('docExistingImageWrap');
     const existingLink = document.getElementById('docExistingImageLink');

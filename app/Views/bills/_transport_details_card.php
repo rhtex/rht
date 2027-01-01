@@ -237,17 +237,8 @@ $modalId = 'billUpdateTransportModal_' . $billId;
                                 <input type="file" name="transport_lr_image" class="form-control form-control-sm bill-tr-lr-input" accept="image/*">
                                 <button type="button" class="btn btn-outline-secondary btn-sm d-md-none bill-tr-lr-cam" title="Take Photo"><i class="fas fa-camera"></i></button>
                             </div>
-                            <div class="mt-2 bill-tr-lr-preview-wrap <?= $trLr !== '' ? '' : 'd-none' ?>">
-                                <div class="d-flex align-items-start gap-2 border rounded p-2 bg-light">
-                                    <img src="<?= $trLr !== '' ? base_url(ltrim($trLr, '/')) : '' ?>" alt="LR Preview" class="img-thumbnail bill-tr-lr-preview" style="max-height: 95px;">
-                                    <div class="small flex-grow-1">
-                                        <div class="fw-semibold text-success bill-tr-lr-status d-none"><i class="fas fa-check-circle me-1"></i>Image ready — confirm on Save</div>
-                                        <div class="text-muted bill-tr-lr-filename small"></div>
-                                        <button type="button" class="btn btn-xs btn-outline-danger mt-1 bill-tr-lr-clear d-none">
-                                            <i class="fas fa-times me-1"></i> Clear / Retake
-                                        </button>
-                                    </div>
-                                </div>
+                            <div class="mt-1 bill-tr-lr-preview-wrap <?= $trLr !== '' ? '' : 'd-none' ?>">
+                                <img src="<?= $trLr !== '' ? base_url(ltrim($trLr, '/')) : '' ?>" alt="LR Preview" class="img-thumbnail bill-tr-lr-preview" style="max-height: 70px;">
                             </div>
                         </div>
                     </div>
@@ -260,44 +251,145 @@ $modalId = 'billUpdateTransportModal_' . $billId;
         </div>
     </div>
 </div>
+
+<!-- Transport LR Image Preview & Confirm Modal -->
+<div class="modal" id="billLrConfirmModal_<?= $billId ?>" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" style="z-index: 1090;">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+        <div class="modal-content bg-dark text-white border-0">
+            <div class="modal-header py-2 border-secondary">
+                <h6 class="modal-title fw-bold mb-0"><i class="fas fa-image text-success me-2"></i>Confirm Transport LR Image</h6>
+                <button type="button" class="btn-close btn-close-white bill-lr-confirm-cancel" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-2 text-center d-flex flex-column justify-content-center align-items-center">
+                <img src="" alt="Transport LR Preview" class="img-fluid rounded bill-lr-confirm-img" style="max-height: 65vh; object-fit: contain;">
+                <div class="text-white-50 small mt-2">Review the image and tap <strong>Confirm</strong> to attach it, or <strong>Retake</strong> to open the camera again.</div>
+            </div>
+            <div class="modal-footer py-2 border-secondary justify-content-between">
+                <button type="button" class="btn btn-sm btn-warning fw-semibold bill-lr-confirm-retake">
+                    <i class="fas fa-redo me-1"></i> Retake
+                </button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-secondary bill-lr-confirm-cancel">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-success fw-bold px-3 bill-lr-confirm-ok">
+                        <i class="fas fa-check me-1"></i> Confirm Image
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 (function () {
     var modal = document.getElementById('<?= $modalId ?>');
-    if (!modal || modal.dataset.lrConfirmBound === '1') return;
+    var confirmModal = document.getElementById('billLrConfirmModal_<?= $billId ?>');
+    if (!modal || !confirmModal || modal.dataset.lrConfirmBound === '1') return;
     modal.dataset.lrConfirmBound = '1';
+
+    // Move confirm modal to document.body so split-view overflow/stacking never clips it
+    if (confirmModal.parentElement !== document.body) {
+        document.querySelectorAll('body > #billLrConfirmModal_<?= $billId ?>').forEach(function (el) {
+            if (el !== confirmModal) el.remove();
+        });
+        document.body.appendChild(confirmModal);
+    }
+
     var inp = modal.querySelector('.bill-tr-lr-input');
+    var camBtn = modal.querySelector('.bill-tr-lr-cam');
     var wrap = modal.querySelector('.bill-tr-lr-preview-wrap');
-    var img = modal.querySelector('.bill-tr-lr-preview');
-    var statusEl = modal.querySelector('.bill-tr-lr-status');
-    var nameEl = modal.querySelector('.bill-tr-lr-filename');
-    var clearBtn = modal.querySelector('.bill-tr-lr-clear');
+    var thumbImg = modal.querySelector('.bill-tr-lr-preview');
+    var bigImg = confirmModal.querySelector('.bill-lr-confirm-img');
+    var okBtn = confirmModal.querySelector('.bill-lr-confirm-ok');
+    var retakeBtn = confirmModal.querySelector('.bill-lr-confirm-retake');
+    var cancelBtns = confirmModal.querySelectorAll('.bill-lr-confirm-cancel');
     var existingSrc = <?= json_encode($trLr !== '' ? base_url(ltrim($trLr, '/')) : '') ?>;
+    var pendingUrl = null;
+    var isConfirmed = false;
+
+    function revokePendingUrl() {
+        if (pendingUrl) {
+            try { URL.revokeObjectURL(pendingUrl); } catch (e) {}
+            pendingUrl = null;
+        }
+    }
+
+    function restoreThumbnail() {
+        if (existingSrc && thumbImg) {
+            thumbImg.src = existingSrc;
+            if (wrap) wrap.classList.remove('d-none');
+        } else {
+            if (thumbImg) thumbImg.src = '';
+            if (wrap) wrap.classList.add('d-none');
+        }
+    }
+
+    confirmModal.addEventListener('shown.bs.modal', function () {
+        var backdrops = document.querySelectorAll('.modal-backdrop');
+        if (backdrops.length > 1) {
+            backdrops[backdrops.length - 1].style.zIndex = '1088';
+        }
+    });
+
+    confirmModal.addEventListener('hidden.bs.modal', function () {
+        if (document.querySelector('.modal.show')) {
+            document.body.classList.add('modal-open');
+        }
+    });
 
     if (inp) {
         inp.addEventListener('change', function () {
             var file = this.files && this.files[0];
             if (!file) return;
-            if (img) img.src = URL.createObjectURL(file);
+            isConfirmed = false;
+            revokePendingUrl();
+            pendingUrl = URL.createObjectURL(file);
+            if (bigImg) bigImg.src = pendingUrl;
+            setTimeout(function () {
+                bootstrap.Modal.getOrCreateInstance(confirmModal).show();
+            }, 80);
+        });
+    }
+
+    if (okBtn) {
+        okBtn.addEventListener('click', function () {
+            isConfirmed = true;
+            if (thumbImg && pendingUrl) thumbImg.src = pendingUrl;
             if (wrap) wrap.classList.remove('d-none');
-            if (statusEl) statusEl.classList.remove('d-none');
-            if (nameEl) nameEl.textContent = file.name || 'Captured photo';
-            if (clearBtn) clearBtn.classList.remove('d-none');
+            bootstrap.Modal.getOrCreateInstance(confirmModal).hide();
         });
     }
-    if (clearBtn && inp) {
-        clearBtn.addEventListener('click', function () {
-            inp.value = '';
-            if (statusEl) statusEl.classList.add('d-none');
-            if (nameEl) nameEl.textContent = '';
-            clearBtn.classList.add('d-none');
-            if (existingSrc && img) {
-                img.src = existingSrc;
-            } else if (wrap) {
-                wrap.classList.add('d-none');
-                if (img) img.src = '';
+
+    if (retakeBtn) {
+        retakeBtn.addEventListener('click', function () {
+            isConfirmed = false;
+            if (inp) inp.value = '';
+            revokePendingUrl();
+            restoreThumbnail();
+            bootstrap.Modal.getOrCreateInstance(confirmModal).hide();
+            setTimeout(function () {
+                if (window.ERP_IS_IOS && typeof window.erpOpenCameraForInput === 'function' && inp) {
+                    window.erpOpenCameraForInput(inp);
+                } else if (camBtn) {
+                    camBtn.click();
+                } else if (inp) {
+                    inp.setAttribute('capture', 'environment');
+                    inp.click();
+                    setTimeout(function () { inp.removeAttribute('capture'); }, 150);
+                }
+            }, 120);
+        });
+    }
+
+    cancelBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (!isConfirmed && inp) {
+                inp.value = '';
+                revokePendingUrl();
+                restoreThumbnail();
             }
+            bootstrap.Modal.getOrCreateInstance(confirmModal).hide();
         });
-    }
+    });
 })();
 </script>
 <?php endif; ?>

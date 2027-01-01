@@ -280,6 +280,80 @@
         </div>
     </div>
 
+    <!-- Tracking Overview Row: Pending Tracking & Waiting for Shipment -->
+    <?php
+    $ts = $trackingSummary ?? [
+        'parcel' => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+        'doc'    => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+        'custom' => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+    ];
+    ?>
+    <div class="row compact-row mb-3">
+        <div class="col-12 col-md-4 mb-2 d-flex">
+            <a href="<?= site_url('all_tracking?tab=parcel') ?>" class="text-decoration-none d-flex flex-fill">
+                <div class="card border-0 shadow-sm flex-fill mb-0" style="border-radius: 14px; border-left: 4px solid #0284c7 !important; background: #ffffff;">
+                    <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
+                        <div style="min-width: 0;">
+                            <div class="text-uppercase fw-bold text-muted" style="font-size: 0.7rem; letter-spacing: 0.4px;">
+                                <i class="fas fa-truck-loading text-info me-1"></i> Parcel Tracking
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                                <span class="badge bg-warning text-dark">Waiting Shipment: <?= number_format((int) $ts['parcel']['waiting']) ?></span>
+                                <span class="badge bg-info text-dark">In Transit: <?= number_format((int) $ts['parcel']['in_transit']) ?></span>
+                            </div>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <div class="fw-bolder" style="font-size: 1.45rem; line-height: 1; color: #0369a1;"><?= number_format((int) $ts['parcel']['total']) ?></div>
+                            <div class="text-muted" style="font-size: 0.68rem;">Pending</div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-md-4 mb-2 d-flex">
+            <a href="<?= site_url('all_tracking?tab=doc') ?>" class="text-decoration-none d-flex flex-fill">
+                <div class="card border-0 shadow-sm flex-fill mb-0" style="border-radius: 14px; border-left: 4px solid #4f46e5 !important; background: #ffffff;">
+                    <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
+                        <div style="min-width: 0;">
+                            <div class="text-uppercase fw-bold text-muted" style="font-size: 0.7rem; letter-spacing: 0.4px;">
+                                <i class="fas fa-file-signature text-primary me-1"></i> Doc Tracking
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                                <span class="badge bg-warning text-dark">Waiting Dispatch: <?= number_format((int) $ts['doc']['waiting']) ?></span>
+                                <span class="badge bg-primary text-white">Dispatched: <?= number_format((int) $ts['doc']['in_transit']) ?></span>
+                            </div>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <div class="fw-bolder" style="font-size: 1.45rem; line-height: 1; color: #4338ca;"><?= number_format((int) $ts['doc']['total']) ?></div>
+                            <div class="text-muted" style="font-size: 0.68rem;">Pending</div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-md-4 mb-2 d-flex">
+            <a href="<?= site_url('all_tracking?tab=custom') ?>" class="text-decoration-none d-flex flex-fill">
+                <div class="card border-0 shadow-sm flex-fill mb-0" style="border-radius: 14px; border-left: 4px solid #0f766e !important; background: #ffffff;">
+                    <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
+                        <div style="min-width: 0;">
+                            <div class="text-uppercase fw-bold text-muted" style="font-size: 0.7rem; letter-spacing: 0.4px;">
+                                <i class="fas fa-route text-success me-1"></i> Custom Tracking
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                                <span class="badge bg-warning text-dark">Waiting Shipment: <?= number_format((int) $ts['custom']['waiting']) ?></span>
+                                <span class="badge bg-success text-white">In Transit: <?= number_format((int) $ts['custom']['in_transit']) ?></span>
+                            </div>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <div class="fw-bolder" style="font-size: 1.45rem; line-height: 1; color: #0f766e;"><?= number_format((int) $ts['custom']['total']) ?></div>
+                            <div class="text-muted" style="font-size: 0.68rem;">Pending</div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
     <!-- Second Row: Operational Metrics -->
     <div class="row compact-row mb-3">
         <div class="col-6 col-xl-3 mb-2">

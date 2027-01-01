@@ -101,6 +101,115 @@ class Home extends BaseController
             }
         } catch (\Exception $e) {}
 
+        // 5a. Tracking Summary (Parcel Tracking, Doc Tracking, Custom Tracking)
+        $trackingSummary = [
+            'parcel' => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+            'doc'    => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+            'custom' => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+        ];
+        try {
+            // Parcel Tracking: Invoices (non-void, non-HAND in Person) + Quotations (Samples Sent to Customer)
+            if ($db->tableExists('invoices')) {
+                $invParcelWait = (int) $db->table('invoices')
+                    ->where('status !=', 'Void')
+                    ->groupStart()
+                        ->where('transport_name !=', 'HAND in Person')
+                        ->orWhere('transport_name IS NULL', null, false)
+                    ->groupEnd()
+                    ->groupStart()
+                        ->where('delivery_status', 'Pending')
+                        ->orWhere('delivery_status IS NULL', null, false)
+                        ->orWhere('delivery_status', '')
+                    ->groupEnd()
+                    ->countAllResults();
+
+                $invParcelTransit = (int) $db->table('invoices')
+                    ->where('status !=', 'Void')
+                    ->groupStart()
+                        ->where('transport_name !=', 'HAND in Person')
+                        ->orWhere('transport_name IS NULL', null, false)
+                    ->groupEnd()
+                    ->whereIn('delivery_status', ['Booked', 'In Transit'])
+                    ->countAllResults();
+
+                $trackingSummary['parcel']['waiting']    += $invParcelWait;
+                $trackingSummary['parcel']['in_transit'] += $invParcelTransit;
+
+                // Doc Tracking: Invoices with doc tracking pending or dispatched
+                $docWait = (int) $db->table('invoices')
+                    ->where('status !=', 'Void')
+                    ->groupStart()
+                        ->where('doc_tracking_number IS NOT NULL', null, false)
+                        ->where('doc_tracking_number !=', '')
+                        ->orWhere('doc_courier_name IS NOT NULL', null, false)
+                        ->where('doc_courier_name !=', '')
+                    ->groupEnd()
+                    ->groupStart()
+                        ->where('doc_status', 'Pending')
+                        ->orWhere('doc_status IS NULL', null, false)
+                        ->orWhere('doc_status', '')
+                    ->groupEnd()
+                    ->countAllResults();
+
+                $docTransit = (int) $db->table('invoices')
+                    ->where('status !=', 'Void')
+                    ->where('doc_status', 'Dispatched')
+                    ->countAllResults();
+
+                $trackingSummary['doc']['waiting']    = $docWait;
+                $trackingSummary['doc']['in_transit'] = $docTransit;
+                $trackingSummary['doc']['total']      = $docWait + $docTransit;
+            }
+
+            if ($db->tableExists('quotations') && $db->fieldExists('delivery_status', 'quotations')) {
+                $qParcelWait = (int) $db->table('quotations')
+                    ->where('status', 'Samples Sent to Customer')
+                    ->groupStart()
+                        ->where('transport_name !=', 'HAND in Person')
+                        ->orWhere('transport_name IS NULL', null, false)
+                    ->groupEnd()
+                    ->groupStart()
+                        ->where('delivery_status', 'Pending')
+                        ->orWhere('delivery_status IS NULL', null, false)
+                        ->orWhere('delivery_status', '')
+                    ->groupEnd()
+                    ->countAllResults();
+
+                $qParcelTransit = (int) $db->table('quotations')
+                    ->where('status', 'Samples Sent to Customer')
+                    ->groupStart()
+                        ->where('transport_name !=', 'HAND in Person')
+                        ->orWhere('transport_name IS NULL', null, false)
+                    ->groupEnd()
+                    ->whereIn('delivery_status', ['Booked', 'In Transit'])
+                    ->countAllResults();
+
+                $trackingSummary['parcel']['waiting']    += $qParcelWait;
+                $trackingSummary['parcel']['in_transit'] += $qParcelTransit;
+            }
+            $trackingSummary['parcel']['total'] = $trackingSummary['parcel']['waiting'] + $trackingSummary['parcel']['in_transit'];
+
+            // Custom Tracking
+            if ($db->tableExists('custom_trackings')) {
+                $custWait = (int) $db->table('custom_trackings')
+                    ->groupStart()
+                        ->where('status', 'Pending')
+                        ->orWhere('status IS NULL', null, false)
+                        ->orWhere('status', '')
+                    ->groupEnd()
+                    ->countAllResults();
+
+                $custTransit = (int) $db->table('custom_trackings')
+                    ->whereIn('status', ['Dispatched', 'In Transit', 'Out for Delivery'])
+                    ->countAllResults();
+
+                $trackingSummary['custom']['waiting']    = $custWait;
+                $trackingSummary['custom']['in_transit'] = $custTransit;
+                $trackingSummary['custom']['total']      = $custWait + $custTransit;
+            }
+        } catch (\Throwable $e) {}
+        $data['trackingSummary'] = $trackingSummary;
+
         // 5b. Production Metrics
         $data['totalWeavers'] = 0;
         $data['totalYarnStock'] = 0;

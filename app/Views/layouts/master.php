@@ -1902,6 +1902,210 @@
         });
     })();
     </script>
+
+    <!-- Global iOS/iPadOS Live Camera Modal (works around Chrome-on-iOS capture="environment" black viewfinder bug) -->
+    <div class="modal fade" id="erpGlobalCameraModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" style="z-index: 1085;">
+        <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+            <div class="modal-content bg-dark text-white border-0">
+                <div class="modal-header py-2 border-secondary">
+                    <h6 class="modal-title fw-bold mb-0"><i class="fas fa-camera text-success me-2"></i>Camera</h6>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-light py-0 px-2 d-none" id="erpGlobalCamFlipBtn" title="Switch Camera">
+                            <i class="fas fa-sync-alt me-1"></i>Flip
+                        </button>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+                <div class="modal-body p-2 text-center d-flex flex-column justify-content-center align-items-center" style="min-height: 280px;">
+                    <div id="erpGlobalCamStatus" class="text-white-50 small py-3">
+                        <i class="fas fa-spinner fa-spin me-1"></i> Starting camera...
+                    </div>
+                    <div id="erpGlobalCamError" class="alert alert-warning text-start small w-100 d-none mb-2"></div>
+                    <video id="erpGlobalCamVideo" autoplay muted playsinline webkit-playsinline class="w-100 rounded d-none" style="max-height: 62vh; background: #000; object-fit: cover;"></video>
+                    <canvas id="erpGlobalCamCanvas" class="d-none"></canvas>
+                </div>
+                <div class="modal-footer py-2 border-secondary justify-content-between flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-light" id="erpGlobalCamGalleryBtn">
+                        <i class="fas fa-images me-1"></i> Photo Library / Native Picker
+                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-sm btn-success fw-bold px-3 d-none" id="erpGlobalCamCaptureBtn">
+                            <i class="fas fa-camera me-1"></i> Capture Photo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <input type="file" id="erpGlobalCamPickerInput" accept="image/*" style="position:absolute;width:0.1px;height:0.1px;opacity:0;overflow:hidden;clip:rect(0,0,0,0);">
+
+    <script>
+    (function () {
+        if (!window.ERP_IS_IOS) return;
+
+        var modalEl = document.getElementById('erpGlobalCameraModal');
+        var videoEl = document.getElementById('erpGlobalCamVideo');
+        var canvasEl = document.getElementById('erpGlobalCamCanvas');
+        var statusEl = document.getElementById('erpGlobalCamStatus');
+        var errorEl = document.getElementById('erpGlobalCamError');
+        var captureBtn = document.getElementById('erpGlobalCamCaptureBtn');
+        var flipBtn = document.getElementById('erpGlobalCamFlipBtn');
+        var galleryBtn = document.getElementById('erpGlobalCamGalleryBtn');
+        var pickerInput = document.getElementById('erpGlobalCamPickerInput');
+
+        var activeStream = null;
+        var activeTargetInput = null;
+        var currentFacing = 'environment';
+
+        function stopStream() {
+            if (activeStream) {
+                try { activeStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+                activeStream = null;
+            }
+            if (videoEl) {
+                videoEl.srcObject = null;
+                videoEl.classList.add('d-none');
+            }
+        }
+
+        function deliverFileToTarget(file) {
+            var target = activeTargetInput;
+            if (!target || !file) return;
+            try {
+                var dt = new DataTransfer();
+                dt.items.add(file);
+                target.files = dt.files;
+            } catch (e) {}
+            stopStream();
+            var inst = bootstrap.Modal.getInstance(modalEl);
+            if (inst) inst.hide();
+            setTimeout(function () {
+                try { target.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+            }, 120);
+        }
+
+        function startCamera(facing) {
+            stopStream();
+            currentFacing = facing || 'environment';
+            if (errorEl) { errorEl.classList.add('d-none'); errorEl.innerHTML = ''; }
+            if (captureBtn) captureBtn.classList.add('d-none');
+            if (flipBtn) flipBtn.classList.add('d-none');
+            if (statusEl) {
+                statusEl.classList.remove('d-none');
+                statusEl.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Starting camera...';
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                if (statusEl) statusEl.classList.add('d-none');
+                if (errorEl) {
+                    errorEl.innerHTML = 'Live camera requires HTTPS. Tap <strong>Photo Library / Native Picker</strong> below to take or choose a photo.';
+                    errorEl.classList.remove('d-none');
+                }
+                return;
+            }
+
+            var constraints = { video: { facingMode: { ideal: currentFacing } }, audio: false };
+            navigator.mediaDevices.getUserMedia(constraints)
+                .catch(function () {
+                    return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                })
+                .then(function (stream) {
+                    activeStream = stream;
+                    videoEl.muted = true;
+                    videoEl.setAttribute('playsinline', '');
+                    videoEl.setAttribute('webkit-playsinline', '');
+                    videoEl.srcObject = stream;
+                    videoEl.classList.remove('d-none');
+                    if (statusEl) statusEl.classList.add('d-none');
+                    if (captureBtn) captureBtn.classList.remove('d-none');
+                    if (flipBtn) flipBtn.classList.remove('d-none');
+                    var playPromise = videoEl.play();
+                    if (playPromise && typeof playPromise.catch === 'function') {
+                        playPromise.catch(function () {});
+                    }
+                })
+                .catch(function (err) {
+                    if (statusEl) statusEl.classList.add('d-none');
+                    var browserName = /CriOS/i.test(navigator.userAgent || '') ? 'Chrome' : 'Safari';
+                    var reason = (err && err.name === 'NotAllowedError')
+                        ? 'Camera permission is turned off for <strong>' + browserName + '</strong>.'
+                        : 'Could not start live camera (' + ((err && err.name) || 'unavailable') + ').';
+                    if (errorEl) {
+                        errorEl.innerHTML = reason + '<br>On iPhone/iPad: open <strong>Settings &rarr; ' + browserName + ' &rarr; Camera</strong> and enable it, or tap <strong>Photo Library / Native Picker</strong> below (then choose <em>Take Photo</em>).';
+                        errorEl.classList.remove('d-none');
+                    }
+                });
+        }
+
+        if (modalEl) {
+            modalEl.addEventListener('shown.bs.modal', function () {
+                var backdrops = document.querySelectorAll('.modal-backdrop');
+                if (backdrops.length > 1) {
+                    backdrops[backdrops.length - 1].style.zIndex = '1080';
+                }
+            });
+            modalEl.addEventListener('hidden.bs.modal', function () {
+                stopStream();
+                if (document.querySelector('.modal.show')) {
+                    document.body.classList.add('modal-open');
+                }
+            });
+        }
+
+        if (flipBtn) {
+            flipBtn.addEventListener('click', function () {
+                startCamera(currentFacing === 'environment' ? 'user' : 'environment');
+            });
+        }
+
+        if (captureBtn) {
+            captureBtn.addEventListener('click', function () {
+                if (!videoEl || !canvasEl || !videoEl.videoWidth) return;
+                var maxDim = 1600;
+                var w = videoEl.videoWidth;
+                var h = videoEl.videoHeight;
+                if (w > maxDim || h > maxDim) {
+                    if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                    else { w = Math.round(w * maxDim / h); h = maxDim; }
+                }
+                canvasEl.width = w;
+                canvasEl.height = h;
+                canvasEl.getContext('2d').drawImage(videoEl, 0, 0, w, h);
+                canvasEl.toBlob(function (blob) {
+                    if (!blob) return;
+                    var file = new File([blob], 'photo_' + Date.now() + '.jpg', { type: 'image/jpeg' });
+                    deliverFileToTarget(file);
+                }, 'image/jpeg', 0.85);
+            });
+        }
+
+        if (galleryBtn && pickerInput) {
+            galleryBtn.addEventListener('click', function () {
+                pickerInput.value = '';
+                pickerInput.click();
+            });
+            pickerInput.addEventListener('change', function () {
+                if (this.files && this.files[0]) {
+                    deliverFileToTarget(this.files[0]);
+                }
+            });
+        }
+
+        // Intercept programmatic .click() on any <input type="file" capture="..."> on iOS/iPadOS
+        // so all camera buttons across the entire app use the working live camera modal + non-capture picker fallback.
+        var origInputClick = HTMLInputElement.prototype.click;
+        HTMLInputElement.prototype.click = function () {
+            if (this.type === 'file' && this.hasAttribute('capture') && this.id !== 'erpGlobalCamPickerInput' && modalEl) {
+                activeTargetInput = this;
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                startCamera('environment');
+                return;
+            }
+            return origInputClick.apply(this, arguments);
+        };
+    })();
+    </script>
 <?php if (session('lang') === 'ta'): ?>
     <script src="<?= base_url('assets/js/i18n-ta-map.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/i18n-ta-map.js') ?>"></script>
     <script src="<?= base_url('assets/js/i18n-ta.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/i18n-ta.js') ?>"></script>

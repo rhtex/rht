@@ -301,6 +301,7 @@ document.addEventListener('DOMContentLoaded', function() {
     window.loadOrderDetail = function(orderId) {
         if (!orderId) return;
         activeOrderId = orderId;
+        try { sessionStorage.setItem('erp_split_active_sales_orders', String(orderId)); } catch (e) {}
 
         document.querySelectorAll('.order-row').forEach(r => r.classList.remove('table-active', 'border-primary'));
         const activeRow = document.getElementById('order-row-' + orderId);
@@ -461,12 +462,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
     bindRowClicks(tbody);
 
-    // Auto-load first order on page load (desktop only)
+    // Auto-load previously selected (or first) order on page load (desktop only)
     const initialRows = document.querySelectorAll('.order-row');
     if (initialRows.length > 0) {
-        const firstId = initialRows[0].getAttribute('data-id');
+        let savedId = null;
+        try { savedId = sessionStorage.getItem('erp_split_active_sales_orders'); } catch (e) {}
+        const savedRow = savedId ? document.getElementById('order-row-' + savedId) : null;
+        const targetId = savedRow ? savedId : initialRows[0].getAttribute('data-id');
         if (window.innerWidth >= 1200 && isSplitOn) {
-            loadOrderDetail(firstId);
+            loadOrderDetail(targetId);
+            if (savedRow) savedRow.scrollIntoView({ block: 'nearest' });
         }
     } else {
         container.innerHTML = '<div class="text-center py-5 text-muted">No sales orders found.</div>';

@@ -353,6 +353,7 @@ document.addEventListener('DOMContentLoaded', function() {
     window.loadBillDetail = function(billId) {
         if (!billId) return;
         activeBillId = billId;
+        try { sessionStorage.setItem('erp_split_active_bills', String(billId)); } catch (e) {}
 
         document.querySelectorAll('.bill-row').forEach(r => r.classList.remove('table-active', 'border-primary'));
         const activeRow = document.getElementById('bill-row-' + billId);
@@ -513,12 +514,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
     bindRowClicks(tbody);
 
-    // Auto-load first bill on page load (desktop only)
+    // Auto-load previously selected (or first) bill on page load (desktop only)
     const initialRows = document.querySelectorAll('.bill-row');
     if (initialRows.length > 0) {
-        const firstId = initialRows[0].getAttribute('data-id');
+        let savedId = null;
+        try { savedId = sessionStorage.getItem('erp_split_active_bills'); } catch (e) {}
+        const savedRow = savedId ? document.getElementById('bill-row-' + savedId) : null;
+        const targetId = savedRow ? savedId : initialRows[0].getAttribute('data-id');
         if (window.innerWidth >= 1200 && isSplitOn) {
-            loadBillDetail(firstId);
+            loadBillDetail(targetId);
+            if (savedRow) savedRow.scrollIntoView({ block: 'nearest' });
         }
     } else {
         container.innerHTML = '<div class="text-center py-5 text-muted">No purchase bills found.</div>';

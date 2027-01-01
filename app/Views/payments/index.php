@@ -338,6 +338,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function loadPaymentDetail(id) {
         if (!id || !container) return;
         activeId = id;
+        try { sessionStorage.setItem('erp_split_active_payments', String(id)); } catch (e) {}
         document.querySelectorAll('.payment-row').forEach(r => {
             r.classList.toggle('table-active', r.getAttribute('data-id') === String(id));
         });
@@ -379,8 +380,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
     applyModeUI();
     if (isSplitOn) {
-        const firstRow = document.querySelector('.payment-row');
-        if (firstRow) loadPaymentDetail(firstRow.getAttribute('data-id'));
+        let savedId = null;
+        try { savedId = sessionStorage.getItem('erp_split_active_payments'); } catch (e) {}
+        const savedRow = savedId ? document.querySelector('.payment-row[data-id="' + savedId + '"]') : null;
+        const firstRow = savedRow || document.querySelector('.payment-row');
+        if (firstRow) {
+            loadPaymentDetail(firstRow.getAttribute('data-id'));
+            if (savedRow) savedRow.scrollIntoView({ block: 'nearest' });
+        }
     }
 });
 </script>

@@ -347,6 +347,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function loadInvoiceDetail(invoiceId) {
         if (!invoiceId) return;
         activeInvoiceId = invoiceId;
+        try { sessionStorage.setItem('erp_split_active_invoices', String(invoiceId)); } catch (e) {}
 
         // Update active row highlighting
         document.querySelectorAll('.invoice-row').forEach(r => r.classList.remove('table-active', 'border-primary'));
@@ -519,12 +520,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
     bindRowClicks(tbody);
 
-    // Auto-load first invoice on page load by default (desktop only)
+    // Auto-load previously selected (or first) invoice on page load by default (desktop only)
     const initialRows = document.querySelectorAll('.invoice-row');
     if (initialRows.length > 0) {
-        const firstId = initialRows[0].getAttribute('data-id');
+        let savedId = null;
+        try { savedId = sessionStorage.getItem('erp_split_active_invoices'); } catch (e) {}
+        const savedRow = savedId ? document.getElementById('inv-row-' + savedId) : null;
+        const targetId = savedRow ? savedId : initialRows[0].getAttribute('data-id');
         if (window.innerWidth >= 1200 && isSplitOn) {
-            loadInvoiceDetail(firstId);
+            loadInvoiceDetail(targetId);
+            if (savedRow) savedRow.scrollIntoView({ block: 'nearest' });
         }
     } else {
         container.innerHTML = '<div class="text-center py-5 text-muted">No invoices found.</div>';

@@ -307,6 +307,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function loadCreditDetail(id) {
         if (!id) return;
         activeCreditId = id;
+        try { sessionStorage.setItem('erp_split_active_vendor_credits', String(id)); } catch (e) {}
         document.querySelectorAll('.credit-row').forEach(r => r.classList.remove('table-active', 'border-primary'));
         const activeRow = document.getElementById('credit-row-' + id);
         if (activeRow) activeRow.classList.add('table-active', 'border-primary');
@@ -350,10 +351,14 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     bindRowClicks();
 
-    // Select first row by default in Split View
-    const firstRow = document.querySelector('.credit-row');
+    // Select previously selected (or first) row by default in Split View
+    let savedCreditId = null;
+    try { savedCreditId = sessionStorage.getItem('erp_split_active_vendor_credits'); } catch (e) {}
+    const savedCreditRow = savedCreditId ? document.getElementById('credit-row-' + savedCreditId) : null;
+    const firstRow = savedCreditRow || document.querySelector('.credit-row');
     if (firstRow && window.innerWidth >= 1200 && isSplitOn) {
         loadCreditDetail(firstRow.getAttribute('data-id'));
+        if (savedCreditRow) savedCreditRow.scrollIntoView({ block: 'nearest' });
     }
 
     // Infinite scroll

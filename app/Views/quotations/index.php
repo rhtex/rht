@@ -352,6 +352,7 @@ document.addEventListener('DOMContentLoaded', function() {
     window.loadQuotationDetail = function(quotationId) {
         if (!quotationId) return;
         activeQuotationId = quotationId;
+        try { sessionStorage.setItem('erp_split_active_quotations', String(quotationId)); } catch (e) {}
 
         document.querySelectorAll('.quotation-row').forEach(r => r.classList.remove('table-active', 'border-primary'));
         const activeRow = document.getElementById('quotation-row-' + quotationId);
@@ -512,12 +513,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
     bindRowClicks(tbody);
 
-    // Auto-load first quotation on page load (desktop only)
+    // Auto-load previously selected (or first) quotation on page load (desktop only)
     const initialRows = document.querySelectorAll('.quotation-row');
     if (initialRows.length > 0) {
-        const firstId = initialRows[0].getAttribute('data-id');
+        let savedId = null;
+        try { savedId = sessionStorage.getItem('erp_split_active_quotations'); } catch (e) {}
+        const savedRow = savedId ? document.getElementById('quotation-row-' + savedId) : null;
+        const targetId = savedRow ? savedId : initialRows[0].getAttribute('data-id');
         if (window.innerWidth >= 1200 && isSplitOn) {
-            loadQuotationDetail(firstId);
+            loadQuotationDetail(targetId);
+            if (savedRow) savedRow.scrollIntoView({ block: 'nearest' });
         }
     } else {
         container.innerHTML = '<div class="text-center py-5 text-muted">No quotations found.</div>';

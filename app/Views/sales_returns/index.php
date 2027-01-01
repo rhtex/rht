@@ -278,6 +278,7 @@ document.addEventListener('DOMContentLoaded', function() {
     window.loadReturnDetail = function(returnId) {
         if (!returnId) return;
         activeReturnId = returnId;
+        try { sessionStorage.setItem('erp_split_active_sales_returns', String(returnId)); } catch (e) {}
 
         document.querySelectorAll('.return-row').forEach(r => r.classList.remove('table-active', 'border-primary'));
         const activeRow = document.getElementById('return-row-' + returnId);
@@ -438,12 +439,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
     bindRowClicks(tbody);
 
-    // Auto-load first return on page load (desktop only)
+    // Auto-load previously selected (or first) return on page load (desktop only)
     const initialRows = document.querySelectorAll('.return-row');
     if (initialRows.length > 0) {
-        const firstId = initialRows[0].getAttribute('data-id');
+        let savedId = null;
+        try { savedId = sessionStorage.getItem('erp_split_active_sales_returns'); } catch (e) {}
+        const savedRow = savedId ? document.getElementById('return-row-' + savedId) : null;
+        const targetId = savedRow ? savedId : initialRows[0].getAttribute('data-id');
         if (window.innerWidth >= 1200 && isSplitOn) {
-            loadReturnDetail(firstId);
+            loadReturnDetail(targetId);
+            if (savedRow) savedRow.scrollIntoView({ block: 'nearest' });
         }
     } else {
         container.innerHTML = '<div class="text-center py-5 text-muted">No sales returns found.</div>';

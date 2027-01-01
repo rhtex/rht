@@ -105,16 +105,15 @@
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.min.js" crossorigin="anonymous"></script>
     <script>
-        // Prevent AdminLTE 4 PushMenu from auto-toggling/collapsing/re-opening the mobile/tablet sidebar
-        // when vertical scrolling hides/shows the browser address bar (height-only resize).
+        // Prevent AdminLTE 4 PushMenu from auto-expanding or auto-collapsing the sidebar
+        // on mobile/iPad/tablet (any width, portrait or landscape) when vertical scrolling
+        // hides/shows the browser address bar (height-only resize where innerWidth is unchanged).
         (function () {
             let lastViewportWidth = window.innerWidth;
             window.addEventListener('resize', function (e) {
                 const currentWidth = window.innerWidth;
                 if (currentWidth === lastViewportWidth) {
-                    if (currentWidth <= 992) {
-                        e.stopImmediatePropagation();
-                    }
+                    e.stopImmediatePropagation();
                     return;
                 }
                 lastViewportWidth = currentWidth;

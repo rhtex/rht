@@ -202,8 +202,9 @@ foreach ($invoiceTransportNotifications as $it) {
                                     $missingParts = [];
                                     if (empty($bt['transport_type'])) $missingParts[] = 'Transport Type';
                                     if (empty($bt['transport_name'])) $missingParts[] = 'Transport Name';
-                                    if ((float) ($bt['transport_cost'] ?? 0) <= 0) $missingParts[] = 'Transport Cost';
-                                    if (empty($bt['transport_lr_image'])) $missingParts[] = 'LR Image';
+                                    if (($bt['transport_paid_type'] ?? '') !== 'Paid (Vendor Paid)' && (float) ($bt['transport_cost'] ?? 0) <= 0 && empty($bt['transport_lr_image'])) {
+                                        $missingParts[] = 'Transport Cost / LR Image';
+                                    }
                                 ?>
                                 <div class="list-group-item notif-item <?= $btOverdue ? 'notif-overdue' : '' ?>"
                                      data-cat="bill_transport"

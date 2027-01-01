@@ -67,10 +67,10 @@ class AllTrackingController extends BaseController
         ];
 
         foreach ($rows as $r) {
-            $s = strtolower((string) ($r['status'] ?? 'pending'));
-            if (str_contains($s, 'deliver') || str_contains($s, 'receiv')) {
+            $s = strtolower(trim((string) ($r['status'] ?? 'pending')));
+            if ($s === 'delivered' || str_contains($s, 'receiv')) {
                 $stats['delivered']++;
-            } elseif (str_contains($s, 'transit') || str_contains($s, 'dispatch') || str_contains($s, 'book') || str_contains($s, 'ship')) {
+            } elseif (str_contains($s, 'out for delivery') || str_contains($s, 'transit') || str_contains($s, 'dispatch') || str_contains($s, 'book') || str_contains($s, 'ship')) {
                 $stats['in_transit']++;
             } else {
                 $stats['pending']++;
@@ -96,10 +96,10 @@ class AllTrackingController extends BaseController
         $to     = $filters['to_date'] ?? '';
 
         return array_values(array_filter($rows, static function ($r) use ($search, $status, $from, $to) {
-            $rowStatus = strtolower((string) ($r['status'] ?? ''));
+            $rowStatus = strtolower(trim((string) ($r['status'] ?? '')));
             if ($status === '') {
-                // Hide Delivered / Received by default
-                if (str_contains($rowStatus, 'deliver') || str_contains($rowStatus, 'receiv')) {
+                // Hide Delivered / Received by default (keep "Out for Delivery" visible as active/in-transit)
+                if ($rowStatus === 'delivered' || str_contains($rowStatus, 'receiv')) {
                     return false;
                 }
             } elseif ($status !== 'all' && $rowStatus !== $status) {

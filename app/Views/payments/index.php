@@ -118,7 +118,7 @@
 <!-- Split View / Full View Workspace -->
 <div class="row g-3 align-items-start" id="paymentSplitRow">
     <!-- Payments List Column -->
-    <div class="col-12 col-lg-5" id="paymentListCol">
+    <div class="col-12 col-xl-5" id="paymentListCol">
         <div class="card card-outline card-secondary shadow-sm">
             <div class="card-body p-0">
                 <!-- Mobile List -->
@@ -269,7 +269,7 @@
     </div>
 
     <!-- Split View Right Detail Pane -->
-    <div class="col-12 col-lg-7 d-none d-lg-block" id="paymentDetailCol">
+    <div class="col-12 col-xl-7 d-none d-xl-block" id="paymentDetailCol">
         <div id="paymentDetailContainer">
             <div class="card shadow-sm border-0">
                 <div class="card-body text-center py-5 text-muted">
@@ -303,17 +303,17 @@ document.addEventListener('DOMContentLoaded', function() {
     const splitIcon = document.getElementById('paymentSplitIcon');
     const scrollBox = document.getElementById('paymentListScrollContainer');
 
-    let isSplitOn = window.innerWidth >= 992;
+    let isSplitOn = window.innerWidth >= 1200;
     let activeId  = null;
 
     function applyModeUI() {
         const fullCols  = document.querySelectorAll('.pay-col-full-only');
         const splitMeta = document.querySelectorAll('.pay-split-only');
         const tbl       = document.getElementById('paymentsMasterTable');
-        if (isSplitOn && window.innerWidth >= 992) {
-            listCol.className = 'col-12 col-lg-5';
+        if (isSplitOn && window.innerWidth >= 1200) {
+            listCol.className = 'col-12 col-xl-5';
             detailCol.classList.remove('d-none');
-            detailCol.classList.add('d-lg-block');
+            detailCol.classList.add('d-xl-block');
             if (scrollBox) scrollBox.style.maxHeight = '70vh';
             if (tbl) tbl.style.tableLayout = 'fixed';
             fullCols.forEach(el => el.classList.add('d-none'));
@@ -324,7 +324,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             listCol.className = 'col-12';
             detailCol.classList.add('d-none');
-            detailCol.classList.remove('d-lg-block');
+            detailCol.classList.remove('d-xl-block');
             if (scrollBox) scrollBox.style.maxHeight = '';
             if (tbl) tbl.style.tableLayout = 'auto';
             fullCols.forEach(el => el.classList.remove('d-none'));
@@ -355,7 +355,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.payment-row').forEach(row => {
         row.addEventListener('click', function(e) {
             const id = this.getAttribute('data-id');
-            if (isSplitOn && window.innerWidth >= 992) {
+            if (isSplitOn && window.innerWidth >= 1200) {
                 e.preventDefault();
                 loadPaymentDetail(id);
             } else {

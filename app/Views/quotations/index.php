@@ -137,7 +137,7 @@
 <!-- Split View Workspace Layout -->
 <div class="row g-3 align-items-start" id="quotationSplitRow">
     <!-- Center Quotations List Column -->
-    <div class="col-12 col-lg-5 col-xl-5 transition-col" id="quotationListCol">
+    <div class="col-12 col-xl-5 transition-col" id="quotationListCol">
         <div class="card card-outline card-secondary shadow-sm mb-3" id="quotationListCard">
             <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center" id="quotationListCardHeader">
                 <h3 class="card-title fw-bold text-dark m-0"><i class="fas fa-list text-primary me-2"></i>Quotations List</h3>
@@ -284,7 +284,7 @@
     </div>
 
     <!-- Right Side Quotation View Column (hidden on mobile) -->
-    <div class="col-lg-7 col-xl-7 transition-col d-none d-lg-block" id="quotationDetailCol">
+    <div class="col-xl-7 transition-col d-none d-xl-block" id="quotationDetailCol">
         <div class="card card-outline card-info shadow-sm mb-3" id="quotationDetailCard">
             <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center" id="quotationDetailCardHeader">
                 <h5 class="card-title fw-bold text-dark m-0" id="detailPaneTitle">
@@ -341,7 +341,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const spinner = document.getElementById('infiniteScrollSpinner');
     const countBadge = document.getElementById('loadedQuotationsCount');
 
-    const isMobile = window.innerWidth < 992;
+    const isMobile = window.innerWidth < 1200;
     let isSplitOn = !isMobile;
     let activeQuotationId = null;
     let currentOffset = document.querySelectorAll('.quotation-row').length;
@@ -441,7 +441,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Synchronize heights:
     // Expands when detail is taller, shrinks back to natural height (minimum 20 rows)
     function syncPaneHeights() {
-        if (!isSplitOn || window.innerWidth < 992) {
+        if (!isSplitOn || window.innerWidth < 1200) {
             if (scrollContainer) {
                 scrollContainer.style.height = '';
                 scrollContainer.style.maxHeight = '';
@@ -501,7 +501,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     return;
                 }
                 const id = this.getAttribute('data-id');
-                if (window.innerWidth < 992 || !isSplitOn) {
+                if (window.innerWidth < 1200 || !isSplitOn) {
                     window.location.href = '<?= site_url('quotations/view/') ?>' + id + '?mode=single';
                 } else {
                     loadQuotationDetail(id);
@@ -516,7 +516,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const initialRows = document.querySelectorAll('.quotation-row');
     if (initialRows.length > 0) {
         const firstId = initialRows[0].getAttribute('data-id');
-        if (window.innerWidth >= 992 && isSplitOn) {
+        if (window.innerWidth >= 1200 && isSplitOn) {
             loadQuotationDetail(firstId);
         }
     } else {
@@ -630,7 +630,7 @@ document.addEventListener('DOMContentLoaded', function() {
         splitBtn.addEventListener('click', function() {
             isSplitOn = !isSplitOn;
             if (isSplitOn) {
-                listCol.className = 'col-12 col-lg-5 col-xl-5 transition-col';
+                listCol.className = 'col-12 col-xl-5 transition-col';
                 detailCol.classList.remove('d-none');
                 detailCol.style.display = 'block';
                 splitText.textContent = 'Full View';

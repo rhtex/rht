@@ -133,7 +133,7 @@
 <!-- Split View Workspace Layout -->
 <div class="row g-3 align-items-start" id="creditSplitRow">
     <!-- Center List Column -->
-    <div class="col-12 col-lg-5 col-xl-5 transition-col" id="creditListCol">
+    <div class="col-12 col-xl-5 transition-col" id="creditListCol">
         <div class="card card-outline card-secondary shadow-sm mb-3" id="creditListCard">
             <div class="card-header text-white py-2 d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%) !important;">
                 <h3 class="card-title fw-bold text-white m-0"><i class="fas fa-list me-2"></i>Credits List</h3>
@@ -221,7 +221,7 @@
     </div>
 
     <!-- Right Side Detail Column -->
-    <div class="col-12 col-lg-7 col-xl-7 transition-col" id="creditDetailCol">
+    <div class="col-12 col-xl-7 transition-col" id="creditDetailCol">
         <div id="creditDetailContainer">
             <div class="card card-outline card-secondary shadow-sm text-center py-5 text-muted">
                 <i class="fas fa-mouse-pointer fa-3x text-muted mb-3 d-block opacity-50"></i>
@@ -237,7 +237,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     let activeCreditId = null;
-    const isMobile = window.innerWidth < 992;
+    const isMobile = window.innerWidth < 1200;
     let isSplitOn = !isMobile;
     let currentOffset = <?= count($credits) ?>;
     let hasMoreRows = <?= count($credits) >= 50 ? 'true' : 'false' ?>;
@@ -255,14 +255,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function applySplitState() {
         if (!listCol || !detailCol) return;
-        if (window.innerWidth < 992) {
+        if (window.innerWidth < 1200) {
             listCol.className = 'col-12 transition-col';
             detailCol.classList.add('d-none');
             return;
         }
         if (isSplitOn) {
-            listCol.className = 'col-12 col-lg-5 col-xl-5 transition-col';
-            detailCol.className = 'col-12 col-lg-7 col-xl-7 transition-col';
+            listCol.className = 'col-12 col-xl-5 transition-col';
+            detailCol.className = 'col-12 col-xl-7 transition-col';
             if (splitToggleIcon) splitToggleIcon.className = 'fas fa-expand me-1';
             if (splitToggleText) splitToggleText.textContent = 'Full View';
         } else {
@@ -288,7 +288,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function syncPaneHeights() {
         if (!scrollContainer) return;
-        if (!isSplitOn || window.innerWidth < 992) {
+        if (!isSplitOn || window.innerWidth < 1200) {
             scrollContainer.style.height = '';
             scrollContainer.style.maxHeight = '';
             return;
@@ -340,7 +340,7 @@ document.addEventListener('DOMContentLoaded', function() {
             row.setAttribute('data-bound', '1');
             row.addEventListener('click', function() {
                 const id = this.getAttribute('data-id');
-                if (window.innerWidth < 992 || !isSplitOn) {
+                if (window.innerWidth < 1200 || !isSplitOn) {
                     window.location.href = '<?= site_url('vendor_credits/view/') ?>' + id + '?mode=single';
                 } else {
                     loadCreditDetail(id);
@@ -352,7 +352,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Select first row by default in Split View
     const firstRow = document.querySelector('.credit-row');
-    if (firstRow && window.innerWidth >= 992 && isSplitOn) {
+    if (firstRow && window.innerWidth >= 1200 && isSplitOn) {
         loadCreditDetail(firstRow.getAttribute('data-id'));
     }
 

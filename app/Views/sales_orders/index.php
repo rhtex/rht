@@ -121,7 +121,7 @@
 <!-- Split View Workspace Layout -->
 <div class="row g-3 align-items-start" id="orderSplitRow">
     <!-- Center Orders List Column -->
-    <div class="col-12 col-lg-5 col-xl-5 transition-col" id="orderListCol">
+    <div class="col-12 col-xl-5 transition-col" id="orderListCol">
         <div class="card card-outline card-secondary shadow-sm mb-3" id="orderListCard">
             <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center" id="orderListCardHeader">
                 <h3 class="card-title fw-bold text-dark m-0"><i class="fas fa-list text-primary me-2"></i>Orders List</h3>
@@ -233,7 +233,7 @@
     </div>
 
     <!-- Right Side Order View Column (hidden on mobile) -->
-    <div class="col-lg-7 col-xl-7 transition-col d-none d-lg-block" id="orderDetailCol">
+    <div class="col-xl-7 transition-col d-none d-xl-block" id="orderDetailCol">
         <div class="card card-outline card-info shadow-sm mb-3" id="orderDetailCard">
             <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center" id="orderDetailCardHeader">
                 <h5 class="card-title fw-bold text-dark m-0" id="detailPaneTitle">
@@ -290,7 +290,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const spinner = document.getElementById('infiniteScrollSpinner');
     const countBadge = document.getElementById('loadedOrdersCount');
 
-    const isMobile = window.innerWidth < 992;
+    const isMobile = window.innerWidth < 1200;
     let isSplitOn = !isMobile;
     let activeOrderId = null;
     let currentOffset = document.querySelectorAll('.order-row').length;
@@ -390,7 +390,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Synchronize heights:
     // Expands when detail is taller, shrinks back to natural height (minimum 20 rows)
     function syncPaneHeights() {
-        if (!isSplitOn || window.innerWidth < 992) {
+        if (!isSplitOn || window.innerWidth < 1200) {
             if (scrollContainer) {
                 scrollContainer.style.height = '';
                 scrollContainer.style.maxHeight = '';
@@ -450,7 +450,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     return;
                 }
                 const id = this.getAttribute('data-id');
-                if (window.innerWidth < 992 || !isSplitOn) {
+                if (window.innerWidth < 1200 || !isSplitOn) {
                     window.location.href = '<?= site_url('sales_orders/view/') ?>' + id + '?mode=single';
                 } else {
                     loadOrderDetail(id);
@@ -465,7 +465,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const initialRows = document.querySelectorAll('.order-row');
     if (initialRows.length > 0) {
         const firstId = initialRows[0].getAttribute('data-id');
-        if (window.innerWidth >= 992 && isSplitOn) {
+        if (window.innerWidth >= 1200 && isSplitOn) {
             loadOrderDetail(firstId);
         }
     } else {
@@ -575,7 +575,7 @@ document.addEventListener('DOMContentLoaded', function() {
         splitBtn.addEventListener('click', function() {
             isSplitOn = !isSplitOn;
             if (isSplitOn) {
-                listCol.className = 'col-12 col-lg-5 col-xl-5 transition-col';
+                listCol.className = 'col-12 col-xl-5 transition-col';
                 detailCol.classList.remove('d-none');
                 detailCol.style.display = 'block';
                 splitText.textContent = 'Full View';

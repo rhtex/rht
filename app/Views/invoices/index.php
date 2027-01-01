@@ -135,7 +135,7 @@
 <!-- Split View Workspace Layout -->
 <div class="row g-3 align-items-start" id="invoiceSplitRow">
     <!-- Center Invoices List Column -->
-    <div class="col-12 col-lg-5 col-xl-5 transition-col" id="invoiceListCol">
+    <div class="col-12 col-xl-5 transition-col" id="invoiceListCol">
         <div class="card card-outline card-secondary shadow-sm mb-3" id="invoiceListCard">
             <div class="card-header text-white py-2 d-flex justify-content-between align-items-center" id="invoiceListCardHeader" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%) !important;">
                 <h3 class="card-title fw-bold text-white m-0"><i class="fas fa-list me-2"></i>Invoice List</h3>
@@ -276,7 +276,7 @@
     </div>
 
     <!-- Right Side Invoice View Column (No scrollbar, full content flows naturally; hidden on mobile) -->
-    <div class="col-lg-7 col-xl-7 transition-col d-none d-lg-block" id="invoiceDetailCol">
+    <div class="col-xl-7 transition-col d-none d-xl-block" id="invoiceDetailCol">
         <div class="card card-outline card-primary shadow-sm mb-3" id="invoiceDetailCard">
             <div class="card-header text-white py-2 d-flex justify-content-between align-items-center" id="invoiceDetailCardHeader" style="background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%) !important;">
                 <h5 class="card-title fw-bold text-white m-0" id="detailPaneTitle">
@@ -334,7 +334,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const countBadge = document.getElementById('loadedInvoicesCount');
 
     // Default is split view: ON for desktop (lg+), OFF for mobile
-    const isMobile = window.innerWidth < 992;
+    const isMobile = window.innerWidth < 1200;
     let isSplitOn = !isMobile;
     let activeInvoiceId = null;
 
@@ -444,7 +444,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // 3. When an invoice with more items is selected, list height expands to match details.
     // 4. When an invoice with fewer items is selected, list height decreases back to match details or minimum 20 rows.
     function syncPaneHeights() {
-        if (!isSplitOn || window.innerWidth < 992) {
+        if (!isSplitOn || window.innerWidth < 1200) {
             if (scrollContainer) {
                 scrollContainer.style.height = '';
                 scrollContainer.style.maxHeight = '';
@@ -508,7 +508,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
                 const id = this.getAttribute('data-id');
                 // On mobile devices (<992px), open invoice directly in the same tab
-                if (window.innerWidth < 992 || !isSplitOn) {
+                if (window.innerWidth < 1200 || !isSplitOn) {
                     window.location.href = '<?= site_url('invoices/view/') ?>' + id + '?mode=single';
                 } else {
                     loadInvoiceDetail(id);
@@ -523,7 +523,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const initialRows = document.querySelectorAll('.invoice-row');
     if (initialRows.length > 0) {
         const firstId = initialRows[0].getAttribute('data-id');
-        if (window.innerWidth >= 992 && isSplitOn) {
+        if (window.innerWidth >= 1200 && isSplitOn) {
             loadInvoiceDetail(firstId);
         }
     } else {
@@ -644,7 +644,7 @@ document.addEventListener('DOMContentLoaded', function() {
             isSplitOn = !isSplitOn;
             if (isSplitOn) {
                 // Switch to Split View
-                listCol.className = 'col-12 col-lg-5 col-xl-5 transition-col d-flex flex-column';
+                listCol.className = 'col-12 col-xl-5 transition-col d-flex flex-column';
                 detailCol.classList.remove('d-none');
                 detailCol.style.display = 'flex';
                 splitText.textContent = 'Full View';

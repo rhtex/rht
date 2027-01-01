@@ -107,7 +107,7 @@
 <!-- Split View Workspace Layout -->
 <div class="row g-3 align-items-start" id="returnSplitRow">
     <!-- Center Returns List Column -->
-    <div class="col-12 col-lg-5 col-xl-5 transition-col" id="returnListCol">
+    <div class="col-12 col-xl-5 transition-col" id="returnListCol">
         <div class="card card-outline card-secondary shadow-sm mb-3" id="returnListCard">
             <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center" id="returnListCardHeader">
                 <h3 class="card-title fw-bold text-dark m-0"><i class="fas fa-list text-primary me-2"></i>Returns List</h3>
@@ -210,7 +210,7 @@
     </div>
 
     <!-- Right Side Return View Column (hidden on mobile) -->
-    <div class="col-lg-7 col-xl-7 transition-col d-none d-lg-block" id="returnDetailCol">
+    <div class="col-xl-7 transition-col d-none d-xl-block" id="returnDetailCol">
         <div class="card card-outline card-info shadow-sm mb-3" id="returnDetailCard">
             <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center" id="returnDetailCardHeader">
                 <h5 class="card-title fw-bold text-dark m-0" id="detailPaneTitle">
@@ -267,7 +267,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const spinner = document.getElementById('infiniteScrollSpinner');
     const countBadge = document.getElementById('loadedReturnsCount');
 
-    const isMobile = window.innerWidth < 992;
+    const isMobile = window.innerWidth < 1200;
     let isSplitOn = !isMobile;
     let activeReturnId = null;
     let currentOffset = document.querySelectorAll('.return-row').length;
@@ -367,7 +367,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Synchronize heights:
     // Expands when detail is taller, shrinks back to natural height (minimum 20 rows)
     function syncPaneHeights() {
-        if (!isSplitOn || window.innerWidth < 992) {
+        if (!isSplitOn || window.innerWidth < 1200) {
             if (scrollContainer) {
                 scrollContainer.style.height = '';
                 scrollContainer.style.maxHeight = '';
@@ -427,7 +427,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     return;
                 }
                 const id = this.getAttribute('data-id');
-                if (window.innerWidth < 992 || !isSplitOn) {
+                if (window.innerWidth < 1200 || !isSplitOn) {
                     window.location.href = '<?= site_url('sales_returns/view/') ?>' + id + '?mode=single';
                 } else {
                     loadReturnDetail(id);
@@ -442,7 +442,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const initialRows = document.querySelectorAll('.return-row');
     if (initialRows.length > 0) {
         const firstId = initialRows[0].getAttribute('data-id');
-        if (window.innerWidth >= 992 && isSplitOn) {
+        if (window.innerWidth >= 1200 && isSplitOn) {
             loadReturnDetail(firstId);
         }
     } else {
@@ -552,7 +552,7 @@ document.addEventListener('DOMContentLoaded', function() {
         splitBtn.addEventListener('click', function() {
             isSplitOn = !isSplitOn;
             if (isSplitOn) {
-                listCol.className = 'col-12 col-lg-5 col-xl-5 transition-col';
+                listCol.className = 'col-12 col-xl-5 transition-col';
                 detailCol.classList.remove('d-none');
                 detailCol.style.display = 'block';
                 splitText.textContent = 'Full View';

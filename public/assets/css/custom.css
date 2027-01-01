@@ -995,18 +995,26 @@ body.is-ios-device .bill-tr-lr-cam {
         flex-wrap: wrap !important;
     }
 
-    /* Hide redundant split/full view toggle button on mobile */
+    /* Hide redundant split/full view toggle button on mobile/tablet */
+    #btnToggleSplit {
+        display: none !important;
+    }
+}
+
+/* Split-View Responsive Breakpoint (< 1200px: Mobile & iPad Portrait/Landscape) */
+@media (max-width: 1199.98px) {
     #btnToggleSplit {
         display: none !important;
     }
 
-    /* Hide 3rd preview panes across all split views on mobile */
+    /* Hide preview panes below 1200px so mobile & iPad landscape never cram/overflow split view */
     #invoiceDetailCol,
     #billDetailCol,
     #quotationDetailCol,
     #orderDetailCol,
     #returnDetailCol,
-    #creditDetailCol {
+    #creditDetailCol,
+    #paymentDetailCol {
         display: none !important;
     }
 
@@ -1016,22 +1024,84 @@ body.is-ios-device .bill-tr-lr-cam {
     #creditListCol,
     #quotationListCol,
     #orderListCol,
-    #returnListCol {
+    #returnListCol,
+    #paymentListCol {
         width: 100% !important;
         max-width: 100% !important;
         flex: 0 0 100% !important;
     }
 
-    /* Release fixed heights on mobile so list scrolls naturally with document */
+    /* Release fixed heights below 1200px so list scrolls naturally with document */
     #invoiceListScrollContainer,
     #billListScrollContainer,
     #quotationListScrollContainer,
     #orderListScrollContainer,
-    #returnListScrollContainer {
+    #returnListScrollContainer,
+    #creditListScrollContainer,
+    #paymentListScrollContainer {
         height: auto !important;
         max-height: none !important;
         overflow-y: visible !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
     }
+}
+
+/* Split-View Anti-Overflow Containment (>= 1200px: iPad Pro 12.9" Landscape & Desktop) */
+#invoiceListCol,
+#billListCol,
+#creditListCol,
+#quotationListCol,
+#orderListCol,
+#returnListCol,
+#paymentListCol,
+#invoiceDetailCol,
+#billDetailCol,
+#quotationDetailCol,
+#orderDetailCol,
+#returnDetailCol,
+#creditDetailCol,
+#paymentDetailCol {
+    min-width: 0 !important;
+}
+
+#invoiceListScrollContainer,
+#billListScrollContainer,
+#quotationListScrollContainer,
+#orderListScrollContainer,
+#returnListScrollContainer,
+#creditListScrollContainer,
+#paymentListScrollContainer {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+:is(#invoiceDetailCol, #billDetailCol, #quotationDetailCol, #orderDetailCol, #returnDetailCol, #creditDetailCol, #paymentDetailCol) {
+    overflow-x: hidden !important;
+}
+
+:is(#invoiceDetailCol, #billDetailCol, #quotationDetailCol, #orderDetailCol, #returnDetailCol, #creditDetailCol, #paymentDetailCol) :is(.card, .card-body, .row > [class*="col-"]) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+}
+
+:is(#invoiceDetailCol, #billDetailCol, #quotationDetailCol, #orderDetailCol, #returnDetailCol, #creditDetailCol, #paymentDetailCol) .table-responsive {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+}
+
+:is(#invoiceDetailCol, #billDetailCol, #quotationDetailCol, #orderDetailCol, #returnDetailCol, #creditDetailCol, #paymentDetailCol) :is(.card-header, .border-bottom) {
+    flex-wrap: wrap !important;
+}
+
+:is(#invoiceDetailCol, #billDetailCol, #quotationDetailCol, #orderDetailCol, #returnDetailCol, #creditDetailCol, #paymentDetailCol) td,
+:is(#invoiceDetailCol, #billDetailCol, #quotationDetailCol, #orderDetailCol, #returnDetailCol, #creditDetailCol, #paymentDetailCol) th {
+    word-break: normal;
+    overflow-wrap: break-word;
+}
+
+@media (max-width: 991.98px) {
 }
 
 /* 2. Responsive Summary Stat Cards Grid & Global Mobile/Tablet Value Wrapping Protection */

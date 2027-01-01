@@ -822,6 +822,7 @@ class InvoiceController extends BaseController
         }
 
         $this->invoiceModel->calculateGST($id, $customerStateId, $companyStateId);
+        $this->invoiceModel->updateBalance($id);
 
         // Calculate Agent Commission
         if ($invoiceData['agent_id']) {

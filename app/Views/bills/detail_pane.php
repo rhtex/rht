@@ -27,7 +27,7 @@
                     <i class="fas fa-check-circle me-1"></i> Mark Open
                 </a>
             <?php endif; ?>
-            <?php if ($bill['status'] != 'Void' && $bill['status'] != 'Paid' && can('bill.edit')): ?>
+            <?php if ($bill['status'] != 'Void' && can('bill.edit')): ?>
                 <a href="<?= site_url('bills/edit/' . $bill['id']) ?>" class="btn btn-sm btn-warning">
                     <i class="fas fa-edit me-1"></i> Edit
                 </a>

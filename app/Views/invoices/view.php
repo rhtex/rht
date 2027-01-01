@@ -80,7 +80,7 @@
                         <i class="fas fa-paper-plane me-1"></i> Mark as Sent
                     </a>
                 <?php endif; ?>
-                <?php if ($invoice['status'] != 'Void' && $invoice['status'] != 'Paid' && can('invoice.edit')): ?>
+                <?php if ($invoice['status'] != 'Void' && can('invoice.edit')): ?>
                     <a href="<?= site_url('invoices/edit/' . $invoice['id']) ?>" class="btn btn-sm btn-warning">
                         <i class="fas fa-edit me-1"></i> Edit
                     </a>

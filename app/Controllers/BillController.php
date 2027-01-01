@@ -798,8 +798,9 @@ class BillController extends BaseController
             $this->itemModel->insert($itemData);
         }
 
-        // Recalculate GST
+        // Recalculate GST and refresh balance/status (important when editing Paid/Partially Paid bills)
         $this->billModel->calculateGST($id, $vendorStateId, $companyStateId);
+        $this->billModel->updateBalance($id);
 
         $db->transComplete();
 

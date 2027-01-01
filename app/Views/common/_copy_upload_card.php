@@ -53,7 +53,7 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
             <form action="<?= $uploadUrl ?>" method="post" enctype="multipart/form-data" id="form_<?= $uid ?>" class="d-flex flex-wrap align-items-center gap-2" onsubmit="return confirm('<?= $hasCopy ? 'Replace' : 'Upload' ?> this <?= esc($title, 'js') ?>?');">
                 <?= csrf_field() ?>
                 <input type="file" name="<?= esc($fieldName) ?>" id="file_<?= $uid ?>" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.webp" required style="max-width: 250px;">
-                <input type="file" id="cam_fallback_<?= $uid ?>" accept="image/*" capture="environment" class="d-none">
+                <input type="file" id="cam_fallback_<?= $uid ?>" accept="image/*" capture="environment" class="d-none" data-skip-global-img-confirm="1">
                 <button type="submit" class="btn btn-sm <?= $hasCopy ? 'btn-outline-primary' : 'btn-primary' ?> text-nowrap">
                     <i class="fas fa-upload me-1"></i> <?= $hasCopy ? 'Replace' : 'Upload' ?>
                 </button>

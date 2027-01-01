@@ -221,12 +221,12 @@
                     <div class="mb-1">
                         <label class="form-label small fw-semibold mb-1">LR / Document Image</label>
                         <div class="input-group input-group-sm">
-                            <input type="file" name="doc_image" id="modalDocImage" class="form-control" accept="image/*">
+                            <input type="file" name="doc_image" id="modalDocImage" class="form-control" accept="image/*" data-skip-global-img-confirm="1">
                             <button type="button" class="btn btn-outline-primary" id="btnDocCamera" title="Take Photo with Camera">
                                 <i class="fas fa-camera me-1"></i> Camera
                             </button>
                         </div>
-                        <input type="file" id="modalDocCameraInput" accept="image/*" capture="environment" class="d-none">
+                        <input type="file" id="modalDocCameraInput" accept="image/*" capture="environment" class="d-none" data-skip-global-img-confirm="1">
                         <small class="text-muted d-block" id="docImageHelp">Accepted formats: JPG, PNG. Max size: 4MB</small>
                         <div id="docCapturedThumbWrap" class="mt-2 d-none">
                             <img id="docCapturedThumbImg" src="" alt="LR Preview" class="img-thumbnail" style="max-height: 75px;">

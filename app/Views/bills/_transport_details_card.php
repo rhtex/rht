@@ -247,7 +247,7 @@ $modalId = 'billUpdateTransportModal_' . $billId;
                         <div class="col-12 col-sm-8 col-lg-6 bill-tr-only <?= $trType === 'Transport' ? '' : 'd-none' ?>">
                             <label class="form-label small fw-semibold mb-1">Transport LR Image</label>
                             <div class="d-flex align-items-center gap-2">
-                                <input type="file" name="transport_lr_image" class="form-control form-control-sm bill-tr-lr-input" accept="image/*">
+                                <input type="file" name="transport_lr_image" class="form-control form-control-sm bill-tr-lr-input" accept="image/*" data-skip-global-img-confirm="1">
                                 <button type="button" class="btn btn-outline-secondary btn-sm d-md-none bill-tr-lr-cam" title="Take Photo"><i class="fas fa-camera"></i></button>
                             </div>
                             <div class="mt-1 bill-tr-lr-preview-wrap <?= $trLr !== '' ? '' : 'd-none' ?>">

@@ -1975,7 +1975,177 @@
             </div>
         </div>
     </div>
-    <input type="file" id="erpGlobalCamPickerInput" accept="image/*" style="position:absolute;width:0.1px;height:0.1px;opacity:0;overflow:hidden;clip:rect(0,0,0,0);">
+    <input type="file" id="erpGlobalCamPickerInput" accept="image/*" data-skip-global-img-confirm="1" style="position:absolute;width:0.1px;height:0.1px;opacity:0;overflow:hidden;clip:rect(0,0,0,0);">
+
+    <!-- Global Image Upload Preview & Confirmation Modal (applies to every image upload across the app) -->
+    <div class="modal" id="erpGlobalImageConfirmModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" style="z-index: 1095;">
+        <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+            <div class="modal-content bg-dark text-white border-0">
+                <div class="modal-header py-2 border-secondary">
+                    <h6 class="modal-title fw-bold mb-0"><i class="fas fa-image text-success me-2"></i>Confirm Image Before Upload</h6>
+                    <button type="button" class="btn-close btn-close-white erp-global-img-cancel" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-2 text-center d-flex flex-column justify-content-center align-items-center">
+                    <img src="" alt="Image Preview" class="img-fluid rounded" id="erpGlobalImgConfirmPreview" style="max-height: 65vh; object-fit: contain;">
+                    <div id="erpGlobalImgConfirmMeta" class="text-white-50 small mt-2"></div>
+                    <div class="text-white-50 small mt-1">Review the image and tap <strong>Confirm Image</strong> to attach it, or <strong>Retake</strong> to open the camera again.</div>
+                </div>
+                <div class="modal-footer py-2 border-secondary justify-content-between flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-warning fw-semibold" id="erpGlobalImgConfirmRetakeBtn">
+                        <i class="fas fa-redo me-1"></i> Retake
+                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-secondary erp-global-img-cancel">Cancel</button>
+                        <button type="button" class="btn btn-sm btn-success fw-bold px-3" id="erpGlobalImgConfirmOkBtn">
+                            <i class="fas fa-check me-1"></i> Confirm Image
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        var confirmModalEl = document.getElementById('erpGlobalImageConfirmModal');
+        var previewImgEl   = document.getElementById('erpGlobalImgConfirmPreview');
+        var metaEl         = document.getElementById('erpGlobalImgConfirmMeta');
+        var okBtn          = document.getElementById('erpGlobalImgConfirmOkBtn');
+        var retakeBtn      = document.getElementById('erpGlobalImgConfirmRetakeBtn');
+        var cancelBtns     = document.querySelectorAll('.erp-global-img-cancel');
+
+        var pendingInput   = null;
+        var pendingUrl     = null;
+
+        function isImageFile(file) {
+            if (!file) return false;
+            if (file.type && file.type.indexOf('image/') === 0) return true;
+            return /\.(jpg|jpeg|png|webp|gif|heic|heif)$/i.test(file.name || '');
+        }
+
+        function revokeUrl() {
+            if (pendingUrl) {
+                try { URL.revokeObjectURL(pendingUrl); } catch (e) {}
+                pendingUrl = null;
+            }
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes || bytes <= 0) return '';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        function triggerCameraForInput(inp) {
+            if (!inp) return;
+            if (window.ERP_IS_IOS && typeof window.erpOpenCameraForInput === 'function') {
+                window.erpOpenCameraForInput(inp);
+                return;
+            }
+            // If this input itself is a capture input, re-click it directly
+            if (inp.hasAttribute('capture')) {
+                inp.value = '';
+                inp.click();
+                return;
+            }
+            // Otherwise try a sibling/nearby camera button in the same field group
+            var group = inp.closest('.input-group, .d-flex, .col-12, .mb-1, .mb-2, .mb-3');
+            var camBtn = group ? group.querySelector('button[title*="Photo"], button[title*="Camera"], button[id*="Camera"], .inv-tr-wb-cam, .bill-tr-lr-cam, .btn-challan-camera') : null;
+            if (camBtn) {
+                camBtn.click();
+                return;
+            }
+            inp.setAttribute('capture', 'environment');
+            inp.value = '';
+            inp.click();
+            setTimeout(function () { inp.removeAttribute('capture'); }, 150);
+        }
+
+        if (confirmModalEl) {
+            confirmModalEl.addEventListener('shown.bs.modal', function () {
+                var backdrops = document.querySelectorAll('.modal-backdrop');
+                if (backdrops.length > 1) {
+                    backdrops[backdrops.length - 1].style.zIndex = '1092';
+                }
+            });
+            confirmModalEl.addEventListener('hidden.bs.modal', function () {
+                if (document.querySelector('.modal.show')) {
+                    document.body.classList.add('modal-open');
+                }
+            });
+        }
+
+        // Capture-phase listener: intercepts EVERY image <input type="file"> change app-wide
+        document.addEventListener('change', function (e) {
+            var inp = e.target;
+            if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'file') return;
+            if (inp.getAttribute('data-skip-global-img-confirm') === '1') return;
+            if (inp.multiple) return;
+
+            if (inp.dataset.erpImgConfirmed === '1') {
+                delete inp.dataset.erpImgConfirmed;
+                return;
+            }
+
+            var file = inp.files && inp.files[0];
+            if (!file || !isImageFile(file)) return;
+
+            // Pause propagation until the user confirms the image in the preview modal
+            e.stopImmediatePropagation();
+            pendingInput = inp;
+            revokeUrl();
+            pendingUrl = URL.createObjectURL(file);
+            if (previewImgEl) previewImgEl.src = pendingUrl;
+            if (metaEl) {
+                var sz = formatBytes(file.size);
+                metaEl.textContent = (file.name || 'Selected image') + (sz ? ' (' + sz + ')' : '');
+            }
+            setTimeout(function () {
+                if (confirmModalEl) {
+                    bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
+                }
+            }, 80);
+        }, true);
+
+        if (okBtn) {
+            okBtn.addEventListener('click', function () {
+                var inp = pendingInput;
+                pendingInput = null;
+                if (confirmModalEl) bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
+                if (inp) {
+                    inp.dataset.erpImgConfirmed = '1';
+                    setTimeout(function () {
+                        try { inp.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+                    }, 60);
+                }
+            });
+        }
+
+        if (retakeBtn) {
+            retakeBtn.addEventListener('click', function () {
+                var inp = pendingInput;
+                pendingInput = null;
+                if (inp) inp.value = '';
+                revokeUrl();
+                if (confirmModalEl) bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
+                setTimeout(function () {
+                    triggerCameraForInput(inp);
+                }, 120);
+            });
+        }
+
+        cancelBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var inp = pendingInput;
+                pendingInput = null;
+                if (inp) inp.value = '';
+                revokeUrl();
+                if (confirmModalEl) bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
+            });
+        });
+    })();
+    </script>
 
     <script>
     (function () {

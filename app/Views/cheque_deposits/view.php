@@ -187,7 +187,7 @@
                                     <i class="fas fa-camera me-1"></i> Camera
                                 </button>
                             </div>
-                            <input type="file" id="viewChequeCameraInput" class="d-none" accept="image/*" capture="environment">
+                            <input type="file" id="viewChequeCameraInput" class="d-none" accept="image/*" capture="environment" data-skip-global-img-confirm="1">
                             <button type="submit" class="btn btn-sm btn-primary">
                                 <i class="fas fa-upload me-1"></i> Upload Image
                             </button>

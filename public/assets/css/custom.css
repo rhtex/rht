@@ -878,10 +878,14 @@ body.is-touch-device button[id*="CameraBtn"],
 body.is-touch-device button[id*="Camera"].d-lg-none,
 body.is-touch-device button[id*="Camera"].d-xl-none,
 body.is-touch-device .btn-challan-camera,
+body.is-touch-device .inv-tr-wb-cam,
+body.is-touch-device .bill-tr-lr-cam,
 body.is-ios-device button[id*="CameraBtn"],
 body.is-ios-device button[id*="Camera"].d-lg-none,
 body.is-ios-device button[id*="Camera"].d-xl-none,
-body.is-ios-device .btn-challan-camera {
+body.is-ios-device .btn-challan-camera,
+body.is-ios-device .inv-tr-wb-cam,
+body.is-ios-device .bill-tr-lr-cam {
     display: inline-flex !important;
     align-items: center;
 }

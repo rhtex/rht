@@ -1904,11 +1904,11 @@
     </script>
 
     <!-- Global iOS/iPadOS Live Camera Modal (works around Chrome-on-iOS capture="environment" black viewfinder bug) -->
-    <div class="modal fade" id="erpGlobalCameraModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" style="z-index: 1085;">
+    <div class="modal" id="erpGlobalCameraModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" style="z-index: 1085;">
         <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
             <div class="modal-content bg-dark text-white border-0">
                 <div class="modal-header py-2 border-secondary">
-                    <h6 class="modal-title fw-bold mb-0"><i class="fas fa-camera text-success me-2"></i>Camera</h6>
+                    <h6 class="modal-title fw-bold mb-0"><i class="fas fa-camera text-success me-2"></i>Live Camera</h6>
                     <div class="d-flex align-items-center gap-2">
                         <button type="button" class="btn btn-sm btn-outline-light py-0 px-2 d-none" id="erpGlobalCamFlipBtn" title="Switch Camera">
                             <i class="fas fa-sync-alt me-1"></i>Flip
@@ -1916,12 +1916,12 @@
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                 </div>
-                <div class="modal-body p-2 text-center d-flex flex-column justify-content-center align-items-center" style="min-height: 280px;">
+                <div class="modal-body p-2 text-center d-flex flex-column justify-content-center align-items-center" style="min-height: 300px;">
                     <div id="erpGlobalCamStatus" class="text-white-50 small py-3">
                         <i class="fas fa-spinner fa-spin me-1"></i> Starting camera...
                     </div>
                     <div id="erpGlobalCamError" class="alert alert-warning text-start small w-100 d-none mb-2"></div>
-                    <video id="erpGlobalCamVideo" autoplay muted playsinline webkit-playsinline class="w-100 rounded d-none" style="max-height: 62vh; background: #000; object-fit: cover;"></video>
+                    <video id="erpGlobalCamVideo" autoplay muted playsinline webkit-playsinline class="w-100 rounded d-none" style="min-height: 260px; max-height: 62vh; background: #000; object-fit: cover;"></video>
                     <canvas id="erpGlobalCamCanvas" class="d-none"></canvas>
                 </div>
                 <div class="modal-footer py-2 border-secondary justify-content-between flex-wrap gap-2">
@@ -1957,13 +1957,19 @@
         var activeStream = null;
         var activeTargetInput = null;
         var currentFacing = 'environment';
+        var videoWatchdog = null;
 
         function stopStream() {
+            if (videoWatchdog) {
+                clearTimeout(videoWatchdog);
+                videoWatchdog = null;
+            }
             if (activeStream) {
                 try { activeStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
                 activeStream = null;
             }
             if (videoEl) {
+                videoEl.onloadedmetadata = null;
                 videoEl.srcObject = null;
                 videoEl.classList.add('d-none');
             }
@@ -2013,6 +2019,8 @@
                 .then(function (stream) {
                     activeStream = stream;
                     videoEl.muted = true;
+                    videoEl.setAttribute('muted', '');
+                    videoEl.setAttribute('autoplay', '');
                     videoEl.setAttribute('playsinline', '');
                     videoEl.setAttribute('webkit-playsinline', '');
                     videoEl.srcObject = stream;
@@ -2020,10 +2028,24 @@
                     if (statusEl) statusEl.classList.add('d-none');
                     if (captureBtn) captureBtn.classList.remove('d-none');
                     if (flipBtn) flipBtn.classList.remove('d-none');
-                    var playPromise = videoEl.play();
-                    if (playPromise && typeof playPromise.catch === 'function') {
-                        playPromise.catch(function () {});
-                    }
+
+                    var tryPlay = function () {
+                        var p = videoEl.play();
+                        if (p && typeof p.catch === 'function') p.catch(function () {});
+                    };
+                    videoEl.onloadedmetadata = tryPlay;
+                    tryPlay();
+
+                    // Watchdog: if video frames never arrive after 3s (e.g. iOS Chrome camera hardware blocked), show guidance
+                    videoWatchdog = setTimeout(function () {
+                        if (activeStream && (!videoEl.videoWidth || videoEl.readyState < 2)) {
+                            var bName = /CriOS/i.test(navigator.userAgent || '') ? 'Chrome' : 'Safari';
+                            if (errorEl) {
+                                errorEl.innerHTML = 'Camera preview did not start. Please check <strong>iPhone/iPad Settings &rarr; ' + bName + ' &rarr; Camera</strong> (ensure it is ON), or tap <strong>Photo Library / Native Picker</strong> below.';
+                                errorEl.classList.remove('d-none');
+                            }
+                        }
+                    }, 3000);
                 })
                 .catch(function (err) {
                     if (statusEl) statusEl.classList.add('d-none');

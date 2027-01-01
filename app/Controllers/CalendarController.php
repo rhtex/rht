@@ -183,13 +183,19 @@ class CalendarController extends BaseController
         $billCopyNotifications = $billModelForNotif ? $billModelForNotif->getPendingCopyNotifications(30, 50) : [];
         $billTransportNotifications = $billModelForNotif ? $billModelForNotif->getPendingTransportNotifications(50) : [];
 
+        $canInvNotif = can('invoice.view') || session('role') === 'admin';
+        $invoiceTransportNotifications = $canInvNotif
+            ? (new \App\Models\InvoiceModel())->getPendingTransportNotifications(30, 50)
+            : [];
+
         return view('calendar/notifications', [
-            'title'                      => 'Notifications',
-            'notifications'              => $notifications,
-            'chequeNotifications'        => $chequeNotifications,
-            'billCopyNotifications'      => $billCopyNotifications,
-            'billTransportNotifications' => $billTransportNotifications,
-            'today'                      => date('Y-m-d'),
+            'title'                         => 'Notifications',
+            'notifications'                 => $notifications,
+            'chequeNotifications'           => $chequeNotifications,
+            'billCopyNotifications'         => $billCopyNotifications,
+            'billTransportNotifications'    => $billTransportNotifications,
+            'invoiceTransportNotifications' => $invoiceTransportNotifications,
+            'today'                         => date('Y-m-d'),
         ]);
     }
 

@@ -19,15 +19,18 @@
                 $canCalNotif    = can('calendar.view') || session('role') === 'admin';
                 $canChequeNotif = can('cheque_deposit.view') || session('role') === 'admin';
                 $canBillNotif   = can('bill.view') || session('role') === 'admin';
+                $canInvNotif    = can('invoice.view') || session('role') === 'admin';
             ?>
-            <?php if ($canCalNotif || $canChequeNotif || $canBillNotif): ?>
+            <?php if ($canCalNotif || $canChequeNotif || $canBillNotif || $canInvNotif): ?>
                 <?php
                     $hdrBillModel       = $canBillNotif ? new \App\Models\BillModel() : null;
+                    $hdrInvModel        = $canInvNotif ? new \App\Models\InvoiceModel() : null;
                     $hdrNotifications   = $canCalNotif ? (new \App\Models\CalendarReminderModel())->getPendingNotifications() : [];
                     $hdrChequeNotifs    = $canChequeNotif ? (new \App\Models\ChequeDepositModel())->getPendingNotifications() : [];
                     $hdrBillCopyNotifs  = $hdrBillModel ? $hdrBillModel->getPendingCopyNotifications(30, 20) : [];
                     $hdrBillTrNotifs    = $hdrBillModel ? $hdrBillModel->getPendingTransportNotifications(20) : [];
-                    $hdrNotifCount      = count($hdrNotifications) + count($hdrChequeNotifs) + count($hdrBillCopyNotifs) + count($hdrBillTrNotifs);
+                    $hdrInvTrNotifs     = $hdrInvModel ? $hdrInvModel->getPendingTransportNotifications(30, 20) : [];
+                    $hdrNotifCount      = count($hdrNotifications) + count($hdrChequeNotifs) + count($hdrBillCopyNotifs) + count($hdrBillTrNotifs) + count($hdrInvTrNotifs);
                     $hdrToday           = date('Y-m-d');
                     $hdrOverdueCount    = 0;
                     foreach ($hdrNotifications as $hn) {
@@ -48,6 +51,11 @@
                     }
                     foreach ($hdrBillTrNotifs as $hbt) {
                         if ((string) ($hbt['bill_date'] ?? '') < $hdrToday) {
+                            $hdrOverdueCount++;
+                        }
+                    }
+                    foreach ($hdrInvTrNotifs as $hit) {
+                        if ((string) ($hit['invoice_date'] ?? '') < $hdrToday) {
                             $hdrOverdueCount++;
                         }
                     }
@@ -130,6 +138,20 @@
                                         <div class="d-flex justify-content-between align-items-center mt-1" style="font-size: 0.72rem;">
                                             <span class="text-muted"><i class="far fa-calendar-alt me-1"></i><?= !empty($hbc['bill_date']) ? date('d M, Y', strtotime($hbc['bill_date'])) : '-' ?></span>
                                             <span class="fw-semibold text-dark">&#8377;<?= number_format((float) ($hbc['total_amount'] ?? 0), 2) ?></span>
+                                        </div>
+                                    </a>
+                                <?php endforeach; ?>
+                                <?php foreach ($hdrInvTrNotifs as $hit): ?>
+                                    <a href="<?= site_url('invoices/view/' . (int) $hit['id']) ?>" class="dropdown-item py-2 px-3 border-bottom" style="white-space: normal;">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <span class="fw-semibold text-dark small flex-grow-1" style="min-width: 0; line-height: 1.35; word-break: break-word;">
+                                                <i class="fas fa-shipping-fast text-primary me-1"></i><?= esc($hit['invoice_number']) ?> — <?= esc($hit['customer_name'] ?? 'Customer') ?>
+                                            </span>
+                                            <span class="badge bg-primary flex-shrink-0" style="font-size: 0.65rem;">Inv Transport</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mt-1" style="font-size: 0.72rem;">
+                                            <span class="text-muted"><i class="far fa-calendar-alt me-1"></i><?= !empty($hit['invoice_date']) ? date('d M, Y', strtotime($hit['invoice_date'])) : '-' ?></span>
+                                            <span class="fw-semibold text-dark">&#8377;<?= number_format((float) ($hit['total_amount'] ?? 0), 2) ?></span>
                                         </div>
                                     </a>
                                 <?php endforeach; ?>

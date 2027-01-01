@@ -297,6 +297,25 @@ class InvoiceController extends BaseController
                         ->where('status !=', 'Void')
                     ->groupEnd()
                 ->groupEnd();
+            } elseif ($filters['status'] === 'TransportPending') {
+                $summaryBuilder->where('status !=', 'Void')
+                    ->where('invoice_date >=', date('Y-m-d', strtotime('-30 days')))
+                    ->groupStart()
+                        ->where('transport_name !=', 'HAND in Person')
+                        ->orWhere('transport_name IS NULL', null, false)
+                    ->groupEnd()
+                    ->groupStart()
+                        ->where('transport_type IS NULL', null, false)
+                        ->orWhere('transport_type', '')
+                        ->orGroupStart()
+                            ->where('transport_type', 'Transport')
+                            ->groupStart()
+                                ->where('waybill_number IS NULL', null, false)
+                                ->orWhere('waybill_number', '')
+                                ->orWhere('transport_cost <=', 0)
+                            ->groupEnd()
+                        ->groupEnd()
+                    ->groupEnd();
             } else {
                 $summaryBuilder->where('status', $filters['status']);
             }

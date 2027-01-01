@@ -23,10 +23,11 @@
 
 <?= $this->section('content') ?>
 <?php
-$chequeNotifications        = $chequeNotifications ?? [];
-$billCopyNotifications      = $billCopyNotifications ?? [];
-$billTransportNotifications = $billTransportNotifications ?? [];
-$cntTotal   = count($notifications) + count($chequeNotifications) + count($billCopyNotifications) + count($billTransportNotifications);
+$chequeNotifications           = $chequeNotifications ?? [];
+$billCopyNotifications         = $billCopyNotifications ?? [];
+$billTransportNotifications    = $billTransportNotifications ?? [];
+$invoiceTransportNotifications = $invoiceTransportNotifications ?? [];
+$cntTotal   = count($notifications) + count($chequeNotifications) + count($billCopyNotifications) + count($billTransportNotifications) + count($invoiceTransportNotifications);
 $cntOverdue = 0;
 $cntToday   = 0;
 foreach ($notifications as $n) {
@@ -53,6 +54,13 @@ foreach ($billCopyNotifications as $bc) {
 }
 foreach ($billTransportNotifications as $bt) {
     if ((string) ($bt['bill_date'] ?? '') < $today) {
+        $cntOverdue++;
+    } else {
+        $cntToday++;
+    }
+}
+foreach ($invoiceTransportNotifications as $it) {
+    if ((string) ($it['invoice_date'] ?? '') < $today) {
         $cntOverdue++;
     } else {
         $cntToday++;
@@ -109,6 +117,9 @@ foreach ($billTransportNotifications as $bt) {
                 <button type="button" class="btn btn-outline-danger notif-cat-btn" data-cat="bill_copy">
                     <i class="fas fa-file-upload me-1"></i> Bill Copy (<?= count($billCopyNotifications) ?>)
                 </button>
+                <button type="button" class="btn btn-outline-secondary notif-cat-btn" data-cat="invoice_transport">
+                    <i class="fas fa-shipping-fast me-1"></i> Invoice Transport (<?= count($invoiceTransportNotifications) ?>)
+                </button>
             </div>
             <div class="btn-group btn-group-sm" role="group" aria-label="Filter notifications">
                 <button type="button" class="btn btn-primary notif-filter-btn active" data-filter="all">All (<?= $cntTotal ?>)</button>
@@ -123,7 +134,7 @@ foreach ($billTransportNotifications as $bt) {
     </div>
 
     <div class="card-body p-0">
-        <?php if (empty($notifications) && empty($chequeNotifications) && empty($billCopyNotifications) && empty($billTransportNotifications)): ?>
+        <?php if (empty($notifications) && empty($chequeNotifications) && empty($billCopyNotifications) && empty($billTransportNotifications) && empty($invoiceTransportNotifications)): ?>
             <div class="text-center py-5 text-muted">
                 <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
                 <div class="fw-semibold">All caught up!</div>
@@ -131,6 +142,51 @@ foreach ($billTransportNotifications as $bt) {
             </div>
         <?php else: ?>
             <div id="notifList">
+                <?php if (!empty($invoiceTransportNotifications)): ?>
+                    <div class="notif-cat-section" data-cat="invoice_transport">
+                        <div class="px-3 py-2 bg-primary-subtle border-bottom d-flex justify-content-between align-items-center">
+                            <span class="fw-bold text-primary-emphasis small text-uppercase">
+                                <i class="fas fa-shipping-fast me-1"></i> Sales Invoices Waiting for Transport Details (Last 30 Days)
+                            </span>
+                            <span class="badge bg-primary text-white rounded-pill notif-cat-count"><?= count($invoiceTransportNotifications) ?></span>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <?php foreach ($invoiceTransportNotifications as $it): ?>
+                                <?php
+                                    $itDate = (string) ($it['invoice_date'] ?? '');
+                                    $itOverdue = $itDate !== '' && $itDate < $today;
+                                    $itMissing = [];
+                                    if (empty($it['transport_type'])) $itMissing[] = 'Transport Type';
+                                    if (empty($it['waybill_number'])) $itMissing[] = 'Waybill / LR No';
+                                    if ((float) ($it['transport_cost'] ?? 0) <= 0) $itMissing[] = 'Transport Cost';
+                                ?>
+                                <div class="list-group-item notif-item <?= $itOverdue ? 'notif-overdue' : '' ?>"
+                                     data-cat="invoice_transport"
+                                     data-kind="<?= $itOverdue ? 'overdue' : 'today' ?>"
+                                     data-search="<?= esc(strtolower('invoice transport ' . ($it['invoice_number'] ?? '') . ' ' . ($it['customer_name'] ?? '') . ' ' . ($it['transport_name'] ?? ''))) ?>">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <div>
+                                            <a href="<?= site_url('invoices/view/' . (int) $it['id']) ?>" class="fw-bold text-dark text-decoration-none">
+                                                <i class="fas fa-shipping-fast text-primary me-1"></i><?= esc($it['invoice_number']) ?> — <?= esc($it['customer_name'] ?? 'Customer') ?>
+                                            </a>
+                                            <div class="small text-muted mt-1">
+                                                <i class="far fa-calendar-alt me-1"></i><?= $itDate !== '' ? date('d M, Y', strtotime($itDate)) : '-' ?>
+                                                &middot; <strong>&#8377;<?= number_format((float) ($it['total_amount'] ?? 0), 2) ?></strong>
+                                                <?php if (!empty($itMissing)): ?>
+                                                    &middot; <span class="text-danger">Missing: <?= esc(implode(', ', $itMissing)) ?></span>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+                                        <a href="<?= site_url('invoices/view/' . (int) $it['id']) ?>" class="btn btn-sm btn-primary fw-semibold">
+                                            <i class="fas fa-edit me-1"></i> Update Transport
+                                        </a>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
                 <?php if (!empty($billTransportNotifications)): ?>
                     <div class="notif-cat-section" data-cat="bill_transport">
                         <div class="px-3 py-2 bg-warning-subtle border-bottom d-flex justify-content-between align-items-center">

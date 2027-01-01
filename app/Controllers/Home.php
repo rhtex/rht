@@ -101,12 +101,14 @@ class Home extends BaseController
             }
         } catch (\Exception $e) {}
 
-        // 5a. Tracking Summary (Parcel Tracking, Doc Tracking, Custom Tracking, Bill Transport)
+        // 5a. Tracking Summary (Parcel, Doc, Custom, Bill Transport, Bill Copy, Invoice Transport)
         $trackingSummary = [
-            'parcel'         => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
-            'doc'            => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
-            'custom'         => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
-            'bill_transport' => ['no_cost' => 0, 'no_lr' => 0, 'total' => 0],
+            'parcel'            => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+            'doc'               => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+            'custom'            => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+            'bill_transport'    => ['no_cost' => 0, 'no_lr' => 0, 'total' => 0],
+            'bill_copy'         => ['total' => 0],
+            'invoice_transport' => ['no_type' => 0, 'no_cost' => 0, 'total' => 0],
         ];
         try {
             // Parcel Tracking: Invoices (non-void, non-HAND in Person) + Quotations (Samples Sent to Customer)
@@ -225,6 +227,30 @@ class Home extends BaseController
                 'no_cost' => $btNoCost,
                 'no_lr'   => $btNoLr,
                 'total'   => count($pendingBillTr),
+            ];
+
+            // Bills waiting for Bill Copy upload (last 30 days)
+            $pendingBillCopies = $billModel->getPendingCopyNotifications(30, 200);
+            $trackingSummary['bill_copy'] = [
+                'total' => count($pendingBillCopies),
+            ];
+
+            // Invoices waiting for Transport details update (last 30 days)
+            $pendingInvTr = $invoiceModel->getPendingTransportNotifications(30, 200);
+            $itNoType = 0;
+            $itNoCost = 0;
+            foreach ($pendingInvTr as $itr) {
+                if (empty($itr['transport_type'])) {
+                    $itNoType++;
+                }
+                if ((float) ($itr['transport_cost'] ?? 0) <= 0) {
+                    $itNoCost++;
+                }
+            }
+            $trackingSummary['invoice_transport'] = [
+                'no_type' => $itNoType,
+                'no_cost' => $itNoCost,
+                'total'   => count($pendingInvTr),
             ];
         } catch (\Throwable $e) {}
         $data['trackingSummary'] = $trackingSummary;

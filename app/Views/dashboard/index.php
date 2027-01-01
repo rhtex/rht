@@ -280,17 +280,19 @@
         </div>
     </div>
 
-    <!-- Tracking Overview Row: Pending Tracking & Waiting for Shipment -->
+    <!-- Tracking & Pending Uploads Overview Row -->
     <?php
     $ts = $trackingSummary ?? [
-        'parcel'         => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
-        'doc'            => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
-        'custom'         => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
-        'bill_transport' => ['no_cost' => 0, 'no_lr' => 0, 'total' => 0],
+        'parcel'            => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+        'doc'               => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+        'custom'            => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+        'bill_transport'    => ['no_cost' => 0, 'no_lr' => 0, 'total' => 0],
+        'bill_copy'         => ['total' => 0],
+        'invoice_transport' => ['no_type' => 0, 'no_cost' => 0, 'total' => 0],
     ];
     ?>
     <div class="row compact-row mb-3">
-        <div class="col-12 col-sm-6 col-xl-3 mb-2 d-flex">
+        <div class="col-12 col-sm-6 col-xl-4 mb-2 d-flex">
             <a href="<?= site_url('all_tracking?tab=parcel') ?>" class="text-decoration-none d-flex flex-fill">
                 <div class="card border-0 shadow-sm flex-fill mb-0 text-white" style="border-radius: 14px; background: linear-gradient(135deg, #0f766e 0%, #0891b2 100%);">
                     <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
@@ -311,7 +313,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-12 col-sm-6 col-xl-3 mb-2 d-flex">
+        <div class="col-12 col-sm-6 col-xl-4 mb-2 d-flex">
             <a href="<?= site_url('all_tracking?tab=doc') ?>" class="text-decoration-none d-flex flex-fill">
                 <div class="card border-0 shadow-sm flex-fill mb-0 text-white" style="border-radius: 14px; background: linear-gradient(135deg, #4338ca 0%, #7c3aed 100%);">
                     <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
@@ -332,7 +334,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-12 col-sm-6 col-xl-3 mb-2 d-flex">
+        <div class="col-12 col-sm-6 col-xl-4 mb-2 d-flex">
             <a href="<?= site_url('all_tracking?tab=custom') ?>" class="text-decoration-none d-flex flex-fill">
                 <div class="card border-0 shadow-sm flex-fill mb-0 text-white" style="border-radius: 14px; background: linear-gradient(135deg, #9d174d 0%, #c026d3 100%);">
                     <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
@@ -353,7 +355,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-12 col-sm-6 col-xl-3 mb-2 d-flex">
+        <div class="col-12 col-sm-6 col-xl-4 mb-2 d-flex">
             <a href="<?= site_url('bills?status=TransportPending') ?>" class="text-decoration-none d-flex flex-fill">
                 <div class="card border-0 shadow-sm flex-fill mb-0 text-white" style="border-radius: 14px; background: linear-gradient(135deg, #7c2d12 0%, #ea580c 100%);">
                     <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
@@ -368,6 +370,47 @@
                         </div>
                         <div class="text-end flex-shrink-0">
                             <div class="fw-bolder text-white" style="font-size: 1.55rem; line-height: 1;"><?= number_format((int) ($ts['bill_transport']['total'] ?? 0)) ?></div>
+                            <div style="font-size: 0.68rem; color: rgba(255,255,255,0.85);">Waiting Update</div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-4 mb-2 d-flex">
+            <a href="<?= site_url('bills?status=BillCopyPending') ?>" class="text-decoration-none d-flex flex-fill">
+                <div class="card border-0 shadow-sm flex-fill mb-0 text-white" style="border-radius: 14px; background: linear-gradient(135deg, #881337 0%, #e11d48 100%);">
+                    <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
+                        <div style="min-width: 0;">
+                            <div class="text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.5px; color: rgba(255,255,255,0.92);">
+                                <i class="fas fa-file-upload me-1"></i> Bill Copy Upload
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                                <span class="badge fw-semibold text-white" style="background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.28);">Last 30 Days</span>
+                            </div>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <div class="fw-bolder text-white" style="font-size: 1.55rem; line-height: 1;"><?= number_format((int) ($ts['bill_copy']['total'] ?? 0)) ?></div>
+                            <div style="font-size: 0.68rem; color: rgba(255,255,255,0.85);">Waiting Upload</div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-4 mb-2 d-flex">
+            <a href="<?= site_url('invoices?status=TransportPending') ?>" class="text-decoration-none d-flex flex-fill">
+                <div class="card border-0 shadow-sm flex-fill mb-0 text-white" style="border-radius: 14px; background: linear-gradient(135deg, #1e293b 0%, #0284c7 100%);">
+                    <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
+                        <div style="min-width: 0;">
+                            <div class="text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.5px; color: rgba(255,255,255,0.92);">
+                                <i class="fas fa-shipping-fast me-1"></i> Invoice Transport
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                                <span class="badge fw-semibold" style="background: #bae6fd; color: #0c4a6e;">No Details: <?= number_format((int) ($ts['invoice_transport']['no_type'] ?? 0)) ?></span>
+                                <span class="badge fw-semibold text-white" style="background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.28);">No Cost: <?= number_format((int) ($ts['invoice_transport']['no_cost'] ?? 0)) ?></span>
+                            </div>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <div class="fw-bolder text-white" style="font-size: 1.55rem; line-height: 1;"><?= number_format((int) ($ts['invoice_transport']['total'] ?? 0)) ?></div>
                             <div style="font-size: 0.68rem; color: rgba(255,255,255,0.85);">Waiting Update</div>
                         </div>
                     </div>

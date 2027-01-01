@@ -157,6 +157,25 @@ class InvoiceModel extends Model
                         ->where('invoices.status !=', 'Void')
                     ->groupEnd()
                 ->groupEnd();
+            } elseif ($filters['status'] === 'TransportPending') {
+                $builder->where('invoices.status !=', 'Void')
+                    ->where('invoices.invoice_date >=', date('Y-m-d', strtotime('-30 days')))
+                    ->groupStart()
+                        ->where('invoices.transport_name !=', 'HAND in Person')
+                        ->orWhere('invoices.transport_name IS NULL', null, false)
+                    ->groupEnd()
+                    ->groupStart()
+                        ->where('invoices.transport_type IS NULL', null, false)
+                        ->orWhere('invoices.transport_type', '')
+                        ->orGroupStart()
+                            ->where('invoices.transport_type', 'Transport')
+                            ->groupStart()
+                                ->where('invoices.waybill_number IS NULL', null, false)
+                                ->orWhere('invoices.waybill_number', '')
+                                ->orWhere('invoices.transport_cost <=', 0)
+                            ->groupEnd()
+                        ->groupEnd()
+                    ->groupEnd();
             } else {
                 $builder->where('invoices.status', $filters['status']);
             }
@@ -433,5 +452,43 @@ class InvoiceModel extends Model
         }
 
         return $prefix . str_pad($nextSequence, $paddingDigits, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Get recent non-void sales invoices (last N days) waiting for Transport details update.
+     */
+    public function getPendingTransportNotifications(int $days = 30, int $limit = 30): array
+    {
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('invoices') || !$db->fieldExists('transport_type', 'invoices')) {
+            return [];
+        }
+        $cutoff = date('Y-m-d', strtotime("-{$days} days"));
+        return $db->table('invoices')
+            ->select('invoices.id, invoices.invoice_number, invoices.invoice_date, invoices.total_amount, invoices.status, invoices.transport_type, invoices.transport_name, invoices.waybill_number, invoices.transport_cost, customers.name as customer_name')
+            ->join('customers', 'customers.id = invoices.customer_id', 'left')
+            ->where('invoices.status !=', 'Void')
+            ->where('invoices.invoice_date >=', $cutoff)
+            ->groupStart()
+                ->where('invoices.transport_name !=', 'HAND in Person')
+                ->orWhere('invoices.transport_name IS NULL', null, false)
+            ->groupEnd()
+            ->groupStart()
+                ->where('invoices.transport_type IS NULL', null, false)
+                ->orWhere('invoices.transport_type', '')
+                ->orGroupStart()
+                    ->where('invoices.transport_type', 'Transport')
+                    ->groupStart()
+                        ->where('invoices.waybill_number IS NULL', null, false)
+                        ->orWhere('invoices.waybill_number', '')
+                        ->orWhere('invoices.transport_cost <=', 0)
+                    ->groupEnd()
+                ->groupEnd()
+            ->groupEnd()
+            ->orderBy('invoices.invoice_date', 'DESC')
+            ->orderBy('invoices.id', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->getResultArray();
     }
 }

@@ -57,12 +57,9 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
                 <button type="submit" class="btn btn-sm <?= $hasCopy ? 'btn-outline-primary' : 'btn-primary' ?> text-nowrap">
                     <i class="fas fa-upload me-1"></i> <?= $hasCopy ? 'Replace' : 'Upload' ?>
                 </button>
-                <?php $isMobile = service('request')->getUserAgent()->isMobile(); ?>
-                <?php if ($isMobile): ?>
-                <button type="button" class="btn btn-sm btn-outline-success text-nowrap" onclick="openDocCamera('<?= $uid ?>')">
+                <button type="button" class="btn btn-sm btn-outline-success text-nowrap erp-touch-only" onclick="openDocCamera('<?= $uid ?>')">
                     <i class="fas fa-camera me-1"></i> Camera
                 </button>
-                <?php endif; ?>
                 <small class="text-muted">PDF, JPG, PNG, or WEBP (max 10 MB)</small>
             </form>
         <?php elseif (!$hasCopy): ?>
@@ -71,7 +68,7 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
     </div>
 </div>
 
-<?php if ($canEdit && !empty($isMobile) && empty($GLOBALS['_doc_camera_modal_rendered'])): $GLOBALS['_doc_camera_modal_rendered'] = true; ?>
+<?php if ($canEdit && empty($GLOBALS['_doc_camera_modal_rendered'])): $GLOBALS['_doc_camera_modal_rendered'] = true; ?>
 <div class="modal fade" id="docCameraModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -80,7 +77,7 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body text-center p-2 bg-dark">
-                <video id="docCamVideo" autoplay playsinline class="w-100 rounded" style="max-height: 60vh;"></video>
+                <video id="docCamVideo" autoplay muted playsinline webkit-playsinline class="w-100 rounded" style="max-height: 60vh;"></video>
                 <img id="docCamPreviewImg" alt="Captured Preview" class="w-100 rounded d-none" style="max-height: 60vh; object-fit: contain;">
                 <canvas id="docCamCanvas" class="d-none"></canvas>
                 <div id="docCamConfirmHint" class="text-white-50 small mt-2 d-none">Review the captured image below and confirm to upload.</div>
@@ -183,7 +180,11 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
         activeUid = uid;
         usedFallback = false;
         showLiveMode();
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+
+        // On iOS / iPadOS Safari, synchronously open the native Camera capture input
+        // (avoids black-screen getUserMedia issues and blocked async fallback clicks).
+        var isIOS = Boolean(window.ERP_IS_IOS) || /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (isIOS || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             handleFallbackPicker(uid);
             return;
         }
@@ -191,8 +192,12 @@ $uid      = preg_replace('/[^a-zA-Z0-9_]/', '_', $fieldName . '_' . uniqid());
         navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
             .then(function(stream) {
                 activeStream = stream;
+                video.muted = true;
+                video.setAttribute('playsinline', '');
+                video.setAttribute('webkit-playsinline', '');
                 video.srcObject = stream;
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                video.play().catch(function() {});
             })
             .catch(function() {
                 handleFallbackPicker(uid);

@@ -46,6 +46,17 @@
     </style>
 </head>
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary text-sm <?= service('request')->getUserAgent()->isMobile() ? 'is-mobile-device' : '' ?>">
+    <script>
+        (function () {
+            var ua = navigator.userAgent || '';
+            var isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            var isTouch = isIOS || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+            window.ERP_IS_IOS = isIOS;
+            window.ERP_IS_TOUCH = isTouch;
+            if (isTouch) document.body.classList.add('is-touch-device');
+            if (isIOS) document.body.classList.add('is-ios-device');
+        })();
+    </script>
     <div class="app-wrapper">
         
         <!-- Header -->

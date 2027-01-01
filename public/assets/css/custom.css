@@ -849,6 +849,44 @@ table.dataTable thead > tr > th.dt-orderable-desc span.dt-column-order:after {
     }
 }
 
+/* iOS & iPadOS Camera Compatibility:
+   1. WebKit blocks/ignores programmatic .click() on display:none file capture inputs; keep them visually hidden off-screen instead.
+   2. iPadOS sends a Desktop User-Agent and landscape widths >= 1024px, so keep camera buttons visible on all touch/iOS devices. */
+input[type="file"][capture].d-none {
+    display: block !important;
+    position: fixed !important;
+    top: -9999px !important;
+    left: -9999px !important;
+    width: 1px !important;
+    height: 1px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+}
+
+.erp-touch-only {
+    display: none !important;
+}
+
+body.is-touch-device .erp-touch-only,
+body.is-ios-device .erp-touch-only,
+body.is-mobile-device .erp-touch-only {
+    display: inline-flex !important;
+    align-items: center;
+}
+
+body.is-touch-device button[id*="CameraBtn"],
+body.is-touch-device button[id*="Camera"].d-lg-none,
+body.is-touch-device button[id*="Camera"].d-xl-none,
+body.is-touch-device .btn-challan-camera,
+body.is-ios-device button[id*="CameraBtn"],
+body.is-ios-device button[id*="Camera"].d-lg-none,
+body.is-ios-device button[id*="Camera"].d-xl-none,
+body.is-ios-device .btn-challan-camera {
+    display: inline-flex !important;
+    align-items: center;
+}
+
 /* 1. Global Viewport & Container Overflow Fixes */
 @media (max-width: 991.98px) {
     /* Prevent root and container horizontal clipping without breaking sticky/fixed positioning */

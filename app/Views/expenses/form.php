@@ -219,13 +219,10 @@ if (empty($expenseItems)) {
                             <label for="receipt_file" class="form-label">Receipt / Bill Attachment (Optional)</label>
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <input type="file" class="form-control flex-grow-1" name="receipt_file" id="receipt_file" accept=".jpg,.jpeg,.png,.webp,.pdf" style="min-width: 190px;">
-                                <?php $isMobileExp = service('request')->getUserAgent()->isMobile(); ?>
-                                <?php if ($isMobileExp): ?>
                                 <input type="file" id="expReceiptCamFallback" accept="image/*" capture="environment" class="d-none">
-                                <button type="button" class="btn btn-sm btn-outline-success text-nowrap" id="btnOpenExpCamera">
+                                <button type="button" class="btn btn-sm btn-outline-success text-nowrap erp-touch-only" id="btnOpenExpCamera">
                                     <i class="fas fa-camera me-1"></i> Camera
                                 </button>
-                                <?php endif; ?>
                             </div>
                             <div id="expReceiptPreviewWrap" class="mt-2 d-none">
                                 <img id="expReceiptPreviewImg" src="" alt="Receipt Preview" class="img-thumbnail" style="max-height: 80px;">
@@ -592,7 +589,6 @@ document.addEventListener('DOMContentLoaded', function() {
     recalcExpItems();
 });
 </script>
-<?php if (!empty($isMobileExp)): ?>
 <div class="modal fade" id="expCameraModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -601,7 +597,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body text-center p-2 bg-dark">
-                <video id="expCamVideo" autoplay playsinline class="w-100 rounded" style="max-height: 60vh;"></video>
+                <video id="expCamVideo" autoplay muted playsinline webkit-playsinline class="w-100 rounded" style="max-height: 60vh;"></video>
                 <canvas id="expCamCanvas" class="d-none"></canvas>
             </div>
             <div class="modal-footer py-2 justify-content-between">
@@ -662,18 +658,29 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (camBtn) {
         camBtn.addEventListener('click', function() {
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                if (fallbackInp) fallbackInp.click();
+            var isIOS = Boolean(window.ERP_IS_IOS) || /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            if (isIOS || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                if (fallbackInp) {
+                    fallbackInp.value = '';
+                    fallbackInp.click();
+                }
                 return;
             }
             navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
                 .then(stream => {
                     activeStream = stream;
+                    videoEl.muted = true;
+                    videoEl.setAttribute('playsinline', '');
+                    videoEl.setAttribute('webkit-playsinline', '');
                     videoEl.srcObject = stream;
                     bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                    videoEl.play().catch(function() {});
                 })
                 .catch(() => {
-                    if (fallbackInp) fallbackInp.click();
+                    if (fallbackInp) {
+                        fallbackInp.value = '';
+                        fallbackInp.click();
+                    }
                 });
         });
     }
@@ -700,5 +707,4 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
-<?php endif; ?>
 <?= $this->endSection() ?>

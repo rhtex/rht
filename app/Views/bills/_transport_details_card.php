@@ -151,7 +151,7 @@ $modalId = 'billUpdateTransportModal_' . $billId;
 <div class="modal fade bill-transport-modal" id="<?= $modalId ?>" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
-            <form action="<?= site_url('bills/update-transport/' . $billId) ?>" method="post" enctype="multipart/form-data" class="d-flex flex-column h-100" style="min-height: 0; max-height: 100%; overflow: hidden;" onsubmit="var f=this.querySelector('.bill-tr-lr-input'); if(f && f.files && f.files.length){ return confirm('<?= $trLr !== '' ? 'Replace' : 'Upload' ?> this Transport LR Image and save transport details?'); } return true;">
+            <form action="<?= site_url('bills/update-transport/' . $billId) ?>" method="post" enctype="multipart/form-data" class="d-flex flex-column h-100" style="min-height: 0; max-height: 100%; overflow: hidden;" onsubmit="var f=this.querySelector('.bill-tr-lr-input'); if(f && f.files && f.files.length){ return confirm('<?= $trLr !== '' ? 'Replace' : 'Upload' ?> this Transport LR Image and save Transport & Delivery Details?'); } return confirm('Save Transport & Delivery Details?');">
                 <?= csrf_field() ?>
                 <div class="modal-header py-2">
                     <h6 class="modal-title fw-bold mb-0"><i class="fas fa-truck text-primary me-2"></i>Update Transport &amp; Delivery Details (Bill #<?= esc($bill['bill_number'] ?? $billId) ?>)</h6>
@@ -237,8 +237,17 @@ $modalId = 'billUpdateTransportModal_' . $billId;
                                 <input type="file" name="transport_lr_image" class="form-control form-control-sm bill-tr-lr-input" accept="image/*">
                                 <button type="button" class="btn btn-outline-secondary btn-sm d-md-none bill-tr-lr-cam" title="Take Photo"><i class="fas fa-camera"></i></button>
                             </div>
-                            <div class="mt-1 bill-tr-lr-preview-wrap <?= $trLr !== '' ? '' : 'd-none' ?>">
-                                <img src="<?= $trLr !== '' ? base_url(ltrim($trLr, '/')) : '' ?>" alt="LR Preview" class="img-thumbnail bill-tr-lr-preview" style="max-height: 70px;">
+                            <div class="mt-2 bill-tr-lr-preview-wrap <?= $trLr !== '' ? '' : 'd-none' ?>">
+                                <div class="d-flex align-items-start gap-2 border rounded p-2 bg-light">
+                                    <img src="<?= $trLr !== '' ? base_url(ltrim($trLr, '/')) : '' ?>" alt="LR Preview" class="img-thumbnail bill-tr-lr-preview" style="max-height: 95px;">
+                                    <div class="small flex-grow-1">
+                                        <div class="fw-semibold text-success bill-tr-lr-status d-none"><i class="fas fa-check-circle me-1"></i>Image ready — confirm on Save</div>
+                                        <div class="text-muted bill-tr-lr-filename small"></div>
+                                        <button type="button" class="btn btn-xs btn-outline-danger mt-1 bill-tr-lr-clear d-none">
+                                            <i class="fas fa-times me-1"></i> Clear / Retake
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -251,4 +260,44 @@ $modalId = 'billUpdateTransportModal_' . $billId;
         </div>
     </div>
 </div>
+<script>
+(function () {
+    var modal = document.getElementById('<?= $modalId ?>');
+    if (!modal || modal.dataset.lrConfirmBound === '1') return;
+    modal.dataset.lrConfirmBound = '1';
+    var inp = modal.querySelector('.bill-tr-lr-input');
+    var wrap = modal.querySelector('.bill-tr-lr-preview-wrap');
+    var img = modal.querySelector('.bill-tr-lr-preview');
+    var statusEl = modal.querySelector('.bill-tr-lr-status');
+    var nameEl = modal.querySelector('.bill-tr-lr-filename');
+    var clearBtn = modal.querySelector('.bill-tr-lr-clear');
+    var existingSrc = <?= json_encode($trLr !== '' ? base_url(ltrim($trLr, '/')) : '') ?>;
+
+    if (inp) {
+        inp.addEventListener('change', function () {
+            var file = this.files && this.files[0];
+            if (!file) return;
+            if (img) img.src = URL.createObjectURL(file);
+            if (wrap) wrap.classList.remove('d-none');
+            if (statusEl) statusEl.classList.remove('d-none');
+            if (nameEl) nameEl.textContent = file.name || 'Captured photo';
+            if (clearBtn) clearBtn.classList.remove('d-none');
+        });
+    }
+    if (clearBtn && inp) {
+        clearBtn.addEventListener('click', function () {
+            inp.value = '';
+            if (statusEl) statusEl.classList.add('d-none');
+            if (nameEl) nameEl.textContent = '';
+            clearBtn.classList.add('d-none');
+            if (existingSrc && img) {
+                img.src = existingSrc;
+            } else if (wrap) {
+                wrap.classList.add('d-none');
+                if (img) img.src = '';
+            }
+        });
+    }
+})();
+</script>
 <?php endif; ?>

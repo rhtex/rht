@@ -486,6 +486,13 @@
         </div>
 
         <!-- DISPATCH & LOGISTICS BLOCK -->
+        <?php
+        $prefillTransport = trim((string) ($invoice['transport_name'] ?? ($quotation['transport_name'] ?? ($sales_order['transport_name'] ?? ''))));
+        $prefillWaybillNo = trim((string) ($invoice['waybill_number'] ?? ($quotation['waybill_number'] ?? '')));
+        $prefillWaybillDt = trim((string) ($invoice['waybill_date'] ?? ($quotation['waybill_date'] ?? '')));
+        $prefillBales     = $invoice['bales_count'] ?? ($invoice['packages_count'] ?? (($quotation['bales_count'] ?? '') !== '' && ($quotation['bales_count'] ?? null) !== null ? $quotation['bales_count'] : '1'));
+        $transportNamesList = array_column($transports ?? [], 'transport_name');
+        ?>
         <div class="border-bottom border-secondary-subtle bg-light p-3">
             <div class="d-flex align-items-center mb-2">
                 <h6 class="fw-bold mb-0 text-info"><i class="fas fa-truck me-1"></i> Transport &amp; Delivery Details</h6>
@@ -495,8 +502,11 @@
                 <label class="form-label">Transport Name <span class="text-danger">*</span></label>
                 <select name="transport_name" id="transportSelect" class="form-select select2" required>
                     <option value="">-- Select Transport --</option>
+                    <?php if ($prefillTransport !== '' && !in_array($prefillTransport, $transportNamesList, true)): ?>
+                        <option value="<?= esc($prefillTransport) ?>" selected><?= esc($prefillTransport) ?></option>
+                    <?php endif; ?>
                     <?php foreach ($transports as $transport): ?>
-                        <option value="<?= esc($transport['transport_name']) ?>" <?= ($invoice && $invoice['transport_name'] == $transport['transport_name']) ? 'selected' : '' ?>>
+                        <option value="<?= esc($transport['transport_name']) ?>" <?= ($prefillTransport !== '' && $prefillTransport == $transport['transport_name']) ? 'selected' : '' ?>>
                             <?= esc($transport['transport_name']) ?>
                         </option>
                     <?php endforeach; ?>
@@ -504,11 +514,11 @@
             </div>
             <div class="col-md-2">
                 <label class="form-label">Waybill / LR No.</label>
-                <input type="text" name="waybill_number" class="form-control" value="<?= esc($invoice['waybill_number'] ?? '') ?>" placeholder="LR No.">
+                <input type="text" name="waybill_number" class="form-control" value="<?= esc($prefillWaybillNo) ?>" placeholder="LR No.">
             </div>
             <div class="col-md-2">
                 <label class="form-label">Waybill Date</label>
-                <input type="date" name="waybill_date" class="form-control" value="<?= esc($invoice['waybill_date'] ?? '') ?>">
+                <input type="date" name="waybill_date" class="form-control" value="<?= esc($prefillWaybillDt ? date('Y-m-d', strtotime($prefillWaybillDt)) : '') ?>">
             </div>
             <div class="col-md-3">
                 <label class="form-label">E-Waybill No.</label>
@@ -516,7 +526,7 @@
             </div>
             <div class="col-md-2">
                 <label class="form-label">No. of Bales <span class="text-danger">*</span></label>
-                <input type="number" required name="bales_count" class="form-control" min="1" step="1" value="<?= esc($invoice['bales_count'] ?? ($invoice['packages_count'] ?? '1')) ?>" placeholder="No. of Bales">
+                <input type="number" required name="bales_count" class="form-control" min="1" step="1" value="<?= esc($prefillBales) ?>" placeholder="No. of Bales">
             </div>
             </div>
         </div>

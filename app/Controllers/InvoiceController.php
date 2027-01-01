@@ -472,6 +472,48 @@ class InvoiceController extends BaseController
             'status' => 'Draft'
         ];
 
+        // If converting from a Quotation (directly or via Sales Order), carry over any recorded transport & tracking details
+        $srcQuotationId = (int) ($this->request->getPost('quotation_id') ?? 0);
+        if ($srcQuotationId <= 0) {
+            $srcSoId = (int) ($this->request->getPost('sales_order_id') ?? 0);
+            if ($srcSoId > 0) {
+                $srcSo = (new \App\Models\SalesOrderModel())->find($srcSoId);
+                if (!empty($srcSo['quotation_id'])) {
+                    $srcQuotationId = (int) $srcSo['quotation_id'];
+                }
+            }
+        }
+        if ($srcQuotationId > 0) {
+            $srcQuote = (new \App\Models\QuotationModel())->find($srcQuotationId);
+            if ($srcQuote) {
+                if (empty($invoiceData['transport_name']) && !empty($srcQuote['transport_name'])) {
+                    $invoiceData['transport_name'] = $srcQuote['transport_name'];
+                }
+                if (empty($invoiceData['waybill_number']) && !empty($srcQuote['waybill_number'])) {
+                    $invoiceData['waybill_number'] = $srcQuote['waybill_number'];
+                }
+                if (empty($invoiceData['waybill_date']) && !empty($srcQuote['waybill_date'])) {
+                    $invoiceData['waybill_date'] = $srcQuote['waybill_date'];
+                }
+                if (empty($invoiceData['bales_count']) && !empty($srcQuote['bales_count'])) {
+                    $invoiceData['bales_count']    = (int) $srcQuote['bales_count'];
+                    $invoiceData['packages_count'] = (int) $srcQuote['bales_count'];
+                }
+                if (!empty($srcQuote['waybill_image'])) {
+                    $invoiceData['waybill_image'] = $srcQuote['waybill_image'];
+                }
+                if (!empty($srcQuote['delivery_status']) && $srcQuote['delivery_status'] !== 'Pending') {
+                    $invoiceData['delivery_status'] = $srcQuote['delivery_status'];
+                }
+                if (!empty($srcQuote['delivered_date'])) {
+                    $invoiceData['delivered_date'] = $srcQuote['delivered_date'];
+                }
+                if (!empty($invoiceData['transport_name']) && (!empty($invoiceData['waybill_number']) || !empty($invoiceData['waybill_image']))) {
+                    $invoiceData['transport_type'] = 'Transport';
+                }
+            }
+        }
+
         $rawItems = $this->request->getPost('items') ?? [];
         $items = [];
         foreach ($rawItems as $item) {

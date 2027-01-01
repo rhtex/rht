@@ -28,10 +28,6 @@
             <?php if (can('all_tracking.view')): ?>
             <a href="<?= site_url('all_tracking') ?>" class="btn btn-sm fw-bold shadow-sm text-white" style="background-color: #0f766e; border-color: #0f766e;"><i class="fas fa-route me-1"></i> <?= lang('App.all_tracking') ?></a>
             <?php endif; ?>
-            <?php if (can('invoice.view')): ?>
-            <a href="<?= site_url('invoices/tracking') ?>" class="btn btn-sm fw-bold shadow-sm text-white" style="background-color: #0369a1; border-color: #0369a1;"><i class="fas fa-truck-loading me-1"></i> Parcel Tracking</a>
-            <a href="<?= site_url('invoices/doc-tracking') ?>" class="btn btn-sm fw-bold shadow-sm text-white" style="background-color: #4338ca; border-color: #4338ca;"><i class="fas fa-file-signature me-1"></i> Doc Tracking</a>
-            <?php endif; ?>
         </div>
         <div class="btn-group shadow-sm rounded-3 d-none d-sm-inline-flex">
             <button class="btn btn-white btn-sm fw-bold border-0 px-3"><i class="fas fa-sync-alt me-1 text-primary"></i> <?= lang('App.live') ?></button>

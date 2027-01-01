@@ -152,7 +152,29 @@
                 });
             }
 
-            // Initialize Select2 on remaining .select2 and .form-select dropdowns after page scripts run
+            // Ensure mobile/tablet sidebar starts cleanly closed and tapping the backdrop ALWAYS closes it
+            if (window.innerWidth <= 991.98) {
+                document.body.classList.remove('sidebar-open');
+                document.body.classList.add('sidebar-collapse');
+            }
+            document.addEventListener('click', function (e) {
+                if (window.innerWidth > 991.98) return;
+                if (e.target && e.target.classList && e.target.classList.contains('sidebar-overlay')) {
+                    document.body.classList.remove('sidebar-open');
+                    document.body.classList.add('sidebar-collapse');
+                }
+            });
+            // Keep body.sidebar-open and body.sidebar-collapse mutually exclusive on mobile/tablet
+            document.addEventListener('click', function (e) {
+                if (window.innerWidth > 991.98) return;
+                var toggleBtn = e.target && e.target.closest ? e.target.closest('[data-lte-toggle="sidebar"]') : null;
+                if (!toggleBtn) return;
+                setTimeout(function () {
+                    if (document.body.classList.contains('sidebar-collapse')) {
+                        document.body.classList.remove('sidebar-open');
+                    }
+                }, 0);
+            });
             window.initStyledSelects = function(root) {
                 const $scope = root ? $(root) : $(document);
                 $scope.find('select.select2, select.form-select:not(.select2):not(.no-select2):not(.flatpickr-monthDropdown-months):not([multiple])').each(function() {

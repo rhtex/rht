@@ -209,7 +209,17 @@
         </div>
 
         <!-- Card 2: Dispatch & Tax Details -->
-        <?php $isSentToCustomer = (($quotation['status'] ?? '') === 'Samples Sent to Customer'); ?>
+        <?php
+        $isSentToCustomer = (($quotation['status'] ?? '') === 'Samples Sent to Customer');
+        $hasTransportDetails = trim((string) ($quotation['transport_name'] ?? '')) !== ''
+            || trim((string) ($quotation['waybill_number'] ?? '')) !== ''
+            || trim((string) ($quotation['waybill_date'] ?? '')) !== ''
+            || (($quotation['bales_count'] ?? '') !== '' && $quotation['bales_count'] !== null)
+            || trim((string) ($quotation['waybill_image'] ?? '')) !== ''
+            || !empty($quotation['delivered_date'])
+            || (!empty($quotation['delivery_status']) && $quotation['delivery_status'] !== 'Pending');
+        $showTransportDetails = $isSentToCustomer || $hasTransportDetails;
+        ?>
         <div class="col-12 col-xxl-6">
             <div class="card card-outline card-success h-100 shadow-none border">
                 <div class="card-header py-2 text-white d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;">
@@ -222,7 +232,7 @@
                 </div>
                 <div class="card-body p-2">
                     <table class="table table-sm table-borderless mb-0 q-overview-table">
-                        <?php if ($isSentToCustomer): ?>
+                        <?php if ($showTransportDetails): ?>
                             <tr><th class="text-muted">Transport:</th><td><?= esc($quotation['transport_name']) ?: '-' ?></td></tr>
                             <?php $wbUrl = \App\Models\TransportModel::resolveTrackingUrl($quotation['transport_name'] ?? '', $quotation['waybill_number'] ?? ''); ?>
                             <tr>

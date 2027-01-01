@@ -1105,7 +1105,15 @@
         $('#srTransportCost, #srTransportGst, #srTransportMovement, #srTransportDoorDelivery').on('input change', calcSrTransportTotal);
 
         $('#srTransportLrCameraBtn').on('click', function () {
-            $('#srTransportLrInput').attr('capture', 'environment').click();
+            var inp = document.getElementById('srTransportLrInput');
+            if (!inp) return;
+            if (window.ERP_IS_IOS && typeof window.erpOpenCameraForInput === 'function') {
+                window.erpOpenCameraForInput(inp);
+            } else {
+                inp.setAttribute('capture', 'environment');
+                inp.click();
+                setTimeout(function () { inp.removeAttribute('capture'); }, 150);
+            }
         });
         $('#srTransportLrInput').on('change', function () {
             const file = this.files && this.files[0];

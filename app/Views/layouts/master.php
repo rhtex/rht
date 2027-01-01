@@ -1366,13 +1366,29 @@
             if (invCam) {
                 var invM = invCam.closest('.inv-transport-modal');
                 var inp = invM ? invM.querySelector('.inv-tr-wb-img') : null;
-                if (inp) { inp.setAttribute('capture', 'environment'); inp.click(); }
+                if (inp) {
+                    if (window.ERP_IS_IOS && typeof window.erpOpenCameraForInput === 'function') {
+                        window.erpOpenCameraForInput(inp);
+                    } else {
+                        inp.setAttribute('capture', 'environment');
+                        inp.click();
+                        setTimeout(function() { inp.removeAttribute('capture'); }, 150);
+                    }
+                }
             }
             var billCam = e.target && e.target.closest ? e.target.closest('.bill-tr-lr-cam') : null;
             if (billCam) {
                 var billM = billCam.closest('.bill-transport-modal');
                 var bInp = billM ? billM.querySelector('.bill-tr-lr-input') : null;
-                if (bInp) { bInp.setAttribute('capture', 'environment'); bInp.click(); }
+                if (bInp) {
+                    if (window.ERP_IS_IOS && typeof window.erpOpenCameraForInput === 'function') {
+                        window.erpOpenCameraForInput(bInp);
+                    } else {
+                        bInp.setAttribute('capture', 'environment');
+                        bInp.click();
+                        setTimeout(function() { bInp.removeAttribute('capture'); }, 150);
+                    }
+                }
             }
         });
         if (window.jQuery) {
@@ -2114,14 +2130,19 @@
             });
         }
 
+        window.erpOpenCameraForInput = function (targetInput) {
+            if (!targetInput || !modalEl) return;
+            activeTargetInput = targetInput;
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            startCamera('environment');
+        };
+
         // Intercept programmatic .click() on any <input type="file" capture="..."> on iOS/iPadOS
         // so all camera buttons across the entire app use the working live camera modal + non-capture picker fallback.
         var origInputClick = HTMLInputElement.prototype.click;
         HTMLInputElement.prototype.click = function () {
             if (this.type === 'file' && this.hasAttribute('capture') && this.id !== 'erpGlobalCamPickerInput' && modalEl) {
-                activeTargetInput = this;
-                bootstrap.Modal.getOrCreateInstance(modalEl).show();
-                startCamera('environment');
+                window.erpOpenCameraForInput(this);
                 return;
             }
             return origInputClick.apply(this, arguments);

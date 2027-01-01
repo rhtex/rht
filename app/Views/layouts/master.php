@@ -1336,7 +1336,7 @@
             var total = cost + gstAmt + door + move;
             var badge = modalEl.querySelector('.inv-tr-total-badge');
             if (badge) {
-                badge.textContent = 'Total: Ã¢â€šÂ¹' + total.toFixed(2);
+                badge.textContent = 'Total: \u20B9' + total.toFixed(2);
                 badge.classList.toggle('d-none', !tType);
             }
         }
@@ -1362,7 +1362,7 @@
             var gstAmt = (gst > 0 && cost > 0) ? (cost * gst / 100) : 0;
             var total = cost + gstAmt + unload + doorDel;
             var badge = modalEl.querySelector('.bill-tr-total-badge');
-            if (badge) badge.textContent = 'Total: Ã¢â€šÂ¹' + total.toFixed(2);
+            if (badge) badge.textContent = 'Total: \u20B9' + total.toFixed(2);
         }
 
         document.addEventListener('shown.bs.modal', function(e) {

@@ -324,6 +324,29 @@ class BillController extends BaseController
                         ->where('bills.status !=', 'Void')
                     ->groupEnd()
                 ->groupEnd();
+            } elseif ($filters['status'] === 'TransportPending') {
+                $summaryBuilder->where('bills.status !=', 'Void')
+                    ->groupStart()
+                        ->where('bills.transport_type IS NULL', null, false)
+                        ->orWhere('bills.transport_type', '')
+                        ->orGroupStart()
+                            ->where('bills.transport_type', 'Transport')
+                            ->groupStart()
+                                ->where('bills.transport_name IS NULL', null, false)
+                                ->orWhere('bills.transport_name', '')
+                                ->orWhere('bills.transport_cost <=', 0)
+                                ->orWhere('bills.transport_lr_image IS NULL', null, false)
+                                ->orWhere('bills.transport_lr_image', '')
+                            ->groupEnd()
+                        ->groupEnd()
+                    ->groupEnd();
+            } elseif ($filters['status'] === 'BillCopyPending') {
+                $summaryBuilder->where('bills.status !=', 'Void')
+                    ->where('bills.bill_date >=', date('Y-m-d', strtotime('-30 days')))
+                    ->groupStart()
+                        ->where('bills.bill_copy IS NULL', null, false)
+                        ->orWhere('bills.bill_copy', '')
+                    ->groupEnd();
             } else {
                 $summaryBuilder->where('status', $filters['status']);
             }

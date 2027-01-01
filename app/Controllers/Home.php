@@ -101,11 +101,12 @@ class Home extends BaseController
             }
         } catch (\Exception $e) {}
 
-        // 5a. Tracking Summary (Parcel Tracking, Doc Tracking, Custom Tracking)
+        // 5a. Tracking Summary (Parcel Tracking, Doc Tracking, Custom Tracking, Bill Transport)
         $trackingSummary = [
-            'parcel' => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
-            'doc'    => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
-            'custom' => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+            'parcel'         => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+            'doc'            => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+            'custom'         => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+            'bill_transport' => ['no_cost' => 0, 'no_lr' => 0, 'total' => 0],
         ];
         try {
             // Parcel Tracking: Invoices (non-void, non-HAND in Person) + Quotations (Samples Sent to Customer)
@@ -207,6 +208,24 @@ class Home extends BaseController
                 $trackingSummary['custom']['in_transit'] = $custTransit;
                 $trackingSummary['custom']['total']      = $custWait + $custTransit;
             }
+
+            // Bills waiting for Transport details update
+            $pendingBillTr = $billModel->getPendingTransportNotifications(200);
+            $btNoCost = 0;
+            $btNoLr   = 0;
+            foreach ($pendingBillTr as $btr) {
+                if ((float) ($btr['transport_cost'] ?? 0) <= 0) {
+                    $btNoCost++;
+                }
+                if (empty($btr['transport_lr_image'])) {
+                    $btNoLr++;
+                }
+            }
+            $trackingSummary['bill_transport'] = [
+                'no_cost' => $btNoCost,
+                'no_lr'   => $btNoLr,
+                'total'   => count($pendingBillTr),
+            ];
         } catch (\Throwable $e) {}
         $data['trackingSummary'] = $trackingSummary;
 

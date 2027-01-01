@@ -54,6 +54,7 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                 <?php
                     $sbCanCal    = can('calendar.view') || session('role') === 'admin';
                     $sbCanCheque = can('cheque_deposit.view') || session('role') === 'admin';
+                    $sbCanBill   = can('bill.view') || session('role') === 'admin';
                 ?>
                 <?php if ($sbCanCal): ?>
                 <li class="nav-item">
@@ -63,10 +64,12 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                     </a>
                 </li>
                 <?php endif; ?>
-                <?php if ($sbCanCal || $sbCanCheque): ?>
+                <?php if ($sbCanCal || $sbCanCheque || $sbCanBill): ?>
                 <?php
+                    $sbBillModel  = $sbCanBill ? new \App\Models\BillModel() : null;
                     $sbNotifCount = ($sbCanCal ? count((new \App\Models\CalendarReminderModel())->getPendingNotifications()) : 0)
-                        + ($sbCanCheque ? count((new \App\Models\ChequeDepositModel())->getPendingNotifications()) : 0);
+                        + ($sbCanCheque ? count((new \App\Models\ChequeDepositModel())->getPendingNotifications()) : 0)
+                        + ($sbBillModel ? count($sbBillModel->getPendingCopyNotifications(30, 50)) + count($sbBillModel->getPendingTransportNotifications(50)) : 0);
                 ?>
                 <li class="nav-item has-notif-badge">
                     <a href="<?= site_url('calendar/notifications') ?>" class="nav-link <?= ($segment1 == 'calendar' && ($segment2 ?? '') === 'notifications') ? 'active' : '' ?>">

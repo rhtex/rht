@@ -23,8 +23,10 @@
 
 <?= $this->section('content') ?>
 <?php
-$chequeNotifications = $chequeNotifications ?? [];
-$cntTotal   = count($notifications) + count($chequeNotifications);
+$chequeNotifications        = $chequeNotifications ?? [];
+$billCopyNotifications      = $billCopyNotifications ?? [];
+$billTransportNotifications = $billTransportNotifications ?? [];
+$cntTotal   = count($notifications) + count($chequeNotifications) + count($billCopyNotifications) + count($billTransportNotifications);
 $cntOverdue = 0;
 $cntToday   = 0;
 foreach ($notifications as $n) {
@@ -37,6 +39,20 @@ foreach ($notifications as $n) {
 foreach ($chequeNotifications as $c) {
     $cDueDate = !empty($c['deposit_date']) ? (string) $c['deposit_date'] : (string) $c['cheque_date'];
     if ($cDueDate < $today) {
+        $cntOverdue++;
+    } else {
+        $cntToday++;
+    }
+}
+foreach ($billCopyNotifications as $bc) {
+    if ((string) ($bc['bill_date'] ?? '') < $today) {
+        $cntOverdue++;
+    } else {
+        $cntToday++;
+    }
+}
+foreach ($billTransportNotifications as $bt) {
+    if ((string) ($bt['bill_date'] ?? '') < $today) {
         $cntOverdue++;
     } else {
         $cntToday++;
@@ -87,6 +103,12 @@ foreach ($chequeNotifications as $c) {
                 <button type="button" class="btn btn-outline-primary notif-cat-btn" data-cat="tasks">
                     <i class="fas fa-calendar-check me-1"></i> Tasks (<?= count($notifications) ?>)
                 </button>
+                <button type="button" class="btn btn-outline-warning text-dark notif-cat-btn" data-cat="bill_transport">
+                    <i class="fas fa-truck me-1"></i> Bill Transport (<?= count($billTransportNotifications) ?>)
+                </button>
+                <button type="button" class="btn btn-outline-danger notif-cat-btn" data-cat="bill_copy">
+                    <i class="fas fa-file-upload me-1"></i> Bill Copy (<?= count($billCopyNotifications) ?>)
+                </button>
             </div>
             <div class="btn-group btn-group-sm" role="group" aria-label="Filter notifications">
                 <button type="button" class="btn btn-primary notif-filter-btn active" data-filter="all">All (<?= $cntTotal ?>)</button>
@@ -101,14 +123,98 @@ foreach ($chequeNotifications as $c) {
     </div>
 
     <div class="card-body p-0">
-        <?php if (empty($notifications) && empty($chequeNotifications)): ?>
+        <?php if (empty($notifications) && empty($chequeNotifications) && empty($billCopyNotifications) && empty($billTransportNotifications)): ?>
             <div class="text-center py-5 text-muted">
                 <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
                 <div class="fw-semibold">All caught up!</div>
-                <div class="small">No pending tasks or undeposited cheques for today or past days.</div>
+                <div class="small">No pending tasks, cheques, or bills waiting for document/transport updates.</div>
             </div>
         <?php else: ?>
             <div id="notifList">
+                <?php if (!empty($billTransportNotifications)): ?>
+                    <div class="notif-cat-section" data-cat="bill_transport">
+                        <div class="px-3 py-2 bg-warning-subtle border-bottom d-flex justify-content-between align-items-center">
+                            <span class="fw-bold text-warning-emphasis small text-uppercase">
+                                <i class="fas fa-truck me-1"></i> Purchase Bills Waiting for Transport Details
+                            </span>
+                            <span class="badge bg-warning text-dark rounded-pill notif-cat-count"><?= count($billTransportNotifications) ?></span>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <?php foreach ($billTransportNotifications as $bt): ?>
+                                <?php
+                                    $btDate = (string) ($bt['bill_date'] ?? '');
+                                    $btOverdue = $btDate !== '' && $btDate < $today;
+                                    $missingParts = [];
+                                    if (empty($bt['transport_type'])) $missingParts[] = 'Transport Type';
+                                    if (empty($bt['transport_name'])) $missingParts[] = 'Transport Name';
+                                    if ((float) ($bt['transport_cost'] ?? 0) <= 0) $missingParts[] = 'Transport Cost';
+                                    if (empty($bt['transport_lr_image'])) $missingParts[] = 'LR Image';
+                                ?>
+                                <div class="list-group-item notif-item <?= $btOverdue ? 'notif-overdue' : '' ?>"
+                                     data-cat="bill_transport"
+                                     data-kind="<?= $btOverdue ? 'overdue' : 'today' ?>"
+                                     data-search="<?= esc(strtolower('bill transport ' . ($bt['bill_number'] ?? '') . ' ' . ($bt['vendor_name'] ?? '') . ' ' . ($bt['transport_name'] ?? ''))) ?>">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <div>
+                                            <a href="<?= site_url('bills/view/' . (int) $bt['id']) ?>" class="fw-bold text-dark text-decoration-none">
+                                                <i class="fas fa-truck text-warning me-1"></i>Bill #<?= esc($bt['bill_number']) ?> — <?= esc($bt['vendor_name'] ?? 'Vendor') ?>
+                                            </a>
+                                            <div class="small text-muted mt-1">
+                                                <i class="far fa-calendar-alt me-1"></i><?= $btDate !== '' ? date('d M, Y', strtotime($btDate)) : '-' ?>
+                                                &middot; <strong>&#8377;<?= number_format((float) ($bt['total_amount'] ?? 0), 2) ?></strong>
+                                                <?php if (!empty($missingParts)): ?>
+                                                    &middot; <span class="text-danger">Missing: <?= esc(implode(', ', $missingParts)) ?></span>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+                                        <a href="<?= site_url('bills/view/' . (int) $bt['id']) ?>" class="btn btn-sm btn-warning fw-semibold">
+                                            <i class="fas fa-edit me-1"></i> Update Transport
+                                        </a>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (!empty($billCopyNotifications)): ?>
+                    <div class="notif-cat-section" data-cat="bill_copy">
+                        <div class="px-3 py-2 bg-danger-subtle border-bottom d-flex justify-content-between align-items-center">
+                            <span class="fw-bold text-danger-emphasis small text-uppercase">
+                                <i class="fas fa-file-upload me-1"></i> Purchase Bills Waiting for Bill Document Upload (Last 30 Days)
+                            </span>
+                            <span class="badge bg-danger text-white rounded-pill notif-cat-count"><?= count($billCopyNotifications) ?></span>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <?php foreach ($billCopyNotifications as $bc): ?>
+                                <?php
+                                    $bcDate = (string) ($bc['bill_date'] ?? '');
+                                    $bcOverdue = $bcDate !== '' && $bcDate < $today;
+                                ?>
+                                <div class="list-group-item notif-item <?= $bcOverdue ? 'notif-overdue' : '' ?>"
+                                     data-cat="bill_copy"
+                                     data-kind="<?= $bcOverdue ? 'overdue' : 'today' ?>"
+                                     data-search="<?= esc(strtolower('bill copy document ' . ($bc['bill_number'] ?? '') . ' ' . ($bc['vendor_name'] ?? ''))) ?>">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <div>
+                                            <a href="<?= site_url('bills/view/' . (int) $bc['id']) ?>" class="fw-bold text-dark text-decoration-none">
+                                                <i class="fas fa-file-invoice-dollar text-danger me-1"></i>Bill #<?= esc($bc['bill_number']) ?> — <?= esc($bc['vendor_name'] ?? 'Vendor') ?>
+                                            </a>
+                                            <div class="small text-muted mt-1">
+                                                <i class="far fa-calendar-alt me-1"></i><?= $bcDate !== '' ? date('d M, Y', strtotime($bcDate)) : '-' ?>
+                                                &middot; <strong>&#8377;<?= number_format((float) ($bc['total_amount'] ?? 0), 2) ?></strong>
+                                                &middot; <span class="text-danger">Bill copy not uploaded</span>
+                                            </div>
+                                        </div>
+                                        <a href="<?= site_url('bills/view/' . (int) $bc['id']) ?>" class="btn btn-sm btn-danger fw-semibold">
+                                            <i class="fas fa-upload me-1"></i> Upload Bill
+                                        </a>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
                 <?php if (!empty($chequeNotifications)): ?>
                     <div class="notif-cat-section" data-cat="cheques">
                         <div class="px-3 py-2 bg-info-subtle border-bottom d-flex justify-content-between align-items-center">

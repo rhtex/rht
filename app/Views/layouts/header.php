@@ -18,12 +18,16 @@
             <?php
                 $canCalNotif    = can('calendar.view') || session('role') === 'admin';
                 $canChequeNotif = can('cheque_deposit.view') || session('role') === 'admin';
+                $canBillNotif   = can('bill.view') || session('role') === 'admin';
             ?>
-            <?php if ($canCalNotif || $canChequeNotif): ?>
+            <?php if ($canCalNotif || $canChequeNotif || $canBillNotif): ?>
                 <?php
+                    $hdrBillModel       = $canBillNotif ? new \App\Models\BillModel() : null;
                     $hdrNotifications   = $canCalNotif ? (new \App\Models\CalendarReminderModel())->getPendingNotifications() : [];
                     $hdrChequeNotifs    = $canChequeNotif ? (new \App\Models\ChequeDepositModel())->getPendingNotifications() : [];
-                    $hdrNotifCount      = count($hdrNotifications) + count($hdrChequeNotifs);
+                    $hdrBillCopyNotifs  = $hdrBillModel ? $hdrBillModel->getPendingCopyNotifications(30, 20) : [];
+                    $hdrBillTrNotifs    = $hdrBillModel ? $hdrBillModel->getPendingTransportNotifications(20) : [];
+                    $hdrNotifCount      = count($hdrNotifications) + count($hdrChequeNotifs) + count($hdrBillCopyNotifs) + count($hdrBillTrNotifs);
                     $hdrToday           = date('Y-m-d');
                     $hdrOverdueCount    = 0;
                     foreach ($hdrNotifications as $hn) {
@@ -34,6 +38,16 @@
                     foreach ($hdrChequeNotifs as $hc) {
                         $hcDueDate = !empty($hc['deposit_date']) ? (string) $hc['deposit_date'] : (string) $hc['cheque_date'];
                         if ($hcDueDate < $hdrToday) {
+                            $hdrOverdueCount++;
+                        }
+                    }
+                    foreach ($hdrBillCopyNotifs as $hbc) {
+                        if ((string) ($hbc['bill_date'] ?? '') < $hdrToday) {
+                            $hdrOverdueCount++;
+                        }
+                    }
+                    foreach ($hdrBillTrNotifs as $hbt) {
+                        if ((string) ($hbt['bill_date'] ?? '') < $hdrToday) {
                             $hdrOverdueCount++;
                         }
                     }
@@ -88,6 +102,34 @@
                                             <span class="fw-semibold text-dark">
                                                 &#8377;<?= number_format((float) $hc['amount'], 2) ?>
                                             </span>
+                                        </div>
+                                    </a>
+                                <?php endforeach; ?>
+                                <?php foreach ($hdrBillTrNotifs as $hbt): ?>
+                                    <a href="<?= site_url('bills/view/' . (int) $hbt['id']) ?>" class="dropdown-item py-2 px-3 border-bottom bg-warning-subtle bg-opacity-25" style="white-space: normal;">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <span class="fw-semibold text-dark small flex-grow-1" style="min-width: 0; line-height: 1.35; word-break: break-word;">
+                                                <i class="fas fa-truck text-warning me-1"></i>Bill #<?= esc($hbt['bill_number']) ?> — <?= esc($hbt['vendor_name'] ?? 'Vendor') ?>
+                                            </span>
+                                            <span class="badge bg-warning text-dark flex-shrink-0" style="font-size: 0.65rem;">Transport Pending</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mt-1" style="font-size: 0.72rem;">
+                                            <span class="text-muted"><i class="far fa-calendar-alt me-1"></i><?= !empty($hbt['bill_date']) ? date('d M, Y', strtotime($hbt['bill_date'])) : '-' ?></span>
+                                            <span class="fw-semibold text-dark">&#8377;<?= number_format((float) ($hbt['total_amount'] ?? 0), 2) ?></span>
+                                        </div>
+                                    </a>
+                                <?php endforeach; ?>
+                                <?php foreach ($hdrBillCopyNotifs as $hbc): ?>
+                                    <a href="<?= site_url('bills/view/' . (int) $hbc['id']) ?>" class="dropdown-item py-2 px-3 border-bottom" style="white-space: normal;">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <span class="fw-semibold text-dark small flex-grow-1" style="min-width: 0; line-height: 1.35; word-break: break-word;">
+                                                <i class="fas fa-file-upload text-danger me-1"></i>Bill #<?= esc($hbc['bill_number']) ?> — <?= esc($hbc['vendor_name'] ?? 'Vendor') ?>
+                                            </span>
+                                            <span class="badge bg-danger flex-shrink-0" style="font-size: 0.65rem;">Bill Copy Pending</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mt-1" style="font-size: 0.72rem;">
+                                            <span class="text-muted"><i class="far fa-calendar-alt me-1"></i><?= !empty($hbc['bill_date']) ? date('d M, Y', strtotime($hbc['bill_date'])) : '-' ?></span>
+                                            <span class="fw-semibold text-dark">&#8377;<?= number_format((float) ($hbc['total_amount'] ?? 0), 2) ?></span>
                                         </div>
                                     </a>
                                 <?php endforeach; ?>

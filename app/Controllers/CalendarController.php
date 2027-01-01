@@ -178,12 +178,18 @@ class CalendarController extends BaseController
         $chequeNotifications = (can('cheque_deposit.view') || session('role') === 'admin')
             ? (new \App\Models\ChequeDepositModel())->getPendingNotifications()
             : [];
+        $canBillNotif = can('bill.view') || session('role') === 'admin';
+        $billModelForNotif = $canBillNotif ? new \App\Models\BillModel() : null;
+        $billCopyNotifications = $billModelForNotif ? $billModelForNotif->getPendingCopyNotifications(30, 50) : [];
+        $billTransportNotifications = $billModelForNotif ? $billModelForNotif->getPendingTransportNotifications(50) : [];
 
         return view('calendar/notifications', [
-            'title'               => 'Notifications',
-            'notifications'       => $notifications,
-            'chequeNotifications' => $chequeNotifications,
-            'today'               => date('Y-m-d'),
+            'title'                      => 'Notifications',
+            'notifications'              => $notifications,
+            'chequeNotifications'        => $chequeNotifications,
+            'billCopyNotifications'      => $billCopyNotifications,
+            'billTransportNotifications' => $billTransportNotifications,
+            'today'                      => date('Y-m-d'),
         ]);
     }
 

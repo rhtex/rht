@@ -283,13 +283,14 @@
     <!-- Tracking Overview Row: Pending Tracking & Waiting for Shipment -->
     <?php
     $ts = $trackingSummary ?? [
-        'parcel' => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
-        'doc'    => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
-        'custom' => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+        'parcel'         => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+        'doc'            => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+        'custom'         => ['waiting' => 0, 'in_transit' => 0, 'total' => 0],
+        'bill_transport' => ['no_cost' => 0, 'no_lr' => 0, 'total' => 0],
     ];
     ?>
     <div class="row compact-row mb-3">
-        <div class="col-12 col-md-4 mb-2 d-flex">
+        <div class="col-12 col-sm-6 col-xl-3 mb-2 d-flex">
             <a href="<?= site_url('all_tracking?tab=parcel') ?>" class="text-decoration-none d-flex flex-fill">
                 <div class="card border-0 shadow-sm flex-fill mb-0 text-white" style="border-radius: 14px; background: linear-gradient(135deg, #0f766e 0%, #0891b2 100%);">
                     <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
@@ -297,9 +298,9 @@
                             <div class="text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.5px; color: rgba(255,255,255,0.92);">
                                 <i class="fas fa-truck-loading me-1"></i> Parcel Tracking
                             </div>
-                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-                                <span class="badge fw-semibold" style="background: #fef08a; color: #713f12;">Waiting Shipment: <?= number_format((int) $ts['parcel']['waiting']) ?></span>
-                                <span class="badge fw-semibold text-white" style="background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.28);">In Transit: <?= number_format((int) $ts['parcel']['in_transit']) ?></span>
+                            <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                                <span class="badge fw-semibold" style="background: #fef08a; color: #713f12;">Waiting: <?= number_format((int) $ts['parcel']['waiting']) ?></span>
+                                <span class="badge fw-semibold text-white" style="background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.28);">Transit: <?= number_format((int) $ts['parcel']['in_transit']) ?></span>
                             </div>
                         </div>
                         <div class="text-end flex-shrink-0">
@@ -310,7 +311,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-12 col-md-4 mb-2 d-flex">
+        <div class="col-12 col-sm-6 col-xl-3 mb-2 d-flex">
             <a href="<?= site_url('all_tracking?tab=doc') ?>" class="text-decoration-none d-flex flex-fill">
                 <div class="card border-0 shadow-sm flex-fill mb-0 text-white" style="border-radius: 14px; background: linear-gradient(135deg, #4338ca 0%, #7c3aed 100%);">
                     <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
@@ -318,8 +319,8 @@
                             <div class="text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.5px; color: rgba(255,255,255,0.92);">
                                 <i class="fas fa-file-signature me-1"></i> Doc Tracking
                             </div>
-                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-                                <span class="badge fw-semibold" style="background: #fde68a; color: #78350f;">Waiting Dispatch: <?= number_format((int) $ts['doc']['waiting']) ?></span>
+                            <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                                <span class="badge fw-semibold" style="background: #fde68a; color: #78350f;">Waiting: <?= number_format((int) $ts['doc']['waiting']) ?></span>
                                 <span class="badge fw-semibold text-white" style="background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.28);">Dispatched: <?= number_format((int) $ts['doc']['in_transit']) ?></span>
                             </div>
                         </div>
@@ -331,7 +332,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-12 col-md-4 mb-2 d-flex">
+        <div class="col-12 col-sm-6 col-xl-3 mb-2 d-flex">
             <a href="<?= site_url('all_tracking?tab=custom') ?>" class="text-decoration-none d-flex flex-fill">
                 <div class="card border-0 shadow-sm flex-fill mb-0 text-white" style="border-radius: 14px; background: linear-gradient(135deg, #9d174d 0%, #c026d3 100%);">
                     <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
@@ -339,14 +340,35 @@
                             <div class="text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.5px; color: rgba(255,255,255,0.92);">
                                 <i class="fas fa-route me-1"></i> Custom Tracking
                             </div>
-                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-                                <span class="badge fw-semibold" style="background: #fed7aa; color: #7c2d12;">Waiting Shipment: <?= number_format((int) $ts['custom']['waiting']) ?></span>
-                                <span class="badge fw-semibold text-white" style="background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.28);">In Transit: <?= number_format((int) $ts['custom']['in_transit']) ?></span>
+                            <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                                <span class="badge fw-semibold" style="background: #fed7aa; color: #7c2d12;">Waiting: <?= number_format((int) $ts['custom']['waiting']) ?></span>
+                                <span class="badge fw-semibold text-white" style="background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.28);">Transit: <?= number_format((int) $ts['custom']['in_transit']) ?></span>
                             </div>
                         </div>
                         <div class="text-end flex-shrink-0">
                             <div class="fw-bolder text-white" style="font-size: 1.55rem; line-height: 1;"><?= number_format((int) $ts['custom']['total']) ?></div>
                             <div style="font-size: 0.68rem; color: rgba(255,255,255,0.85);">Pending</div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3 mb-2 d-flex">
+            <a href="<?= site_url('bills?status=TransportPending') ?>" class="text-decoration-none d-flex flex-fill">
+                <div class="card border-0 shadow-sm flex-fill mb-0 text-white" style="border-radius: 14px; background: linear-gradient(135deg, #7c2d12 0%, #ea580c 100%);">
+                    <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
+                        <div style="min-width: 0;">
+                            <div class="text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.5px; color: rgba(255,255,255,0.92);">
+                                <i class="fas fa-truck me-1"></i> Bill Transport
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                                <span class="badge fw-semibold" style="background: #fef08a; color: #713f12;">No LR: <?= number_format((int) ($ts['bill_transport']['no_lr'] ?? 0)) ?></span>
+                                <span class="badge fw-semibold text-white" style="background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.28);">No Cost: <?= number_format((int) ($ts['bill_transport']['no_cost'] ?? 0)) ?></span>
+                            </div>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <div class="fw-bolder text-white" style="font-size: 1.55rem; line-height: 1;"><?= number_format((int) ($ts['bill_transport']['total'] ?? 0)) ?></div>
+                            <div style="font-size: 0.68rem; color: rgba(255,255,255,0.85);">Waiting Update</div>
                         </div>
                     </div>
                 </div>

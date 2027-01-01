@@ -110,6 +110,29 @@ class BillModel extends Model
                         ->where('bills.status !=', 'Void')
                     ->groupEnd()
                 ->groupEnd();
+            } elseif ($filters['status'] === 'TransportPending') {
+                $builder->where('bills.status !=', 'Void')
+                    ->groupStart()
+                        ->where('bills.transport_type IS NULL', null, false)
+                        ->orWhere('bills.transport_type', '')
+                        ->orGroupStart()
+                            ->where('bills.transport_type', 'Transport')
+                            ->groupStart()
+                                ->where('bills.transport_name IS NULL', null, false)
+                                ->orWhere('bills.transport_name', '')
+                                ->orWhere('bills.transport_cost <=', 0)
+                                ->orWhere('bills.transport_lr_image IS NULL', null, false)
+                                ->orWhere('bills.transport_lr_image', '')
+                            ->groupEnd()
+                        ->groupEnd()
+                    ->groupEnd();
+            } elseif ($filters['status'] === 'BillCopyPending') {
+                $builder->where('bills.status !=', 'Void')
+                    ->where('bills.bill_date >=', date('Y-m-d', strtotime('-30 days')))
+                    ->groupStart()
+                        ->where('bills.bill_copy IS NULL', null, false)
+                        ->orWhere('bills.bill_copy', '')
+                    ->groupEnd();
             } else {
                 $builder->where('bills.status', $filters['status']);
             }
@@ -307,5 +330,65 @@ class BillModel extends Model
         }
 
         return $prefix . str_pad($newNumber, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Get recent non-void purchase bills (last N days) waiting for Bill Copy document upload.
+     */
+    public function getPendingCopyNotifications(int $days = 30, int $limit = 30): array
+    {
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('bills') || !$db->fieldExists('bill_copy', 'bills')) {
+            return [];
+        }
+        $cutoff = date('Y-m-d', strtotime("-{$days} days"));
+        return $db->table('bills')
+            ->select('bills.id, bills.bill_number, bills.bill_date, bills.total_amount, bills.status, vendors.name as vendor_name')
+            ->join('vendors', 'vendors.id = bills.vendor_id', 'left')
+            ->where('bills.status !=', 'Void')
+            ->where('bills.bill_date >=', $cutoff)
+            ->groupStart()
+                ->where('bills.bill_copy IS NULL', null, false)
+                ->orWhere('bills.bill_copy', '')
+            ->groupEnd()
+            ->orderBy('bills.bill_date', 'DESC')
+            ->orderBy('bills.id', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Get non-void purchase bills waiting for Transport details / LR image / cost update.
+     */
+    public function getPendingTransportNotifications(int $limit = 30): array
+    {
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('bills') || !$db->fieldExists('transport_type', 'bills')) {
+            return [];
+        }
+        return $db->table('bills')
+            ->select('bills.id, bills.bill_number, bills.bill_date, bills.total_amount, bills.status, bills.transport_type, bills.transport_name, bills.transport_cost, bills.transport_lr_image, vendors.name as vendor_name')
+            ->join('vendors', 'vendors.id = bills.vendor_id', 'left')
+            ->where('bills.status !=', 'Void')
+            ->groupStart()
+                ->where('bills.transport_type IS NULL', null, false)
+                ->orWhere('bills.transport_type', '')
+                ->orGroupStart()
+                    ->where('bills.transport_type', 'Transport')
+                    ->groupStart()
+                        ->where('bills.transport_name IS NULL', null, false)
+                        ->orWhere('bills.transport_name', '')
+                        ->orWhere('bills.transport_cost <=', 0)
+                        ->orWhere('bills.transport_lr_image IS NULL', null, false)
+                        ->orWhere('bills.transport_lr_image', '')
+                    ->groupEnd()
+                ->groupEnd()
+            ->groupEnd()
+            ->orderBy('bills.bill_date', 'DESC')
+            ->orderBy('bills.id', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->getResultArray();
     }
 }

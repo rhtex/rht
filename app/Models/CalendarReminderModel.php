@@ -263,6 +263,32 @@ class CalendarReminderModel extends Model
     }
 
     /**
+     * Count of open tasks due today or on previous days (excluding future dates,
+     * rescheduled, completed, and cancelled tasks) for the sidebar Calendar & Tasks badge.
+     */
+    public function getSidebarPendingTaskCount(): int
+    {
+        static $cached = null;
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        self::ensureSchema();
+        self::ensureMonthlyRecurringTasks();
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('calendar_reminders')) {
+            return $cached = 0;
+        }
+
+        $cached = (int) $db->table('calendar_reminders')
+            ->where('reminder_date <=', date('Y-m-d'))
+            ->whereIn('status', ['new', 'yet_to_assign', 'in_progress'])
+            ->countAllResults();
+
+        return $cached;
+    }
+
+    /**
      * Get all reminders for a date range (for FullCalendar)
      */
     public function getRemindersForCalendar($start, $end)

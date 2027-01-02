@@ -58,10 +58,14 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                     $sbCanInv    = can('invoice.view') || session('role') === 'admin';
                 ?>
                 <?php if ($sbCanCal): ?>
-                <li class="nav-item">
+                <?php
+                    $sbCalTaskCount = (new \App\Models\CalendarReminderModel())->getSidebarPendingTaskCount();
+                ?>
+                <li class="nav-item has-notif-badge">
                     <a href="<?= site_url('calendar') ?>" class="nav-link <?= ($segment1 == 'calendar' && ($segment2 ?? '') !== 'notifications') ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-calendar-alt text-success"></i>
                         <p><?= lang("App.calendar_tasks") ?></p>
+                        <span class="sidebar-notif-badge <?= $sbCalTaskCount > 0 ? 'has-pending' : 'is-empty' ?>"><?= $sbCalTaskCount ?></span>
                     </a>
                 </li>
                 <?php endif; ?>

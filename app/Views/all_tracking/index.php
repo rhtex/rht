@@ -111,7 +111,7 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
         <?php if (can('invoice.edit')): ?>
-        <button type="button" class="btn btn-dark btn-sm shadow-sm" id="atSyncAllCarriersBtn" title="Auto-syncs daily at 5:00 PM &amp; 9:00 PM IST. Click to sync all active MSS / AKR shipments now.">
+        <button type="button" class="btn btn-dark btn-sm shadow-sm" id="atSyncAllCarriersBtn" title="Auto-syncs daily at 12:00 AM, 5:00 PM &amp; 9:00 PM IST. Click to sync all active MSS / AKR shipments now.">
             <i class="fas fa-sync-alt me-1"></i> Sync Carriers (MSS / AKR)
         </button>
         <?php endif; ?>

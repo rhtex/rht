@@ -21,6 +21,8 @@ class SyncCarrierTracking extends BaseCommand
                 $hour = 21;
             } elseif ($h >= 17) {
                 $hour = 17;
+            } else {
+                $hour = 0;
             }
         } catch (\Throwable $e) {
         }

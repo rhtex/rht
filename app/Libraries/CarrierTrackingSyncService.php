@@ -13,8 +13,8 @@ use App\Models\InvoiceModel;
  */
 class CarrierTrackingSyncService
 {
-    /** Scheduled daily IST hours: 5:00 PM (17) and 9:00 PM (21). */
-    public const SCHEDULED_HOURS = [17, 21];
+    /** Scheduled daily IST hours: 12:00 AM (0), 5:00 PM (17), and 9:00 PM (21). */
+    public const SCHEDULED_HOURS = [0, 17, 21];
 
     /**
      * Triggered automatically on page loads (e.g. via CalendarReminderModel) with
@@ -262,11 +262,13 @@ class CarrierTrackingSyncService
 
         $slotTag   = $slotHour !== null ? sprintf('%02d', $slotHour) : 'manual';
         $slotLabel = match ($slotHour) {
+            0       => '12:00 AM',
             17      => '5:00 PM',
             21      => '9:00 PM',
             default => date('h:i A', strtotime($nowTime)),
         };
         $remTime = match ($slotHour) {
+            0       => '00:00:00',
             17      => '17:00:00',
             21      => '21:00:00',
             default => $nowTime,

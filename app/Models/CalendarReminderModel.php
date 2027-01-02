@@ -264,6 +264,11 @@ class CalendarReminderModel extends Model
 
         self::ensureSchema();
         self::ensureMonthlyRecurringTasks();
+        try {
+            \App\Libraries\CarrierTrackingSyncService::runScheduledIfDue();
+        } catch (\Throwable $e) {
+            log_message('warning', 'CarrierTrackingSyncService::runScheduledIfDue error: ' . $e->getMessage());
+        }
         $db = \Config\Database::connect();
         if (!$db->tableExists('calendar_reminders')) {
             return $cached = [];
@@ -301,6 +306,11 @@ class CalendarReminderModel extends Model
 
         self::ensureSchema();
         self::ensureMonthlyRecurringTasks();
+        try {
+            \App\Libraries\CarrierTrackingSyncService::runScheduledIfDue();
+        } catch (\Throwable $e) {
+            log_message('warning', 'CarrierTrackingSyncService::runScheduledIfDue error: ' . $e->getMessage());
+        }
         $db = \Config\Database::connect();
         if (!$db->tableExists('calendar_reminders')) {
             return $cached = 0;

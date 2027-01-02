@@ -110,6 +110,11 @@
         <div class="text-muted small">Unified dashboard for Parcel, Invoice Document, Return Shipments &amp; Custom Trackings</div>
     </div>
     <div class="d-flex flex-wrap gap-2">
+        <?php if (can('invoice.edit')): ?>
+        <button type="button" class="btn btn-dark btn-sm shadow-sm" id="atSyncAllCarriersBtn" title="Auto-syncs daily at 5:00 PM &amp; 9:00 PM IST. Click to sync all active MSS / AKR shipments now.">
+            <i class="fas fa-sync-alt me-1"></i> Sync Carriers (MSS / AKR)
+        </button>
+        <?php endif; ?>
         <a href="<?= site_url('all_tracking/create-custom') ?>" class="btn btn-primary btn-sm shadow-sm">
             <i class="fas fa-plus me-1"></i> New Custom Tracking
         </a>
@@ -942,8 +947,50 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Live MSS status fetch on All Tracking page
+    // Live MSS / AKR status fetch on All Tracking page
     var atMssCsrf = '<?= csrf_hash() ?>';
+    var atSyncAllBtn = document.getElementById('atSyncAllCarriersBtn');
+    if (atSyncAllBtn) {
+        atSyncAllBtn.addEventListener('click', function() {
+            if (atSyncAllBtn.disabled) return;
+            var orig = atSyncAllBtn.innerHTML;
+            atSyncAllBtn.disabled = true;
+            atSyncAllBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Syncing...';
+            var fd = new FormData();
+            fd.append('<?= csrf_token() ?>', atMssCsrf);
+            fetch('<?= site_url('invoices/sync-all-carriers') ?>', {
+                method: 'POST',
+                body: fd,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(function(r) {
+                return r.text().then(function(txt) {
+                    try { return { ok: r.ok, status: r.status, data: JSON.parse(txt) }; }
+                    catch (err) { return { ok: false, status: r.status, data: { success: false, message: 'Invalid server response (HTTP ' + r.status + ').', debug_log: ['HTTP Status: ' + r.status, txt.slice(0, 1200)] } }; }
+                });
+            })
+            .then(function(resp) {
+                var res = resp.data || {};
+                if (res.csrf_hash) atMssCsrf = res.csrf_hash;
+                atSyncAllBtn.disabled = false;
+                atSyncAllBtn.innerHTML = orig;
+                if (!resp.ok || !res.success) {
+                    if (typeof window.showMssSyncErrorModal === 'function') {
+                        window.showMssSyncErrorModal(res, 'Carrier sync reported errors.');
+                    }
+                    return;
+                }
+                location.reload();
+            })
+            .catch(function(err) {
+                atSyncAllBtn.disabled = false;
+                atSyncAllBtn.innerHTML = orig;
+                if (typeof window.showMssSyncErrorModal === 'function') {
+                    window.showMssSyncErrorModal({ message: 'Network error during carrier sync.', debug_log: [String(err)] });
+                }
+            });
+        });
+    }
     document.addEventListener('click', function(e) {
         var btn = e.target.closest('.at-fetch-mss-btn');
         if (!btn || btn.disabled) return;

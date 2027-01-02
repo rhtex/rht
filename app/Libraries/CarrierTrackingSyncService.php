@@ -1,0 +1,353 @@
+<?php
+
+namespace App\Libraries;
+
+use App\Models\CalendarReminderModel;
+use App\Models\InvoiceModel;
+
+/**
+ * Automatically checks live carrier websites (MSS, AKR Express, etc.) for active
+ * shipments at 5:00 PM IST and 9:00 PM IST every day, updates invoice delivery_status
+ * and detailed transit details in DB, and automatically creates a Calendar Task with
+ * detailed error info for all failed transports whenever any fetch fails.
+ */
+class CarrierTrackingSyncService
+{
+    /** Scheduled daily IST hours: 5:00 PM (17) and 9:00 PM (21). */
+    public const SCHEDULED_HOURS = [17, 21];
+
+    /**
+     * Triggered automatically on page loads (e.g. via CalendarReminderModel) with
+     * zero overhead after each daily 5 PM / 9 PM slot has run once.
+     */
+    public static function runScheduledIfDue(): ?array
+    {
+        static $checkedThisRequest = false;
+        if ($checkedThisRequest) {
+            return null;
+        }
+        $checkedThisRequest = true;
+
+        try {
+            $nowIst = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata'));
+        } catch (\Throwable $e) {
+            $nowIst = new \DateTimeImmutable('now');
+        }
+
+        $today   = $nowIst->format('Y-m-d');
+        $curHour = (int) $nowIst->format('G');
+
+        // Determine the latest due slot for today (17 = 5 PM, 21 = 9 PM)
+        $dueSlot = null;
+        foreach (self::SCHEDULED_HOURS as $h) {
+            if ($curHour >= $h) {
+                $dueSlot = $h;
+            }
+        }
+        if ($dueSlot === null) {
+            return null;
+        }
+
+        $cacheDir = rtrim(WRITEPATH, '/\\') . DIRECTORY_SEPARATOR . 'cache';
+        $flagFile = $cacheDir . DIRECTORY_SEPARATOR . "carrier_tracking_sync_{$today}_{$dueSlot}.flag";
+        if (is_file($flagFile)) {
+            return null;
+        }
+
+        // Write flag BEFORE network calls to prevent concurrent requests from double-running
+        if (is_dir($cacheDir) && is_writable($cacheDir)) {
+            @file_put_contents($flagFile, $nowIst->format('Y-m-d H:i:s'));
+            foreach (glob($cacheDir . DIRECTORY_SEPARATOR . 'carrier_tracking_sync_*.flag') ?: [] as $oldFlag) {
+                if (!str_contains(basename($oldFlag), $today)) {
+                    @unlink($oldFlag);
+                }
+            }
+        }
+
+        return self::syncAllActive($dueSlot);
+    }
+
+    /**
+     * Sync all active (non-Delivered, non-Cancelled, non-Void) invoices that have
+     * a waybill_number and a supported carrier (MSS / AKR Express).
+     */
+    public static function syncAllActive(?int $slotHour = null, int $limit = 30): array
+    {
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('invoices')) {
+            return ['checked' => 0, 'updated' => 0, 'failed' => 0, 'errors' => [], 'task_id' => null];
+        }
+
+        // Ensure carrier transit columns exist
+        $ensureCols = [
+            'booking_mobile'          => 'VARCHAR(20) NULL DEFAULT NULL',
+            'receiver_mobile'         => 'VARCHAR(20) NULL DEFAULT NULL',
+            'carrier_live_status'     => 'VARCHAR(120) NULL DEFAULT NULL',
+            'carrier_transit_details' => 'TEXT NULL DEFAULT NULL',
+            'carrier_last_synced_at'  => 'DATETIME NULL DEFAULT NULL',
+        ];
+        foreach ($ensureCols as $col => $def) {
+            if (!$db->fieldExists($col, 'invoices')) {
+                try {
+                    $db->query("ALTER TABLE `invoices` ADD COLUMN `{$col}` {$def}");
+                } catch (\Throwable $e) {
+                    log_message('warning', "CarrierTrackingSyncService ensure {$col}: " . $e->getMessage());
+                }
+            }
+        }
+
+        // Map transport tracking URLs by lowercase name
+        $trUrlMap = [];
+        if ($db->tableExists('transports') && $db->fieldExists('tracking_url', 'transports')) {
+            foreach ($db->table('transports')->select('transport_name, tracking_url')->get()->getResultArray() as $tr) {
+                $k = strtolower(trim((string) ($tr['transport_name'] ?? '')));
+                if ($k !== '') {
+                    $trUrlMap[$k] = trim((string) ($tr['tracking_url'] ?? ''));
+                }
+            }
+        }
+
+        $rows = $db->table('invoices i')
+            ->select('i.id, i.invoice_number, i.status, i.customer_id, i.transport_name, i.waybill_number, i.booking_mobile, i.receiver_mobile, i.delivery_status, i.delivered_date, c.name as customer_name, c.phone as customer_phone')
+            ->join('customers c', 'c.id = i.customer_id', 'left')
+            ->where('i.status !=', 'Void')
+            ->where('i.waybill_number IS NOT NULL', null, false)
+            ->where('i.waybill_number !=', '')
+            ->groupStart()
+                ->where('i.delivery_status IS NULL', null, false)
+                ->orWhereNotIn('i.delivery_status', ['Delivered', 'Cancelled'])
+            ->groupEnd()
+            ->orderBy('i.id', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->getResultArray();
+
+        $companyPhone  = trim((string) get_setting('company_phone', ''));
+        $companyMobile = trim((string) get_setting('company_mobile', ''));
+        $invoiceModel  = new InvoiceModel();
+
+        $checked = 0;
+        $updated = 0;
+        $errors  = [];
+        $results = [];
+
+        foreach ($rows as $inv) {
+            $trName = trim((string) ($inv['transport_name'] ?? ''));
+            $lrNum  = trim((string) ($inv['waybill_number'] ?? ''));
+            $trUrl  = $trUrlMap[strtolower($trName)] ?? '';
+
+            $isMss = MssTrackingClient::isMssTransport($trName, $trUrl);
+            $isAkr = AkrTrackingClient::isAkrTransport($trName, $trUrl);
+            if (!$isMss && !$isAkr) {
+                continue;
+            }
+
+            $checked++;
+            if ($isAkr) {
+                $res = AkrTrackingClient::fetch($lrNum);
+            } else {
+                $bm = trim((string) ($inv['booking_mobile'] ?? ''));
+                $rm = trim((string) ($inv['receiver_mobile'] ?? ''));
+                $cp = trim((string) ($inv['customer_phone'] ?? ''));
+                $primary = $bm !== '' ? $bm : ($companyPhone !== '' ? $companyPhone : $companyMobile);
+                $fallbacks = array_values(array_filter([$companyPhone, $companyMobile, $rm, $cp], static fn($v) => $v !== ''));
+                $res = MssTrackingClient::fetch($trUrl, $lrNum, $primary, $fallbacks);
+            }
+
+            if (empty($res['success'])) {
+                $errors[] = [
+                    'invoice_id'     => (int) $inv['id'],
+                    'invoice_number' => $inv['invoice_number'],
+                    'customer_name'  => $inv['customer_name'] ?: '-',
+                    'transport_name' => $trName ?: ($isAkr ? 'AKR Express' : 'MSS'),
+                    'lr_number'      => $lrNum,
+                    'message'        => $res['message'] ?? 'Unknown carrier fetch error.',
+                    'debug_log'      => $res['debug_log'] ?? [],
+                ];
+                continue;
+            }
+
+            $syncedAt      = date('Y-m-d H:i:s');
+            $newStatus     = (string) ($res['delivery_status'] ?? 'In Transit');
+            $deliveredDate = ($newStatus === 'Delivered')
+                ? ($res['delivered_date'] ?: ($inv['delivered_date'] ?: date('Y-m-d')))
+                : ($inv['delivered_date'] ?? null);
+
+            $transitPayload = [
+                'carrier'         => $trName,
+                'lr_number'       => $lrNum,
+                'raw_status'      => $res['raw_status'] ?? $newStatus,
+                'from'            => $res['from'] ?? '',
+                'to'              => $res['to'] ?? '',
+                'delivery_branch' => $res['delivery_branch'] ?? '',
+                'branch_address'  => $res['branch_address'] ?? '',
+                'branch_phone'    => $res['branch_phone'] ?? '',
+                'steps'           => $res['steps'] ?? [],
+                'timeline'        => $res['timeline'] ?? [],
+                'details'         => $res['details'] ?? [],
+                'summary'         => $res['summary'] ?? '',
+                'synced_at'       => $syncedAt,
+            ];
+
+            $updateData = [
+                'delivery_status'         => $newStatus,
+                'delivered_date'          => $deliveredDate,
+                'carrier_live_status'     => mb_substr((string) ($res['raw_status'] ?? $newStatus), 0, 120),
+                'carrier_transit_details' => json_encode($transitPayload, JSON_UNESCAPED_UNICODE),
+                'carrier_last_synced_at'  => $syncedAt,
+            ];
+            if (in_array($newStatus, ['Booked', 'In Transit', 'Delivered'], true) && ($inv['status'] ?? '') === 'Draft') {
+                $updateData['status'] = 'Open';
+            }
+
+            $invoiceModel->update((int) $inv['id'], $updateData);
+
+            if ($db->tableExists('invoice_status_history')) {
+                $db->table('invoice_status_history')->insert([
+                    'invoice_id'  => (int) $inv['id'],
+                    'status'      => $newStatus,
+                    'description' => (string) ($res['summary'] ?? ('Auto-Synced Status: ' . ($res['raw_status'] ?? $newStatus))),
+                    'created_by'  => session('user_id') ?: null,
+                    'created_at'  => $syncedAt,
+                ]);
+            }
+
+            $updated++;
+            $results[] = [
+                'invoice_number'  => $inv['invoice_number'],
+                'transport_name'  => $trName,
+                'lr_number'       => $lrNum,
+                'delivery_status' => $newStatus,
+                'raw_status'      => $res['raw_status'] ?? $newStatus,
+            ];
+        }
+
+        $taskId = null;
+        if (!empty($errors)) {
+            $taskId = self::createOrUpdateErrorTask($errors, $slotHour);
+        }
+
+        return [
+            'checked' => $checked,
+            'updated' => $updated,
+            'failed'  => count($errors),
+            'results' => $results,
+            'errors'  => $errors,
+            'task_id' => $taskId,
+        ];
+    }
+
+    /**
+     * Create (or update today's slot) Calendar Task with detailed error breakdown for all failed transports.
+     */
+    public static function createOrUpdateErrorTask(array $errors, ?int $slotHour = null): ?int
+    {
+        if (empty($errors)) {
+            return null;
+        }
+
+        CalendarReminderModel::ensureSchema();
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('calendar_reminders')) {
+            return null;
+        }
+
+        $today   = CalendarReminderModel::todayDate();
+        $nowTime = date('H:i:s');
+        try {
+            $istNow  = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata'));
+            $nowTime = $istNow->format('H:i:s');
+        } catch (\Throwable $e) {
+        }
+
+        $slotTag   = $slotHour !== null ? sprintf('%02d', $slotHour) : 'manual';
+        $slotLabel = match ($slotHour) {
+            17      => '5:00 PM',
+            21      => '9:00 PM',
+            default => date('h:i A', strtotime($nowTime)),
+        };
+        $remTime = match ($slotHour) {
+            17      => '17:00:00',
+            21      => '21:00:00',
+            default => $nowTime,
+        };
+
+        $autoKey = "tracking_sync_err_{$today}_{$slotTag}";
+        $title   = sprintf('Tracking Sync Failed (%d) — %s Check', count($errors), $slotLabel);
+
+        // Build clean, detailed error summary for all failed transports
+        $lines = [
+            "Automatic carrier tracking sync encountered errors at {$slotLabel} ({$today}).",
+            "Please check the carrier website(s) and update status manually:",
+            '',
+        ];
+        foreach ($errors as $idx => $e) {
+            $n = $idx + 1;
+            $lines[] = "{$n}. {$e['invoice_number']} | {$e['transport_name']} | LR: {$e['lr_number']} | Customer: {$e['customer_name']}";
+            $lines[] = "   Error: {$e['message']}";
+            if (!empty($e['debug_log']) && is_array($e['debug_log'])) {
+                $tail = array_slice($e['debug_log'], -3);
+                foreach ($tail as $dl) {
+                    $lines[] = "   Log: {$dl}";
+                }
+            }
+        }
+        $description = implode("\n", $lines);
+        $now         = date('Y-m-d H:i:s');
+
+        $existing = $db->table('calendar_reminders')
+            ->where('auto_key', $autoKey)
+            ->get()
+            ->getRowArray();
+
+        if ($existing) {
+            $taskId = (int) $existing['id'];
+            $db->table('calendar_reminders')
+                ->where('id', $taskId)
+                ->update([
+                    'title'       => mb_substr($title, 0, 100),
+                    'description' => $description,
+                    'status'      => in_array($existing['status'], ['completed', 'cancelled'], true) ? 'new' : $existing['status'],
+                    'is_notified' => 0,
+                    'updated_at'  => $now,
+                ]);
+            return $taskId;
+        }
+
+        try {
+            $db->table('calendar_reminders')->insert([
+                'title'         => mb_substr($title, 0, 100),
+                'description'   => $description,
+                'reminder_date' => $today,
+                'reminder_time' => $remTime,
+                'priority'      => 'high',
+                'assigned_to'   => null,
+                'status'        => 'new',
+                'is_notified'   => 0,
+                'auto_key'      => $autoKey,
+                'created_at'    => $now,
+                'updated_at'    => $now,
+            ]);
+            $newId = (int) $db->insertID();
+
+            if ($newId > 0 && $db->tableExists('calendar_reminder_history')) {
+                $db->table('calendar_reminder_history')->insert([
+                    'reminder_id'     => $newId,
+                    'reminder_title'  => mb_substr($title, 0, 150),
+                    'action'          => 'auto_created',
+                    'summary'         => 'Auto-created task for ' . count($errors) . ' failed carrier tracking sync(s) at ' . $slotLabel,
+                    'old_values'      => null,
+                    'new_values'      => json_encode(['auto_key' => $autoKey, 'failed_count' => count($errors)]),
+                    'changed_by'      => null,
+                    'changed_by_name' => 'System (Auto)',
+                    'created_at'      => $now,
+                ]);
+            }
+
+            return $newId;
+        } catch (\Throwable $e) {
+            log_message('warning', 'CarrierTrackingSyncService::createOrUpdateErrorTask error: ' . $e->getMessage());
+            return null;
+        }
+    }
+}

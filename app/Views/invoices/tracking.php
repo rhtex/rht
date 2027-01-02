@@ -182,8 +182,13 @@
     <?php endif; ?>
 
     <div class="card card-outline card-primary">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h3 class="card-title">Shipments (Total: <?= $total_count ?>)</h3>
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h3 class="card-title mb-0">Shipments (Total: <?= $total_count ?>)</h3>
+            <?php if (can('invoice.edit')): ?>
+            <button type="button" class="btn btn-sm btn-dark fw-semibold" id="btnSyncAllCarriers" onclick="syncAllCarriersNow(this)" title="Auto-syncs daily at 5:00 PM &amp; 9:00 PM IST. Click to sync all active MSS / AKR shipments now.">
+                <i class="fas fa-sync-alt me-1"></i> Sync All Carriers (MSS / AKR)
+            </button>
+            <?php endif; ?>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -1065,6 +1070,46 @@ function trackAndUpdateDelivery(data) {
 }
 
 let erpMssCsrfHash = '<?= csrf_hash() ?>';
+function syncAllCarriersNow(btnEl) {
+    if (!btnEl || btnEl.disabled) return;
+    const origHtml = btnEl.innerHTML;
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Syncing All...';
+
+    const fd = new FormData();
+    fd.append('<?= csrf_token() ?>', erpMssCsrfHash);
+
+    fetch('<?= site_url('invoices/sync-all-carriers') ?>', {
+        method: 'POST',
+        body: fd,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.text().then(txt => {
+        try { return { ok: r.ok, status: r.status, data: JSON.parse(txt) }; }
+        catch (e) { return { ok: false, status: r.status, data: { success: false, message: 'Invalid server response (HTTP ' + r.status + ').', debug_log: ['HTTP Status: ' + r.status, txt.slice(0, 1200)] } }; }
+    }))
+    .then(({ ok, status, data: res }) => {
+        if (res.csrf_hash) erpMssCsrfHash = res.csrf_hash;
+        btnEl.disabled = false;
+        btnEl.innerHTML = origHtml;
+        if (!ok || !res.success) {
+            showMssSyncErrorModal(res, 'Some shipments failed to sync (HTTP ' + status + ').');
+            if ((res.updated || 0) > 0) {
+                setTimeout(() => location.reload(), 3000);
+            }
+            return;
+        }
+        showTrackToast('<span class="text-success">' + (res.message || 'All carriers synced!') + '</span>');
+        if ((res.updated || 0) > 0) {
+            setTimeout(() => location.reload(), 1200);
+        }
+    })
+    .catch((err) => {
+        btnEl.disabled = false;
+        btnEl.innerHTML = origHtml;
+        showMssSyncErrorModal({ message: 'Network error during carrier sync.', debug_log: [String(err)] });
+    });
+}
 function syncMssStatus(invoiceId, btnEl) {
     if (!btnEl || btnEl.disabled) return;
     const origHtml = btnEl.innerHTML;

@@ -2092,6 +2092,7 @@ class InvoiceController extends BaseController
                 'raw_status'      => $res['raw_status'] ?? $newDocStatus,
                 'delivered_date'  => $updateData['doc_received_date'],
                 'delivery_branch' => $res['delivery_branch'] ?? '',
+                'transit_details' => $docTransitPayload,
                 'synced_at'       => $syncedAt,
                 'summary'         => $res['summary'] ?? '',
                 'message'         => ($res['message'] ?? 'Doc status updated') . " → Updated to {$newDocStatus}",

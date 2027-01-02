@@ -1074,9 +1074,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 btn.innerHTML = origHtml;
                 return;
             }
-            var tr = btn.closest('tr');
-            if (tr) {
-                var cell = tr.querySelector('.at-status-cell');
+            var container = btn.closest('tr') || btn.closest('.erp-mobile-card');
+            if (container) {
+                var cell = container.querySelector('.at-status-cell');
                 if (cell) {
                     var sLow = String(res.delivery_status || '').toLowerCase();
                     var bCol = sLow.indexOf('deliver') !== -1 ? 'success' : (sLow.indexOf('cancel') !== -1 ? 'danger' : 'info text-dark');
@@ -1088,6 +1088,18 @@ document.addEventListener('DOMContentLoaded', function() {
                         html += '<div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i>' + res.delivery_branch + '</div>';
                     }
                     cell.innerHTML = html;
+                }
+                var viewBtn = container.querySelector('.view-tracking-btn');
+                if (viewBtn) {
+                    try {
+                        var vp = JSON.parse(viewBtn.getAttribute('data-track') || '{}');
+                        vp.status = res.delivery_status || vp.status;
+                        if (res.delivered_date) vp.delivered_date = res.delivered_date;
+                        vp.carrier_live_status = res.raw_status || vp.carrier_live_status;
+                        if (res.transit_details) vp.carrier_transit_details = res.transit_details;
+                        if (res.synced_at) vp.carrier_last_synced_at = res.synced_at;
+                        viewBtn.setAttribute('data-track', JSON.stringify(vp));
+                    } catch (e) {}
                 }
             }
             btn.disabled = false;

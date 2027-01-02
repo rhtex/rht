@@ -896,6 +896,14 @@ function syncDocIndiaPost(invoiceId, btnEl) {
                 if (p.length === 3) html += '<div class="small mt-1 text-muted">Rec\'d: ' + p[2] + '/' + p[1] + '/' + p[0] + '</div>';
             }
             tr.cells[4].innerHTML = html;
+            try {
+                const payload = JSON.parse(tr.getAttribute('data-doc-tracking') || '{}');
+                payload.doc_status = st;
+                if (res.delivered_date) payload.doc_received_date = res.delivered_date;
+                payload.doc_live_status = res.raw_status || payload.doc_live_status;
+                if (res.transit_details) payload.doc_transit_details = res.transit_details;
+                tr.setAttribute('data-doc-tracking', JSON.stringify(payload));
+            } catch (e) {}
         }
         btnEl.disabled = false;
         btnEl.innerHTML = '<i class="fas fa-check text-success"></i><span> Synced</span>';

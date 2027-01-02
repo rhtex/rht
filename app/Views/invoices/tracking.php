@@ -1154,6 +1154,9 @@ function syncMssStatus(invoiceId, btnEl) {
                 if (res.raw_status && res.raw_status.toLowerCase() !== res.delivery_status.toLowerCase()) {
                     html += '<div class="small mt-1 text-primary fw-semibold">' + res.raw_status + '</div>';
                 }
+                if (res.delivery_branch) {
+                    html += '<div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i>' + res.delivery_branch + '</div>';
+                }
                 if (res.delivery_status === 'Delivered' && res.delivered_date) {
                     const p = res.delivered_date.split('-');
                     if (p.length === 3) {
@@ -1162,6 +1165,16 @@ function syncMssStatus(invoiceId, btnEl) {
                 }
                 statusCell.innerHTML = html;
             }
+            // Keep View modal payload in sync immediately without requiring a page reload
+            try {
+                const payload = JSON.parse(tr.getAttribute('data-tracking') || '{}');
+                payload.delivery_status = res.delivery_status || payload.delivery_status;
+                if (res.delivered_date) payload.delivered_date = res.delivered_date;
+                payload.carrier_live_status = res.raw_status || payload.carrier_live_status;
+                if (res.transit_details) payload.carrier_transit_details = res.transit_details;
+                if (res.synced_at) payload.carrier_last_synced_at = res.synced_at;
+                tr.setAttribute('data-tracking', JSON.stringify(payload));
+            } catch (e) {}
         }
         btnEl.disabled = false;
         btnEl.innerHTML = '<i class="fas fa-check text-success"></i><span> Synced</span>';

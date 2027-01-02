@@ -138,7 +138,8 @@ class CarrierTrackingSyncService
 
             $isMss = MssTrackingClient::isMssTransport($trName, $trUrl);
             $isAkr = AkrTrackingClient::isAkrTransport($trName, $trUrl);
-            if (!$isMss && !$isAkr) {
+            $isA1  = A1TrackingClient::isA1Transport($trName, $trUrl);
+            if (!$isMss && !$isAkr && !$isA1) {
                 continue;
             }
 
@@ -151,7 +152,9 @@ class CarrierTrackingSyncService
                 $cp = trim((string) ($inv['customer_phone'] ?? ''));
                 $primary = $bm !== '' ? $bm : ($companyPhone !== '' ? $companyPhone : $companyMobile);
                 $fallbacks = array_values(array_filter([$companyPhone, $companyMobile, $rm, $cp], static fn($v) => $v !== ''));
-                $res = MssTrackingClient::fetch($trUrl, $lrNum, $primary, $fallbacks);
+                $res = $isA1
+                    ? A1TrackingClient::fetch($lrNum, $primary, $fallbacks)
+                    : MssTrackingClient::fetch($trUrl, $lrNum, $primary, $fallbacks);
             }
 
             if (empty($res['success'])) {

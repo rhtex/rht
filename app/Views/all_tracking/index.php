@@ -111,8 +111,8 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
         <?php if (can('invoice.edit')): ?>
-        <button type="button" class="btn btn-dark btn-sm shadow-sm" id="atSyncAllCarriersBtn" title="Auto-syncs daily at 10:00 AM, 3:00 PM &amp; 6:00 PM IST. Click to sync all active MSS / AKR shipments now.">
-            <i class="fas fa-sync-alt me-1"></i> Sync Carriers (MSS / AKR)
+        <button type="button" class="btn btn-dark btn-sm shadow-sm" id="atSyncAllCarriersBtn" title="Auto-syncs daily at 10:00 AM, 3:00 PM &amp; 6:00 PM IST. Click to sync all active MSS / AKR / A1 shipments now.">
+            <i class="fas fa-sync-alt me-1"></i> Sync Carriers (MSS / AKR / A1)
         </button>
         <?php endif; ?>
         <a href="<?= site_url('all_tracking/create-custom') ?>" class="btn btn-primary btn-sm shadow-sm">
@@ -323,10 +323,13 @@
                                             && \App\Libraries\MssTrackingClient::isMssTransport($r['courier_transport'] ?? '', $mTrackUrl ?? '');
                                         $mIsAkr = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
                                             && \App\Libraries\AkrTrackingClient::isAkrTransport($r['courier_transport'] ?? '', $mTrackUrl ?? '');
+                                        $mIsA1  = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
+                                            && \App\Libraries\A1TrackingClient::isA1Transport($r['courier_transport'] ?? '', $mTrackUrl ?? '');
+                                        $mLiveLbl = $mIsAkr ? 'AKR' : ($mIsA1 ? 'A1' : 'MSS');
                                     ?>
-                                    <?php if ($mIsMss || $mIsAkr): ?>
-                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" title="Fetch live status from <?= $mIsAkr ? 'AKR Express' : 'MSS' ?> website">
-                                            <i class="fas fa-cloud-download-alt"></i> <?= $mIsAkr ? 'AKR' : 'MSS' ?>
+                                    <?php if ($mIsMss || $mIsAkr || $mIsA1): ?>
+                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" title="Fetch live status from <?= $mLiveLbl ?> website">
+                                            <i class="fas fa-cloud-download-alt"></i> <?= $mLiveLbl ?>
                                         </button>
                                     <?php endif; ?>
                                     <?php if ($r['source'] === 'custom'): ?>
@@ -468,10 +471,13 @@
                                             && \App\Libraries\MssTrackingClient::isMssTransport($r['courier_transport'] ?? '', $dTrackUrl ?? '');
                                         $dIsAkr = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
                                             && \App\Libraries\AkrTrackingClient::isAkrTransport($r['courier_transport'] ?? '', $dTrackUrl ?? '');
+                                        $dIsA1  = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
+                                            && \App\Libraries\A1TrackingClient::isA1Transport($r['courier_transport'] ?? '', $dTrackUrl ?? '');
+                                        $dLiveLbl = $dIsAkr ? 'AKR' : ($dIsA1 ? 'A1' : 'MSS');
                                     ?>
-                                    <?php if ($dIsMss || $dIsAkr): ?>
-                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" title="Fetch live status from <?= $dIsAkr ? 'AKR Express' : 'MSS' ?> website">
-                                            <i class="fas fa-cloud-download-alt"></i> <?= $dIsAkr ? 'AKR' : 'MSS' ?>
+                                    <?php if ($dIsMss || $dIsAkr || $dIsA1): ?>
+                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" title="Fetch live status from <?= $dLiveLbl ?> website">
+                                            <i class="fas fa-cloud-download-alt"></i> <?= $dLiveLbl ?>
                                         </button>
                                     <?php endif; ?>
                                     <?php if ($r['source'] === 'custom'): ?>

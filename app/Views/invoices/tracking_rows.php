@@ -136,12 +136,14 @@
                 <?php
                 $isMssRow = $wbNum !== '' && \App\Libraries\MssTrackingClient::isMssTransport($inv['transport_name'] ?? '', $wbTrackUrl ?: '');
                 $isAkrRow = $wbNum !== '' && \App\Libraries\AkrTrackingClient::isAkrTransport($inv['transport_name'] ?? '', $wbTrackUrl ?: '');
+                $isA1Row  = $wbNum !== '' && \App\Libraries\A1TrackingClient::isA1Transport($inv['transport_name'] ?? '', $wbTrackUrl ?: '');
+                $liveCarrierLbl = $isAkrRow ? 'AKR' : ($isA1Row ? 'A1' : 'MSS');
                 ?>
-                <?php if ($isMssRow || $isAkrRow): ?>
+                <?php if ($isMssRow || $isAkrRow || $isA1Row): ?>
                 <button type="button" class="btn btn-dark btn-sm d-inline-flex align-items-center gap-2 rounded fw-semibold"
-                        title="Fetch live status directly from <?= $isAkrRow ? 'AKR Express' : 'MSS' ?> website and update here"
+                        title="Fetch live status directly from <?= $liveCarrierLbl ?> website and update here"
                         onclick="event.stopPropagation(); syncMssStatus(<?= (int) $inv['id'] ?>, this)">
-                    <i class="fas fa-sync-alt"></i><span> <?= $isAkrRow ? 'Fetch AKR' : 'Fetch MSS' ?></span>
+                    <i class="fas fa-sync-alt"></i><span> Fetch <?= $liveCarrierLbl ?></span>
                 </button>
                 <?php endif; ?>
                 <?php if ($wbNum !== ''): ?>

@@ -1963,11 +1963,12 @@ class InvoiceController extends BaseController
 
         $isMss = \App\Libraries\MssTrackingClient::isMssTransport($transportName, $trackingUrl);
         $isAkr = \App\Libraries\AkrTrackingClient::isAkrTransport($transportName, $trackingUrl);
+        $isA1  = \App\Libraries\A1TrackingClient::isA1Transport($transportName, $trackingUrl);
 
-        if (!$isMss && !$isAkr) {
+        if (!$isMss && !$isAkr && !$isA1) {
             return $this->response->setJSON([
                 'success'        => false,
-                'message'        => 'Automatic backend status fetch is currently enabled for MSS (Mettur Transports) and AKR Express only.',
+                'message'        => 'Automatic backend status fetch is currently enabled for MSS, AKR Express, and A1 Speed Parcel only.',
                 'invoice_number' => $invoice['invoice_number'] ?? ('#' . $id),
                 'transport_name' => $transportName,
                 'lr_number'      => $lrNumber,
@@ -2009,8 +2010,13 @@ class InvoiceController extends BaseController
                 $receiverMobile = $customerPhone;
             }
 
-            $res = \App\Libraries\MssTrackingClient::fetch($trackingUrl, $lrNumber, $primaryMobile, $fallbackMobiles);
-            $effectiveUrl = $trackingUrl ?: \App\Libraries\MssTrackingClient::DEFAULT_URL;
+            if ($isA1) {
+                $res = \App\Libraries\A1TrackingClient::fetch($lrNumber, $primaryMobile, $fallbackMobiles);
+                $effectiveUrl = $trackingUrl ?: \App\Libraries\A1TrackingClient::TRACK_PAGE;
+            } else {
+                $res = \App\Libraries\MssTrackingClient::fetch($trackingUrl, $lrNumber, $primaryMobile, $fallbackMobiles);
+                $effectiveUrl = $trackingUrl ?: \App\Libraries\MssTrackingClient::DEFAULT_URL;
+            }
         }
 
         if (empty($res['success'])) {

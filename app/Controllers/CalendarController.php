@@ -208,7 +208,8 @@ class CalendarController extends BaseController
             'billCopyNotifications'         => $billCopyNotifications,
             'billTransportNotifications'    => $billTransportNotifications,
             'invoiceTransportNotifications' => $invoiceTransportNotifications,
-            'today'                         => date('Y-m-d'),
+            'employees'                     => $this->activeEmployees(),
+            'today'                         => $this->todayIst(),
         ]);
     }
 

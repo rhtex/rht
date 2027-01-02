@@ -78,6 +78,73 @@ class TransportModel extends Model
         if (!$db->fieldExists('tracking_query_params', 'transports')) {
             $db->query("ALTER TABLE `transports` ADD COLUMN `tracking_query_params` TEXT NULL AFTER `tracking_url`");
         }
+
+        self::seedKnownTrackingUrls();
+    }
+
+    /**
+     * Safely backfill official tracking URLs for known carriers where tracking_url is currently empty.
+     * Never overwrites any URL already configured by the user.
+     */
+    public static function seedKnownTrackingUrls(bool $force = false): int
+    {
+        static $ran = false;
+        if ($ran && !$force) {
+            return 0;
+        }
+        $ran = true;
+
+        $flagFile = rtrim(WRITEPATH, '/\\') . DIRECTORY_SEPARATOR . 'cache' . DIRECTORY_SEPARATOR . 'transports_tracking_urls_v1.flag';
+        if (!$force && is_file($flagFile)) {
+            return 0;
+        }
+
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('transports') || !$db->fieldExists('tracking_url', 'transports')) {
+            return 0;
+        }
+
+        // Verified carrier tracking URLs (no trailing slash on homepage URLs so buildTrackingUrl doesn't append LR path)
+        $known = [
+            'a1 speed parcel service' => 'https://a1parcel.in',
+            'abt parcel service'      => 'https://www.abtlogistics.com',
+            'arc parcel service'      => 'https://arcglobal.co.in',
+            'kerala roadways (p) ltd' => 'https://www.krs.in',
+            'kmp speed parcel service'=> 'https://kmpfreight.com/tracking-your.php',
+            'mss'                     => 'https://www.metturtp.com',
+            'navata road transport'   => 'https://www.navata.com/track-consignment',
+            'orange cargo'            => 'https://www.orangecargo.co.in',
+            'professional courier'    => 'https://www.tpcindia.com',
+            'srmt'                    => 'https://tpt.srmt.in',
+            'st courier'              => 'https://stcourier.com',
+        ];
+
+        $rows = $db->table('transports')
+            ->select('id, transport_name, tracking_url')
+            ->get()
+            ->getResultArray();
+
+        $updated = 0;
+        foreach ($rows as $row) {
+            $existing = trim((string) ($row['tracking_url'] ?? ''));
+            if ($existing !== '') {
+                continue;
+            }
+            $key = strtolower(trim((string) ($row['transport_name'] ?? '')));
+            if (isset($known[$key])) {
+                $db->table('transports')
+                    ->where('id', (int) $row['id'])
+                    ->update(['tracking_url' => $known[$key]]);
+                $updated++;
+            }
+        }
+
+        $cacheDir = dirname($flagFile);
+        if (is_dir($cacheDir) && is_writable($cacheDir)) {
+            @file_put_contents($flagFile, date('Y-m-d H:i:s'));
+        }
+
+        return $updated;
     }
 
     /**

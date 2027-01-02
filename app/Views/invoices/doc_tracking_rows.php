@@ -34,17 +34,25 @@
         <td><?= esc($inv['customer_name'] ?? 'N/A') ?></td>
         <td>
             <?php if ($inv['doc_courier_name']): ?>
-                <?php $docTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($inv['doc_courier_name'] ?? '', $inv['doc_tracking_number'] ?? ''); ?>
+                <?php
+                $docTrackNum = trim((string) ($inv['doc_tracking_number'] ?? ''));
+                $docTrackUrl = $docTrackNum !== '' ? \App\Models\TransportModel::resolveTrackingUrl($inv['doc_courier_name'] ?? '', $docTrackNum) : null;
+                ?>
                 <strong><?= esc($inv['doc_courier_name']) ?></strong><br>
-                <small class="text-muted">Tracking:
+                <?php if ($docTrackNum !== ''): ?>
+                <small class="text-muted d-inline-flex align-items-center gap-1 flex-wrap">Tracking:
                     <?php if ($docTrackUrl): ?>
                         <a href="<?= esc($docTrackUrl) ?>" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" class="text-primary fw-semibold text-decoration-none">
-                            <?= esc($inv['doc_tracking_number']) ?> <i class="fas fa-external-link-alt fa-xs"></i>
+                            <?= esc($docTrackNum) ?> <i class="fas fa-external-link-alt fa-xs"></i>
                         </a>
                     <?php else: ?>
-                        <?= esc($inv['doc_tracking_number']) ?>
+                        <span class="fw-semibold text-dark"><?= esc($docTrackNum) ?></span>
                     <?php endif; ?>
+                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1 copy-tracking-btn" data-copy="<?= esc($docTrackNum) ?>" onclick="event.stopPropagation();" title="Copy tracking number">
+                        <i class="far fa-copy"></i>
+                    </button>
                 </small><br>
+                <?php endif; ?>
                 <small class="text-muted">Date: <?= date('d/m/Y', strtotime($inv['doc_dispatched_date'])) ?></small>
                 <?php if ((float) ($inv['doc_total_cost'] ?? 0) > 0): ?>
                     <br><small class="text-primary fw-semibold">Cost: ₹<?= number_format((float) $inv['doc_total_cost'], 2) ?></small>
@@ -77,6 +85,24 @@
         </td>
         <td>
             <div class="d-flex flex-wrap justify-content-start justify-content-md-end gap-1 w-100">
+                <?php
+                $btnDocNum = trim((string) ($inv['doc_tracking_number'] ?? ''));
+                $btnDocUrl = $btnDocNum !== '' ? (\App\Models\TransportModel::resolveTrackingUrl($inv['doc_courier_name'] ?? '', $btnDocNum) ?? '') : '';
+                ?>
+                <?php if ($btnDocNum !== ''): ?>
+                <button type="button" class="btn btn-warning text-dark btn-sm d-inline-flex align-items-center gap-2 rounded fw-semibold"
+                        title="Copy tracking #, open courier site &amp; open Status modal"
+                        onclick="event.stopPropagation(); trackAndUpdateDoc(<?= htmlspecialchars(json_encode([
+                            'id' => $inv['id'],
+                            'invoice_number' => $inv['invoice_number'],
+                            'doc_status' => $inv['doc_status'],
+                            'doc_courier_name' => $inv['doc_courier_name'] ?? '',
+                            'doc_tracking_number' => $btnDocNum,
+                            'tracking_url' => $btnDocUrl,
+                        ]), ENT_QUOTES, 'UTF-8') ?>)">
+                    <i class="fas fa-external-link-alt"></i><span> Track &amp; Update</span>
+                </button>
+                <?php endif; ?>
                 <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2 rounded" 
                         onclick="openDocDetailsModal(<?= htmlspecialchars(json_encode([
                             'id' => $inv['id'],

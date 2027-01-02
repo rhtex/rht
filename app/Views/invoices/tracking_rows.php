@@ -116,6 +116,21 @@
         </td>
         <td>
             <div class="d-flex flex-wrap justify-content-start justify-content-md-end gap-1 w-100">
+                <?php if ($wbNum !== ''): ?>
+                <button type="button" class="btn btn-warning text-dark btn-sm d-inline-flex align-items-center gap-2 rounded fw-semibold"
+                        title="Copy LR #, open carrier tracking site &amp; open Delivery Status modal"
+                        onclick="event.stopPropagation(); trackAndUpdateDelivery(<?= htmlspecialchars(json_encode([
+                            'id' => $inv['id'],
+                            'invoice_number' => $inv['invoice_number'],
+                            'delivery_status' => $inv['delivery_status'],
+                            'status' => $inv['status'],
+                            'transport_name' => $inv['transport_name'] ?? '',
+                            'waybill_number' => $wbNum,
+                            'tracking_url' => $wbTrackUrl ?: '',
+                        ]), ENT_QUOTES, 'UTF-8') ?>)">
+                    <i class="fas fa-external-link-alt"></i><span> Track &amp; Update</span>
+                </button>
+                <?php endif; ?>
                 <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2 rounded" 
                         onclick="openWaybillModal(<?= htmlspecialchars(json_encode([
                             'id' => $inv['id'],

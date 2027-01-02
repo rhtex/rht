@@ -970,6 +970,57 @@ function openHistoryModal(data) {
     modal.show();
 }
 
+function copyTextToClipboard(text, onDone) {
+    if (!text) { if (onDone) onDone(); return; }
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function() { if (onDone) onDone(); }).catch(function() {
+            fallbackCopyText(text, onDone);
+        });
+    } else {
+        fallbackCopyText(text, onDone);
+    }
+}
+function fallbackCopyText(val, cb) {
+    const ta = document.createElement('textarea');
+    ta.value = val;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (err) {}
+    document.body.removeChild(ta);
+    if (cb) cb();
+}
+function showTrackToast(msg) {
+    let el = document.getElementById('erpTrackToast');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'erpTrackToast';
+        el.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:1090;background:#1e293b;color:#fff;padding:10px 16px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.25);font-size:0.85rem;font-weight:600;max-width:90vw;';
+        document.body.appendChild(el);
+    }
+    el.innerHTML = '<i class="fas fa-clipboard-check text-warning me-2"></i>' + msg;
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(function() { el.style.display = 'none'; }, 4000);
+}
+function trackAndUpdateDelivery(data) {
+    const lr = (data.waybill_number || '').trim();
+    const trName = (data.transport_name || '').trim();
+    const targetUrl = (data.tracking_url || '').trim()
+        || (trName ? ('https://www.google.com/search?q=' + encodeURIComponent(trName + ' parcel tracking')) : '');
+
+    copyTextToClipboard(lr, function() {
+        if (lr) {
+            showTrackToast('LR #' + lr + ' copied — paste on carrier site, then update status here.');
+        }
+    });
+    if (targetUrl) {
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+    openDeliveryModal(data);
+}
+
 document.addEventListener('click', function(e) {
     const btn = e.target.closest('.copy-tracking-btn');
     if (!btn) return;
@@ -984,25 +1035,7 @@ document.addEventListener('click', function(e) {
         setTimeout(function() { btn.innerHTML = origHtml; }, 1500);
     };
 
-    if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(showCopied).catch(function() {
-            fallbackCopy(text, showCopied);
-        });
-    } else {
-        fallbackCopy(text, showCopied);
-    }
-
-    function fallbackCopy(val, cb) {
-        const ta = document.createElement('textarea');
-        ta.value = val;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); } catch (err) {}
-        document.body.removeChild(ta);
-        cb();
-    }
+    copyTextToClipboard(text, showCopied);
 });
 </script>
 <?= $this->endSection() ?>

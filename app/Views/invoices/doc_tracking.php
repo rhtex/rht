@@ -860,6 +860,9 @@ function syncDocIndiaPost(invoiceId, btnEl) {
             if (res.raw_status && res.raw_status.toLowerCase() !== st.toLowerCase()) {
                 html += '<div class="small mt-1 text-primary fw-semibold">' + res.raw_status + '</div>';
             }
+            if (res.delivery_branch) {
+                html += '<div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i>' + res.delivery_branch + '</div>';
+            }
             if (st === 'Delivered' && res.delivered_date) {
                 const p = res.delivered_date.split('-');
                 if (p.length === 3) html += '<div class="small mt-1 text-muted">Rec\'d: ' + p[2] + '/' + p[1] + '/' + p[0] + '</div>';

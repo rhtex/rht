@@ -94,6 +94,12 @@ class InvoiceController extends BaseController
         if (!$db->fieldExists('carrier_last_synced_at', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `carrier_last_synced_at` DATETIME NULL DEFAULT NULL");
         }
+        if (!$db->fieldExists('doc_live_status', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `doc_live_status` VARCHAR(120) NULL DEFAULT NULL");
+        }
+        if (!$db->fieldExists('doc_transit_details', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `doc_transit_details` TEXT NULL DEFAULT NULL");
+        }
         if (!$db->fieldExists('transport_door_delivery_charges', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_door_delivery_charges` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         }
@@ -2048,10 +2054,24 @@ class InvoiceController extends BaseController
 
         if ($isDocMode) {
             $newDocStatus = (string) ($res['doc_status'] ?? (($res['delivery_status'] ?? '') === 'Delivered' ? 'Delivered' : 'Dispatched'));
+            $docTransitPayload = [
+                'carrier'         => $transportName,
+                'tracking_number' => $lrNumber,
+                'raw_status'      => $res['raw_status'] ?? $newDocStatus,
+                'from'            => $res['from'] ?? '',
+                'to'              => $res['to'] ?? '',
+                'delivery_branch' => $res['delivery_branch'] ?? '',
+                'steps'           => $res['steps'] ?? [],
+                'details'         => $res['details'] ?? [],
+                'summary'         => $res['summary'] ?? '',
+                'synced_at'       => $syncedAt,
+            ];
             $updateData   = [
-                'doc_status'        => $newDocStatus,
-                'doc_received_date' => ($newDocStatus === 'Delivered') ? ($deliveredDate ?: date('Y-m-d')) : ($invoice['doc_received_date'] ?? null),
-                'updated_at'        => $syncedAt,
+                'doc_status'          => $newDocStatus,
+                'doc_received_date'   => ($newDocStatus === 'Delivered') ? ($deliveredDate ?: date('Y-m-d')) : ($invoice['doc_received_date'] ?? null),
+                'doc_live_status'     => mb_substr((string) ($res['raw_status'] ?? $newDocStatus), 0, 120),
+                'doc_transit_details' => json_encode($docTransitPayload, JSON_UNESCAPED_UNICODE),
+                'updated_at'          => $syncedAt,
             ];
             \Config\Database::connect()->table('invoices')->where('id', (int) $id)->update($updateData);
 

@@ -79,6 +79,17 @@
             $color = $statusColors[$inv['doc_status']] ?? 'secondary';
             ?>
             <span class="badge bg-<?= $color ?>"><?= esc($inv['doc_status']) ?></span>
+            <?php
+            $docLiveSt = trim((string) ($inv['doc_live_status'] ?? ''));
+            $docTrDet  = !empty($inv['doc_transit_details']) ? (json_decode((string) $inv['doc_transit_details'], true) ?: []) : [];
+            $docTrLoc  = trim((string) ($docTrDet['delivery_branch'] ?? $docTrDet['to'] ?? ''));
+            ?>
+            <?php if ($docLiveSt !== '' && strcasecmp($docLiveSt, (string) ($inv['doc_status'] ?? '')) !== 0): ?>
+                <div class="small mt-1 text-primary fw-semibold"><?= esc($docLiveSt) ?></div>
+            <?php endif; ?>
+            <?php if ($docTrLoc !== ''): ?>
+                <div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i><?= esc($docTrLoc) ?></div>
+            <?php endif; ?>
             <?php if ($inv['doc_status'] == 'Delivered' && ($inv['doc_received_date'] ?? null)): ?>
                 <div class="small mt-1 text-muted">Rec'd: <?= date('d/m/Y', strtotime($inv['doc_received_date'])) ?></div>
             <?php endif; ?>

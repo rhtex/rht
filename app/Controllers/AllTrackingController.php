@@ -224,8 +224,13 @@ class AllTrackingController extends BaseController
     protected function fetchDocTrackings(array $filters): array
     {
         $db = db_connect();
+        $hasDocLive = $db->fieldExists('doc_live_status', 'invoices');
+        $docCols = 'i.id, i.invoice_number, i.invoice_date, i.doc_courier_name, i.doc_tracking_number, i.doc_dispatched_date, i.doc_status, i.doc_received_date, i.created_at, c.name as customer_name';
+        if ($hasDocLive) {
+            $docCols .= ', i.doc_live_status, i.doc_transit_details';
+        }
         $rows = $db->table('invoices i')
-            ->select('i.id, i.invoice_number, i.invoice_date, i.doc_courier_name, i.doc_tracking_number, i.doc_dispatched_date, i.doc_status, i.doc_received_date, i.created_at, c.name as customer_name')
+            ->select($docCols)
             ->join('customers c', 'c.id = i.customer_id', 'left')
             ->groupStart()
                 ->where('i.doc_tracking_number IS NOT NULL', null, false)
@@ -240,22 +245,25 @@ class AllTrackingController extends BaseController
 
         $out = [];
         foreach ($rows as $r) {
+            $docDet = !empty($r['doc_transit_details']) ? (json_decode((string) $r['doc_transit_details'], true) ?: []) : [];
             $out[] = [
-                'source'            => 'doc',
-                'source_label'      => 'Invoice Doc Tracking',
-                'id'                => (int) $r['id'],
-                'doc_number'        => $r['invoice_number'],
-                'sub_ref'           => 'Document Courier',
-                'party_name'        => $r['customer_name'] ?: '-',
-                'courier_transport' => $r['doc_courier_name'] ?: '-',
-                'tracking_number'   => $r['doc_tracking_number'] ?: '',
-                'dispatch_date'     => $r['doc_dispatched_date'] ?: $r['invoice_date'],
-                'delivered_date'    => $r['doc_received_date'] ?? null,
-                'status'            => $r['doc_status'] ?: 'Pending',
-                'notes'             => '',
-                'created_at'        => $r['created_at'],
-                'view_url'          => site_url('invoices/view/' . $r['id']),
-                'module_url'        => site_url('invoices/doc-tracking'),
+                'source'                  => 'doc',
+                'source_label'            => 'Invoice Doc Tracking',
+                'id'                      => (int) $r['id'],
+                'doc_number'              => $r['invoice_number'],
+                'sub_ref'                 => 'Document Courier',
+                'party_name'              => $r['customer_name'] ?: '-',
+                'courier_transport'       => $r['doc_courier_name'] ?: '-',
+                'tracking_number'         => $r['doc_tracking_number'] ?: '',
+                'dispatch_date'           => $r['doc_dispatched_date'] ?: $r['invoice_date'],
+                'delivered_date'          => $r['doc_received_date'] ?? null,
+                'status'                  => $r['doc_status'] ?: 'Pending',
+                'carrier_live_status'     => $r['doc_live_status'] ?? '',
+                'carrier_delivery_branch' => $docDet['delivery_branch'] ?? ($docDet['to'] ?? ''),
+                'notes'                   => '',
+                'created_at'              => $r['created_at'],
+                'view_url'                => site_url('invoices/view/' . $r['id']),
+                'module_url'              => site_url('invoices/doc-tracking'),
             ];
         }
 

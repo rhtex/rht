@@ -87,6 +87,8 @@ class CarrierTrackingSyncService
             'carrier_live_status'     => 'VARCHAR(120) NULL DEFAULT NULL',
             'carrier_transit_details' => 'TEXT NULL DEFAULT NULL',
             'carrier_last_synced_at'  => 'DATETIME NULL DEFAULT NULL',
+            'doc_live_status'         => 'VARCHAR(120) NULL DEFAULT NULL',
+            'doc_transit_details'     => 'TEXT NULL DEFAULT NULL',
         ];
         foreach ($ensureCols as $col => $def) {
             if (!$db->fieldExists($col, 'invoices')) {
@@ -272,10 +274,24 @@ class CarrierTrackingSyncService
                 $syncedAt     = date('Y-m-d H:i:s');
                 $newDocStatus = (string) ($res['doc_status'] ?? 'Dispatched');
                 $recDate      = ($newDocStatus === 'Delivered') ? ($res['delivered_date'] ?: date('Y-m-d')) : ($docInv['doc_received_date'] ?? null);
+                $docPayload = [
+                    'carrier'         => $cName,
+                    'tracking_number' => $dNum,
+                    'raw_status'      => $res['raw_status'] ?? $newDocStatus,
+                    'from'            => $res['from'] ?? '',
+                    'to'              => $res['to'] ?? '',
+                    'delivery_branch' => $res['delivery_branch'] ?? '',
+                    'steps'           => $res['steps'] ?? [],
+                    'details'         => $res['details'] ?? [],
+                    'summary'         => $res['summary'] ?? '',
+                    'synced_at'       => $syncedAt,
+                ];
                 $db->table('invoices')->where('id', (int) $docInv['id'])->update([
-                    'doc_status'        => $newDocStatus,
-                    'doc_received_date' => $recDate,
-                    'updated_at'        => $syncedAt,
+                    'doc_status'          => $newDocStatus,
+                    'doc_received_date'   => $recDate,
+                    'doc_live_status'     => mb_substr((string) ($res['raw_status'] ?? $newDocStatus), 0, 120),
+                    'doc_transit_details' => json_encode($docPayload, JSON_UNESCAPED_UNICODE),
+                    'updated_at'          => $syncedAt,
                 ]);
                 if ($db->tableExists('invoice_status_history')) {
                     $db->table('invoice_status_history')->insert([

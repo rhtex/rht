@@ -216,7 +216,8 @@ class Home extends BaseController
             $btNoCost = 0;
             $btNoLr   = 0;
             foreach ($pendingBillTr as $btr) {
-                if ((float) ($btr['transport_cost'] ?? 0) <= 0) {
+                $isVendorPaid = (($btr['transport_paid_type'] ?? '') === 'Paid (Vendor Paid)');
+                if (!$isVendorPaid && (float) ($btr['transport_cost'] ?? 0) <= 0) {
                     $btNoCost++;
                 }
                 if (empty($btr['transport_lr_image'])) {

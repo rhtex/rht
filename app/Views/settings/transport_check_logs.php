@@ -97,7 +97,7 @@
 <div class="card shadow-sm">
     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h3 class="card-title mb-0"><i class="fas fa-history me-2 text-primary"></i>Cron Execution History (<?= (int) $totalFiltered ?>)</h3>
-        <span class="badge bg-light text-dark border small">Schedule: Hourly, 9:00 AM – 7:00 PM IST (Mon–Sat)</span>
+        <span class="badge bg-light text-dark border small">Schedule: Mon–Sat Hourly &amp; Sun Every 3h (9:00 AM – 7:00 PM IST)</span>
     </div>
     <div class="card-body p-0">
         <?php if (empty($runs)): ?>

@@ -10,11 +10,14 @@ class SyncCarrierTracking extends BaseCommand
 {
     protected $group       = 'Tracking';
     protected $name        = 'tracking:sync';
-    protected $description = 'Fetch live status from supported carriers (MSS, AKR, A1, VRL, India Post) for pending shipments (9 AM–7 PM IST, Mon–Sat) and create Calendar tasks on errors.';
+    protected $description = 'Fetch live status from supported carriers (MSS, AKR, A1, VRL, India Post) for pending shipments (Mon–Sat hourly 9 AM–7 PM IST, Sun every 3 hrs 9 AM–7 PM IST) and create Calendar tasks on errors.';
     protected $usage       = 'tracking:sync [--force]';
     protected $options     = [
         '--force' => 'Run immediately regardless of IST day/hour window or hourly flag.',
     ];
+
+    /** Sunday IST hours (every 3 hours between 9 AM and 7 PM IST: 9 AM, 12 PM, 3 PM, 6 PM) */
+    private const SUNDAY_HOURS = [9, 12, 15, 18];
 
     public function run(array $params)
     {
@@ -34,11 +37,12 @@ class SyncCarrierTracking extends BaseCommand
         CarrierTrackingSyncService::pruneCronLogFile(CarrierTrackingSyncService::LOG_RETENTION_DAYS);
 
         if (!$force) {
-            if ($dow < 1 || $dow > 6) {
-                CLI::write("[{$ts} IST] Skipped: Sunday (runs Mon–Sat, 9 AM–7 PM IST).", 'dark_gray');
-                return;
-            }
-            if (!in_array($hour, CarrierTrackingSyncService::SCHEDULED_HOURS, true)) {
+            if ($dow === 7) {
+                if (!in_array($hour, self::SUNDAY_HOURS, true)) {
+                    CLI::write("[{$ts} IST] Skipped: Sunday ({$hour}:00 IST) — runs every 3 hrs from 9 AM–7 PM IST (9 AM, 12 PM, 3 PM, 6 PM).", 'dark_gray');
+                    return;
+                }
+            } elseif (!in_array($hour, CarrierTrackingSyncService::SCHEDULED_HOURS, true)) {
                 CLI::write("[{$ts} IST] Skipped: Current IST hour ({$hour}:00) is outside 9 AM–7 PM IST.", 'dark_gray');
                 return;
             }

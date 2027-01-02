@@ -47,6 +47,7 @@ class CarrierTrackingSyncService
                     UNIQUE KEY `uq_carrier_transit_event` (`invoice_id`, `mode`, `event_hash`),
                     KEY `idx_cth_invoice_mode` (`invoice_id`, `mode`)
                 ) DEFAULT CHARSET=utf8mb4");
+                $db->resetDataCache();
             } catch (\Throwable $e) {
                 log_message('warning', 'CarrierTrackingSyncService::ensureTransitHistoryTable: ' . $e->getMessage());
             }

@@ -367,18 +367,20 @@ class BillModel extends Model
     }
 
     /**
-     * Get non-void purchase bills waiting for Transport details / LR image / cost update.
+     * Get non-void purchase bills (within the last $days days) waiting for Transport details / LR image / cost update.
      */
-    public function getPendingTransportNotifications(int $limit = 30): array
+    public function getPendingTransportNotifications(int $limit = 30, int $days = 30): array
     {
         $db = \Config\Database::connect();
         if (!$db->tableExists('bills') || !$db->fieldExists('transport_type', 'bills')) {
             return [];
         }
+        $cutoff = date('Y-m-d', strtotime("-{$days} days"));
         return $db->table('bills')
             ->select('bills.id, bills.bill_number, bills.bill_date, bills.total_amount, bills.status, bills.transport_type, bills.transport_paid_type, bills.transport_name, bills.transport_cost, bills.transport_lr_image, vendors.name as vendor_name')
             ->join('vendors', 'vendors.id = bills.vendor_id', 'left')
             ->where('bills.status !=', 'Void')
+            ->where('bills.bill_date >=', $cutoff)
             ->groupStart()
                 ->where('bills.transport_type IS NULL', null, false)
                 ->orWhere('bills.transport_type', '')

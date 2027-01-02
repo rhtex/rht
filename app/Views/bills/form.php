@@ -755,7 +755,11 @@
                 <a href="<?= site_url('bills') ?>" class="btn btn-outline-secondary">
                     <i class="fas fa-arrow-left me-1"></i> Back to Bills
                 </a>
-                <div class="d-flex gap-2 ms-sm-auto">
+                <div class="d-flex flex-wrap align-items-center gap-2 ms-sm-auto">
+                    <div id="vendorAdvanceFooterNotice" class="alert alert-info py-1 px-3 mb-0 small d-none align-items-center gap-2 border-info" style="border-radius: 8px;">
+                        <i class="fas fa-wallet text-primary"></i>
+                        <span id="vendorAdvanceFooterText"></span>
+                    </div>
                     <button type="submit" class="btn btn-primary px-4 shadow-sm">
                         <i class="fas fa-check-circle me-1"></i> <?= $bill ? 'Update Purchase Bill' : 'Save Purchase Bill' ?>
                     </button>
@@ -898,6 +902,7 @@ document.addEventListener('DOMContentLoaded', function() {
             $('#vendorAddressSection').slideUp();
             $('#taxModeIndicator').hide();
             $('#lineItemsOverlay').addClass('active');
+            $('#vendorAdvanceFooterNotice').addClass('d-none').removeClass('d-flex');
             return;
         }
         $('#lineItemsOverlay').removeClass('active');
@@ -912,6 +917,26 @@ document.addEventListener('DOMContentLoaded', function() {
                     $('#vendorGstin').text(data.gstin || 'URP / Not Registered');
                     $('#vendorGstType').text(data.gst_type || 'Unregistered');
                     $('#vendorAddressSection').slideDown();
+
+                    // Show any unapplied vendor advance near the Save Purchase Bill button
+                    const advBal = parseFloat(data.advance_balance || 0) || 0;
+                    const advCount = parseInt(data.advance_count || 0, 10) || 0;
+                    if (advBal > 0.005) {
+                        const advFmt = advBal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        const advList = Array.isArray(data.advances)
+                            ? data.advances.map(a => '#' + (a.payment_number || a.id) + ' (₹' + Number(a.unapplied_amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')').join(', ')
+                            : '';
+                        $('#vendorAdvanceFooterText').html(
+                            `<strong>Advance Paid Available: ₹${advFmt}</strong>` +
+                            (advCount > 0 ? ` <span class="text-muted">(${advCount} advance${advCount > 1 ? 's' : ''})</span>` : '')
+                        );
+                        $('#vendorAdvanceFooterNotice')
+                            .attr('title', advList ? 'Unapplied Advances: ' + advList : '')
+                            .removeClass('d-none')
+                            .addClass('d-flex');
+                    } else {
+                        $('#vendorAdvanceFooterNotice').addClass('d-none').removeClass('d-flex');
+                    }
 
                     // Tax mode determination
                     isInterState = data.is_inter_state;

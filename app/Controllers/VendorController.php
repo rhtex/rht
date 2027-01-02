@@ -416,6 +416,24 @@ class VendorController extends BaseController
 
         $stateId = $billingAddress['state_id'] ?? null;
 
+        // Fetch any unapplied Supplier Advances for this vendor
+        $db = \Config\Database::connect();
+        $advRows = [];
+        $advanceBalance = 0.0;
+        if ($db->tableExists('payments') && $db->fieldExists('unapplied_amount', 'payments')) {
+            $advRows = $db->table('payments')
+                ->select('id, payment_number, payment_date, unapplied_amount')
+                ->where('vendor_id', (int) $id)
+                ->where('payment_type', 'supplier_advance')
+                ->where('unapplied_amount >', 0.005)
+                ->orderBy('payment_date', 'ASC')
+                ->get()
+                ->getResultArray();
+            foreach ($advRows as $ar) {
+                $advanceBalance = round($advanceBalance + (float) ($ar['unapplied_amount'] ?? 0), 2);
+            }
+        }
+
         return $this->response->setJSON([
             'status' => 'success',
             'state_id' => $stateId,
@@ -427,6 +445,9 @@ class VendorController extends BaseController
             'country_name' => $billingAddress['country_name'] ?? '',
             'gst_type' => $vendor['gst_type'] ?? 'Unregistered',
             'gstin' => $vendor['gstin'] ?? 'N/A',
+            'advance_balance' => $advanceBalance,
+            'advance_count' => count($advRows),
+            'advances' => $advRows,
         ]);
     }
 

@@ -6,19 +6,20 @@ use App\Models\CalendarReminderModel;
 use App\Models\InvoiceModel;
 
 /**
- * Automatically checks live carrier websites (MSS, AKR Express, etc.) for active
- * shipments at 10:00 AM, 3:00 PM, and 6:00 PM IST every day, updates invoice delivery_status
- * and detailed transit details in DB, and automatically creates a Calendar Task with
- * detailed error info for all failed transports whenever any fetch fails.
+ * Automatically checks live carrier websites (MSS, AKR Express, A1, India Post) for
+ * pending/active shipments every 1 hour from 9:00 AM to 7:00 PM IST (Monday to Saturday),
+ * updates invoice delivery_status / doc_status and detailed transit details in DB,
+ * and automatically creates a Calendar Task with detailed error info for all failed
+ * transports whenever any scheduled fetch fails.
  */
 class CarrierTrackingSyncService
 {
-    /** Scheduled daily IST hours: 10:00 AM (10), 3:00 PM (15), and 6:00 PM (18). */
-    public const SCHEDULED_HOURS = [10, 15, 18];
+    /** Scheduled daily IST hours: every hour from 9:00 AM (9) to 7:00 PM (19), Mon–Sat. */
+    public const SCHEDULED_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
     /**
      * Triggered automatically on page loads (e.g. via CalendarReminderModel) with
-     * zero overhead after each daily 5 PM / 9 PM slot has run once.
+     * zero overhead after each hourly slot (9 AM–7 PM IST, Mon–Sat) has run once.
      */
     public static function runScheduledIfDue(): ?array
     {
@@ -34,19 +35,20 @@ class CarrierTrackingSyncService
             $nowIst = new \DateTimeImmutable('now');
         }
 
+        // Monday (1) to Saturday (6) only — skip Sunday (7)
+        $dayOfWeek = (int) $nowIst->format('N');
+        if ($dayOfWeek < 1 || $dayOfWeek > 6) {
+            return null;
+        }
+
         $today   = $nowIst->format('Y-m-d');
         $curHour = (int) $nowIst->format('G');
 
-        // Determine the latest due slot for today (17 = 5 PM, 21 = 9 PM)
-        $dueSlot = null;
-        foreach (self::SCHEDULED_HOURS as $h) {
-            if ($curHour >= $h) {
-                $dueSlot = $h;
-            }
-        }
-        if ($dueSlot === null) {
+        // Only run during 9:00 AM – 7:59 PM IST (hours 9..19)
+        if (!in_array($curHour, self::SCHEDULED_HOURS, true)) {
             return null;
         }
+        $dueSlot = $curHour;
 
         $cacheDir = rtrim(WRITEPATH, '/\\') . DIRECTORY_SEPARATOR . 'cache';
         $flagFile = $cacheDir . DIRECTORY_SEPARATOR . "carrier_tracking_sync_{$today}_{$dueSlot}.flag";
@@ -334,18 +336,12 @@ class CarrierTrackingSyncService
         }
 
         $slotTag   = $slotHour !== null ? sprintf('%02d', $slotHour) : 'manual';
-        $slotLabel = match ($slotHour) {
-            10      => '10:00 AM',
-            15      => '3:00 PM',
-            18      => '6:00 PM',
-            default => date('h:i A', strtotime($nowTime)),
-        };
-        $remTime = match ($slotHour) {
-            10      => '10:00:00',
-            15      => '15:00:00',
-            18      => '18:00:00',
-            default => $nowTime,
-        };
+        $slotLabel = $slotHour !== null
+            ? date('g:00 A', mktime($slotHour, 0, 0))
+            : date('h:i A', strtotime($nowTime));
+        $remTime = $slotHour !== null
+            ? sprintf('%02d:00:00', $slotHour)
+            : $nowTime;
 
         $autoKey = "tracking_sync_err_{$today}_{$slotTag}";
         $title   = sprintf('Tracking Sync Failed (%d) — %s Check', count($errors), $slotLabel);

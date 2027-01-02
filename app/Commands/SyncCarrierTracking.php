@@ -16,13 +16,11 @@ class SyncCarrierTracking extends BaseCommand
     {
         $hour = null;
         try {
-            $h = (int) (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata')))->format('G');
-            if ($h >= 18) {
-                $hour = 18;
-            } elseif ($h >= 15) {
-                $hour = 15;
-            } elseif ($h >= 10) {
-                $hour = 10;
+            $nowIst = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata'));
+            $dow    = (int) $nowIst->format('N');
+            $h      = (int) $nowIst->format('G');
+            if ($dow >= 1 && $dow <= 6 && in_array($h, CarrierTrackingSyncService::SCHEDULED_HOURS, true)) {
+                $hour = $h;
             }
         } catch (\Throwable $e) {
         }

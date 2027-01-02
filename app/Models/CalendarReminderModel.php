@@ -22,20 +22,33 @@ class CalendarReminderModel extends Model
     protected $updatedField  = 'updated_at';
 
     /**
-     * Get reminders due today that haven't been notified yet
+     * Current calendar date in IST (Asia/Kolkata) so "today" matches Indian business hours
+     * even when appTimezone is UTC.
      */
+    public static function todayDate(): string
+    {
+        try {
+            return (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
+        } catch (\Throwable $e) {
+            return date('Y-m-d');
+        }
+    }
+
     /**
      * Active reminders that are due now (date reached and, for today, time reached)
      * and have not been notified yet.
      */
     public function getDueReminders()
     {
-        $rows = $this->where('reminder_date <=', date('Y-m-d'))
-                    ->whereIn('status', ['new', 'yet_to_assign', 'in_progress', 'rescheduled'])
+        $today = self::todayDate();
+        $rows = $this->where('reminder_date <=', $today)
+                    ->groupStart()
+                        ->where('status IS NULL', null, false)
+                        ->orWhereNotIn('status', ['completed', 'cancelled', 'rescheduled'])
+                    ->groupEnd()
                     ->where('is_notified', 0)
                     ->findAll();
 
-        $today = date('Y-m-d');
         $now   = date('H:i:s');
         return array_values(array_filter($rows, static function ($r) use ($today, $now) {
             if ($r['reminder_date'] < $today) {
@@ -63,13 +76,21 @@ class CalendarReminderModel extends Model
         }
 
         if (!$db->fieldExists('assigned_to', 'calendar_reminders')) {
-            $db->query("ALTER TABLE `calendar_reminders` ADD COLUMN `assigned_to` INT(11) UNSIGNED NULL AFTER `priority`");
-            $db->query("CREATE INDEX `idx_calendar_reminders_assigned_to` ON `calendar_reminders` (`assigned_to`)");
+            try {
+                $db->query("ALTER TABLE `calendar_reminders` ADD COLUMN `assigned_to` INT(11) UNSIGNED NULL AFTER `priority`");
+                $db->query("CREATE INDEX `idx_calendar_reminders_assigned_to` ON `calendar_reminders` (`assigned_to`)");
+            } catch (\Throwable $e) {
+                log_message('warning', 'CalendarReminderModel::ensureSchema assigned_to: ' . $e->getMessage());
+            }
         }
 
         if (!$db->fieldExists('auto_key', 'calendar_reminders')) {
-            $db->query("ALTER TABLE `calendar_reminders` ADD COLUMN `auto_key` VARCHAR(80) NULL AFTER `is_notified`");
-            $db->query("CREATE UNIQUE INDEX `uq_calendar_reminders_auto_key` ON `calendar_reminders` (`auto_key`)");
+            try {
+                $db->query("ALTER TABLE `calendar_reminders` ADD COLUMN `auto_key` VARCHAR(80) NULL");
+                $db->query("CREATE UNIQUE INDEX `uq_calendar_reminders_auto_key` ON `calendar_reminders` (`auto_key`)");
+            } catch (\Throwable $e) {
+                log_message('warning', 'CalendarReminderModel::ensureSchema auto_key: ' . $e->getMessage());
+            }
         }
 
         if (!$db->tableExists('calendar_reminder_history')) {
@@ -108,7 +129,7 @@ class CalendarReminderModel extends Model
         }
         $ranThisRequest = true;
 
-        $today    = date('Y-m-d');
+        $today    = self::todayDate();
         $flagFile = rtrim(WRITEPATH, '/\\') . DIRECTORY_SEPARATOR . 'cache' . DIRECTORY_SEPARATOR . 'calendar_monthly_tasks_' . $today . '.flag';
         if (!$force && is_file($flagFile)) {
             return 0;
@@ -120,8 +141,8 @@ class CalendarReminderModel extends Model
             return 0;
         }
 
-        $yearMonth    = date('Y-m');
-        $prevMonthLbl = date('F Y', strtotime('first day of last month'));
+        $yearMonth    = substr($today, 0, 7);
+        $prevMonthLbl = date('F Y', strtotime($yearMonth . '-01 -1 month'));
         $schedules    = [
             [
                 'day'         => 1,
@@ -248,11 +269,15 @@ class CalendarReminderModel extends Model
             return $cached = [];
         }
 
+        $today = self::todayDate();
         $cached = $db->table('calendar_reminders r')
             ->select("r.*, TRIM(CONCAT(e.first_name, ' ', e.last_name)) AS assigned_name", false)
             ->join('employees e', 'e.id = r.assigned_to', 'left')
-            ->where('r.reminder_date <=', date('Y-m-d'))
-            ->whereIn('r.status', ['new', 'yet_to_assign', 'in_progress', 'rescheduled'])
+            ->where('r.reminder_date <=', $today)
+            ->groupStart()
+                ->where('r.status IS NULL', null, false)
+                ->orWhereNotIn('r.status', ['completed', 'cancelled', 'rescheduled'])
+            ->groupEnd()
             ->orderBy('r.reminder_date', 'ASC')
             ->orderBy('r.reminder_time', 'ASC')
             ->orderBy('r.id', 'ASC')
@@ -263,8 +288,9 @@ class CalendarReminderModel extends Model
     }
 
     /**
-     * Count of open tasks due today or on previous days (excluding future dates,
-     * rescheduled, completed, and cancelled tasks) for the sidebar Calendar & Tasks badge.
+     * Count of open tasks due today or on previous days (new, yet_to_assign/unassigned,
+     * in_progress, or any non-closed status) for the sidebar Calendar & Tasks badge.
+     * Excludes future dates, rescheduled, completed, and cancelled tasks.
      */
     public function getSidebarPendingTaskCount(): int
     {
@@ -280,9 +306,13 @@ class CalendarReminderModel extends Model
             return $cached = 0;
         }
 
+        $today = self::todayDate();
         $cached = (int) $db->table('calendar_reminders')
-            ->where('reminder_date <=', date('Y-m-d'))
-            ->whereIn('status', ['new', 'yet_to_assign', 'in_progress'])
+            ->where('reminder_date <=', $today)
+            ->groupStart()
+                ->where('status IS NULL', null, false)
+                ->orWhereNotIn('status', ['completed', 'cancelled', 'rescheduled'])
+            ->groupEnd()
             ->countAllResults();
 
         return $cached;

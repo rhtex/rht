@@ -107,6 +107,23 @@ class MssTrackingClient
         return ['success' => false, 'message' => $lastError];
     }
 
+    private static function applySslOptions($ch): void
+    {
+        $candidates = array_filter([
+            (string) ini_get('curl.cainfo'),
+            (string) ini_get('openssl.cafile'),
+            '/etc/ssl/certs/ca-certificates.crt',
+            '/etc/pki/tls/certs/ca-bundle.crt',
+            'D:\\xampp\\apache\\bin\\curl-ca-bundle.crt',
+        ]);
+        foreach ($candidates as $path) {
+            if ($path !== '' && is_file($path)) {
+                curl_setopt($ch, CURLOPT_CAINFO, $path);
+                return;
+            }
+        }
+    }
+
     private static function postAndParse(string $url, string $lr, string $mobile): array
     {
         if (!function_exists('curl_init')) {
@@ -117,6 +134,7 @@ class MssTrackingClient
         try {
             // 1. Initial GET to establish PHP session cookie
             $ch = curl_init($url);
+            self::applySslOptions($ch);
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_FOLLOWLOCATION => true,
@@ -146,6 +164,7 @@ class MssTrackingClient
 
             // 2. POST tracking_number + tracking_mobile
             $ch = curl_init($url);
+            self::applySslOptions($ch);
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_FOLLOWLOCATION => true,

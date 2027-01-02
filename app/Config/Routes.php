@@ -1087,6 +1087,7 @@ $routes->post('webhook/whatsapp', 'WhatsAppWebhookController::receive');
     $routes->get('reports', 'ReportController::index', ['filter' => 'permission:invoice.view']);
     $routes->get('reports/gst', 'ReportController::gst', ['filter' => 'permission:invoice.view']);
     $routes->match(['GET', 'POST'], 'reports/gst/invoices-pdf', 'ReportController::gstInvoicesPdf', ['filter' => 'permission:invoice.view']);
+    $routes->get('reports/gstr3b', 'ReportController::gstr3b', ['filter' => 'permission:bill.view']);
     $routes->get('reports/(:segment)', 'ReportController::documents/$1', ['filter' => 'permission:invoice.view']);
 
     // Database Backup Routes

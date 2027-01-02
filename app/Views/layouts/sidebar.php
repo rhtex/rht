@@ -734,11 +734,19 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
                     </a>
                     <ul class="nav nav-treeview">
                         <li class="nav-item">
-                            <a href="<?= site_url('reports') ?>" class="nav-link <?= $isReports ? 'active' : '' ?>">
+                            <a href="<?= site_url('reports') ?>" class="nav-link <?= ($isReports && $segment2 !== 'gstr3b') ? 'active' : '' ?>">
                                 <i class="fas fa-percent nav-icon text-success"></i>
                                 <p><?= lang("App.gst_reports") ?></p>
                             </a>
                         </li>
+                        <?php if(can('bill.view')): ?>
+                        <li class="nav-item">
+                            <a href="<?= site_url('reports/gstr3b') ?>" class="nav-link <?= ($segment1 === 'reports' && $segment2 === 'gstr3b') ? 'active' : '' ?>">
+                                <i class="fas fa-file-alt nav-icon text-primary"></i>
+                                <p>GSTR-3B</p>
+                            </a>
+                        </li>
+                        <?php endif; ?>
                         <?php if(can('invoice.view')): ?>
                         <li class="nav-item">
                             <a href="<?= site_url('gst_filings') ?>" class="nav-link <?= $isGstFilings ? 'active' : '' ?>">

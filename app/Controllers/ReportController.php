@@ -625,4 +625,75 @@ class ReportController extends BaseController
         $label = 'GST_Invoices_' . date('Ymd_His') . '_' . count($bodies);
         return PdfRenderer::streamDocument('invoice', $merged, $label);
     }
+
+    /**
+     * GSTR-3B Report (Bought Notes — Exempt / Non-GST Inward Supplies, Table 5).
+     */
+    public function gstr3b()
+    {
+        $db       = \Config\Database::connect();
+        $filters  = $this->readFilters('last_month');
+        $supplier = trim((string) ($this->request->getGet('supplier') ?? ''));
+
+        $rows            = [];
+        $totals          = ['count' => 0, 'qty' => 0.0, 'amount' => 0.0, 'suppliers' => 0];
+        $supplierSummary = [];
+        $suppliersList   = [];
+
+        if ($db->tableExists('bought_notes')) {
+            $suppliersList = array_values(array_filter(array_column(
+                $db->table('bought_notes')
+                    ->select('DISTINCT supplier_name AS name', false)
+                    ->orderBy('supplier_name', 'ASC')
+                    ->get()
+                    ->getResultArray(),
+                'name'
+            )));
+
+            $b = $db->table('bought_notes')
+                ->select('id, period, entry_date, invoice_no, supplier_name, qty, amount');
+            if (!empty($filters['date_from'])) {
+                $b->where('entry_date >=', $filters['date_from']);
+            }
+            if (!empty($filters['date_to'])) {
+                $b->where('entry_date <=', $filters['date_to']);
+            }
+            if ($supplier !== '') {
+                $b->where('supplier_name', $supplier);
+            }
+            $rows = $b->orderBy('entry_date', 'ASC')->orderBy('id', 'ASC')->get()->getResultArray();
+
+            foreach ($rows as $r) {
+                $qty = (float) ($r['qty'] ?? 0);
+                $amt = (float) ($r['amount'] ?? 0);
+                $sup = trim((string) ($r['supplier_name'] ?? '')) ?: 'Unknown';
+
+                $totals['count']++;
+                $totals['qty']    += $qty;
+                $totals['amount'] += $amt;
+
+                if (!isset($supplierSummary[$sup])) {
+                    $supplierSummary[$sup] = ['count' => 0, 'qty' => 0.0, 'amount' => 0.0];
+                }
+                $supplierSummary[$sup]['count']++;
+                $supplierSummary[$sup]['qty']    += $qty;
+                $supplierSummary[$sup]['amount'] += $amt;
+            }
+            $totals['suppliers'] = count($supplierSummary);
+            uasort($supplierSummary, static fn($a, $b) => $b['amount'] <=> $a['amount']);
+        }
+
+        $viewName = $this->request->getGet('print') === '1' ? 'reports/gstr3b_print' : 'reports/gstr3b';
+
+        return view($viewName, [
+            'title'           => 'GSTR-3B Report (Bought Notes)',
+            'filters'         => $filters,
+            'periodOptions'   => self::periodOptions(),
+            'supplier'        => $supplier,
+            'suppliersList'   => $suppliersList,
+            'rows'            => $rows,
+            'totals'          => $totals,
+            'supplierSummary' => $supplierSummary,
+        ]);
+    }
 }

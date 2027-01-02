@@ -109,6 +109,10 @@ class MssTrackingClient
 
     private static function applySslOptions($ch): void
     {
+        if (defined('CURLSSLOPT_NATIVE_CA')) {
+            curl_setopt($ch, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+            return;
+        }
         $candidates = array_filter([
             (string) ini_get('curl.cainfo'),
             (string) ini_get('openssl.cafile'),

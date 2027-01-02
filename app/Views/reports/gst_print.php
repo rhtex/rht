@@ -183,9 +183,6 @@ $reportHeading = $secTitles[$sec] ?? ('GST Report ' . $forPeriod);
         $billHasData    = !empty($billRows);
         $srHasData      = !empty($salesReturnRows);
         $prHasData      = !empty($purchaseReturnRows);
-        $bnRows         = $boughtNoteRows ?? [];
-        $bnTotals       = $boughtNoteTotals ?? ['count' => 0, 'qty' => 0.0, 'amount' => 0.0];
-        $bnHasData      = !empty($bnRows);
     ?>
 
     <?php if ($showAll || $sec === 'invoices'): ?>
@@ -283,33 +280,6 @@ $reportHeading = $secTitles[$sec] ?? ('GST Report ' . $forPeriod);
     </table>
     </div>
     <?php $anyPrevHadData = $anyPrevHadData || $prHasData; ?>
-    <?php endif; ?>
-
-    <?php if ($showAll): ?>
-    <?php $bnBreak = $bnHasData && $anyPrevHadData; ?>
-    <div class="report-section<?= $bnBreak ? ' report-section-break' : '' ?>">
-    <h2>5. Bought Notes (GSTR-3B Exempt / Non-GST Inward Supplies) (<?= count($bnRows) ?>)</h2>
-    <table>
-        <thead><tr><th>#</th><th>Date</th><th>Period</th><th>Supplier Name</th><th class="r">Qty</th><th class="r">Amount (₹)</th><th>Invoice #</th></tr></thead>
-        <tbody>
-        <?php if (empty($bnRows)): ?><tr><td colspan="7" style="text-align:center;">No Bought Note entries in this period.</td></tr><?php endif; ?>
-        <?php foreach ($bnRows as $i => $bn): ?>
-            <tr>
-                <td><?= $i + 1 ?></td>
-                <td><?= !empty($bn['entry_date']) ? date('d/m/Y', strtotime($bn['entry_date'])) : '-' ?></td>
-                <td><?= esc($bn['period'] ?? '-') ?></td>
-                <td><?= esc($bn['supplier_name'] ?? '-') ?></td>
-                <td class="r"><?= rtrim(rtrim(number_format((float) ($bn['qty'] ?? 0), 2, '.', ''), '0'), '.') ?></td>
-                <td class="r"><?= $n($bn['amount'] ?? 0) ?></td>
-                <td><?= esc($bn['invoice_no'] ?? '-') ?></td>
-            </tr>
-        <?php endforeach; ?>
-        <?php if (!empty($bnRows)): ?>
-        <tr class="total-row"><td colspan="4" class="r">Total Bought Notes (GSTR-3B Table 5)</td><td class="r"><?= rtrim(rtrim(number_format((float) ($bnTotals['qty'] ?? 0), 2, '.', ''), '0'), '.') ?></td><td class="r"><?= $n($bnTotals['amount'] ?? 0) ?></td><td></td></tr>
-        <?php endif; ?>
-        </tbody>
-    </table>
-    </div>
     <?php endif; ?>
 </body>
 </html>

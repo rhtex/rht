@@ -119,6 +119,10 @@ _modules/*
 .phpintel
 /api/
 
+# Local DB backups & leftover backup files
+backup/*.zip
+*.bak
+
 # Visual Studio Code
 .vscode/
 

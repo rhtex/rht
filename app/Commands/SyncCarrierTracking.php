@@ -17,12 +17,12 @@ class SyncCarrierTracking extends BaseCommand
         $hour = null;
         try {
             $h = (int) (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata')))->format('G');
-            if ($h >= 21) {
-                $hour = 21;
-            } elseif ($h >= 17) {
-                $hour = 17;
-            } else {
-                $hour = 0;
+            if ($h >= 18) {
+                $hour = 18;
+            } elseif ($h >= 15) {
+                $hour = 15;
+            } elseif ($h >= 10) {
+                $hour = 10;
             }
         } catch (\Throwable $e) {
         }

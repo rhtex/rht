@@ -7,14 +7,14 @@ use App\Models\InvoiceModel;
 
 /**
  * Automatically checks live carrier websites (MSS, AKR Express, etc.) for active
- * shipments at 5:00 PM IST and 9:00 PM IST every day, updates invoice delivery_status
+ * shipments at 10:00 AM, 3:00 PM, and 6:00 PM IST every day, updates invoice delivery_status
  * and detailed transit details in DB, and automatically creates a Calendar Task with
  * detailed error info for all failed transports whenever any fetch fails.
  */
 class CarrierTrackingSyncService
 {
-    /** Scheduled daily IST hours: 12:00 AM (0), 5:00 PM (17), and 9:00 PM (21). */
-    public const SCHEDULED_HOURS = [0, 17, 21];
+    /** Scheduled daily IST hours: 10:00 AM (10), 3:00 PM (15), and 6:00 PM (18). */
+    public const SCHEDULED_HOURS = [10, 15, 18];
 
     /**
      * Triggered automatically on page loads (e.g. via CalendarReminderModel) with
@@ -262,15 +262,15 @@ class CarrierTrackingSyncService
 
         $slotTag   = $slotHour !== null ? sprintf('%02d', $slotHour) : 'manual';
         $slotLabel = match ($slotHour) {
-            0       => '12:00 AM',
-            17      => '5:00 PM',
-            21      => '9:00 PM',
+            10      => '10:00 AM',
+            15      => '3:00 PM',
+            18      => '6:00 PM',
             default => date('h:i A', strtotime($nowTime)),
         };
         $remTime = match ($slotHour) {
-            0       => '00:00:00',
-            17      => '17:00:00',
-            21      => '21:00:00',
+            10      => '10:00:00',
+            15      => '15:00:00',
+            18      => '18:00:00',
             default => $nowTime,
         };
 

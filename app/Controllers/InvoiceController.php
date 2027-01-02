@@ -1932,7 +1932,8 @@ class InvoiceController extends BaseController
     }
 
     /**
-     * Fetch live consignment status from MSS (Mettur Transports) website and update invoice delivery_status.
+     * Fetch live consignment status from supported carrier websites (MSS, AKR Express, A1, India Post)
+     * and update invoice delivery_status (or doc_status when mode=doc).
      */
     public function syncCarrierStatus($id)
     {
@@ -1944,10 +1945,12 @@ class InvoiceController extends BaseController
             return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => 'Invoice not found.']);
         }
 
-        $lrNumber      = trim((string) ($invoice['waybill_number'] ?? ''));
-        $transportName = trim((string) ($invoice['transport_name'] ?? ''));
+        $mode          = strtolower(trim((string) ($this->request->getPost('mode') ?? $this->request->getGet('mode') ?? 'parcel')));
+        $isDocMode     = ($mode === 'doc');
+        $lrNumber      = trim((string) ($isDocMode ? ($invoice['doc_tracking_number'] ?? '') : ($invoice['waybill_number'] ?? '')));
+        $transportName = trim((string) ($isDocMode ? ($invoice['doc_courier_name'] ?? '') : ($invoice['transport_name'] ?? '')));
         if ($lrNumber === '') {
-            return $this->response->setJSON(['success' => false, 'message' => 'No LR / Waybill number found on this invoice.']);
+            return $this->response->setJSON(['success' => false, 'message' => $isDocMode ? 'No Document tracking number found on this invoice.' : 'No LR / Waybill number found on this invoice.']);
         }
 
         $trackingUrl = '';
@@ -1964,11 +1967,12 @@ class InvoiceController extends BaseController
         $isMss = \App\Libraries\MssTrackingClient::isMssTransport($transportName, $trackingUrl);
         $isAkr = \App\Libraries\AkrTrackingClient::isAkrTransport($transportName, $trackingUrl);
         $isA1  = \App\Libraries\A1TrackingClient::isA1Transport($transportName, $trackingUrl);
+        $isIp  = \App\Libraries\IndiaPostTrackingClient::isIndiaPost($transportName, $trackingUrl);
 
-        if (!$isMss && !$isAkr && !$isA1) {
+        if (!$isMss && !$isAkr && !$isA1 && !$isIp) {
             return $this->response->setJSON([
                 'success'        => false,
-                'message'        => 'Automatic backend status fetch is currently enabled for MSS, AKR Express, and A1 Speed Parcel only.',
+                'message'        => 'Automatic backend status fetch is currently enabled for MSS, AKR Express, A1 Speed Parcel, and India Post only.',
                 'invoice_number' => $invoice['invoice_number'] ?? ('#' . $id),
                 'transport_name' => $transportName,
                 'lr_number'      => $lrNumber,
@@ -1979,7 +1983,11 @@ class InvoiceController extends BaseController
 
         $primaryMobile  = '';
         $receiverMobile = '';
-        if ($isAkr) {
+        if ($isIp) {
+            $res = \App\Libraries\IndiaPostTrackingClient::fetch($lrNumber, $trackingUrl);
+            $effectiveUrl = \App\Models\TransportModel::resolveTrackingUrl($transportName, $lrNumber)
+                ?: str_replace('{tracking_no}', rawurlencode($lrNumber), \App\Libraries\IndiaPostTrackingClient::DEFAULT_URL);
+        } elseif ($isAkr) {
             $res = \App\Libraries\AkrTrackingClient::fetch($lrNumber);
             $effectiveUrl = $trackingUrl ?: \App\Libraries\AkrTrackingClient::TRACK_PAGE;
         } else {
@@ -2035,9 +2043,40 @@ class InvoiceController extends BaseController
             ]);
         }
 
-        $newStatus     = (string) ($res['delivery_status'] ?? 'In Transit');
-        $deliveredDate = $res['delivered_date'] ?? null;
         $syncedAt      = date('Y-m-d H:i:s');
+        $deliveredDate = $res['delivered_date'] ?? null;
+
+        if ($isDocMode) {
+            $newDocStatus = (string) ($res['doc_status'] ?? (($res['delivery_status'] ?? '') === 'Delivered' ? 'Delivered' : 'Dispatched'));
+            $updateData   = [
+                'doc_status'        => $newDocStatus,
+                'doc_received_date' => ($newDocStatus === 'Delivered') ? ($deliveredDate ?: date('Y-m-d')) : ($invoice['doc_received_date'] ?? null),
+            ];
+            $this->invoiceModel->update((int) $id, $updateData);
+
+            $this->historyModel->insert([
+                'invoice_id'  => (int) $id,
+                'status'      => $newDocStatus,
+                'description' => '[Doc Tracking] ' . (string) ($res['summary'] ?? ($res['raw_status'] ?? $newDocStatus)),
+                'created_by'  => session('user_id'),
+            ]);
+
+            return $this->response->setJSON([
+                'success'         => true,
+                'mode'            => 'doc',
+                'doc_status'      => $newDocStatus,
+                'delivery_status' => $newDocStatus,
+                'raw_status'      => $res['raw_status'] ?? $newDocStatus,
+                'delivered_date'  => $updateData['doc_received_date'],
+                'delivery_branch' => $res['delivery_branch'] ?? '',
+                'synced_at'       => $syncedAt,
+                'summary'         => $res['summary'] ?? '',
+                'message'         => ($res['message'] ?? 'Doc status updated') . " → Updated to {$newDocStatus}",
+                'csrf_hash'       => csrf_hash(),
+            ]);
+        }
+
+        $newStatus      = (string) ($res['delivery_status'] ?? 'In Transit');
         $transitPayload = [
             'carrier'         => $transportName,
             'lr_number'       => $lrNumber,
@@ -2070,12 +2109,13 @@ class InvoiceController extends BaseController
         $this->historyModel->insert([
             'invoice_id'  => (int) $id,
             'status'      => $newStatus,
-            'description' => (string) ($res['summary'] ?? ('MSS Live Status: ' . ($res['raw_status'] ?? $newStatus))),
+            'description' => (string) ($res['summary'] ?? ('Carrier Live Status: ' . ($res['raw_status'] ?? $newStatus))),
             'created_by'  => session('user_id'),
         ]);
 
         return $this->response->setJSON([
             'success'         => true,
+            'mode'            => 'parcel',
             'delivery_status' => $newStatus,
             'raw_status'      => $res['raw_status'] ?? $newStatus,
             'delivered_date'  => $updateData['delivered_date'],

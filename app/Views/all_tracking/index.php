@@ -111,8 +111,8 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
         <?php if (can('invoice.edit')): ?>
-        <button type="button" class="btn btn-dark btn-sm shadow-sm" id="atSyncAllCarriersBtn" title="Auto-syncs daily at 10:00 AM, 3:00 PM &amp; 6:00 PM IST. Click to sync all active MSS / AKR / A1 shipments now.">
-            <i class="fas fa-sync-alt me-1"></i> Sync Carriers (MSS / AKR / A1)
+        <button type="button" class="btn btn-dark btn-sm shadow-sm" id="atSyncAllCarriersBtn" title="Auto-syncs daily at 10:00 AM, 3:00 PM &amp; 6:00 PM IST. Click to sync all active MSS / AKR / A1 / India Post shipments now.">
+            <i class="fas fa-sync-alt me-1"></i> Sync Carriers (MSS / AKR / A1 / India Post)
         </button>
         <?php endif; ?>
         <a href="<?= site_url('all_tracking/create-custom') ?>" class="btn btn-primary btn-sm shadow-sm">
@@ -325,10 +325,13 @@
                                             && \App\Libraries\AkrTrackingClient::isAkrTransport($r['courier_transport'] ?? '', $mTrackUrl ?? '');
                                         $mIsA1  = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
                                             && \App\Libraries\A1TrackingClient::isA1Transport($r['courier_transport'] ?? '', $mTrackUrl ?? '');
-                                        $mLiveLbl = $mIsAkr ? 'AKR' : ($mIsA1 ? 'A1' : 'MSS');
+                                        $mIsIp  = in_array($r['source'], ['parcel', 'doc'], true) && !empty($r['tracking_number'])
+                                            && \App\Libraries\IndiaPostTrackingClient::isIndiaPost($r['courier_transport'] ?? '', $mTrackUrl ?? '');
+                                        $mLiveLbl = $mIsAkr ? 'AKR' : ($mIsA1 ? 'A1' : ($mIsIp ? 'India Post' : 'MSS'));
+                                        $mMode    = ($r['source'] === 'doc') ? 'doc' : 'parcel';
                                     ?>
-                                    <?php if ($mIsMss || $mIsAkr || $mIsA1): ?>
-                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" title="Fetch live status from <?= $mLiveLbl ?> website">
+                                    <?php if ($mIsMss || $mIsAkr || $mIsA1 || $mIsIp): ?>
+                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" data-mode="<?= $mMode ?>" title="Fetch live status from <?= $mLiveLbl ?> website">
                                             <i class="fas fa-cloud-download-alt"></i> <?= $mLiveLbl ?>
                                         </button>
                                     <?php endif; ?>
@@ -473,10 +476,13 @@
                                             && \App\Libraries\AkrTrackingClient::isAkrTransport($r['courier_transport'] ?? '', $dTrackUrl ?? '');
                                         $dIsA1  = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
                                             && \App\Libraries\A1TrackingClient::isA1Transport($r['courier_transport'] ?? '', $dTrackUrl ?? '');
-                                        $dLiveLbl = $dIsAkr ? 'AKR' : ($dIsA1 ? 'A1' : 'MSS');
+                                        $dIsIp  = in_array($r['source'], ['parcel', 'doc'], true) && !empty($r['tracking_number'])
+                                            && \App\Libraries\IndiaPostTrackingClient::isIndiaPost($r['courier_transport'] ?? '', $dTrackUrl ?? '');
+                                        $dLiveLbl = $dIsAkr ? 'AKR' : ($dIsA1 ? 'A1' : ($dIsIp ? 'India Post' : 'MSS'));
+                                        $dMode    = ($r['source'] === 'doc') ? 'doc' : 'parcel';
                                     ?>
-                                    <?php if ($dIsMss || $dIsAkr || $dIsA1): ?>
-                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" title="Fetch live status from <?= $dLiveLbl ?> website">
+                                    <?php if ($dIsMss || $dIsAkr || $dIsA1 || $dIsIp): ?>
+                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" data-mode="<?= $dMode ?>" title="Fetch live status from <?= $dLiveLbl ?> website">
                                             <i class="fas fa-cloud-download-alt"></i> <?= $dLiveLbl ?>
                                         </button>
                                     <?php endif; ?>
@@ -1004,6 +1010,7 @@ document.addEventListener('DOMContentLoaded', function() {
         e.stopPropagation();
 
         var invId = btn.getAttribute('data-invoice-id');
+        var mode  = btn.getAttribute('data-mode') || 'parcel';
         if (!invId) return;
         var origHtml = btn.innerHTML;
         btn.disabled = true;
@@ -1011,6 +1018,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         var fd = new FormData();
         fd.append('<?= csrf_token() ?>', atMssCsrf);
+        fd.append('mode', mode);
 
         fetch('<?= site_url('invoices/sync-carrier-status') ?>/' + invId, {
             method: 'POST',

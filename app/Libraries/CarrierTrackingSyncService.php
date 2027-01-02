@@ -139,12 +139,15 @@ class CarrierTrackingSyncService
             $isMss = MssTrackingClient::isMssTransport($trName, $trUrl);
             $isAkr = AkrTrackingClient::isAkrTransport($trName, $trUrl);
             $isA1  = A1TrackingClient::isA1Transport($trName, $trUrl);
-            if (!$isMss && !$isAkr && !$isA1) {
+            $isIp  = IndiaPostTrackingClient::isIndiaPost($trName, $trUrl);
+            if (!$isMss && !$isAkr && !$isA1 && !$isIp) {
                 continue;
             }
 
             $checked++;
-            if ($isAkr) {
+            if ($isIp) {
+                $res = IndiaPostTrackingClient::fetch($lrNum, $trUrl);
+            } elseif ($isAkr) {
                 $res = AkrTrackingClient::fetch($lrNum);
             } else {
                 $bm = trim((string) ($inv['booking_mobile'] ?? ''));
@@ -223,6 +226,71 @@ class CarrierTrackingSyncService
                 'delivery_status' => $newStatus,
                 'raw_status'      => $res['raw_status'] ?? $newStatus,
             ];
+        }
+
+        // Also sync active India Post Document Tracking shipments
+        if ($db->fieldExists('doc_tracking_number', 'invoices')) {
+            $docRows = $db->table('invoices i')
+                ->select('i.id, i.invoice_number, i.doc_courier_name, i.doc_tracking_number, i.doc_status, i.doc_received_date, c.name as customer_name')
+                ->join('customers c', 'c.id = i.customer_id', 'left')
+                ->where('i.status !=', 'Void')
+                ->where('i.doc_tracking_number IS NOT NULL', null, false)
+                ->where('i.doc_tracking_number !=', '')
+                ->groupStart()
+                    ->where('i.doc_status IS NULL', null, false)
+                    ->orWhereNotIn('i.doc_status', ['Delivered', 'Returned', 'Not Needed'])
+                ->groupEnd()
+                ->orderBy('i.id', 'DESC')
+                ->limit($limit)
+                ->get()
+                ->getResultArray();
+
+            foreach ($docRows as $docInv) {
+                $cName = trim((string) ($docInv['doc_courier_name'] ?? ''));
+                $dNum  = trim((string) ($docInv['doc_tracking_number'] ?? ''));
+                $cUrl  = $trUrlMap[strtolower($cName)] ?? '';
+                if (!IndiaPostTrackingClient::isIndiaPost($cName, $cUrl)) {
+                    continue;
+                }
+                $checked++;
+                $res = IndiaPostTrackingClient::fetch($dNum, $cUrl);
+                if (empty($res['success'])) {
+                    $errors[] = [
+                        'invoice_id'     => (int) $docInv['id'],
+                        'invoice_number' => $docInv['invoice_number'],
+                        'customer_name'  => $docInv['customer_name'] ?: '-',
+                        'transport_name' => $cName . ' (Doc)',
+                        'lr_number'      => $dNum,
+                        'message'        => $res['message'] ?? 'Unknown India Post fetch error.',
+                        'debug_log'      => $res['debug_log'] ?? [],
+                    ];
+                    continue;
+                }
+                $syncedAt     = date('Y-m-d H:i:s');
+                $newDocStatus = (string) ($res['doc_status'] ?? 'Dispatched');
+                $recDate      = ($newDocStatus === 'Delivered') ? ($res['delivered_date'] ?: date('Y-m-d')) : ($docInv['doc_received_date'] ?? null);
+                $invoiceModel->update((int) $docInv['id'], [
+                    'doc_status'        => $newDocStatus,
+                    'doc_received_date' => $recDate,
+                ]);
+                if ($db->tableExists('invoice_status_history')) {
+                    $db->table('invoice_status_history')->insert([
+                        'invoice_id'  => (int) $docInv['id'],
+                        'status'      => $newDocStatus,
+                        'description' => '[Doc Tracking] ' . (string) ($res['summary'] ?? ($res['raw_status'] ?? $newDocStatus)),
+                        'created_by'  => session('user_id') ?: null,
+                        'created_at'  => $syncedAt,
+                    ]);
+                }
+                $updated++;
+                $results[] = [
+                    'invoice_number'  => $docInv['invoice_number'],
+                    'transport_name'  => $cName . ' (Doc)',
+                    'lr_number'       => $dNum,
+                    'delivery_status' => $newDocStatus,
+                    'raw_status'      => $res['raw_status'] ?? $newDocStatus,
+                ];
+            }
         }
 
         $taskId = null;

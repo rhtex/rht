@@ -137,9 +137,10 @@
                 $isMssRow = $wbNum !== '' && \App\Libraries\MssTrackingClient::isMssTransport($inv['transport_name'] ?? '', $wbTrackUrl ?: '');
                 $isAkrRow = $wbNum !== '' && \App\Libraries\AkrTrackingClient::isAkrTransport($inv['transport_name'] ?? '', $wbTrackUrl ?: '');
                 $isA1Row  = $wbNum !== '' && \App\Libraries\A1TrackingClient::isA1Transport($inv['transport_name'] ?? '', $wbTrackUrl ?: '');
-                $liveCarrierLbl = $isAkrRow ? 'AKR' : ($isA1Row ? 'A1' : 'MSS');
+                $isIpRow  = $wbNum !== '' && \App\Libraries\IndiaPostTrackingClient::isIndiaPost($inv['transport_name'] ?? '', $wbTrackUrl ?: '');
+                $liveCarrierLbl = $isAkrRow ? 'AKR' : ($isA1Row ? 'A1' : ($isIpRow ? 'India Post' : 'MSS'));
                 ?>
-                <?php if ($isMssRow || $isAkrRow || $isA1Row): ?>
+                <?php if ($isMssRow || $isAkrRow || $isA1Row || $isIpRow): ?>
                 <button type="button" class="btn btn-dark btn-sm d-inline-flex align-items-center gap-2 rounded fw-semibold"
                         title="Fetch live status directly from <?= $liveCarrierLbl ?> website and update here"
                         onclick="event.stopPropagation(); syncMssStatus(<?= (int) $inv['id'] ?>, this)">

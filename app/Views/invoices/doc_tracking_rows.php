@@ -88,7 +88,15 @@
                 <?php
                 $btnDocNum = trim((string) ($inv['doc_tracking_number'] ?? ''));
                 $btnDocUrl = $btnDocNum !== '' ? (\App\Models\TransportModel::resolveTrackingUrl($inv['doc_courier_name'] ?? '', $btnDocNum) ?? '') : '';
+                $isDocIp   = $btnDocNum !== '' && \App\Libraries\IndiaPostTrackingClient::isIndiaPost($inv['doc_courier_name'] ?? '', $btnDocUrl);
                 ?>
+                <?php if ($isDocIp): ?>
+                <button type="button" class="btn btn-dark btn-sm d-inline-flex align-items-center gap-2 rounded fw-semibold"
+                        title="Fetch live India Post status and update here"
+                        onclick="event.stopPropagation(); syncDocIndiaPost(<?= (int) $inv['id'] ?>, this)">
+                    <i class="fas fa-sync-alt"></i><span> Fetch India Post</span>
+                </button>
+                <?php endif; ?>
                 <?php if ($btnDocNum !== ''): ?>
                 <button type="button" class="btn btn-warning text-dark btn-sm d-inline-flex align-items-center gap-2 rounded fw-semibold"
                         title="Copy tracking #, open courier site &amp; open Status modal"

@@ -821,6 +821,64 @@ function trackAndUpdateDoc(data) {
     openDocStatusModal(data);
 }
 
+let erpDocIpCsrf = '<?= csrf_hash() ?>';
+function syncDocIndiaPost(invoiceId, btnEl) {
+    if (!btnEl || btnEl.disabled) return;
+    const origHtml = btnEl.innerHTML;
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span> Fetching...</span>';
+
+    const fd = new FormData();
+    fd.append('<?= csrf_token() ?>', erpDocIpCsrf);
+    fd.append('mode', 'doc');
+
+    fetch('<?= site_url('invoices/sync-carrier-status') ?>/' + invoiceId, {
+        method: 'POST',
+        body: fd,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.text().then(txt => {
+        try { return { ok: r.ok, status: r.status, data: JSON.parse(txt) }; }
+        catch (e) { return { ok: false, status: r.status, data: { success: false, message: 'Invalid server response (HTTP ' + r.status + ').', debug_log: ['HTTP Status: ' + r.status, txt.slice(0, 1200)] } }; }
+    }))
+    .then(({ ok, status, data: res }) => {
+        if (res.csrf_hash) erpDocIpCsrf = res.csrf_hash;
+        if (!ok || !res.success) {
+            if (typeof window.showMssSyncErrorModal === 'function') {
+                window.showMssSyncErrorModal(res, 'HTTP ' + status + ' error while fetching India Post status.');
+            }
+            btnEl.disabled = false;
+            btnEl.innerHTML = origHtml;
+            return;
+        }
+        showDocTrackToast('<span class="text-success">' + (res.message || 'Status updated!') + '</span>');
+        const tr = btnEl.closest('tr');
+        if (tr && tr.cells[4]) {
+            const st = res.doc_status || res.delivery_status || 'Dispatched';
+            const colMap = { 'Pending': 'secondary', 'Dispatched': 'primary', 'Delivered': 'success', 'Returned': 'danger', 'Not Needed': 'dark' };
+            let html = '<span class="badge bg-' + (colMap[st] || 'primary') + '">' + st + '</span>';
+            if (res.raw_status && res.raw_status.toLowerCase() !== st.toLowerCase()) {
+                html += '<div class="small mt-1 text-primary fw-semibold">' + res.raw_status + '</div>';
+            }
+            if (st === 'Delivered' && res.delivered_date) {
+                const p = res.delivered_date.split('-');
+                if (p.length === 3) html += '<div class="small mt-1 text-muted">Rec\'d: ' + p[2] + '/' + p[1] + '/' + p[0] + '</div>';
+            }
+            tr.cells[4].innerHTML = html;
+        }
+        btnEl.disabled = false;
+        btnEl.innerHTML = '<i class="fas fa-check text-success"></i><span> Synced</span>';
+        setTimeout(() => { btnEl.innerHTML = origHtml; }, 2500);
+    })
+    .catch((err) => {
+        if (typeof window.showMssSyncErrorModal === 'function') {
+            window.showMssSyncErrorModal({ message: 'Network error while fetching India Post status.', debug_log: [String(err)] });
+        }
+        btnEl.disabled = false;
+        btnEl.innerHTML = origHtml;
+    });
+}
+
 document.addEventListener('click', function(e) {
     const btn = e.target.closest('.copy-tracking-btn');
     if (!btn) return;
@@ -838,4 +896,5 @@ document.addEventListener('click', function(e) {
     copyDocText(text, showCopied);
 });
 </script>
+<?= view('common/_mss_error_log_modal') ?>
 <?= $this->endSection() ?>

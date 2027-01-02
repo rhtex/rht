@@ -273,6 +273,9 @@
                                     <?php if (!empty($r['carrier_delivery_branch'])): ?>
                                         <div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i><?= esc($r['carrier_delivery_branch']) ?></div>
                                     <?php endif; ?>
+                                    <?php if (!empty($r['carrier_last_synced_at'])): ?>
+                                        <div class="small text-muted" style="font-size:0.7rem;"><i class="far fa-clock me-1"></i>Checked: <?= esc(date('d M, h:i A', strtotime($r['carrier_last_synced_at']))) ?></div>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                             <div class="fw-bold mb-1"><?= esc($r['doc_number']) ?></div>
@@ -454,6 +457,9 @@
                                     <?php endif; ?>
                                     <?php if (!empty($r['carrier_delivery_branch'])): ?>
                                         <div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i><?= esc($r['carrier_delivery_branch']) ?></div>
+                                    <?php endif; ?>
+                                    <?php if (!empty($r['carrier_last_synced_at'])): ?>
+                                        <div class="small text-muted" style="font-size:0.7rem;" title="Last Checked Time"><i class="far fa-clock me-1"></i>Checked: <?= esc(date('d M, h:i A', strtotime($r['carrier_last_synced_at']))) ?></div>
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-end text-nowrap">
@@ -1086,6 +1092,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                     if (res.delivery_branch) {
                         html += '<div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i>' + res.delivery_branch + '</div>';
+                    }
+                    if (res.synced_at) {
+                        html += '<div class="small text-muted" style="font-size:0.7rem;"><i class="far fa-clock me-1"></i>Checked: ' + res.synced_at + '</div>';
                     }
                     cell.innerHTML = html;
                 }

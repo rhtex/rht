@@ -100,6 +100,9 @@ class InvoiceController extends BaseController
         if (!$db->fieldExists('doc_transit_details', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `doc_transit_details` TEXT NULL DEFAULT NULL");
         }
+        if (!$db->fieldExists('doc_last_synced_at', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `doc_last_synced_at` DATETIME NULL DEFAULT NULL");
+        }
         if (!$db->fieldExists('transport_door_delivery_charges', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_door_delivery_charges` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         }
@@ -2033,7 +2036,17 @@ class InvoiceController extends BaseController
             }
         }
 
+        try {
+            $syncedAt = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata')))->format('Y-m-d H:i:s');
+        } catch (\Throwable $e) {
+            $syncedAt = date('Y-m-d H:i:s');
+        }
+
         if (empty($res['success'])) {
+            // Still record last checked time even if the carrier returned an error
+            \Config\Database::connect()->table('invoices')->where('id', (int) $id)->update([
+                $isDocMode ? 'doc_last_synced_at' : 'carrier_last_synced_at' => $syncedAt,
+            ]);
             return $this->response->setJSON([
                 'success'        => false,
                 'captcha'        => !empty($res['captcha']),
@@ -2044,12 +2057,12 @@ class InvoiceController extends BaseController
                 'tracking_url'   => $effectiveUrl,
                 'booking_mobile' => $primaryMobile,
                 'receiver_mobile'=> $receiverMobile,
+                'synced_at'      => $syncedAt,
                 'debug_log'      => $res['debug_log'] ?? [],
                 'csrf_hash'      => csrf_hash(),
             ]);
         }
 
-        $syncedAt      = date('Y-m-d H:i:s');
         $deliveredDate = $res['delivered_date'] ?? null;
 
         if ($isDocMode) {
@@ -2072,6 +2085,7 @@ class InvoiceController extends BaseController
                 'doc_received_date'   => ($newDocStatus === 'Delivered') ? ($deliveredDate ?: date('Y-m-d')) : ($invoice['doc_received_date'] ?? null),
                 'doc_live_status'     => mb_substr((string) ($res['raw_status'] ?? $newDocStatus), 0, 120),
                 'doc_transit_details' => json_encode($docTransitPayload, JSON_UNESCAPED_UNICODE),
+                'doc_last_synced_at'  => $syncedAt,
                 'updated_at'          => $syncedAt,
             ];
             \Config\Database::connect()->table('invoices')->where('id', (int) $id)->update($updateData);

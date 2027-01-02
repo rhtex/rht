@@ -182,6 +182,7 @@ class CarrierTrackingSyncService
             'carrier_last_synced_at'  => 'DATETIME NULL DEFAULT NULL',
             'doc_live_status'         => 'VARCHAR(120) NULL DEFAULT NULL',
             'doc_transit_details'     => 'TEXT NULL DEFAULT NULL',
+            'doc_last_synced_at'      => 'DATETIME NULL DEFAULT NULL',
         ];
         foreach ($ensureCols as $col => $def) {
             if (!$db->fieldExists($col, 'invoices')) {
@@ -257,7 +258,14 @@ class CarrierTrackingSyncService
                     : MssTrackingClient::fetch($trUrl, $lrNum, $primary, $fallbacks);
             }
 
+            try {
+                $syncedAt = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata')))->format('Y-m-d H:i:s');
+            } catch (\Throwable $e) {
+                $syncedAt = date('Y-m-d H:i:s');
+            }
+
             if (empty($res['success'])) {
+                $db->table('invoices')->where('id', (int) $inv['id'])->update(['carrier_last_synced_at' => $syncedAt]);
                 $errors[] = [
                     'invoice_id'     => (int) $inv['id'],
                     'invoice_number' => $inv['invoice_number'],
@@ -270,7 +278,6 @@ class CarrierTrackingSyncService
                 continue;
             }
 
-            $syncedAt      = date('Y-m-d H:i:s');
             $newStatus     = (string) ($res['delivery_status'] ?? 'In Transit');
             $deliveredDate = ($newStatus === 'Delivered')
                 ? ($res['delivered_date'] ?: ($inv['delivered_date'] ?: date('Y-m-d')))
@@ -353,7 +360,13 @@ class CarrierTrackingSyncService
                 }
                 $checked++;
                 $res = IndiaPostTrackingClient::fetch($dNum, $cUrl);
+                try {
+                    $syncedAt = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata')))->format('Y-m-d H:i:s');
+                } catch (\Throwable $e) {
+                    $syncedAt = date('Y-m-d H:i:s');
+                }
                 if (empty($res['success'])) {
+                    $db->table('invoices')->where('id', (int) $docInv['id'])->update(['doc_last_synced_at' => $syncedAt]);
                     $errors[] = [
                         'invoice_id'     => (int) $docInv['id'],
                         'invoice_number' => $docInv['invoice_number'],
@@ -365,7 +378,6 @@ class CarrierTrackingSyncService
                     ];
                     continue;
                 }
-                $syncedAt     = date('Y-m-d H:i:s');
                 $newDocStatus = (string) ($res['doc_status'] ?? 'Dispatched');
                 $recDate      = ($newDocStatus === 'Delivered') ? ($res['delivered_date'] ?: date('Y-m-d')) : ($docInv['doc_received_date'] ?? null);
                 $docPayload = [
@@ -386,6 +398,7 @@ class CarrierTrackingSyncService
                     'doc_received_date'   => $recDate,
                     'doc_live_status'     => mb_substr((string) ($res['raw_status'] ?? $newDocStatus), 0, 120),
                     'doc_transit_details' => json_encode($docPayload, JSON_UNESCAPED_UNICODE),
+                    'doc_last_synced_at'  => $syncedAt,
                     'updated_at'          => $syncedAt,
                 ]);
                 self::recordTransitHistory((int) $docInv['id'], 'doc', $cName, $dNum, $res['timeline'] ?? []);

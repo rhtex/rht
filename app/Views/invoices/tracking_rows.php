@@ -127,6 +127,9 @@
             <?php if ($trBr !== ''): ?>
                 <div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i><?= esc($trBr) ?></div>
             <?php endif; ?>
+            <?php if (!empty($inv['carrier_last_synced_at'])): ?>
+                <div class="small text-muted" style="font-size:0.7rem;" title="Last Checked Time"><i class="far fa-clock me-1"></i>Checked: <?= esc(date('d M, h:i A', strtotime($inv['carrier_last_synced_at']))) ?></div>
+            <?php endif; ?>
             <?php if ($inv['delivery_status'] == 'Delivered' && ($inv['delivered_date'] ?? null)): ?>
                 <div class="small mt-1 text-muted"><?= date('d/m/Y', strtotime($inv['delivered_date'])) ?></div>
             <?php endif; ?>

@@ -225,9 +225,13 @@ class AllTrackingController extends BaseController
     {
         $db = db_connect();
         $hasDocLive = $db->fieldExists('doc_live_status', 'invoices');
+        $hasDocSync = $db->fieldExists('doc_last_synced_at', 'invoices');
         $docCols = 'i.id, i.invoice_number, i.invoice_date, i.doc_courier_name, i.doc_tracking_number, i.doc_dispatched_date, i.doc_status, i.doc_received_date, i.created_at, c.name as customer_name';
         if ($hasDocLive) {
             $docCols .= ', i.doc_live_status, i.doc_transit_details';
+        }
+        if ($hasDocSync) {
+            $docCols .= ', i.doc_last_synced_at';
         }
         $rows = $db->table('invoices i')
             ->select($docCols)
@@ -261,7 +265,7 @@ class AllTrackingController extends BaseController
                 'carrier_live_status'     => $r['doc_live_status'] ?? '',
                 'carrier_delivery_branch' => $docDet['delivery_branch'] ?? ($docDet['to'] ?? ''),
                 'carrier_transit_details' => $docDet ?: null,
-                'carrier_last_synced_at'  => $docDet['synced_at'] ?? '',
+                'carrier_last_synced_at'  => !empty($r['doc_last_synced_at']) ? $r['doc_last_synced_at'] : ($docDet['synced_at'] ?? ''),
                 'notes'                   => '',
                 'created_at'              => $r['created_at'],
                 'view_url'                => site_url('invoices/view/' . $r['id']),

@@ -92,6 +92,10 @@
             <?php if ($docTrLoc !== ''): ?>
                 <div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i><?= esc($docTrLoc) ?></div>
             <?php endif; ?>
+            <?php $docCheckedAt = !empty($inv['doc_last_synced_at']) ? $inv['doc_last_synced_at'] : ($docTrDet['synced_at'] ?? ''); ?>
+            <?php if (!empty($docCheckedAt)): ?>
+                <div class="small text-muted" style="font-size:0.7rem;" title="Last Checked Time"><i class="far fa-clock me-1"></i>Checked: <?= esc(date('d M, h:i A', strtotime($docCheckedAt))) ?></div>
+            <?php endif; ?>
             <?php if ($inv['doc_status'] == 'Delivered' && ($inv['doc_received_date'] ?? null)): ?>
                 <div class="small mt-1 text-muted">Rec'd: <?= date('d/m/Y', strtotime($inv['doc_received_date'])) ?></div>
             <?php endif; ?>

@@ -2074,6 +2074,7 @@ class InvoiceController extends BaseController
                 'updated_at'          => $syncedAt,
             ];
             \Config\Database::connect()->table('invoices')->where('id', (int) $id)->update($updateData);
+            \App\Libraries\CarrierTrackingSyncService::recordTransitHistory((int) $id, 'doc', $transportName, $lrNumber, $res['timeline'] ?? []);
 
             $this->historyModel->insert([
                 'invoice_id'  => (int) $id,
@@ -2127,6 +2128,7 @@ class InvoiceController extends BaseController
         }
 
         \Config\Database::connect()->table('invoices')->where('id', (int) $id)->update($updateData);
+        \App\Libraries\CarrierTrackingSyncService::recordTransitHistory((int) $id, 'parcel', $transportName, $lrNumber, $res['timeline'] ?? []);
 
         $this->historyModel->insert([
             'invoice_id'  => (int) $id,
@@ -2197,6 +2199,27 @@ class InvoiceController extends BaseController
     public function getHistory($id)
     {
         $history = $this->historyModel->getHistoryByInvoice($id);
+
+        $db = \Config\Database::connect();
+        if ($db->tableExists('carrier_transit_history')) {
+            $transitRows = $db->table('carrier_transit_history')
+                ->where('invoice_id', (int) $id)
+                ->orderBy('id', 'ASC')
+                ->get()
+                ->getResultArray();
+            foreach ($transitRows as $tr) {
+                $prefix = ($tr['mode'] === 'doc') ? '[Doc Transit]' : '[Carrier Transit]';
+                $loc    = !empty($tr['event_location']) ? (' @ ' . $tr['event_location']) : '';
+                $tm     = !empty($tr['event_time']) ? (' (' . $tr['event_time'] . ')') : '';
+                $history[] = [
+                    'status'      => $prefix . ' ' . ($tr['carrier_name'] ?: 'Carrier'),
+                    'description' => ($tr['event_title'] ?? '') . $loc . $tm,
+                    'user_name'   => $tr['carrier_name'] ?: 'Carrier',
+                    'created_at'  => $tr['created_at'] ?: date('Y-m-d H:i:s'),
+                ];
+            }
+        }
+
         return $this->response->setJSON($history);
     }
 

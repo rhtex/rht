@@ -18,6 +18,98 @@ class CarrierTrackingSyncService
     public const SCHEDULED_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
     /**
+     * Self-heal dedicated `carrier_transit_history` table so every transport's transit hops
+     * are stored cleanly without duplicates across sync runs.
+     */
+    public static function ensureTransitHistoryTable(): void
+    {
+        static $ensured = false;
+        if ($ensured) {
+            return;
+        }
+        $ensured = true;
+
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('carrier_transit_history')) {
+            try {
+                $db->query("CREATE TABLE IF NOT EXISTS `carrier_transit_history` (
+                    `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+                    `invoice_id` INT(11) UNSIGNED NOT NULL,
+                    `mode` VARCHAR(16) NOT NULL DEFAULT 'parcel',
+                    `carrier_name` VARCHAR(120) NULL,
+                    `tracking_number` VARCHAR(80) NOT NULL,
+                    `event_title` VARCHAR(255) NOT NULL,
+                    `event_location` VARCHAR(255) NULL,
+                    `event_time` VARCHAR(80) NULL,
+                    `event_hash` CHAR(40) NOT NULL,
+                    `created_at` DATETIME NULL,
+                    PRIMARY KEY (`id`),
+                    UNIQUE KEY `uq_carrier_transit_event` (`invoice_id`, `mode`, `event_hash`),
+                    KEY `idx_cth_invoice_mode` (`invoice_id`, `mode`)
+                ) DEFAULT CHARSET=utf8mb4");
+            } catch (\Throwable $e) {
+                log_message('warning', 'CarrierTrackingSyncService::ensureTransitHistoryTable: ' . $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Persist transit timeline events for an invoice (deduplicated via event_hash).
+     */
+    public static function recordTransitHistory(
+        int $invoiceId,
+        string $mode,
+        string $carrierName,
+        string $trackingNumber,
+        array $timeline
+    ): int {
+        if ($invoiceId <= 0 || empty($timeline)) {
+            return 0;
+        }
+        self::ensureTransitHistoryTable();
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('carrier_transit_history')) {
+            return 0;
+        }
+
+        $now      = date('Y-m-d H:i:s');
+        $inserted = 0;
+        foreach ($timeline as $ev) {
+            $title = trim((string) ($ev['title'] ?? ''));
+            $loc   = trim((string) ($ev['loc'] ?? ''));
+            $time  = trim((string) ($ev['time'] ?? ''));
+            if ($title === '' && $loc === '') {
+                continue;
+            }
+            $hash = sha1(strtolower($trackingNumber . '|' . $title . '|' . $loc . '|' . $time));
+            try {
+                $db->query(
+                    "INSERT IGNORE INTO `carrier_transit_history`
+                     (`invoice_id`, `mode`, `carrier_name`, `tracking_number`, `event_title`, `event_location`, `event_time`, `event_hash`, `created_at`)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    [
+                        $invoiceId,
+                        $mode === 'doc' ? 'doc' : 'parcel',
+                        mb_substr($carrierName, 0, 120),
+                        mb_substr($trackingNumber, 0, 80),
+                        mb_substr($title, 0, 255),
+                        $loc !== '' ? mb_substr($loc, 0, 255) : null,
+                        $time !== '' ? mb_substr($time, 0, 80) : null,
+                        $hash,
+                        $now,
+                    ]
+                );
+                if ($db->affectedRows() > 0) {
+                    $inserted++;
+                }
+            } catch (\Throwable $e) {
+                log_message('warning', 'CarrierTrackingSyncService::recordTransitHistory: ' . $e->getMessage());
+            }
+        }
+        return $inserted;
+    }
+
+    /**
      * Triggered automatically on page loads (e.g. via CalendarReminderModel) with
      * zero overhead after each hourly slot (9 AM–7 PM IST, Mon–Sat) has run once.
      */
@@ -212,6 +304,7 @@ class CarrierTrackingSyncService
             }
 
             $db->table('invoices')->where('id', (int) $inv['id'])->update($updateData);
+            self::recordTransitHistory((int) $inv['id'], 'parcel', $trName, $lrNum, $res['timeline'] ?? []);
 
             if ($db->tableExists('invoice_status_history')) {
                 $db->table('invoice_status_history')->insert([
@@ -293,6 +386,7 @@ class CarrierTrackingSyncService
                     'doc_transit_details' => json_encode($docPayload, JSON_UNESCAPED_UNICODE),
                     'updated_at'          => $syncedAt,
                 ]);
+                self::recordTransitHistory((int) $docInv['id'], 'doc', $cName, $dNum, $res['timeline'] ?? []);
                 if ($db->tableExists('invoice_status_history')) {
                     $db->table('invoice_status_history')->insert([
                         'invoice_id'  => (int) $docInv['id'],

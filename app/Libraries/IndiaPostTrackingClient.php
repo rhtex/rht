@@ -206,7 +206,47 @@ class IndiaPostTrackingClient
         if ($deliveredAt !== '') $details['Delivered At'] = $deliveredAt;
         if ($tariff !== '')      $details['Tariff']       = $tariff;
 
-        $branch = $deliveryLoc ?: $destOffice;
+        // Extract full tracking_events timeline from the embedded tracking-request JSON attribute
+        $timeline     = [];
+        $latestOffice = '';
+        if (preg_match('/tracking-request="([^"]+)"/i', (string) $html, $trMatch)) {
+            $trJson = json_decode(html_entity_decode($trMatch[1], ENT_QUOTES, 'UTF-8'), true);
+            if (is_array($trJson) && !empty($trJson['tracking_events']) && is_array($trJson['tracking_events'])) {
+                $istTz = new \DateTimeZone('Asia/Kolkata');
+                $evList = $trJson['tracking_events'];
+                // Sort newest first by tracked_at
+                usort($evList, static fn($a, $b) => strcmp((string) ($b['tracked_at'] ?? ''), (string) ($a['tracked_at'] ?? '')));
+                foreach ($evList as $ev) {
+                    $evTitle  = trim((string) ($ev['event'] ?? ''));
+                    $evOffice = trim((string) ($ev['office'] ?? ''));
+                    $evPin    = trim((string) ($ev['pincode'] ?? ''));
+                    $evRem    = trim((string) ($ev['remarks'] ?? ''));
+                    $evAtRaw  = trim((string) ($ev['tracked_at'] ?? ''));
+                    $evTime   = $evAtRaw;
+                    if ($evAtRaw !== '') {
+                        try {
+                            $dt = new \DateTimeImmutable($evAtRaw);
+                            $evTime = $dt->setTimezone($istTz)->format('d-m-Y h:i A');
+                        } catch (\Throwable $e) {
+                        }
+                    }
+                    if ($latestOffice === '' && $evOffice !== '') {
+                        $latestOffice = $evOffice;
+                    }
+                    $loc = $evOffice . ($evPin !== '' ? " ({$evPin})" : '');
+                    $titleFull = $evTitle . ($evRem !== '' && strcasecmp($evRem, $evTitle) !== 0 ? " — {$evRem}" : '');
+                    if ($titleFull !== '') {
+                        $timeline[] = [
+                            'title' => $titleFull,
+                            'loc'   => $loc,
+                            'time'  => $evTime,
+                        ];
+                    }
+                }
+            }
+        }
+
+        $branch = $latestOffice ?: ($deliveryLoc ?: $destOffice);
         $parts  = ["India Post Live Status: {$rawStatus}"];
         if ($bookingOffice !== '' && $branch !== '') {
             $parts[] = "Route: {$bookingOffice} -> {$branch}";
@@ -216,7 +256,7 @@ class IndiaPostTrackingClient
         elseif ($lastUpdated !== '') $parts[] = "Updated: {$lastUpdated}";
 
         $summary = implode(' | ', $parts);
-        $log[]   = 'PARSED OK: ' . $summary;
+        $log[]   = 'PARSED OK: ' . $summary . ' (' . count($timeline) . ' timeline events)';
 
         return [
             'success'         => true,
@@ -231,7 +271,7 @@ class IndiaPostTrackingClient
             'branch_address'  => '',
             'branch_phone'    => '',
             'steps'           => $steps,
-            'timeline'        => [],
+            'timeline'        => $timeline,
             'details'         => $details,
             'summary'         => $summary,
             'debug_log'       => $log,

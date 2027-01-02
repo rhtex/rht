@@ -382,6 +382,29 @@ class MssTrackingClient
             }
         }
 
+        $timeline = [];
+        if (!empty($details['Delivered'])) {
+            $timeline[] = [
+                'title' => 'Delivered',
+                'loc'   => $deliveryBranch ?: $toCity,
+                'time'  => $details['Delivered'],
+            ];
+        }
+        if (!empty($details['Branch arrival'])) {
+            $timeline[] = [
+                'title' => 'Arrived at Destination Branch',
+                'loc'   => $deliveryBranch ?: $toCity,
+                'time'  => $details['Branch arrival'],
+            ];
+        }
+        if (!empty($details['Booked'])) {
+            $timeline[] = [
+                'title' => 'Consignment Booked',
+                'loc'   => $fromCity,
+                'time'  => $details['Booked'],
+            ];
+        }
+
         return [
             'success'         => true,
             'message'         => "MSS Status: {$rawStatus}" . ($deliveryBranch !== '' ? " ({$deliveryBranch})" : ''),
@@ -394,6 +417,7 @@ class MssTrackingClient
             'branch_address'  => $branchAddress,
             'branch_phone'    => $branchPhone,
             'steps'           => $steps,
+            'timeline'        => $timeline,
             'details'         => $details,
             'summary'         => implode(' | ', $parts),
         ];

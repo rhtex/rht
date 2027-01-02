@@ -668,12 +668,38 @@ function openTrackingDetailModal(data) {
                                 (data.transport_type === 'Transport' ? (parseFloat(data.transport_cost || 0) + (parseFloat(data.transport_cost || 0) * parseFloat(data.transport_gst || 0) / 100) + parseFloat(data.transport_delivery_charges || 0) + parseFloat(data.transport_door_delivery_charges || 0)) : 0) +
                                 (parseFloat(data.transport_movement_cost || 0))
                             ).toFixed(2)}</td></tr>
-                            <tr><th class="text-muted">Delivery Status</th><td><span class="badge bg-info text-dark">${escTrackingHtml(data.delivery_status || 'Pending')}</span></td></tr>
+                            <tr><th class="text-muted">Delivery Status</th><td><span class="badge bg-info text-dark">${escTrackingHtml(data.delivery_status || 'Pending')}</span>${data.carrier_live_status ? ` <span class="badge bg-primary ms-1">${escTrackingHtml(data.carrier_live_status)}</span>` : ''}</td></tr>
                             <tr><th class="text-muted">Delivered Date</th><td>${fmtTrackingDate(data.delivered_date)}</td></tr>
+                            ${data.booking_mobile ? `<tr><th class="text-muted">Booking Mobile</th><td>${escTrackingHtml(data.booking_mobile)}</td></tr>` : ''}
+                            ${data.receiver_mobile ? `<tr><th class="text-muted">Receiver Mobile</th><td>${escTrackingHtml(data.receiver_mobile)}</td></tr>` : ''}
                         </table>
                     </div>
                 </div>
             </div>
+            ${data.carrier_transit_details ? (() => {
+                const td = data.carrier_transit_details;
+                const stepsHtml = Array.isArray(td.steps) && td.steps.length
+                    ? `<div class="d-flex flex-wrap gap-1 mb-2">${td.steps.map(s => `<span class="badge ${s.current ? 'bg-primary' : (s.completed ? 'bg-success' : 'bg-light text-muted border')}">${s.completed ? '✓ ' : ''}${escTrackingHtml(s.label)}</span>`).join('<span class="text-muted small align-self-center">→</span>')}</div>`
+                    : '';
+                const detRows = td.details ? Object.entries(td.details).map(([k, v]) => `<tr><th class="text-muted" width="38%">${escTrackingHtml(k)}</th><td>${escTrackingHtml(v)}</td></tr>`).join('') : '';
+                return `
+                <div class="col-12">
+                    <div class="card border border-primary">
+                        <div class="card-header py-2 bg-primary bg-opacity-10 fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span><i class="fas fa-route text-primary me-1"></i> Carrier Live Transit Details (${escTrackingHtml(td.carrier || data.transport_name || '')})</span>
+                            ${data.carrier_last_synced_at ? `<small class="text-muted fw-normal">Synced: ${escTrackingHtml(data.carrier_last_synced_at)}</small>` : ''}
+                        </div>
+                        <div class="card-body p-2">
+                            ${stepsHtml}
+                            <table class="table table-sm table-borderless mb-0">
+                                ${(td.from || td.to) ? `<tr><th class="text-muted" width="38%">Route</th><td class="fw-semibold">${escTrackingHtml(td.from || '-')} &rarr; ${escTrackingHtml(td.to || '-')}</td></tr>` : ''}
+                                ${detRows}
+                                ${td.delivery_branch ? `<tr><th class="text-muted">Delivery Branch</th><td class="fw-semibold">${escTrackingHtml(td.delivery_branch)}${td.branch_address ? `<div class="small text-muted fw-normal">${escTrackingHtml(td.branch_address)}</div>` : ''}${td.branch_phone ? `<div class="small text-primary fw-normal"><i class="fas fa-phone-alt me-1"></i>${escTrackingHtml(td.branch_phone)}</div>` : ''}</td></tr>` : ''}
+                            </table>
+                        </div>
+                    </div>
+                </div>`;
+            })() : ''}
             <div class="col-md-6">
                 <div class="card h-100 border">
                     <div class="card-header py-2 bg-light fw-bold">Document Tracking</div>

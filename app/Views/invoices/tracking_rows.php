@@ -29,6 +29,9 @@
         'transport_remarks' => $inv['transport_remarks'] ?? '',
         'delivery_status' => $inv['delivery_status'] ?? 'Pending',
         'delivered_date' => $inv['delivered_date'] ?? '',
+        'carrier_live_status' => $inv['carrier_live_status'] ?? '',
+        'carrier_transit_details' => !empty($inv['carrier_transit_details']) ? (json_decode((string) $inv['carrier_transit_details'], true) ?: null) : null,
+        'carrier_last_synced_at' => $inv['carrier_last_synced_at'] ?? '',
         'ewaybill_number' => $inv['ewaybill_number'] ?? '',
         'bales_count' => $inv['bales_count'] ?? ($inv['packages_count'] ?? ''),
         'doc_courier_name' => $inv['doc_courier_name'] ?? '',
@@ -113,6 +116,17 @@
             $delColor = $delStatusColors[$inv['delivery_status']] ?? 'secondary';
             ?>
             <span class="badge bg-<?= $delColor ?>"><?= esc($inv['delivery_status']) ?></span>
+            <?php
+            $liveSt = trim((string) ($inv['carrier_live_status'] ?? ''));
+            $trDet  = !empty($inv['carrier_transit_details']) ? (json_decode((string) $inv['carrier_transit_details'], true) ?: []) : [];
+            $trBr   = trim((string) ($trDet['delivery_branch'] ?? ''));
+            ?>
+            <?php if ($liveSt !== '' && strcasecmp($liveSt, (string) ($inv['delivery_status'] ?? '')) !== 0): ?>
+                <div class="small mt-1 text-primary fw-semibold"><?= esc($liveSt) ?></div>
+            <?php endif; ?>
+            <?php if ($trBr !== ''): ?>
+                <div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i><?= esc($trBr) ?></div>
+            <?php endif; ?>
             <?php if ($inv['delivery_status'] == 'Delivered' && ($inv['delivered_date'] ?? null)): ?>
                 <div class="small mt-1 text-muted"><?= date('d/m/Y', strtotime($inv['delivered_date'])) ?></div>
             <?php endif; ?>

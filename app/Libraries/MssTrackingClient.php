@@ -283,11 +283,45 @@ class MssTrackingClient
             }
         }
 
-        // Delivery branch name
+        // Progress steps <ol class="progress"><li class="complete" aria-current="step">...<b>Booked</b></li></ol>
+        $steps     = [];
+        $stepItems = $xpath->query(".//ol[contains(@class,'progress')]//li", $card);
+        if ($stepItems) {
+            foreach ($stepItems as $li) {
+                $bNode = $xpath->query(".//b", $li);
+                $label = ($bNode && $bNode->length > 0) ? trim((string) $bNode->item(0)->textContent) : trim((string) $li->textContent);
+                if ($label === '') {
+                    continue;
+                }
+                $cls = ' ' . strtolower((string) $li->getAttribute('class')) . ' ';
+                $steps[] = [
+                    'label'     => $label,
+                    'completed' => str_contains($cls, ' complete '),
+                    'current'   => strtolower((string) $li->getAttribute('aria-current')) === 'step',
+                ];
+            }
+        }
+
+        // Delivery branch name, address & phone
         $branchNodes    = $xpath->query(".//*[contains(@class,'branch-name')]", $card);
         $deliveryBranch = ($branchNodes && $branchNodes->length > 0)
             ? trim(preg_replace('/\s+/', ' ', (string) $branchNodes->item(0)->textContent))
             : '';
+        $branchAddrNodes = $xpath->query(".//*[contains(concat(' ', normalize-space(@class), ' '), ' branch ')]//p[1]", $card);
+        $branchAddress   = ($branchAddrNodes && $branchAddrNodes->length > 0)
+            ? trim(preg_replace('/\s+/', ' ', (string) $branchAddrNodes->item(0)->textContent))
+            : '';
+        $branchPhoneNodes = $xpath->query(".//*[contains(@class,'branch-phones')]//a", $card);
+        $branchPhones     = [];
+        if ($branchPhoneNodes) {
+            foreach ($branchPhoneNodes as $ph) {
+                $pt = trim((string) $ph->textContent);
+                if ($pt !== '') {
+                    $branchPhones[] = $pt;
+                }
+            }
+        }
+        $branchPhone = implode(', ', $branchPhones);
 
         $deliveryStatus = self::mapStatus($rawStatus);
         $deliveredDate  = null;
@@ -325,6 +359,9 @@ class MssTrackingClient
             'from'            => $fromCity,
             'to'              => $toCity,
             'delivery_branch' => $deliveryBranch,
+            'branch_address'  => $branchAddress,
+            'branch_phone'    => $branchPhone,
+            'steps'           => $steps,
             'details'         => $details,
             'summary'         => implode(' | ', $parts),
         ];

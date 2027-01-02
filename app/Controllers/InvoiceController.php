@@ -85,6 +85,15 @@ class InvoiceController extends BaseController
         if (!$db->fieldExists('receiver_mobile', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `receiver_mobile` VARCHAR(20) NULL DEFAULT NULL");
         }
+        if (!$db->fieldExists('carrier_live_status', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `carrier_live_status` VARCHAR(120) NULL DEFAULT NULL");
+        }
+        if (!$db->fieldExists('carrier_transit_details', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `carrier_transit_details` TEXT NULL DEFAULT NULL");
+        }
+        if (!$db->fieldExists('carrier_last_synced_at', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `carrier_last_synced_at` DATETIME NULL DEFAULT NULL");
+        }
         if (!$db->fieldExists('transport_door_delivery_charges', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_door_delivery_charges` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         }
@@ -1985,10 +1994,28 @@ class InvoiceController extends BaseController
 
         $newStatus     = (string) ($res['delivery_status'] ?? 'In Transit');
         $deliveredDate = $res['delivered_date'] ?? null;
+        $syncedAt      = date('Y-m-d H:i:s');
+        $transitPayload = [
+            'carrier'         => $transportName,
+            'lr_number'       => $lrNumber,
+            'raw_status'      => $res['raw_status'] ?? $newStatus,
+            'from'            => $res['from'] ?? '',
+            'to'              => $res['to'] ?? '',
+            'delivery_branch' => $res['delivery_branch'] ?? '',
+            'branch_address'  => $res['branch_address'] ?? '',
+            'branch_phone'    => $res['branch_phone'] ?? '',
+            'steps'           => $res['steps'] ?? [],
+            'details'         => $res['details'] ?? [],
+            'summary'         => $res['summary'] ?? '',
+            'synced_at'       => $syncedAt,
+        ];
 
         $updateData = [
-            'delivery_status' => $newStatus,
-            'delivered_date'  => ($newStatus === 'Delivered') ? ($deliveredDate ?: date('Y-m-d')) : ($invoice['delivered_date'] ?? null),
+            'delivery_status'         => $newStatus,
+            'delivered_date'          => ($newStatus === 'Delivered') ? ($deliveredDate ?: date('Y-m-d')) : ($invoice['delivered_date'] ?? null),
+            'carrier_live_status'     => mb_substr((string) ($res['raw_status'] ?? $newStatus), 0, 120),
+            'carrier_transit_details' => json_encode($transitPayload, JSON_UNESCAPED_UNICODE),
+            'carrier_last_synced_at'  => $syncedAt,
         ];
         if (in_array($newStatus, ['Booked', 'In Transit', 'Delivered'], true) && ($invoice['status'] ?? '') === 'Draft') {
             $updateData['status'] = 'Open';
@@ -2009,6 +2036,8 @@ class InvoiceController extends BaseController
             'raw_status'      => $res['raw_status'] ?? $newStatus,
             'delivered_date'  => $updateData['delivered_date'],
             'delivery_branch' => $res['delivery_branch'] ?? '',
+            'transit_details' => $transitPayload,
+            'synced_at'       => $syncedAt,
             'summary'         => $res['summary'] ?? '',
             'message'         => ($res['message'] ?? 'Status updated') . " → Updated to {$newStatus}",
             'csrf_hash'       => csrf_hash(),

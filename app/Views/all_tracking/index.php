@@ -316,10 +316,12 @@
                                         ]), ENT_QUOTES, 'UTF-8');
                                         $mIsMss = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
                                             && \App\Libraries\MssTrackingClient::isMssTransport($r['courier_transport'] ?? '', $mTrackUrl ?? '');
+                                        $mIsAkr = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
+                                            && \App\Libraries\AkrTrackingClient::isAkrTransport($r['courier_transport'] ?? '', $mTrackUrl ?? '');
                                     ?>
-                                    <?php if ($mIsMss): ?>
-                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" title="Fetch live status from MSS website">
-                                            <i class="fas fa-cloud-download-alt"></i> MSS
+                                    <?php if ($mIsMss || $mIsAkr): ?>
+                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" title="Fetch live status from <?= $mIsAkr ? 'AKR Express' : 'MSS' ?> website">
+                                            <i class="fas fa-cloud-download-alt"></i> <?= $mIsAkr ? 'AKR' : 'MSS' ?>
                                         </button>
                                     <?php endif; ?>
                                     <?php if ($r['source'] === 'custom'): ?>
@@ -459,10 +461,12 @@
                                         ]), ENT_QUOTES, 'UTF-8');
                                         $dIsMss = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
                                             && \App\Libraries\MssTrackingClient::isMssTransport($r['courier_transport'] ?? '', $dTrackUrl ?? '');
+                                        $dIsAkr = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
+                                            && \App\Libraries\AkrTrackingClient::isAkrTransport($r['courier_transport'] ?? '', $dTrackUrl ?? '');
                                     ?>
-                                    <?php if ($dIsMss): ?>
-                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" title="Fetch live status from MSS website">
-                                            <i class="fas fa-cloud-download-alt"></i> MSS
+                                    <?php if ($dIsMss || $dIsAkr): ?>
+                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" title="Fetch live status from <?= $dIsAkr ? 'AKR Express' : 'MSS' ?> website">
+                                            <i class="fas fa-cloud-download-alt"></i> <?= $dIsAkr ? 'AKR' : 'MSS' ?>
                                         </button>
                                     <?php endif; ?>
                                     <?php if ($r['source'] === 'custom'): ?>

@@ -682,6 +682,9 @@ function openTrackingDetailModal(data) {
                     ? `<div class="d-flex flex-wrap gap-1 mb-2">${td.steps.map(s => `<span class="badge ${s.current ? 'bg-primary' : (s.completed ? 'bg-success' : 'bg-light text-muted border')}">${s.completed ? '✓ ' : ''}${escTrackingHtml(s.label)}</span>`).join('<span class="text-muted small align-self-center">→</span>')}</div>`
                     : '';
                 const detRows = td.details ? Object.entries(td.details).map(([k, v]) => `<tr><th class="text-muted" width="38%">${escTrackingHtml(k)}</th><td>${escTrackingHtml(v)}</td></tr>`).join('') : '';
+                const timelineHtml = Array.isArray(td.timeline) && td.timeline.length
+                    ? `<div class="mt-2 pt-2 border-top"><div class="small fw-bold text-muted mb-1">Transit Timeline</div><ul class="list-unstyled mb-0 small">${td.timeline.map(ev => `<li class="mb-1"><i class="fas fa-dot-circle text-primary me-1"></i><strong>${escTrackingHtml(ev.title || '')}</strong>${ev.loc ? ` &mdash; ${escTrackingHtml(ev.loc)}` : ''}${ev.time ? ` <span class="text-muted">(${escTrackingHtml(ev.time)})</span>` : ''}</li>`).join('')}</ul></div>`
+                    : '';
                 return `
                 <div class="col-12">
                     <div class="card border border-primary">
@@ -696,6 +699,7 @@ function openTrackingDetailModal(data) {
                                 ${detRows}
                                 ${td.delivery_branch ? `<tr><th class="text-muted">Delivery Branch</th><td class="fw-semibold">${escTrackingHtml(td.delivery_branch)}${td.branch_address ? `<div class="small text-muted fw-normal">${escTrackingHtml(td.branch_address)}</div>` : ''}${td.branch_phone ? `<div class="small text-primary fw-normal"><i class="fas fa-phone-alt me-1"></i>${escTrackingHtml(td.branch_phone)}</div>` : ''}</td></tr>` : ''}
                             </table>
+                            ${timelineHtml}
                         </div>
                     </div>
                 </div>`;

@@ -1961,49 +1961,69 @@ class InvoiceController extends BaseController
             $trackingUrl = trim((string) ($trRow['tracking_url'] ?? ''));
         }
 
-        if (!\App\Libraries\MssTrackingClient::isMssTransport($transportName, $trackingUrl)) {
+        $isMss = \App\Libraries\MssTrackingClient::isMssTransport($transportName, $trackingUrl);
+        $isAkr = \App\Libraries\AkrTrackingClient::isAkrTransport($transportName, $trackingUrl);
+
+        if (!$isMss && !$isAkr) {
             return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Automatic backend status fetch is currently enabled for MSS (Mettur Transports) only.',
+                'success'        => false,
+                'message'        => 'Automatic backend status fetch is currently enabled for MSS (Mettur Transports) and AKR Express only.',
+                'invoice_number' => $invoice['invoice_number'] ?? ('#' . $id),
+                'transport_name' => $transportName,
+                'lr_number'      => $lrNumber,
+                'tracking_url'   => $trackingUrl,
+                'csrf_hash'      => csrf_hash(),
             ]);
         }
 
-        $bookingMobile  = trim((string) ($invoice['booking_mobile'] ?? ''));
-        $receiverMobile = trim((string) ($invoice['receiver_mobile'] ?? ''));
-        $companyPhone   = trim((string) get_setting('company_phone', ''));
-        $companyMobile  = trim((string) get_setting('company_mobile', ''));
-        $customerPhone  = '';
+        $primaryMobile  = '';
+        $receiverMobile = '';
+        if ($isAkr) {
+            $res = \App\Libraries\AkrTrackingClient::fetch($lrNumber);
+            $effectiveUrl = $trackingUrl ?: \App\Libraries\AkrTrackingClient::TRACK_PAGE;
+        } else {
+            $bookingMobile  = trim((string) ($invoice['booking_mobile'] ?? ''));
+            $receiverMobile = trim((string) ($invoice['receiver_mobile'] ?? ''));
+            $companyPhone   = trim((string) get_setting('company_phone', ''));
+            $companyMobile  = trim((string) get_setting('company_mobile', ''));
+            $customerPhone  = '';
 
-        if (!empty($invoice['customer_id'])) {
-            $cust = \Config\Database::connect()->table('customers')
-                ->select('phone')
-                ->where('id', (int) $invoice['customer_id'])
-                ->get()
-                ->getRowArray();
-            $customerPhone = trim((string) ($cust['phone'] ?? ''));
+            if (!empty($invoice['customer_id'])) {
+                $cust = \Config\Database::connect()->table('customers')
+                    ->select('phone')
+                    ->where('id', (int) $invoice['customer_id'])
+                    ->get()
+                    ->getRowArray();
+                $customerPhone = trim((string) ($cust['phone'] ?? ''));
+            }
+
+            // Try in order: invoice booking_mobile -> company_phone -> company_mobile -> invoice receiver_mobile -> customer phone
+            $primaryMobile   = $bookingMobile !== '' ? $bookingMobile : ($companyPhone !== '' ? $companyPhone : $companyMobile);
+            $fallbackMobiles = array_values(array_filter([
+                $companyPhone,
+                $companyMobile,
+                $receiverMobile,
+                $customerPhone,
+            ], static fn($v) => $v !== ''));
+            if ($receiverMobile === '') {
+                $receiverMobile = $customerPhone;
+            }
+
+            $res = \App\Libraries\MssTrackingClient::fetch($trackingUrl, $lrNumber, $primaryMobile, $fallbackMobiles);
+            $effectiveUrl = $trackingUrl ?: \App\Libraries\MssTrackingClient::DEFAULT_URL;
         }
 
-        // Try in order: invoice booking_mobile -> company_phone -> company_mobile -> invoice receiver_mobile -> customer phone
-        $primaryMobile  = $bookingMobile !== '' ? $bookingMobile : ($companyPhone !== '' ? $companyPhone : $companyMobile);
-        $fallbackMobiles = array_values(array_filter([
-            $companyPhone,
-            $companyMobile,
-            $receiverMobile,
-            $customerPhone,
-        ], static fn($v) => $v !== ''));
-
-        $res = \App\Libraries\MssTrackingClient::fetch($trackingUrl, $lrNumber, $primaryMobile, $fallbackMobiles);
         if (empty($res['success'])) {
             return $this->response->setJSON([
                 'success'        => false,
                 'captcha'        => !empty($res['captcha']),
-                'message'        => $res['message'] ?? 'Unable to fetch status from MSS website.',
+                'message'        => $res['message'] ?? 'Unable to fetch status from carrier website.',
                 'invoice_number' => $invoice['invoice_number'] ?? ('#' . $id),
                 'transport_name' => $transportName,
                 'lr_number'      => $lrNumber,
-                'tracking_url'   => $trackingUrl ?: \App\Libraries\MssTrackingClient::DEFAULT_URL,
+                'tracking_url'   => $effectiveUrl,
                 'booking_mobile' => $primaryMobile,
-                'receiver_mobile'=> $receiverMobile !== '' ? $receiverMobile : $customerPhone,
+                'receiver_mobile'=> $receiverMobile,
                 'debug_log'      => $res['debug_log'] ?? [],
                 'csrf_hash'      => csrf_hash(),
             ]);
@@ -2022,6 +2042,7 @@ class InvoiceController extends BaseController
             'branch_address'  => $res['branch_address'] ?? '',
             'branch_phone'    => $res['branch_phone'] ?? '',
             'steps'           => $res['steps'] ?? [],
+            'timeline'        => $res['timeline'] ?? [],
             'details'         => $res['details'] ?? [],
             'summary'         => $res['summary'] ?? '',
             'synced_at'       => $syncedAt,

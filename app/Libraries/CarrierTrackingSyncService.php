@@ -14,7 +14,7 @@ use App\Models\InvoiceModel;
  */
 class CarrierTrackingSyncService
 {
-    /** Scheduled daily IST hours: every hour from 9:00 AM (9) to 7:00 PM (19), Mon–Sat. */
+    /** Scheduled daily IST hours: every hour from 9:00 AM (9) to 7:00 PM (19), Mon–Sat (executed via cPanel cron `php spark tracking:sync`). */
     public const SCHEDULED_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
     /**
@@ -111,60 +111,8 @@ class CarrierTrackingSyncService
     }
 
     /**
-     * Triggered automatically on page loads (e.g. via CalendarReminderModel) with
-     * zero overhead after each hourly slot (9 AM–7 PM IST, Mon–Sat) has run once.
-     */
-    public static function runScheduledIfDue(): ?array
-    {
-        static $checkedThisRequest = false;
-        if ($checkedThisRequest) {
-            return null;
-        }
-        $checkedThisRequest = true;
-
-        try {
-            $nowIst = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata'));
-        } catch (\Throwable $e) {
-            $nowIst = new \DateTimeImmutable('now');
-        }
-
-        // Monday (1) to Saturday (6) only — skip Sunday (7)
-        $dayOfWeek = (int) $nowIst->format('N');
-        if ($dayOfWeek < 1 || $dayOfWeek > 6) {
-            return null;
-        }
-
-        $today   = $nowIst->format('Y-m-d');
-        $curHour = (int) $nowIst->format('G');
-
-        // Only run during 9:00 AM – 7:59 PM IST (hours 9..19)
-        if (!in_array($curHour, self::SCHEDULED_HOURS, true)) {
-            return null;
-        }
-        $dueSlot = $curHour;
-
-        $cacheDir = rtrim(WRITEPATH, '/\\') . DIRECTORY_SEPARATOR . 'cache';
-        $flagFile = $cacheDir . DIRECTORY_SEPARATOR . "carrier_tracking_sync_{$today}_{$dueSlot}.flag";
-        if (is_file($flagFile)) {
-            return null;
-        }
-
-        // Write flag BEFORE network calls to prevent concurrent requests from double-running
-        if (is_dir($cacheDir) && is_writable($cacheDir)) {
-            @file_put_contents($flagFile, $nowIst->format('Y-m-d H:i:s'));
-            foreach (glob($cacheDir . DIRECTORY_SEPARATOR . 'carrier_tracking_sync_*.flag') ?: [] as $oldFlag) {
-                if (!str_contains(basename($oldFlag), $today)) {
-                    @unlink($oldFlag);
-                }
-            }
-        }
-
-        return self::syncAllActive($dueSlot);
-    }
-
-    /**
      * Sync all active (non-Delivered, non-Cancelled, non-Void) invoices that have
-     * a waybill_number and a supported carrier (MSS / AKR Express / A1 Speed Parcel).
+     * a waybill_number and a supported carrier (MSS / AKR / A1 / VRL / India Post).
      */
     public static function syncAllActive(?int $slotHour = null, int $limit = 30, bool $createTaskOnError = true): array
     {

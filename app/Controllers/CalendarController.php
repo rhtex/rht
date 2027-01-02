@@ -147,6 +147,15 @@ class CalendarController extends BaseController
         return ($row && $row['full_name'] !== '') ? $row['full_name'] : ('Employee #' . $empId);
     }
 
+    private function todayIst(): string
+    {
+        try {
+            return (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
+        } catch (\Throwable $e) {
+            return date('Y-m-d');
+        }
+    }
+
     /**
      * Show calendar view
      */
@@ -157,12 +166,15 @@ class CalendarController extends BaseController
             ->select("r.*, TRIM(CONCAT(e.first_name, ' ', e.last_name)) AS assigned_name", false)
             ->join('employees e', 'e.id = r.assigned_to', 'left')
             ->orderBy('r.reminder_date', 'ASC')
+            ->orderBy('r.reminder_time', 'ASC')
             ->get()
             ->getResultArray();
 
         $data = [
             'title'     => 'Calendar & Tasks',
             'reminders' => $reminders,
+            'employees' => $this->activeEmployees(),
+            'today'     => $this->todayIst(),
         ];
 
         return view('calendar/index', $data);
@@ -246,6 +258,7 @@ class CalendarController extends BaseController
             'reminder'  => $reminder,
             'employees' => $this->activeEmployees((int) ($reminder['assigned_to'] ?? 0)),
             'history'   => $history,
+            'today'     => $this->todayIst(),
         ]);
     }
 
@@ -402,38 +415,62 @@ class CalendarController extends BaseController
     }
 
     /**
-     * Update allocation, status, progress description, and follow-up date from the View page
+     * Update allocation, status, progress description, and optional follow-up/reschedule date
+     * (Supports both normal POST from View page and AJAX POST from Quick Update modal)
      */
     public function logProgress(int $id)
     {
+        $isAjax   = $this->request->isAJAX();
         $reminder = $this->reminderModel->find($id);
         if (!$reminder) {
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => 'Task / Reminder not found.']);
+            }
             return redirect()->to(site_url('calendar'))->with('error', 'Task / Reminder not found.');
         }
 
         $req          = $this->request;
+        $todayIst     = $this->todayIst();
         $assignedTo   = (int) ($req->getPost('assigned_to') ?? 0);
         $oldEmpId     = (int) ($reminder['assigned_to'] ?? 0);
         if ($err = $this->assigneeError($assignedTo, $oldEmpId)) {
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => $err]);
+            }
             return redirect()->back()->withInput()->with('error', $err);
         }
+
         $reqStatus    = trim((string) ($req->getPost('status') ?? $reminder['status']));
+        $reqPriority  = trim((string) ($req->getPost('priority') ?? ''));
         $progressNote = trim((string) ($req->getPost('progress_note') ?? ''));
         $nextDate     = trim((string) ($req->getPost('next_date') ?? ''));
-        $moveDate     = $req->getPost('update_reminder_date') === '1';
+        $moveDate     = $req->getPost('update_reminder_date') === '1' || $reqStatus === 'rescheduled';
 
         $justAllocated = ($oldEmpId === 0 && $assignedTo > 0);
         $newStatus     = $this->resolveStatus($reqStatus, $assignedTo, $justAllocated);
 
-        if (!in_array($newStatus, ['completed', 'cancelled'], true) && $nextDate === '') {
-            return redirect()->back()->withInput()->with('error', 'Next / Follow-up Date is required.');
+        // Next / Reschedule date is OPTIONAL unless user explicitly selects Rescheduled
+        if ($newStatus === 'rescheduled' && $nextDate === '') {
+            $msg = 'Please choose a new date to reschedule this task.';
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => $msg]);
+            }
+            return redirect()->back()->withInput()->with('error', $msg);
         }
         if ($nextDate !== '') {
             if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $nextDate)) {
-                return redirect()->back()->withInput()->with('error', 'Please enter a valid follow-up date.');
+                $msg = 'Please enter a valid date.';
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => $msg]);
+                }
+                return redirect()->back()->withInput()->with('error', $msg);
             }
-            if ($nextDate <= date('Y-m-d')) {
-                return redirect()->back()->withInput()->with('error', 'Next / Follow-up Date must be a future date.');
+            if ($nextDate < $todayIst) {
+                $msg = 'New date cannot be in the past (choose today or a future date).';
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => $msg]);
+                }
+                return redirect()->back()->withInput()->with('error', $msg);
             }
         }
         if ($nextDate !== '' && $moveDate && (string) $reminder['reminder_date'] !== $nextDate
@@ -441,10 +478,14 @@ class CalendarController extends BaseController
             && !in_array($newStatus, ['completed', 'cancelled'], true)) {
             $newStatus = 'rescheduled';
         }
+
         $updateData = [
             'assigned_to' => $assignedTo > 0 ? $assignedTo : null,
             'status'      => $newStatus,
         ];
+        if ($reqPriority !== '' && in_array(strtolower($reqPriority), self::PRIORITIES, true)) {
+            $updateData['priority'] = strtolower($reqPriority);
+        }
         if ($nextDate !== '' && $moveDate) {
             $updateData['reminder_date'] = $nextDate;
         }
@@ -454,7 +495,6 @@ class CalendarController extends BaseController
         $oldVals      = [];
         $newVals      = [];
 
-        $oldEmpId = (int) ($reminder['assigned_to'] ?? 0);
         if ($oldEmpId !== $assignedTo) {
             $oldEmp = $this->employeeName($oldEmpId > 0 ? $oldEmpId : null);
             $newEmp = $this->employeeName($assignedTo > 0 ? $assignedTo : null);
@@ -469,6 +509,12 @@ class CalendarController extends BaseController
             $oldVals['status'] = $oldSt;
             $newVals['status'] = $newSt;
             $summaryParts[] = 'Status: "' . $oldSt . '" → "' . $newSt . '"';
+        }
+
+        if (isset($updateData['priority']) && (string) $reminder['priority'] !== (string) $updateData['priority']) {
+            $oldVals['priority'] = ucfirst((string) $reminder['priority']);
+            $newVals['priority'] = ucfirst((string) $updateData['priority']);
+            $summaryParts[] = 'Priority: "' . ucfirst((string) $reminder['priority']) . '" → "' . ucfirst((string) $updateData['priority']) . '"';
         }
 
         if ($nextDate !== '') {
@@ -488,7 +534,11 @@ class CalendarController extends BaseController
         }
 
         if (empty($summaryParts)) {
-            return redirect()->to(site_url('calendar/view/' . $id))->with('error', 'No changes or progress note entered.');
+            $msg = 'No changes or progress note entered.';
+            if ($isAjax) {
+                return $this->response->setJSON(['success' => false, 'message' => $msg]);
+            }
+            return redirect()->to(site_url('calendar/view/' . $id))->with('error', $msg);
         }
 
         $this->reminderModel->update($id, $updateData);
@@ -508,6 +558,12 @@ class CalendarController extends BaseController
 
         $this->logHistory($id, (string) $reminder['title'], $action, implode(' | ', $summaryParts), $oldVals ?: null, $newVals ?: null);
 
+        if ($isAjax) {
+            return $this->response->setJSON([
+                'success' => true,
+                'message' => 'Task updated successfully.',
+            ]);
+        }
         return redirect()->to(site_url('calendar/view/' . $id))->with('success', 'Task progress & history updated.');
     }
 

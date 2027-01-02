@@ -59,8 +59,9 @@ $priorityBadge = match ($reminder['priority']) {
     default  => 'info text-dark',
 };
 $curEmpId  = (int) ($reminder['assigned_to'] ?? 0);
+$todayIst  = $today ?? date('Y-m-d');
 $isOverdue = !in_array($reminder['status'], ['completed', 'cancelled'], true)
-    && (string) ($reminder['reminder_date'] ?? '') < date('Y-m-d');
+    && (string) ($reminder['reminder_date'] ?? '') < $todayIst;
 ?>
 
 <div class="card border-0 shadow-sm mb-4">
@@ -172,11 +173,19 @@ $isOverdue = !in_array($reminder['status'], ['completed', 'cancelled'], true)
                 </div>
 
                 <div class="col-6 col-md-4">
-                    <label for="pvNextDate" class="form-label small fw-semibold mb-1">Next / Follow-up Date <span class="text-danger" id="pvNextDateStar">*</span></label>
-                    <input type="date" name="next_date" id="pvNextDate" class="form-control" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" value="<?= esc(old('next_date', '')) ?>" <?= !in_array($reminder['status'], ['completed', 'cancelled'], true) ? 'required' : '' ?>>
+                    <label for="pvNextDate" class="form-label small fw-semibold mb-1">
+                        Reschedule / Follow-up Date <span class="text-muted fw-normal" id="pvNextDateHint">(Optional)</span>
+                    </label>
+                    <input type="date" name="next_date" id="pvNextDate" class="form-control" min="<?= esc($todayIst) ?>" value="<?= esc(old('next_date', '')) ?>">
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        <button type="button" class="btn btn-outline-secondary py-0 px-2 pv-date-chip" style="font-size:.7rem;" data-date="<?= esc($todayIst) ?>">Today</button>
+                        <button type="button" class="btn btn-outline-secondary py-0 px-2 pv-date-chip" style="font-size:.7rem;" data-date="<?= esc(date('Y-m-d', strtotime($todayIst . ' +1 day'))) ?>">Tomorrow</button>
+                        <button type="button" class="btn btn-outline-secondary py-0 px-2 pv-date-chip" style="font-size:.7rem;" data-date="<?= esc(date('Y-m-d', strtotime($todayIst . ' +3 days'))) ?>">+3d</button>
+                        <button type="button" class="btn btn-outline-secondary py-0 px-2 pv-date-chip" style="font-size:.7rem;" data-date="<?= esc(date('Y-m-d', strtotime($todayIst . ' +7 days'))) ?>">+1w</button>
+                    </div>
                     <div class="form-check mt-1">
                         <input class="form-check-input" type="checkbox" name="update_reminder_date" value="1" id="pvMoveDate" checked>
-                        <label class="form-check-label small text-muted" for="pvMoveDate">Reschedule task to this date</label>
+                        <label class="form-check-label small text-muted" for="pvMoveDate">Move task date when a date is entered</label>
                     </div>
                 </div>
 
@@ -200,12 +209,14 @@ document.addEventListener('DOMContentLoaded', function() {
     var empSel   = document.getElementById('pvEmp');
     var stSel    = document.getElementById('pvStatus');
     var nextDate = document.getElementById('pvNextDate');
-    var nextStar = document.getElementById('pvNextDateStar');
+    var nextHint = document.getElementById('pvNextDateHint');
     function syncDateRequired() {
         if (!stSel || !nextDate) return;
-        var isClosed = (stSel.value === 'completed' || stSel.value === 'cancelled');
-        nextDate.required = !isClosed;
-        if (nextStar) nextStar.style.display = isClosed ? 'none' : '';
+        var isResched = (stSel.value === 'rescheduled');
+        nextDate.required = isResched;
+        if (nextHint) {
+            nextHint.innerHTML = isResched ? '<span class="text-danger">*</span>' : '(Optional)';
+        }
     }
     function syncViewStatus() {
         if (!empSel || !stSel) return;
@@ -221,11 +232,18 @@ document.addEventListener('DOMContentLoaded', function() {
             jQuery(empSel).on('change.select2', syncViewStatus);
         }
     }
+    document.querySelectorAll('.pv-date-chip').forEach(function(chip) {
+        chip.addEventListener('click', function() {
+            var d = chip.getAttribute('data-date') || '';
+            if (!nextDate) return;
+            if (nextDate._flatpickr) nextDate._flatpickr.setDate(d, true);
+            else nextDate.value = d;
+        });
+    });
     syncDateRequired();
     setTimeout(function() {
         if (nextDate && nextDate._flatpickr) {
-            nextDate._flatpickr.set('minDate', '<?= date('Y-m-d', strtotime('+1 day')) ?>');
-            nextDate._flatpickr.set('allowInput', false);
+            nextDate._flatpickr.set('minDate', '<?= esc($todayIst) ?>');
         }
     }, 0);
 });

@@ -1,23 +1,6 @@
 <?= $this->extend('layouts/master') ?>
 
-<?= $this->section('title') ?><?= esc($title) ?><script>
-document.addEventListener('DOMContentLoaded', function() {
-    var empSel = document.getElementById('calEmp');
-    var stSel  = document.getElementById('calStatus');
-    function syncStatusWithEmp() {
-        if (!empSel || !stSel) return;
-        if (stSel.value === 'completed' || stSel.value === 'cancelled' || stSel.value === 'rescheduled') return;
-        stSel.value = empSel.value ? 'in_progress' : 'yet_to_assign';
-    }
-    if (empSel) {
-        empSel.addEventListener('change', syncStatusWithEmp);
-        if (window.jQuery) {
-            jQuery(empSel).on('change.select2', syncStatusWithEmp);
-        }
-    }
-});
-</script>
-<?= $this->endSection() ?>
+<?= $this->section('title') ?><?= esc($title) ?><?= $this->endSection() ?>
 
 <?= $this->section('header') ?>
 <div class="row mb-3 align-items-center">
@@ -33,23 +16,6 @@ document.addEventListener('DOMContentLoaded', function() {
         </a>
     </div>
 </div>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    var empSel = document.getElementById('calEmp');
-    var stSel  = document.getElementById('calStatus');
-    function syncStatusWithEmp() {
-        if (!empSel || !stSel) return;
-        if (stSel.value === 'completed' || stSel.value === 'cancelled' || stSel.value === 'rescheduled') return;
-        stSel.value = empSel.value ? 'in_progress' : 'yet_to_assign';
-    }
-    if (empSel) {
-        empSel.addEventListener('change', syncStatusWithEmp);
-        if (window.jQuery) {
-            jQuery(empSel).on('change.select2', syncStatusWithEmp);
-        }
-    }
-});
-</script>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -136,6 +102,7 @@ $curTime    = old('reminder_time', isset($reminder['reminder_time']) ? substr((s
                         <option value="completed" <?= $curStatus === 'completed' ? 'selected' : '' ?>>Completed</option>
                         <option value="cancelled" <?= $curStatus === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
                     </select>
+                    <div class="form-text small">Assigning an employee automatically sets status to <strong>In Progress</strong>.</div>
                 </div>
 
                 <div class="col-12 d-flex flex-wrap gap-2 pt-2">

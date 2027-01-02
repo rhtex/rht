@@ -69,9 +69,9 @@ class CarrierTrackingSyncService
 
     /**
      * Sync all active (non-Delivered, non-Cancelled, non-Void) invoices that have
-     * a waybill_number and a supported carrier (MSS / AKR Express).
+     * a waybill_number and a supported carrier (MSS / AKR Express / A1 Speed Parcel).
      */
-    public static function syncAllActive(?int $slotHour = null, int $limit = 30): array
+    public static function syncAllActive(?int $slotHour = null, int $limit = 30, bool $createTaskOnError = true): array
     {
         $db = \Config\Database::connect();
         if (!$db->tableExists('invoices')) {
@@ -226,7 +226,7 @@ class CarrierTrackingSyncService
         }
 
         $taskId = null;
-        if (!empty($errors)) {
+        if ($createTaskOnError && !empty($errors)) {
             $taskId = self::createOrUpdateErrorTask($errors, $slotHour);
         }
 

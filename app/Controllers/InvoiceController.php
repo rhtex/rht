@@ -2020,33 +2020,16 @@ class InvoiceController extends BaseController
         }
 
         if (empty($res['success'])) {
-            $custName = '';
-            if (!empty($invoice['customer_id'])) {
-                $cRow = \Config\Database::connect()->table('customers')->select('name')->where('id', (int) $invoice['customer_id'])->get()->getRowArray();
-                $custName = (string) ($cRow['name'] ?? '');
-            }
-            $taskId = \App\Libraries\CarrierTrackingSyncService::createOrUpdateErrorTask([[
-                'invoice_id'     => (int) $id,
-                'invoice_number' => $invoice['invoice_number'] ?? ('#' . $id),
-                'customer_name'  => $custName ?: '-',
-                'transport_name' => $transportName ?: ($isAkr ? 'AKR Express' : 'MSS'),
-                'lr_number'      => $lrNumber,
-                'message'        => $res['message'] ?? 'Unable to fetch status from carrier website.',
-                'debug_log'      => $res['debug_log'] ?? [],
-            ]]);
-
             return $this->response->setJSON([
                 'success'        => false,
                 'captcha'        => !empty($res['captcha']),
-                'message'        => ($res['message'] ?? 'Unable to fetch status from carrier website.')
-                    . ($taskId ? " (Calendar Task #{$taskId} created for follow-up)" : ''),
+                'message'        => $res['message'] ?? 'Unable to fetch status from carrier website.',
                 'invoice_number' => $invoice['invoice_number'] ?? ('#' . $id),
                 'transport_name' => $transportName,
                 'lr_number'      => $lrNumber,
                 'tracking_url'   => $effectiveUrl,
                 'booking_mobile' => $primaryMobile,
                 'receiver_mobile'=> $receiverMobile,
-                'task_id'        => $taskId,
                 'debug_log'      => $res['debug_log'] ?? [],
                 'csrf_hash'      => csrf_hash(),
             ]);
@@ -2106,12 +2089,12 @@ class InvoiceController extends BaseController
     }
 
     /**
-     * Sync all active shipments across supported carriers (MSS, AKR Express) on demand.
-     * Any errors automatically create/update a Calendar Task with full error details.
+     * Sync all active shipments across supported carriers (MSS, AKR Express, A1) on demand.
+     * Manual triggers show errors in the modal without creating Calendar Tasks.
      */
     public function syncAllCarriers()
     {
-        $res = \App\Libraries\CarrierTrackingSyncService::syncAllActive();
+        $res = \App\Libraries\CarrierTrackingSyncService::syncAllActive(null, 30, false);
         $debugLog = [];
         foreach ($res['errors'] ?? [] as $idx => $e) {
             $debugLog[] = sprintf('[%d] %s | %s | LR: %s | %s', $idx + 1, $e['invoice_number'], $e['transport_name'], $e['lr_number'], $e['message']);
@@ -2124,13 +2107,11 @@ class InvoiceController extends BaseController
             'checked'   => $res['checked'] ?? 0,
             'updated'   => $res['updated'] ?? 0,
             'failed'    => $res['failed'] ?? 0,
-            'task_id'   => $res['task_id'] ?? null,
             'message'   => sprintf(
-                'Checked %d shipment(s): %d updated, %d failed.%s',
+                'Checked %d shipment(s): %d updated, %d failed.',
                 $res['checked'] ?? 0,
                 $res['updated'] ?? 0,
-                $res['failed'] ?? 0,
-                !empty($res['task_id']) ? (' Calendar Task #' . $res['task_id'] . ' created with error details.') : ''
+                $res['failed'] ?? 0
             ),
             'debug_log' => $debugLog,
             'csrf_hash' => csrf_hash(),

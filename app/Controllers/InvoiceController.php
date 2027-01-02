@@ -1970,20 +1970,29 @@ class InvoiceController extends BaseController
 
         $bookingMobile  = trim((string) ($invoice['booking_mobile'] ?? ''));
         $receiverMobile = trim((string) ($invoice['receiver_mobile'] ?? ''));
+        $companyPhone   = trim((string) get_setting('company_phone', ''));
+        $companyMobile  = trim((string) get_setting('company_mobile', ''));
+        $customerPhone  = '';
 
-        if ($bookingMobile === '') {
-            $bookingMobile = trim((string) (get_setting('company_phone', '') ?: get_setting('company_mobile', '')));
-        }
-        if ($receiverMobile === '' && !empty($invoice['customer_id'])) {
+        if (!empty($invoice['customer_id'])) {
             $cust = \Config\Database::connect()->table('customers')
                 ->select('phone')
                 ->where('id', (int) $invoice['customer_id'])
                 ->get()
                 ->getRowArray();
-            $receiverMobile = trim((string) ($cust['phone'] ?? ''));
+            $customerPhone = trim((string) ($cust['phone'] ?? ''));
         }
 
-        $res = \App\Libraries\MssTrackingClient::fetch($trackingUrl, $lrNumber, $bookingMobile, $receiverMobile);
+        // Try in order: invoice booking_mobile -> company_phone -> company_mobile -> invoice receiver_mobile -> customer phone
+        $primaryMobile  = $bookingMobile !== '' ? $bookingMobile : ($companyPhone !== '' ? $companyPhone : $companyMobile);
+        $fallbackMobiles = array_values(array_filter([
+            $companyPhone,
+            $companyMobile,
+            $receiverMobile,
+            $customerPhone,
+        ], static fn($v) => $v !== ''));
+
+        $res = \App\Libraries\MssTrackingClient::fetch($trackingUrl, $lrNumber, $primaryMobile, $fallbackMobiles);
         if (empty($res['success'])) {
             return $this->response->setJSON([
                 'success'        => false,
@@ -1993,8 +2002,8 @@ class InvoiceController extends BaseController
                 'transport_name' => $transportName,
                 'lr_number'      => $lrNumber,
                 'tracking_url'   => $trackingUrl ?: \App\Libraries\MssTrackingClient::DEFAULT_URL,
-                'booking_mobile' => $bookingMobile,
-                'receiver_mobile'=> $receiverMobile,
+                'booking_mobile' => $primaryMobile,
+                'receiver_mobile'=> $receiverMobile !== '' ? $receiverMobile : $customerPhone,
                 'debug_log'      => $res['debug_log'] ?? [],
                 'csrf_hash'      => csrf_hash(),
             ]);

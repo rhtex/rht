@@ -42,8 +42,10 @@ class MssTrackingClient
 
     /**
      * Fetch tracking details from MSS website.
-     * Tries $bookingMobile first, and optionally falls back to $receiverMobile if different.
+     * Tries $bookingMobile first, then any $extraMobiles (e.g. company_phone, company_mobile,
+     * receiver_mobile, customer_phone) in order if an earlier mobile does not match.
      *
+     * @param string|array|null $receiverOrExtraMobiles Single mobile string or array of fallback mobiles
      * @return array{
      *   success:bool,
      *   captcha?:bool,
@@ -56,6 +58,7 @@ class MssTrackingClient
      *   delivery_branch?:string,
      *   details?:array<string,string>,
      *   mobile_used?:string,
+     *   debug_log?:string[],
      *   summary?:string
      * }
      */
@@ -63,7 +66,7 @@ class MssTrackingClient
         ?string $trackingUrl,
         string $lrNumber,
         ?string $bookingMobile,
-        ?string $receiverMobile = null
+        string|array|null $receiverOrExtraMobiles = null
     ): array {
         $log = [];
         $log[] = '[' . date('H:i:s') . '] Starting MSS tracking fetch';
@@ -75,16 +78,21 @@ class MssTrackingClient
             return ['success' => false, 'message' => 'LR / Waybill number is missing.', 'debug_log' => $log];
         }
 
+        $candidates = [$bookingMobile];
+        if (is_array($receiverOrExtraMobiles)) {
+            $candidates = array_merge($candidates, $receiverOrExtraMobiles);
+        } elseif ($receiverOrExtraMobiles !== null) {
+            $candidates[] = $receiverOrExtraMobiles;
+        }
+
         $mobiles = [];
-        $bMob = self::normalizeMobile($bookingMobile);
-        $rMob = self::normalizeMobile($receiverMobile);
-        if (strlen($bMob) >= 10) {
-            $mobiles[] = $bMob;
+        foreach ($candidates as $cand) {
+            $norm = self::normalizeMobile((string) $cand);
+            if (strlen($norm) >= 10 && !in_array($norm, $mobiles, true)) {
+                $mobiles[] = $norm;
+            }
         }
-        if (strlen($rMob) >= 10 && !in_array($rMob, $mobiles, true)) {
-            $mobiles[] = $rMob;
-        }
-        $log[] = 'Normalized mobiles to try: ' . (!empty($mobiles) ? implode(', ', $mobiles) : '(none)');
+        $log[] = 'Normalized mobiles to try (in order): ' . (!empty($mobiles) ? implode(', ', $mobiles) : '(none)');
         if (empty($mobiles)) {
             $log[] = 'ERROR: No valid 10-digit Booking or Receiver mobile number available.';
             return [

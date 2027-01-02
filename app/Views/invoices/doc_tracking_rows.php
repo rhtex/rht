@@ -19,6 +19,8 @@
         'doc_dispatched_date' => $inv['doc_dispatched_date'] ?? '',
         'doc_status' => $inv['doc_status'] ?? 'Pending',
         'doc_received_date' => $inv['doc_received_date'] ?? '',
+        'doc_live_status' => $inv['doc_live_status'] ?? '',
+        'doc_transit_details' => !empty($inv['doc_transit_details']) ? (json_decode((string) $inv['doc_transit_details'], true) ?: null) : null,
         'doc_image' => $inv['doc_image'] ?? '',
         'doc_cost' => $inv['doc_cost'] ?? 0,
         'doc_gst' => $inv['doc_gst'] ?? 0,

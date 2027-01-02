@@ -2062,6 +2062,7 @@ class InvoiceController extends BaseController
                 'to'              => $res['to'] ?? '',
                 'delivery_branch' => $res['delivery_branch'] ?? '',
                 'steps'           => $res['steps'] ?? [],
+                'timeline'        => $res['timeline'] ?? [],
                 'details'         => $res['details'] ?? [],
                 'summary'         => $res['summary'] ?? '',
                 'synced_at'       => $syncedAt,

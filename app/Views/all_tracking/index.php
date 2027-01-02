@@ -323,8 +323,11 @@
                                             'dispatch_date'     => $r['dispatch_date'] ?? '',
                                             'expected_date'     => $r['expected_date'] ?? '',
                                             'delivered_date'    => $r['delivered_date'] ?? '',
-                                            'status'            => $r['status'] ?? 'Pending',
-                                            'notes'             => $r['notes'] ?? '',
+                                            'status'                  => $r['status'] ?? 'Pending',
+                                            'carrier_live_status'     => $r['carrier_live_status'] ?? '',
+                                            'carrier_transit_details' => $r['carrier_transit_details'] ?? null,
+                                            'carrier_last_synced_at'  => $r['carrier_last_synced_at'] ?? '',
+                                            'notes'                   => $r['notes'] ?? '',
                                             'view_url'          => $r['view_url'] ?? '',
                                         ]), ENT_QUOTES, 'UTF-8');
                                         $mIsMss = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
@@ -474,8 +477,11 @@
                                             'dispatch_date'     => $r['dispatch_date'] ?? '',
                                             'expected_date'     => $r['expected_date'] ?? '',
                                             'delivered_date'    => $r['delivered_date'] ?? '',
-                                            'status'            => $r['status'] ?? 'Pending',
-                                            'notes'             => $r['notes'] ?? '',
+                                            'status'                  => $r['status'] ?? 'Pending',
+                                            'carrier_live_status'     => $r['carrier_live_status'] ?? '',
+                                            'carrier_transit_details' => $r['carrier_transit_details'] ?? null,
+                                            'carrier_last_synced_at'  => $r['carrier_last_synced_at'] ?? '',
+                                            'notes'                   => $r['notes'] ?? '',
                                             'view_url'          => $r['view_url'] ?? '',
                                         ]), ENT_QUOTES, 'UTF-8');
                                         $dIsMss = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
@@ -848,13 +854,31 @@ document.addEventListener('DOMContentLoaded', function() {
             + (data.transport_type ? '<tr><th class="text-muted" width="42%">Transport Type</th><td>' + escAt(data.transport_type) + '</td></tr>' : '')
             + '        <tr><th class="text-muted" width="42%">Courier / Transport</th><td>' + escAt(data.courier_transport || '-') + '</td></tr>'
             + '        <tr><th class="text-muted">Tracking #</th><td>' + trackHtml + '</td></tr>'
-            + '        <tr><th class="text-muted">Status</th><td><span class="badge bg-primary">' + escAt(data.status || 'Pending') + '</span></td></tr>'
+            + '        <tr><th class="text-muted">Status</th><td><span class="badge bg-primary">' + escAt(data.status || 'Pending') + '</span>' + (data.carrier_live_status ? ' <span class="badge bg-info text-dark ms-1">' + escAt(data.carrier_live_status) + '</span>' : '') + '</td></tr>'
             + '        <tr><th class="text-muted">Dispatch Date</th><td>' + fmtAtDate(data.dispatch_date) + '</td></tr>'
             + (data.expected_date ? '<tr><th class="text-muted">Expected Date</th><td>' + fmtAtDate(data.expected_date) + '</td></tr>' : '')
             + '        <tr><th class="text-muted">Delivered / Recv</th><td class="' + (data.delivered_date ? 'text-success fw-semibold' : '') + '">' + fmtAtDate(data.delivered_date) + '</td></tr>'
             + '      </table>'
             + '    </div>'
             + '  </div>'
+            + (data.carrier_transit_details ? (function(td) {
+                var stepsHtml = Array.isArray(td.steps) && td.steps.length
+                    ? '<div class="d-flex flex-wrap gap-1 mb-2">' + td.steps.map(function(s) { return '<span class="badge ' + (s.current ? 'bg-primary' : (s.completed ? 'bg-success' : 'bg-light text-muted border')) + '">' + (s.completed ? '✓ ' : '') + escAt(s.label) + '</span>'; }).join('<span class="text-muted small align-self-center">→</span>') + '</div>'
+                    : '';
+                var detRows = td.details ? Object.keys(td.details).map(function(k) { return '<tr><th class="text-muted" width="38%">' + escAt(k) + '</th><td>' + escAt(td.details[k]) + '</td></tr>'; }).join('') : '';
+                var tlHtml = Array.isArray(td.timeline) && td.timeline.length
+                    ? '<div class="mt-2 pt-2 border-top"><div class="small fw-bold text-muted mb-1"><i class="fas fa-history me-1"></i> Transit History (' + td.timeline.length + ')</div><ul class="list-unstyled mb-0 small" style="max-height:240px;overflow-y:auto;">' + td.timeline.map(function(ev) { return '<li class="mb-1"><i class="fas fa-dot-circle text-primary me-1"></i><strong>' + escAt(ev.title || '') + '</strong>' + (ev.loc ? ' &mdash; ' + escAt(ev.loc) : '') + (ev.time ? ' <span class="text-muted">(' + escAt(ev.time) + ')</span>' : '') + '</li>'; }).join('') + '</ul></div>'
+                    : '';
+                return '<div class="col-12"><div class="border border-primary rounded overflow-hidden">'
+                    + '<div class="bg-primary bg-opacity-10 px-3 py-2 fw-bold small d-flex justify-content-between align-items-center flex-wrap gap-2">'
+                    + '<span><i class="fas fa-route text-primary me-1"></i> Carrier Live Transit Details (' + escAt(td.carrier || data.courier_transport || '') + ')</span>'
+                    + (td.synced_at || data.carrier_last_synced_at ? '<span class="text-muted fw-normal">Synced: ' + escAt(td.synced_at || data.carrier_last_synced_at) + '</span>' : '')
+                    + '</div><div class="p-3">' + stepsHtml + '<table class="table table-sm table-borderless mb-0">'
+                    + ((td.from || td.to) ? '<tr><th class="text-muted" width="38%">Route</th><td class="fw-semibold">' + escAt(td.from || '-') + ' &rarr; ' + escAt(td.to || '-') + '</td></tr>' : '')
+                    + detRows
+                    + (td.delivery_branch ? '<tr><th class="text-muted">Branch / Office</th><td class="fw-semibold">' + escAt(td.delivery_branch) + (td.branch_address ? '<div class="small text-muted fw-normal">' + escAt(td.branch_address) + '</div>' : '') + (td.branch_phone ? '<div class="small text-primary fw-normal"><i class="fas fa-phone-alt me-1"></i>' + escAt(td.branch_phone) + '</div>' : '') + '</td></tr>' : '')
+                    + '</table>' + tlHtml + '</div></div></div>';
+            })(data.carrier_transit_details) : '')
             + (data.waybill_image ? '<div class="col-12"><div class="border rounded p-2 text-center"><div class="small text-muted mb-1">Waybill / LR Image</div><a href="<?= base_url('uploads/custom_trackings') ?>/' + encodeURIComponent(data.waybill_image) + '" class="erp-img-view" data-img-title="Waybill / LR Image"><img src="<?= base_url('uploads/custom_trackings') ?>/' + encodeURIComponent(data.waybill_image) + '" class="img-thumbnail" style="max-height:160px;"></a></div></div>' : '')
             + (data.notes ? '<div class="col-12"><div class="border rounded p-2 bg-light small"><strong>Notes:</strong> ' + escAt(data.notes) + '</div></div>' : '')
             + '</div>';

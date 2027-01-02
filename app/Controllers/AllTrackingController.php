@@ -260,6 +260,8 @@ class AllTrackingController extends BaseController
                 'status'                  => $r['doc_status'] ?: 'Pending',
                 'carrier_live_status'     => $r['doc_live_status'] ?? '',
                 'carrier_delivery_branch' => $docDet['delivery_branch'] ?? ($docDet['to'] ?? ''),
+                'carrier_transit_details' => $docDet ?: null,
+                'carrier_last_synced_at'  => $docDet['synced_at'] ?? '',
                 'notes'                   => '',
                 'created_at'              => $r['created_at'],
                 'view_url'                => site_url('invoices/view/' . $r['id']),

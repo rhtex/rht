@@ -720,12 +720,40 @@ function openDocTrackingDetailModal(data) {
                             <tr><th class="text-muted">Dispatched Date</th><td>${fmtDocTrackingDate(data.doc_dispatched_date)}</td></tr>
                             <tr><th class="text-muted">Cost (Incl. GST)</th><td class="fw-semibold text-primary">₹${parseFloat(data.doc_total_cost || 0).toFixed(2)} ${parseFloat(data.doc_gst || 0) > 0 ? `<span class="text-muted small">(₹${parseFloat(data.doc_cost || 0).toFixed(2)} + ${parseFloat(data.doc_gst || 0)}% GST)</span>` : ''}</td></tr>
                             ${data.doc_movement_person ? `<tr><th class="text-muted">Movement Person</th><td>${escDocTrackingHtml(data.doc_movement_person)}</td></tr>` : ''}
-                            <tr><th class="text-muted">Doc Status</th><td><span class="badge bg-info text-dark">${escDocTrackingHtml(data.doc_status || 'Pending')}</span></td></tr>
+                            <tr><th class="text-muted">Doc Status</th><td><span class="badge bg-info text-dark">${escDocTrackingHtml(data.doc_status || 'Pending')}</span>${data.doc_live_status ? ` <span class="badge bg-primary ms-1">${escDocTrackingHtml(data.doc_live_status)}</span>` : ''}</td></tr>
                             <tr><th class="text-muted">Received Date</th><td>${fmtDocTrackingDate(data.doc_received_date)}</td></tr>
                         </table>
                     </div>
                 </div>
             </div>
+            ${data.doc_transit_details ? (() => {
+                const td = data.doc_transit_details;
+                const stepsHtml = Array.isArray(td.steps) && td.steps.length
+                    ? `<div class="d-flex flex-wrap gap-1 mb-2">${td.steps.map(s => `<span class="badge ${s.current ? 'bg-primary' : (s.completed ? 'bg-success' : 'bg-light text-muted border')}">${s.completed ? '✓ ' : ''}${escDocTrackingHtml(s.label)}</span>`).join('<span class="text-muted small align-self-center">→</span>')}</div>`
+                    : '';
+                const detRows = td.details ? Object.entries(td.details).map(([k, v]) => `<tr><th class="text-muted" width="38%">${escDocTrackingHtml(k)}</th><td>${escDocTrackingHtml(v)}</td></tr>`).join('') : '';
+                const timelineHtml = Array.isArray(td.timeline) && td.timeline.length
+                    ? `<div class="mt-2 pt-2 border-top"><div class="small fw-bold text-muted mb-1"><i class="fas fa-history me-1"></i> Transit History (${td.timeline.length})</div><ul class="list-unstyled mb-0 small" style="max-height:240px;overflow-y:auto;">${td.timeline.map(ev => `<li class="mb-1"><i class="fas fa-dot-circle text-primary me-1"></i><strong>${escDocTrackingHtml(ev.title || '')}</strong>${ev.loc ? ` &mdash; ${escDocTrackingHtml(ev.loc)}` : ''}${ev.time ? ` <span class="text-muted">(${escDocTrackingHtml(ev.time)})</span>` : ''}</li>`).join('')}</ul></div>`
+                    : '';
+                return `
+                <div class="col-12">
+                    <div class="card border border-primary">
+                        <div class="card-header py-2 bg-primary bg-opacity-10 fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span><i class="fas fa-route text-primary me-1"></i> Carrier Live Transit Details (${escDocTrackingHtml(td.carrier || data.doc_courier_name || '')})</span>
+                            ${td.synced_at ? `<small class="text-muted fw-normal">Synced: ${escDocTrackingHtml(td.synced_at)}</small>` : ''}
+                        </div>
+                        <div class="card-body p-2">
+                            ${stepsHtml}
+                            <table class="table table-sm table-borderless mb-0">
+                                ${(td.from || td.to) ? `<tr><th class="text-muted" width="38%">Route</th><td class="fw-semibold">${escDocTrackingHtml(td.from || '-')} &rarr; ${escDocTrackingHtml(td.to || '-')}</td></tr>` : ''}
+                                ${detRows}
+                                ${td.delivery_branch ? `<tr><th class="text-muted">Current / Delivery Office</th><td class="fw-semibold">${escDocTrackingHtml(td.delivery_branch)}</td></tr>` : ''}
+                            </table>
+                            ${timelineHtml}
+                        </div>
+                    </div>
+                </div>`;
+            })() : ''}
             <div class="col-md-6">
                 <div class="card h-100 border">
                     <div class="card-header py-2 bg-light fw-bold">Waybill & Delivery</div>

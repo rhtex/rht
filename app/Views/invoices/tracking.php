@@ -1075,11 +1075,14 @@ function syncMssStatus(invoiceId, btnEl) {
         body: fd,
         headers: { 'X-Requested-With': 'XMLHttpRequest' }
     })
-    .then(r => r.json())
-    .then(res => {
+    .then(r => r.text().then(txt => {
+        try { return { ok: r.ok, status: r.status, data: JSON.parse(txt) }; }
+        catch (e) { return { ok: false, status: r.status, data: { success: false, message: 'Invalid server response (HTTP ' + r.status + ').', debug_log: ['HTTP Status: ' + r.status, 'Raw response:', txt.slice(0, 1200)] } }; }
+    }))
+    .then(({ ok, status, data: res }) => {
         if (res.csrf_hash) erpMssCsrfHash = res.csrf_hash;
-        if (!res.success) {
-            showTrackToast('<span class="text-warning">' + (res.message || 'Could not fetch MSS status.') + '</span>');
+        if (!ok || !res.success) {
+            showMssSyncErrorModal(res, 'HTTP ' + status + ' error while fetching MSS status.');
             btnEl.disabled = false;
             btnEl.innerHTML = origHtml;
             return;
@@ -1115,8 +1118,11 @@ function syncMssStatus(invoiceId, btnEl) {
         btnEl.innerHTML = '<i class="fas fa-check text-success"></i><span> Synced</span>';
         setTimeout(function() { btnEl.innerHTML = origHtml; }, 2500);
     })
-    .catch(() => {
-        showTrackToast('<span class="text-danger">Network error while fetching MSS status.</span>');
+    .catch((err) => {
+        showMssSyncErrorModal({
+            message: 'Network error while fetching MSS status.',
+            debug_log: ['Client fetch() failed:', String(err && err.message ? err.message : err)]
+        });
         btnEl.disabled = false;
         btnEl.innerHTML = origHtml;
     });
@@ -1139,4 +1145,5 @@ document.addEventListener('click', function(e) {
     copyTextToClipboard(text, showCopied);
 });
 </script>
+<?= view('common/_mss_error_log_modal') ?>
 <?= $this->endSection() ?>

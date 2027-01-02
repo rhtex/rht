@@ -65,9 +65,14 @@ class MssTrackingClient
         ?string $bookingMobile,
         ?string $receiverMobile = null
     ): array {
+        $log = [];
+        $log[] = '[' . date('H:i:s') . '] Starting MSS tracking fetch';
+        $log[] = 'Input LR: ' . $lrNumber . ' | URL: ' . ($trackingUrl ?: '(default)');
+
         $lr = preg_replace('/\s+/', '', trim($lrNumber));
         if ($lr === '') {
-            return ['success' => false, 'message' => 'LR / Waybill number is missing.'];
+            $log[] = 'ERROR: Empty LR / Waybill number.';
+            return ['success' => false, 'message' => 'LR / Waybill number is missing.', 'debug_log' => $log];
         }
 
         $mobiles = [];
@@ -79,10 +84,13 @@ class MssTrackingClient
         if (strlen($rMob) >= 10 && !in_array($rMob, $mobiles, true)) {
             $mobiles[] = $rMob;
         }
+        $log[] = 'Normalized mobiles to try: ' . (!empty($mobiles) ? implode(', ', $mobiles) : '(none)');
         if (empty($mobiles)) {
+            $log[] = 'ERROR: No valid 10-digit Booking or Receiver mobile number available.';
             return [
-                'success' => false,
-                'message' => 'Booking Mobile Number (or Receiver Mobile Number) is required to fetch MSS tracking status.',
+                'success'   => false,
+                'message'   => 'Booking Mobile Number (or Receiver Mobile Number) is required to fetch MSS tracking status.',
+                'debug_log' => $log,
             ];
         }
 
@@ -93,18 +101,21 @@ class MssTrackingClient
         if (!str_ends_with($url, '/')) {
             $url .= '/';
         }
+        $log[] = 'Resolved endpoint: ' . $url;
 
         $lastError = 'No tracking record found on MSS website.';
         foreach ($mobiles as $mobile) {
-            $res = self::postAndParse($url, $lr, $mobile);
+            $log[] = "--- Attempt with LR={$lr}, mobile={$mobile} ---";
+            $res = self::postAndParse($url, $lr, $mobile, $log);
             if (!empty($res['success']) || !empty($res['captcha'])) {
                 $res['mobile_used'] = $mobile;
+                $res['debug_log']   = $log;
                 return $res;
             }
             $lastError = $res['message'] ?? $lastError;
         }
 
-        return ['success' => false, 'message' => $lastError];
+        return ['success' => false, 'message' => $lastError, 'debug_log' => $log];
     }
 
     private static function applySslOptions($ch): void
@@ -128,9 +139,10 @@ class MssTrackingClient
         }
     }
 
-    private static function postAndParse(string $url, string $lr, string $mobile): array
+    private static function postAndParse(string $url, string $lr, string $mobile, array &$log): array
     {
         if (!function_exists('curl_init')) {
+            $log[] = 'ERROR: PHP cURL extension not loaded.';
             return ['success' => false, 'message' => 'PHP cURL extension is not available on this server.'];
         }
 
@@ -152,13 +164,17 @@ class MssTrackingClient
             ]);
             $initHtml = curl_exec($ch);
             $initErr  = curl_error($ch);
+            $initErrno = curl_errno($ch);
             $initCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
+
+            $log[] = "GET {$url} -> HTTP {$initCode}, bytes=" . ($initHtml !== false ? strlen($initHtml) : 0) . ($initErr ? ", cURL#{$initErrno}: {$initErr}" : '');
 
             if ($initHtml === false || $initCode >= 400) {
                 return ['success' => false, 'message' => 'Could not reach MSS tracking website' . ($initErr ? " ($initErr)" : " (HTTP $initCode)") . '.'];
             }
             if (self::hasCaptcha($initHtml)) {
+                $log[] = 'BLOCKED: CAPTCHA detected on initial GET page.';
                 return [
                     'success' => false,
                     'captcha' => true,
@@ -189,15 +205,19 @@ class MssTrackingClient
                     'Content-Type: application/x-www-form-urlencoded',
                 ],
             ]);
-            $html = curl_exec($ch);
-            $err  = curl_error($ch);
-            $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $html  = curl_exec($ch);
+            $err   = curl_error($ch);
+            $errno = curl_errno($ch);
+            $code  = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
+
+            $log[] = "POST {$url} (tracking_number={$lr}, tracking_mobile={$mobile}) -> HTTP {$code}, bytes=" . ($html !== false ? strlen($html) : 0) . ($err ? ", cURL#{$errno}: {$err}" : '');
 
             if ($html === false || $code >= 400) {
                 return ['success' => false, 'message' => 'MSS tracking request failed' . ($err ? " ($err)" : " (HTTP $code)") . '.'];
             }
             if (self::hasCaptcha($html)) {
+                $log[] = 'BLOCKED: CAPTCHA detected in POST response.';
                 return [
                     'success' => false,
                     'captcha' => true,
@@ -205,7 +225,11 @@ class MssTrackingClient
                 ];
             }
 
-            return self::parseResultHtml((string) $html, $lr);
+            $parsed = self::parseResultHtml((string) $html, $lr);
+            $log[]  = !empty($parsed['success'])
+                ? ('PARSED OK: ' . ($parsed['summary'] ?? $parsed['message']))
+                : ('PARSE RESULT: ' . ($parsed['message'] ?? 'Not found'));
+            return $parsed;
         } finally {
             if ($cookieFile && is_file($cookieFile)) {
                 @unlink($cookieFile);

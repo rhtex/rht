@@ -132,8 +132,13 @@ class AllTrackingController extends BaseController
     protected function fetchParcelTrackings(array $filters): array
     {
         $db = db_connect();
+        $hasCarrierCols = $db->fieldExists('carrier_live_status', 'invoices');
+        $selectCols = 'i.id, i.invoice_number, i.invoice_date, i.transport_name, i.waybill_number, i.waybill_date, i.delivery_status, i.delivered_date, i.created_at, c.name as customer_name';
+        if ($hasCarrierCols) {
+            $selectCols .= ', i.carrier_live_status, i.carrier_transit_details, i.carrier_last_synced_at';
+        }
         $rows = $db->table('invoices i')
-            ->select('i.id, i.invoice_number, i.invoice_date, i.transport_name, i.waybill_number, i.waybill_date, i.delivery_status, i.delivered_date, i.created_at, c.name as customer_name')
+            ->select($selectCols)
             ->join('customers c', 'c.id = i.customer_id', 'left')
             ->groupStart()
                 ->where('i.waybill_number IS NOT NULL', null, false)
@@ -148,16 +153,21 @@ class AllTrackingController extends BaseController
 
         $out = [];
         foreach ($rows as $r) {
+            $trDet = !empty($r['carrier_transit_details']) ? (json_decode((string) $r['carrier_transit_details'], true) ?: []) : [];
             $out[] = [
-                'source'            => 'parcel',
-                'source_label'      => 'Parcel Tracking',
-                'id'                => (int) $r['id'],
-                'doc_number'        => $r['invoice_number'],
-                'sub_ref'           => 'Invoice Parcel',
-                'party_name'        => $r['customer_name'] ?: '-',
-                'courier_transport' => $r['transport_name'] ?: '-',
-                'tracking_number'   => $r['waybill_number'] ?: '',
-                'dispatch_date'     => $r['waybill_date'] ?: $r['invoice_date'],
+                'source'                  => 'parcel',
+                'source_label'            => 'Parcel Tracking',
+                'id'                      => (int) $r['id'],
+                'doc_number'              => $r['invoice_number'],
+                'sub_ref'                 => 'Invoice Parcel',
+                'party_name'              => $r['customer_name'] ?: '-',
+                'courier_transport'       => $r['transport_name'] ?: '-',
+                'tracking_number'         => $r['waybill_number'] ?: '',
+                'dispatch_date'           => $r['waybill_date'] ?: $r['invoice_date'],
+                'carrier_live_status'     => $r['carrier_live_status'] ?? '',
+                'carrier_delivery_branch' => $trDet['delivery_branch'] ?? '',
+                'carrier_transit_details' => $trDet ?: null,
+                'carrier_last_synced_at'  => $r['carrier_last_synced_at'] ?? '',
                 'delivered_date'    => $r['delivered_date'] ?? null,
                 'status'            => $r['delivery_status'] ?: 'Pending',
                 'notes'             => '',

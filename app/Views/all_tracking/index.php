@@ -314,7 +314,14 @@
                                             'notes'             => $r['notes'] ?? '',
                                             'view_url'          => $r['view_url'] ?? '',
                                         ]), ENT_QUOTES, 'UTF-8');
+                                        $mIsMss = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
+                                            && \App\Libraries\MssTrackingClient::isMssTransport($r['courier_transport'] ?? '', $mTrackUrl ?? '');
                                     ?>
+                                    <?php if ($mIsMss): ?>
+                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" title="Fetch live status from MSS website">
+                                            <i class="fas fa-cloud-download-alt"></i> MSS
+                                        </button>
+                                    <?php endif; ?>
                                     <?php if ($r['source'] === 'custom'): ?>
                                         <a href="<?= site_url('all_tracking/view-custom/' . $r['id']) ?>" class="btn btn-sm btn-info text-white" title="View Tracking">
                                             <i class="fas fa-eye"></i>
@@ -416,7 +423,15 @@
                                         <div class="text-success small"><i class="fas fa-check me-1"></i><?= esc(date('d M Y', strtotime($r['delivered_date']))) ?></div>
                                     <?php endif; ?>
                                 </td>
-                                <td><span class="badge rounded-pill bg-<?= $stBadge ?> px-2 py-1"><?= esc($r['status']) ?></span></td>
+                                <td class="at-status-cell">
+                                    <span class="badge rounded-pill bg-<?= $stBadge ?> px-2 py-1"><?= esc($r['status']) ?></span>
+                                    <?php if (!empty($r['carrier_live_status']) && strcasecmp((string) $r['carrier_live_status'], (string) $r['status']) !== 0): ?>
+                                        <div class="small mt-1 text-primary fw-semibold"><?= esc($r['carrier_live_status']) ?></div>
+                                    <?php endif; ?>
+                                    <?php if (!empty($r['carrier_delivery_branch'])): ?>
+                                        <div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i><?= esc($r['carrier_delivery_branch']) ?></div>
+                                    <?php endif; ?>
+                                </td>
                                 <td class="text-end text-nowrap">
                                     <?php
                                         $dRaw = $r['raw'] ?? [];
@@ -442,7 +457,14 @@
                                             'notes'             => $r['notes'] ?? '',
                                             'view_url'          => $r['view_url'] ?? '',
                                         ]), ENT_QUOTES, 'UTF-8');
+                                        $dIsMss = ($r['source'] === 'parcel') && !empty($r['tracking_number'])
+                                            && \App\Libraries\MssTrackingClient::isMssTransport($r['courier_transport'] ?? '', $dTrackUrl ?? '');
                                     ?>
+                                    <?php if ($dIsMss): ?>
+                                        <button type="button" class="btn btn-sm btn-dark at-fetch-mss-btn" data-invoice-id="<?= (int) $r['id'] ?>" title="Fetch live status from MSS website">
+                                            <i class="fas fa-cloud-download-alt"></i> MSS
+                                        </button>
+                                    <?php endif; ?>
                                     <?php if ($r['source'] === 'custom'): ?>
                                         <a href="<?= site_url('all_tracking/view-custom/' . $r['id']) ?>" class="btn btn-sm btn-info text-white" title="View Tracking">
                                             <i class="fas fa-eye"></i>
@@ -915,6 +937,78 @@ document.addEventListener('DOMContentLoaded', function() {
             previewModalWb(file);
         });
     }
+
+    // Live MSS status fetch on All Tracking page
+    var atMssCsrf = '<?= csrf_hash() ?>';
+    document.addEventListener('click', function(e) {
+        var btn = e.target.closest('.at-fetch-mss-btn');
+        if (!btn || btn.disabled) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        var invId = btn.getAttribute('data-invoice-id');
+        if (!invId) return;
+        var origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+        var fd = new FormData();
+        fd.append('<?= csrf_token() ?>', atMssCsrf);
+
+        fetch('<?= site_url('invoices/sync-carrier-status') ?>/' + invId, {
+            method: 'POST',
+            body: fd,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(function(r) {
+            return r.text().then(function(txt) {
+                try { return { ok: r.ok, status: r.status, data: JSON.parse(txt) }; }
+                catch (err) { return { ok: false, status: r.status, data: { success: false, message: 'Invalid server response (HTTP ' + r.status + ').', debug_log: ['HTTP Status: ' + r.status, 'Raw response:', txt.slice(0, 1200)] } }; }
+            });
+        })
+        .then(function(resp) {
+            var res = resp.data || {};
+            if (res.csrf_hash) atMssCsrf = res.csrf_hash;
+            if (!resp.ok || !res.success) {
+                if (typeof window.showMssSyncErrorModal === 'function') {
+                    window.showMssSyncErrorModal(res, 'HTTP ' + resp.status + ' error while fetching MSS status.');
+                }
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+                return;
+            }
+            var tr = btn.closest('tr');
+            if (tr) {
+                var cell = tr.querySelector('.at-status-cell');
+                if (cell) {
+                    var sLow = String(res.delivery_status || '').toLowerCase();
+                    var bCol = sLow.indexOf('deliver') !== -1 ? 'success' : (sLow.indexOf('cancel') !== -1 ? 'danger' : 'info text-dark');
+                    var html = '<span class="badge rounded-pill bg-' + bCol + ' px-2 py-1">' + (res.delivery_status || '') + '</span>';
+                    if (res.raw_status && res.raw_status.toLowerCase() !== sLow) {
+                        html += '<div class="small mt-1 text-primary fw-semibold">' + res.raw_status + '</div>';
+                    }
+                    if (res.delivery_branch) {
+                        html += '<div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i>' + res.delivery_branch + '</div>';
+                    }
+                    cell.innerHTML = html;
+                }
+            }
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-check text-success"></i>';
+            setTimeout(function() { btn.innerHTML = origHtml; }, 2500);
+        })
+        .catch(function(err) {
+            if (typeof window.showMssSyncErrorModal === 'function') {
+                window.showMssSyncErrorModal({
+                    message: 'Network error while fetching MSS status.',
+                    debug_log: ['Client fetch() failed:', String(err && err.message ? err.message : err)]
+                });
+            }
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        });
+    });
 });
 </script>
+<?= view('common/_mss_error_log_modal') ?>
 <?= $this->endSection() ?>

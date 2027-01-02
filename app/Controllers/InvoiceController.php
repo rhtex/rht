@@ -1986,9 +1986,17 @@ class InvoiceController extends BaseController
         $res = \App\Libraries\MssTrackingClient::fetch($trackingUrl, $lrNumber, $bookingMobile, $receiverMobile);
         if (empty($res['success'])) {
             return $this->response->setJSON([
-                'success' => false,
-                'captcha' => !empty($res['captcha']),
-                'message' => $res['message'] ?? 'Unable to fetch status from MSS website.',
+                'success'        => false,
+                'captcha'        => !empty($res['captcha']),
+                'message'        => $res['message'] ?? 'Unable to fetch status from MSS website.',
+                'invoice_number' => $invoice['invoice_number'] ?? ('#' . $id),
+                'transport_name' => $transportName,
+                'lr_number'      => $lrNumber,
+                'tracking_url'   => $trackingUrl ?: \App\Libraries\MssTrackingClient::DEFAULT_URL,
+                'booking_mobile' => $bookingMobile,
+                'receiver_mobile'=> $receiverMobile,
+                'debug_log'      => $res['debug_log'] ?? [],
+                'csrf_hash'      => csrf_hash(),
             ]);
         }
 

@@ -119,7 +119,7 @@ ob_start(); ?>
 <div class="card shadow-sm mb-3">
     <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-layer-group text-info me-2"></i>Invoice Rate-wise Summary</h3></div>
     <div class="card-body p-0">
-        <table class="table table-sm mb-0 align-middle">
+        <table class="table table-sm mb-0 align-middle" data-no-enhance>
             <thead class="table-light">
                 <tr>
                     <th>GST Rate</th><th class="text-end">Invoices</th><th class="text-end">Qty Sold</th><th class="text-end">Subtotal</th>
@@ -170,7 +170,7 @@ ob_start(); ?>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive" style="max-height:55vh;">
-                <table class="table table-hover table-sm align-middle mb-0" id="gstTable">
+                <table class="table table-hover table-sm align-middle mb-0" id="gstTable" data-no-enhance>
                     <thead class="table-light" style="position:sticky;top:0;z-index:1;">
                         <tr>
                             <th style="width:32px"><input type="checkbox" class="form-check-input" id="chkAll"></th>
@@ -232,7 +232,7 @@ ob_start(); ?>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive" style="max-height:50vh;">
-            <table class="table table-hover table-sm align-middle mb-0" id="billsTable">
+            <table class="table table-hover table-sm align-middle mb-0" id="billsTable" data-no-enhance>
                 <thead class="table-light" style="position:sticky;top:0;z-index:1;">
                     <tr>
                         <th>Date</th><th>Bill #</th><th>Vendor</th><th>GSTIN</th>
@@ -291,7 +291,7 @@ ob_start(); ?>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive" style="max-height:50vh;">
-            <table class="table table-hover table-sm align-middle mb-0" id="srTable">
+            <table class="table table-hover table-sm align-middle mb-0" id="srTable" data-no-enhance>
                 <thead class="table-light" style="position:sticky;top:0;z-index:1;">
                     <tr>
                         <th>Date</th><th>Return #</th><th>Customer</th><th>GSTIN</th><th>Invoice #</th>
@@ -347,7 +347,7 @@ ob_start(); ?>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive" style="max-height:50vh;">
-            <table class="table table-hover table-sm align-middle mb-0" id="prTable">
+            <table class="table table-hover table-sm align-middle mb-0" id="prTable" data-no-enhance>
                 <thead class="table-light" style="position:sticky;top:0;z-index:1;">
                     <tr>
                         <th>Date</th><th>Reference #</th><th>Vendor</th><th>GSTIN</th><th>Bill #</th>
@@ -402,7 +402,7 @@ ob_start(); ?>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover table-sm align-middle mb-0">
+            <table class="table table-hover table-sm align-middle mb-0" data-no-enhance>
                 <thead class="table-light">
                     <tr>
                         <th style="width: 40px;">#</th>

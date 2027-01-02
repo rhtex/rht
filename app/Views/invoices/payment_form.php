@@ -15,6 +15,14 @@
         </div>
     </div>
 
+    <?php
+    $pendingAmt = isset($pending_amount)
+        ? round(max(0.0, (float) $pending_amount), 2)
+        : round(max(0.0, (float) ($invoice['total_amount'] ?? 0) - (float) ($invoice['paid_amount'] ?? 0)), 2);
+    $pendingAmtStr = number_format($pendingAmt, 2, '.', '');
+    $availAdvances = $available_advances ?? [];
+    $totAvailAdv   = array_sum(array_map(fn($a) => (float) ($a['unapplied_amount'] ?? 0), $availAdvances));
+    ?>
     <div class="row">
         <!-- Invoice Summary -->
         <div class="col-md-5">
@@ -27,10 +35,10 @@
                         <tr><th width="40%">Invoice #:</th><td><?= esc($invoice['invoice_number']) ?></td></tr>
                         <tr><th>Customer:</th><td><?= esc($invoice['customer_name']) ?></td></tr>
                         <tr><th>Total Amount:</th><td>₹<?= number_format($invoice['total_amount'], 2) ?></td></tr>
-                        <tr><th>Amount Paid:</th><td>₹<?= number_format($invoice['paid_amount'], 2) ?></td></tr>
+                        <tr><th>Amount Paid:</th><td class="text-success">₹<?= number_format($invoice['paid_amount'], 2) ?></td></tr>
                         <tr class="table-info">
-                            <th class="fs-5">Balance Due:</th>
-                            <td class="fw-bold fs-5 text-primary">₹<?= number_format($invoice['balance'], 2) ?></td>
+                            <th class="fs-5">Pending Balance:</th>
+                            <td class="fw-bold fs-5 text-primary">₹<?= number_format($pendingAmt, 2) ?></td>
                         </tr>
                     </table>
                 </div>
@@ -39,6 +47,15 @@
 
         <!-- Payment Form -->
         <div class="col-md-7">
+            <?php if ($totAvailAdv > 0.005): ?>
+                <div class="alert alert-info shadow-sm mb-3 py-2 px-3">
+                    <i class="fas fa-wallet me-2"></i>
+                    <strong>Customer Advance Available:</strong>
+                    This customer has <strong>₹<?= number_format($totAvailAdv, 2) ?></strong> in unapplied advance.
+                    You can apply it below or leave it at <strong>₹0.00</strong> to ignore.
+                </div>
+            <?php endif; ?>
+
             <div class="card card-outline card-success">
                 <div class="card-header">
                     <h3 class="card-title">Receipt Details</h3>
@@ -59,18 +76,52 @@
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label class="form-label">Gross Settlement <span class="text-danger">*</span></label>
-                                    <input type="number" name="gross_settlement" id="gross_settlement" class="form-control fw-bold" step="any" min="0.01" value="<?= $invoice['balance'] ?>" required oninput="calculateFromGross()">
-                                    <small class="text-muted">Total amount being settled from the invoice</small>
+                                    <input type="number" name="gross_settlement" id="gross_settlement" class="form-control fw-bold" step="any" min="0.01" max="<?= $pendingAmtStr ?>" value="<?= $pendingAmtStr ?>" required oninput="calculateFromGross()">
+                                    <small class="text-muted">Pending balance to settle (Max: ₹<?= number_format($pendingAmt, 2) ?>)</small>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label class="form-label text-success fw-bold">Actual Cash/Bank Received</label>
-                                    <input type="number" name="amount" id="net_amount" class="form-control fw-bold bg-light" step="any" value="<?= $invoice['balance'] ?>" readonly>
-                                    <small class="text-muted">Net receipt after deductions</small>
+                                    <input type="number" name="amount" id="net_amount" class="form-control fw-bold bg-light" step="any" max="<?= $pendingAmtStr ?>" value="<?= $pendingAmtStr ?>" readonly>
+                                    <small class="text-muted" id="netAmountBreakdown">Net receipt after deductions &amp; advance</small>
                                 </div>
                             </div>
                         </div>
+
+                        <?php if (!empty($availAdvances)): ?>
+                        <div class="border rounded p-2 mb-3 bg-light">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <span class="fw-bold small text-primary text-uppercase">
+                                    <i class="fas fa-wallet me-1"></i> Apply Customer Advance <span class="text-muted fw-normal text-none">(Optional — leave 0 to ignore)</span>
+                                </span>
+                                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" id="ignoreAllAdvBtn">
+                                    Ignore All
+                                </button>
+                            </div>
+                            <?php foreach ($availAdvances as $adv): ?>
+                                <?php $avail = round((float) ($adv['unapplied_amount'] ?? 0), 2); ?>
+                                <div class="row g-2 align-items-center mb-1">
+                                    <div class="col-sm-6 small">
+                                        <strong>Adv #<?= esc($adv['payment_number'] ?: $adv['id']) ?></strong>
+                                        <span class="text-muted">(<?= !empty($adv['payment_date']) ? date('d/m/Y', strtotime($adv['payment_date'])) : '-' ?>)</span>
+                                        <span class="badge bg-info text-dark ms-1">Avail: ₹<?= number_format($avail, 2) ?></span>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <input type="number" step="0.01" min="0" max="<?= number_format($avail, 2, '.', '') ?>"
+                                            name="apply_advances[<?= (int) $adv['id'] ?>]"
+                                            class="form-control form-control-sm text-end inv-apply-adv-input"
+                                            data-avail="<?= number_format($avail, 2, '.', '') ?>"
+                                            value="0.00" oninput="calculateNetByAmount()">
+                                    </div>
+                                    <div class="col-sm-2 text-end d-flex gap-1 justify-content-end">
+                                        <button type="button" class="btn btn-xs btn-outline-primary inv-use-adv-btn">Use</button>
+                                        <button type="button" class="btn btn-xs btn-outline-secondary inv-clear-adv-btn" title="Ignore">&times;</button>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php endif; ?>
 
                         <div class="row">
                             <div class="col-md-4">
@@ -102,8 +153,8 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label class="form-label">Mode <span class="text-danger">*</span></label>
-                                    <select name="payment_mode" class="form-select" required>
+                                    <label class="form-label">Mode <span class="text-danger" id="invModeReqStar">*</span></label>
+                                    <select name="payment_mode" id="invPaymentMode" class="form-select" required>
                                         <option value="Cash">Cash</option>
                                         <option value="Bank Transfer">Bank Transfer</option>
                                         <option value="Cheque">Cheque</option>
@@ -148,7 +199,15 @@
 </div>
 
 <script>
+const INV_MAX_PENDING = <?= json_encode($pendingAmt) ?>;
+
 function calculateFromGross() {
+    const grossEl = document.getElementById('gross_settlement');
+    let grossVal = parseFloat(grossEl.value) || 0;
+    if (grossVal > INV_MAX_PENDING) {
+        grossVal = INV_MAX_PENDING;
+        grossEl.value = grossVal.toFixed(2);
+    }
     calculateFromPct('discount');
     calculateFromPct('mahimai');
     calculateNetByAmount();
@@ -158,7 +217,7 @@ function calculateFromPct(type) {
     const gross = parseFloat(document.getElementById('gross_settlement').value) || 0;
     const pct = parseFloat(document.getElementById('ded_' + type + '_pct').value) || 0;
     const amountField = document.getElementById('ded_' + type);
-    
+
     if (pct > 0) {
         const amount = (gross * pct) / 100;
         amountField.value = amount.toFixed(2);
@@ -171,10 +230,65 @@ function calculateNetByAmount() {
     const discount = parseFloat(document.getElementById('ded_discount').value) || 0;
     const mahimai = parseFloat(document.getElementById('ded_mahimai').value) || 0;
     const postal = parseFloat(document.getElementById('ded_postal').value) || 0;
-    
-    const net = gross - discount - mahimai - postal;
+
+    let appliedAdv = 0;
+    document.querySelectorAll('.inv-apply-adv-input').forEach(function (inp) {
+        const maxA = parseFloat(inp.dataset.avail || 0) || 0;
+        let v = parseFloat(inp.value || 0) || 0;
+        if (v > maxA) { v = maxA; inp.value = v.toFixed(2); }
+        if (v < 0) { v = 0; inp.value = '0.00'; }
+        appliedAdv += v;
+    });
+
+    const net = Math.max(0, gross - discount - mahimai - postal - appliedAdv);
     document.getElementById('net_amount').value = net.toFixed(2);
+
+    const breakdownEl = document.getElementById('netAmountBreakdown');
+    if (breakdownEl) {
+        if (appliedAdv > 0.005) {
+            breakdownEl.innerHTML = 'Cash/Bank: <strong>₹' + net.toFixed(2) + '</strong> + Advance Applied: <strong class="text-primary">₹' + appliedAdv.toFixed(2) + '</strong>';
+        } else {
+            breakdownEl.textContent = 'Net receipt after deductions & advance';
+        }
+    }
+
+    const modeSel = document.getElementById('invPaymentMode');
+    const modeStar = document.getElementById('invModeReqStar');
+    if (modeSel) modeSel.required = net > 0.005;
+    if (modeStar) modeStar.style.display = net > 0.005 ? 'inline' : 'none';
 }
+
+document.addEventListener('click', function (e) {
+    const useBtn = e.target.closest('.inv-use-adv-btn');
+    if (useBtn) {
+        const row = useBtn.closest('.row');
+        const inp = row?.querySelector('.inv-apply-adv-input');
+        if (!inp) return;
+        const netNow = parseFloat(document.getElementById('net_amount').value) || 0;
+        const curVal = parseFloat(inp.value) || 0;
+        const avail = parseFloat(inp.dataset.avail || 0) || 0;
+        const useAmt = Math.min(avail, netNow + curVal);
+        inp.value = Math.max(0, useAmt).toFixed(2);
+        calculateNetByAmount();
+        return;
+    }
+    const clrBtn = e.target.closest('.inv-clear-adv-btn');
+    if (clrBtn) {
+        const row = clrBtn.closest('.row');
+        const inp = row?.querySelector('.inv-apply-adv-input');
+        if (inp) {
+            inp.value = '0.00';
+            calculateNetByAmount();
+        }
+        return;
+    }
+    if (e.target.closest('#ignoreAllAdvBtn')) {
+        document.querySelectorAll('.inv-apply-adv-input').forEach(function (inp) {
+            inp.value = '0.00';
+        });
+        calculateNetByAmount();
+    }
+});
 
 document.addEventListener('DOMContentLoaded', calculateFromGross);
 </script>

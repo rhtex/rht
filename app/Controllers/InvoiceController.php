@@ -1072,6 +1072,26 @@ class InvoiceController extends BaseController
             return redirect()->to('invoices')->with('error', 'Invoice not found.');
         }
 
+        $totalAmt   = round((float) ($data['invoice']['total_amount'] ?? 0), 2);
+        $paidAmt    = round((float) ($data['invoice']['paid_amount'] ?? 0), 2);
+        $pendingAmt = round(max(0.0, $totalAmt - $paidAmt), 2);
+        if (abs($pendingAmt - (float) ($data['invoice']['balance'] ?? 0)) > 0.01) {
+            $this->invoiceModel->update((int) $invoiceId, ['balance' => $pendingAmt]);
+            $data['invoice']['balance'] = $pendingAmt;
+        }
+        $data['pending_amount'] = $pendingAmt;
+
+        // Fetch any unapplied customer advances / excess receipts for this customer
+        $customerId = (int) ($data['invoice']['customer_id'] ?? 0);
+        $data['available_advances'] = $customerId > 0
+            ? $this->paymentModel
+                ->where('customer_id', $customerId)
+                ->where('unapplied_amount >', 0.005)
+                ->orderBy('payment_date', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->findAll()
+            : [];
+
         $data['bank_accounts'] = $this->bankAccountModel->findAll();
         $data['title'] = 'Record Payment - Invoice #' . $data['invoice']['invoice_number'];
 
@@ -1085,70 +1105,131 @@ class InvoiceController extends BaseController
             return redirect()->to('invoices')->with('error', 'Invoice not found.');
         }
 
-        $grossSettlement = (float) $this->request->getPost('gross_settlement');
-        $amount = (float) $this->request->getPost('amount');
-        $discount = (float) $this->request->getPost('discount_amount') ?? 0;
-        $mahimai = (float) $this->request->getPost('mahimai_amount') ?? 0;
-        $postal = (float) $this->request->getPost('postal_charges') ?? 0;
+        $grossSettlement = round((float) $this->request->getPost('gross_settlement'), 2);
+        $amount          = round(max(0.0, (float) $this->request->getPost('amount')), 2);
+        $discount        = round(max(0.0, (float) ($this->request->getPost('discount_amount') ?? 0)), 2);
+        $mahimai         = round(max(0.0, (float) ($this->request->getPost('mahimai_amount') ?? 0)), 2);
+        $postal          = round(max(0.0, (float) ($this->request->getPost('postal_charges') ?? 0)), 2);
+        $rawAdvances     = $this->request->getPost('apply_advances') ?? [];
 
-        if ($grossSettlement > $invoice['balance'] + 0.01) {
-            return redirect()->back()->withInput()->with('error', 'Gross settlement cannot exceed invoice balance.');
+        if ($grossSettlement <= 0) {
+            return redirect()->back()->withInput()->with('error', 'Gross settlement must be greater than 0.');
         }
+
+        $pendingBalance = round(max(0.0, (float) ($invoice['total_amount'] ?? 0) - (float) ($invoice['paid_amount'] ?? 0)), 2);
+        if ($grossSettlement > $pendingBalance + 0.01) {
+            return redirect()->back()->withInput()->with('error', 'Gross settlement cannot exceed invoice balance (₹' . number_format($pendingBalance, 2) . ').');
+        }
+
+        $appliedAdvances = [];
+        $totalAdvApplied = 0.0;
+        if (is_array($rawAdvances)) {
+            foreach ($rawAdvances as $advId => $val) {
+                $amt = round(max(0.0, (float) $val), 2);
+                if ($amt <= 0) {
+                    continue;
+                }
+                $advRow = $this->paymentModel->find((int) $advId);
+                if (!$advRow || (int) ($advRow['customer_id'] ?? 0) !== (int) ($invoice['customer_id'] ?? 0)) {
+                    return redirect()->back()->withInput()->with('error', 'Invalid customer advance selected.');
+                }
+                if ($amt > (float) ($advRow['unapplied_amount'] ?? 0) + 0.01) {
+                    return redirect()->back()->withInput()->with('error', "Applied advance exceeds available balance on #{$advRow['payment_number']}.");
+                }
+                $appliedAdvances[] = ['row' => $advRow, 'amount' => $amt];
+                $totalAdvApplied   = round($totalAdvApplied + $amt, 2);
+            }
+        }
+
+        if ($totalAdvApplied > $grossSettlement + 0.01) {
+            return redirect()->back()->withInput()->with('error', 'Applied advance cannot exceed gross settlement amount.');
+        }
+
+        // Recalculate net cash/bank received safely
+        $amount = round(max(0.0, $grossSettlement - $discount - $mahimai - $postal - $totalAdvApplied), 2);
 
         $db = \Config\Database::connect();
         $db->transStart();
 
-        $paymentNumber = $this->paymentModel->generatePaymentNumber();
+        $paymentDate = (string) ($this->request->getPost('payment_date') ?: date('Y-m-d'));
 
-        $paymentData = [
-            'invoice_id' => $invoiceId,
-            'customer_id' => $invoice['customer_id'],
-            'payment_number' => $paymentNumber,
-            'payment_date' => $this->request->getPost('payment_date'),
-            'payment_mode' => $this->request->getPost('payment_mode'),
-            'amount' => $amount,
-            'discount_amount' => $discount,
-            'mahimai_amount' => $mahimai,
-            'postal_charges' => $postal,
-            'reference_number' => $this->request->getPost('reference_number'),
-            'bank_account_id' => $this->request->getPost('bank_account_id') ?: null,
-            'notes' => $this->request->getPost('notes'),
-            'created_by' => session('user_id'),
-            'updated_by' => session('user_id')
-        ];
-
-        $this->paymentModel->insert($paymentData);
-        $paymentId = $this->paymentModel->getInsertID();
-
-        // --- ACCOUNTING LEDGER ---
-        $paymentDate = $paymentData['payment_date'];
-        $paymentRef = "Payment: " . $paymentNumber . " (Ref: " . $invoice['invoice_number'] . ")";
-
-        // 1. Dr Bank/Cash (Bank/Cash increases)
-        $paymentAccount = ($paymentData['payment_mode'] == 'Cash') ? 'Cash' : 'Bank Account';
-        $this->accountingModel->postEntry($paymentAccount, $paymentDate, $amount, 0, $paymentRef, 'invoice_payment', $paymentId);
-
-        // 2. Dr Customer Discount (Expense increases)
-        if ($discount > 0) {
-            $this->accountingModel->postEntry('Customer Discount', $paymentDate, $discount, 0, "Discount allowed on $paymentNumber", 'invoice_payment', $paymentId);
+        // 1. Apply any selected customer advances (decrement unapplied_amount + audit note)
+        $advNoteParts = [];
+        foreach ($appliedAdvances as $aa) {
+            $adv          = $aa['row'];
+            $amt          = $aa['amount'];
+            $newUnapplied = round(max(0.0, (float) $adv['unapplied_amount'] - $amt), 2);
+            $auditLine    = 'Applied ₹' . number_format($amt, 2) . ' to ' . $invoice['invoice_number'] . ' on ' . $paymentDate;
+            $updatedNotes = trim((string) ($adv['notes'] ?? ''));
+            $updatedNotes = $updatedNotes !== '' ? ($updatedNotes . "\n" . $auditLine) : $auditLine;
+            $this->paymentModel->update((int) $adv['id'], [
+                'unapplied_amount' => $newUnapplied,
+                'notes'            => $updatedNotes,
+                'updated_by'       => session('user_id'),
+            ]);
+            $advNoteParts[] = '#' . ($adv['payment_number'] ?? $adv['id']) . ' (₹' . number_format($amt, 2) . ')';
         }
 
-        // 3. Cr Accounts Receivable (Asset decreases by Gross Settlement)
-        $this->accountingModel->postEntry('Accounts Receivable', $paymentDate, 0, $grossSettlement, "Gross settlement for $paymentNumber", 'invoice_payment', $paymentId);
-
-        // 4. Cr Mahimai Income (If applicable)
-        if ($mahimai > 0) {
-            $this->accountingModel->postEntry('Mahimai Income', $paymentDate, 0, $mahimai, "Mahimai collected in $paymentNumber", 'invoice_payment', $paymentId);
+        // Accounting ledger for applied advances
+        if ($totalAdvApplied > 0.005) {
+            $advRef = 'Advance applied to ' . $invoice['invoice_number'] . ': ' . implode(', ', $advNoteParts);
+            $this->accountingModel->postEntry('Customer Advance', $paymentDate, $totalAdvApplied, 0, $advRef, 'invoice_payment', (int) $invoiceId);
+            $this->accountingModel->postEntry('Accounts Receivable', $paymentDate, 0, $totalAdvApplied, $advRef, 'invoice_payment', (int) $invoiceId);
         }
 
-        // 5. Cr Postal Charges (If applicable)
-        if ($postal > 0) {
-            $this->accountingModel->postEntry('Postal Charges', $paymentDate, 0, $postal, "Postal charges collected in $paymentNumber", 'invoice_payment', $paymentId);
-        }
-        // ------------------------
+        $paymentId = 0;
+        $cashAndDed = round($grossSettlement - $totalAdvApplied, 2);
+        // 2. Create receipt voucher if cash/bank or deductions are present
+        if ($amount > 0.005 || $discount > 0.005 || $mahimai > 0.005 || $postal > 0.005) {
+            $paymentNumber = $this->paymentModel->generatePaymentNumber();
+            $notesText     = trim((string) ($this->request->getPost('notes') ?? ''));
+            if (!empty($advNoteParts)) {
+                $advSummary = 'Advance applied: ' . implode(', ', $advNoteParts);
+                $notesText  = $notesText !== '' ? ($notesText . "\n" . $advSummary) : $advSummary;
+            }
 
-        // Update invoice paid amount
-        $newPaidAmount = $invoice['paid_amount'] + $grossSettlement;
+            $paymentData = [
+                'invoice_id'       => $invoiceId,
+                'customer_id'      => $invoice['customer_id'],
+                'payment_number'   => $paymentNumber,
+                'payment_date'     => $paymentDate,
+                'payment_mode'     => $this->request->getPost('payment_mode') ?: 'Bank Transfer',
+                'amount'           => $amount,
+                'discount_amount'  => $discount,
+                'mahimai_amount'   => $mahimai,
+                'postal_charges'   => $postal,
+                'reference_number' => $this->request->getPost('reference_number'),
+                'bank_account_id'  => $this->request->getPost('bank_account_id') ?: null,
+                'notes'            => $notesText,
+                'created_by'       => session('user_id'),
+                'updated_by'       => session('user_id'),
+            ];
+
+            $this->paymentModel->insert($paymentData);
+            $paymentId = (int) $this->paymentModel->getInsertID();
+
+            // --- ACCOUNTING LEDGER ---
+            $paymentRef = 'Payment: ' . $paymentNumber . ' (Ref: ' . $invoice['invoice_number'] . ')';
+            if ($amount > 0.005) {
+                $paymentAccount = ($paymentData['payment_mode'] == 'Cash') ? 'Cash' : 'Bank Account';
+                $this->accountingModel->postEntry($paymentAccount, $paymentDate, $amount, 0, $paymentRef, 'invoice_payment', $paymentId);
+            }
+            if ($discount > 0.005) {
+                $this->accountingModel->postEntry('Customer Discount', $paymentDate, $discount, 0, "Discount allowed on $paymentNumber", 'invoice_payment', $paymentId);
+            }
+            if ($cashAndDed > 0.005) {
+                $this->accountingModel->postEntry('Accounts Receivable', $paymentDate, 0, $cashAndDed, "Gross settlement for $paymentNumber", 'invoice_payment', $paymentId);
+            }
+            if ($mahimai > 0.005) {
+                $this->accountingModel->postEntry('Mahimai Income', $paymentDate, 0, $mahimai, "Mahimai collected in $paymentNumber", 'invoice_payment', $paymentId);
+            }
+            if ($postal > 0.005) {
+                $this->accountingModel->postEntry('Postal Charges', $paymentDate, 0, $postal, "Postal charges collected in $paymentNumber", 'invoice_payment', $paymentId);
+            }
+        }
+
+        // 3. Update invoice paid amount & balance
+        $newPaidAmount = round((float) ($invoice['paid_amount'] ?? 0) + $grossSettlement, 2);
         $this->invoiceModel->update($invoiceId, ['paid_amount' => $newPaidAmount]);
         $this->invoiceModel->updateBalance($invoiceId);
 
@@ -1159,11 +1240,17 @@ class InvoiceController extends BaseController
         }
 
         if (function_exists('zoho_auto_sync')) {
-            zoho_auto_sync('customer_payments', (int) $paymentId, 'CREATE');
+            if ($paymentId > 0) {
+                zoho_auto_sync('customer_payments', $paymentId, 'CREATE');
+            }
             zoho_auto_sync('invoices', (int) $invoiceId, 'UPDATE');
         }
 
-        return redirect()->to('invoices/view/' . $invoiceId)->with('success', 'Payment recorded successfully.');
+        $msg = $totalAdvApplied > 0.005
+            ? 'Payment recorded successfully (including ₹' . number_format($totalAdvApplied, 2) . ' customer advance applied).'
+            : 'Payment recorded successfully.';
+
+        return redirect()->to('invoices/view/' . $invoiceId)->with('success', $msg);
     }
 
     public function print($id)

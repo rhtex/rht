@@ -173,8 +173,11 @@
 
                         <?php if (!empty($available_advances) || !empty($available_credits)): ?>
                         <div class="border rounded p-2 mb-3 bg-light">
-                            <div class="fw-bold small text-primary text-uppercase mb-2">
-                                <i class="fas fa-wallet me-1"></i> Apply Existing Advance / Unused Credit
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <span class="fw-bold small text-primary text-uppercase">
+                                    <i class="fas fa-wallet me-1"></i> Apply Existing Advance / Unused Credit <span class="text-muted fw-normal text-none">(Optional — leave 0 to ignore)</span>
+                                </span>
+                                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" id="billIgnoreAllAdvBtn">Ignore All</button>
                             </div>
                             <?php foreach ($available_advances ?? [] as $adv): ?>
                                 <?php $avail = (float) ($adv['unapplied_amount'] ?? 0); ?>
@@ -285,6 +288,13 @@
                             const avail = parseFloat(inp.dataset.avail || 0) || 0;
                             const useAmt = Math.min(avail, netNow + curVal);
                             inp.value = Math.max(0, useAmt).toFixed(2);
+                            calculateNetByAmount();
+                        });
+
+                        document.getElementById('billIgnoreAllAdvBtn')?.addEventListener('click', function() {
+                            document.querySelectorAll('.apply-credit-input').forEach(function(inp) {
+                                inp.value = '0.00';
+                            });
                             calculateNetByAmount();
                         });
 

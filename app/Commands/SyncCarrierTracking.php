@@ -10,24 +10,40 @@ class SyncCarrierTracking extends BaseCommand
 {
     protected $group       = 'Tracking';
     protected $name        = 'tracking:sync';
-    protected $description = 'Fetch live status from supported carriers (MSS, AKR Express) for active shipments and log Calendar tasks on errors.';
+    protected $description = 'Fetch live status from supported carriers (MSS, AKR, A1, VRL, India Post) for pending shipments (9 AM–7 PM IST, Mon–Sat) and create Calendar tasks on errors.';
+    protected $usage       = 'tracking:sync [--force]';
+    protected $options     = [
+        '--force' => 'Run immediately regardless of IST day/hour window or hourly flag.',
+    ];
 
     public function run(array $params)
     {
-        $hour = null;
+        $force = array_key_exists('force', $params) || CLI::getOption('force') !== null;
+
         try {
             $nowIst = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata'));
-            $dow    = (int) $nowIst->format('N');
-            $h      = (int) $nowIst->format('G');
-            if ($dow >= 1 && $dow <= 6 && in_array($h, CarrierTrackingSyncService::SCHEDULED_HOURS, true)) {
-                $hour = $h;
-            }
         } catch (\Throwable $e) {
+            $nowIst = new \DateTimeImmutable('now');
         }
 
-        $res = CarrierTrackingSyncService::syncAllActive($hour);
+        $dow  = (int) $nowIst->format('N'); // 1=Mon .. 7=Sun
+        $hour = (int) $nowIst->format('G'); // 0..23 IST
+
+        if (!$force) {
+            if ($dow < 1 || $dow > 6) {
+                CLI::write('Skipped: Sunday (runs Mon–Sat, 9 AM–7 PM IST). Use --force to run anyway.', 'dark_gray');
+                return;
+            }
+            if (!in_array($hour, CarrierTrackingSyncService::SCHEDULED_HOURS, true)) {
+                CLI::write("Skipped: Current IST hour ({$hour}:00) is outside 9 AM–7 PM IST. Use --force to run anyway.", 'dark_gray');
+                return;
+            }
+        }
+
+        $res = CarrierTrackingSyncService::syncAllActive($hour, 50, true);
         CLI::write(sprintf(
-            'Checked: %d | Updated: %d | Failed: %d%s',
+            '[%s IST] Checked: %d | Updated: %d | Failed: %d%s',
+            $nowIst->format('Y-m-d H:i'),
             $res['checked'],
             $res['updated'],
             $res['failed'],
@@ -35,3 +51,4 @@ class SyncCarrierTracking extends BaseCommand
         ), $res['failed'] > 0 ? 'yellow' : 'green');
     }
 }
+

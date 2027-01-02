@@ -57,13 +57,25 @@
         <td><?= date('d/m/Y', strtotime($inv['invoice_date'])) ?></td>
         <td><?= esc($inv['customer_name'] ?? 'N/A') ?></td>
         <td>
-            <?= esc($inv['transport_name']) ?: '<span class="text-muted">Not Selected</span>' ?>
-            <?php $wbTrackUrl = \App\Models\TransportModel::resolveTrackingUrl($inv['transport_name'] ?? '', $inv['waybill_number'] ?? ''); ?>
-            <?php if ($wbTrackUrl): ?>
-                <div class="small mt-1">
-                    <a href="<?= esc($wbTrackUrl) ?>" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" class="text-primary text-decoration-none fw-semibold">
-                        <i class="fas fa-external-link-alt me-1"></i><?= esc($inv['waybill_number']) ?>
-                    </a>
+            <div><?= esc($inv['transport_name']) ?: '<span class="text-muted">Not Selected</span>' ?></div>
+            <?php
+            $wbNum      = trim((string) ($inv['waybill_number'] ?? ''));
+            $wbTrackUrl = $wbNum !== '' ? \App\Models\TransportModel::resolveTrackingUrl($inv['transport_name'] ?? '', $wbNum) : null;
+            ?>
+            <?php if ($wbNum !== ''): ?>
+                <div class="small mt-1 d-inline-flex align-items-center gap-1 flex-wrap">
+                    <?php if ($wbTrackUrl): ?>
+                        <a href="<?= esc($wbTrackUrl) ?>" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" class="text-primary text-decoration-none fw-semibold">
+                            <i class="fas fa-external-link-alt me-1"></i><?= esc($wbNum) ?>
+                        </a>
+                    <?php else: ?>
+                        <span class="fw-semibold text-dark">
+                            <i class="fas fa-barcode me-1 text-muted"></i><?= esc($wbNum) ?>
+                        </span>
+                    <?php endif; ?>
+                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1 copy-tracking-btn" data-copy="<?= esc($wbNum) ?>" onclick="event.stopPropagation();" title="Copy tracking number">
+                        <i class="far fa-copy"></i>
+                    </button>
                 </div>
             <?php endif; ?>
         </td>

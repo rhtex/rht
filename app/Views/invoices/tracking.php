@@ -131,12 +131,22 @@
                                 <td class="fw-semibold"><?= esc($qp['customer_name'] ?? '-') ?></td>
                                 <td><?= esc($qp['transport_name'] ?? '-') ?: '-' ?></td>
                                 <td>
-                                    <?php if ($qpUrl): ?>
-                                        <a href="<?= esc($qpUrl) ?>" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">
-                                            <?= esc($qp['waybill_number']) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i>
-                                        </a>
+                                    <?php $qpWb = trim((string) ($qp['waybill_number'] ?? '')); ?>
+                                    <?php if ($qpWb !== ''): ?>
+                                        <div class="d-inline-flex align-items-center gap-1 flex-wrap">
+                                            <?php if ($qpUrl): ?>
+                                                <a href="<?= esc($qpUrl) ?>" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">
+                                                    <?= esc($qpWb) ?> <i class="fas fa-external-link-alt fa-xs ms-1"></i>
+                                                </a>
+                                            <?php else: ?>
+                                                <span class="fw-semibold text-dark"><?= esc($qpWb) ?></span>
+                                            <?php endif; ?>
+                                            <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1 copy-tracking-btn" data-copy="<?= esc($qpWb) ?>" title="Copy tracking number">
+                                                <i class="far fa-copy"></i>
+                                            </button>
+                                        </div>
                                     <?php else: ?>
-                                        <?= esc($qp['waybill_number'] ?? '') ?: '-' ?>
+                                        -
                                     <?php endif; ?>
                                     <?php if (!empty($qp['waybill_date'])): ?>
                                         <small class="text-muted d-block"><?= date('d/m/Y', strtotime($qp['waybill_date'])) ?></small>
@@ -963,6 +973,8 @@ function openHistoryModal(data) {
 document.addEventListener('click', function(e) {
     const btn = e.target.closest('.copy-tracking-btn');
     if (!btn) return;
+    e.stopPropagation();
+    e.preventDefault();
     const text = btn.getAttribute('data-copy') || '';
     if (!text) return;
 

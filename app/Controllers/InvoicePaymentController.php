@@ -93,40 +93,49 @@ class InvoicePaymentController extends BaseController
 
         $invoice = $this->invoiceModel->find($payment['invoice_id']);
 
-        $grossSettlement = (float) $this->request->getPost('gross_settlement');
-        $amount = (float) $this->request->getPost('amount');
-        $discount = (float) $this->request->getPost('discount_amount') ?? 0;
-        $mahimai = (float) $this->request->getPost('mahimai_amount') ?? 0;
-        $postal = (float) $this->request->getPost('postal_charges') ?? 0;
+        $grossSettlement = round((float) $this->request->getPost('gross_settlement'), 2);
+        $discount        = round(max(0.0, (float) ($this->request->getPost('discount_amount') ?? 0)), 2);
+        $mahimai         = round(max(0.0, (float) ($this->request->getPost('mahimai_amount') ?? 0)), 2);
+        $postal          = round(max(0.0, (float) ($this->request->getPost('postal_charges') ?? 0)), 2);
+        $amount          = round(max(0.0, $grossSettlement - $discount - $mahimai - $postal), 2);
 
-        $oldSettlement = $payment['amount'] + $payment['discount_amount'] + $payment['mahimai_amount'] + $payment['postal_charges'];
-        $currentInvoiceBalance = $invoice['balance'] + $oldSettlement;
+        $oldUnapplied = max(0.0, (float) ($payment['unapplied_amount'] ?? 0));
+        $oldInvoiceApplied = round(max(0.0, (float) $payment['amount'] - $oldUnapplied)
+            + (float) ($payment['discount_amount'] ?? 0)
+            + (float) ($payment['mahimai_amount'] ?? 0)
+            + (float) ($payment['postal_charges'] ?? 0), 2);
 
-        if ($grossSettlement > $currentInvoiceBalance + 0.01) {
-            return redirect()->back()->withInput()->with('error', 'Gross settlement cannot exceed invoice balance.');
-        }
+        $currentInvoiceBalance = $invoice
+            ? round(max(0.0, ((float) ($invoice['total_amount'] ?? 0) - (float) ($invoice['paid_amount'] ?? 0)) + $oldInvoiceApplied), 2)
+            : 0.0;
+
+        $newInvoiceApplied = $invoice ? round(min($grossSettlement, $currentInvoiceBalance), 2) : 0.0;
+        $newUnapplied      = round(max(0.0, $grossSettlement - $newInvoiceApplied), 2);
 
         $db = \Config\Database::connect();
         $db->transStart();
 
         $paymentData = [
-            'payment_date' => $this->request->getPost('payment_date'),
-            'payment_mode' => $this->request->getPost('payment_mode'),
-            'amount' => $amount,
-            'discount_amount' => $discount,
-            'mahimai_amount' => $mahimai,
-            'postal_charges' => $postal,
+            'payment_date'     => $this->request->getPost('payment_date'),
+            'payment_mode'     => $this->request->getPost('payment_mode'),
+            'amount'           => $amount,
+            'unapplied_amount' => $newUnapplied,
+            'discount_amount'  => $discount,
+            'mahimai_amount'   => $mahimai,
+            'postal_charges'   => $postal,
             'reference_number' => $this->request->getPost('reference_number'),
-            'bank_account_id' => $this->request->getPost('bank_account_id') ?: null,
-            'notes' => $this->request->getPost('notes'),
-            'updated_by' => session('user_id'),
+            'bank_account_id'  => $this->request->getPost('bank_account_id') ?: null,
+            'notes'            => $this->request->getPost('notes'),
+            'updated_by'       => session('user_id'),
         ];
 
         $this->paymentModel->update($id, $paymentData);
 
-        $newPaidAmount = ($invoice['paid_amount'] - $oldSettlement) + $grossSettlement;
-        $this->invoiceModel->update($invoice['id'], ['paid_amount' => $newPaidAmount]);
-        $this->invoiceModel->updateBalance($invoice['id']);
+        if ($invoice) {
+            $newPaidAmount = round(max(0.0, min((float) ($invoice['total_amount'] ?? 0), ((float) $invoice['paid_amount'] - $oldInvoiceApplied) + $newInvoiceApplied)), 2);
+            $this->invoiceModel->update($invoice['id'], ['paid_amount' => $newPaidAmount]);
+            $this->invoiceModel->updateBalance($invoice['id']);
+        }
 
         $db->transComplete();
 
@@ -168,7 +177,11 @@ class InvoicePaymentController extends BaseController
         }
 
         $invoice = $payment['invoice_id'] ? $this->invoiceModel->find($payment['invoice_id']) : null;
-        $settlement = $payment['amount'] + $payment['discount_amount'] + $payment['mahimai_amount'] + $payment['postal_charges'];
+        $unapplied = max(0.0, (float) ($payment['unapplied_amount'] ?? 0));
+        $settlement = round(max(0.0, (float) $payment['amount'] - $unapplied)
+            + (float) ($payment['discount_amount'] ?? 0)
+            + (float) ($payment['mahimai_amount'] ?? 0)
+            + (float) ($payment['postal_charges'] ?? 0), 2);
 
         $db = \Config\Database::connect();
         $db->transStart();
@@ -212,9 +225,11 @@ class InvoicePaymentController extends BaseController
         if (!empty($payment['invoice_id'])) {
             $inv = $this->invoiceModel->find((int) $payment['invoice_id']);
             if ($inv) {
+                $unappliedAmt = max(0.0, (float) ($payment['unapplied_amount'] ?? 0));
+                $appliedToInv = max(0.0, (float) $payment['amount'] - $unappliedAmt) + (float) ($payment['discount_amount'] ?? 0);
                 $associations[] = [
                     'label'    => 'Linked Invoice',
-                    'detail'   => '#' . $inv['invoice_number'] . ' — balance will be restored by ₹' . number_format((float) $payment['amount'] + (float) ($payment['discount_amount'] ?? 0), 2),
+                    'detail'   => '#' . $inv['invoice_number'] . ' — balance will be restored by ₹' . number_format($appliedToInv, 2),
                     'blocking' => false,
                 ];
             }

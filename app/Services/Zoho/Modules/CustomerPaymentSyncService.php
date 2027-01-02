@@ -457,14 +457,18 @@ class CustomerPaymentSyncService extends AbstractModuleSyncService
         }
 
         if ($zohoInvoiceId) {
-            $invEntry = [
-                'invoice_id'     => $zohoInvoiceId,
-                'amount_applied' => $amount,
-            ];
-            if ($deductions > 0) {
-                $invEntry['discount_amount'] = $deductions;
+            $unapplied     = max(0.0, (float) ($payment['unapplied_amount'] ?? 0));
+            $amountApplied = round(max(0.0, $amount - $unapplied), 2);
+            if ($amountApplied > 0.005 || $deductions > 0.005) {
+                $invEntry = [
+                    'invoice_id'     => $zohoInvoiceId,
+                    'amount_applied' => $amountApplied,
+                ];
+                if ($deductions > 0) {
+                    $invEntry['discount_amount'] = $deductions;
+                }
+                $payload['invoices'] = [$invEntry];
             }
-            $payload['invoices'] = [$invEntry];
         }
 
         return $payload;
@@ -480,7 +484,8 @@ class CustomerPaymentSyncService extends AbstractModuleSyncService
         $payments = $this->paymentModel->where('invoice_id', $invoiceId)->findAll();
         $totalSettled = 0.0;
         foreach ($payments as $p) {
-            $totalSettled += (float) ($p['amount'] ?? 0)
+            $unapplied = max(0.0, (float) ($p['unapplied_amount'] ?? 0));
+            $totalSettled += max(0.0, (float) ($p['amount'] ?? 0) - $unapplied)
                 + (float) ($p['discount_amount'] ?? 0)
                 + (float) ($p['mahimai_amount'] ?? 0)
                 + (float) ($p['postal_charges'] ?? 0);

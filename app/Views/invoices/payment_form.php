@@ -75,17 +75,29 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label class="form-label">Gross Settlement <span class="text-danger">*</span></label>
-                                    <input type="number" name="gross_settlement" id="gross_settlement" class="form-control fw-bold" step="any" min="0.01" max="<?= $pendingAmtStr ?>" value="<?= $pendingAmtStr ?>" required oninput="calculateFromGross()">
-                                    <small class="text-muted">Pending balance to settle (Max: ₹<?= number_format($pendingAmt, 2) ?>)</small>
+                                    <label class="form-label">Total Amount / Gross Settlement <span class="text-danger">*</span></label>
+                                    <input type="number" name="gross_settlement" id="gross_settlement" class="form-control fw-bold" step="any" min="0.01" value="<?= $pendingAmtStr ?>" required oninput="calculateFromGross()">
+                                    <small class="text-muted">Invoice pending: <strong>₹<?= number_format($pendingAmt, 2) ?></strong>. Any extra amount paid will be saved as <strong>Customer Advance</strong>.</small>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label class="form-label text-success fw-bold">Actual Cash/Bank Received</label>
-                                    <input type="number" name="amount" id="net_amount" class="form-control fw-bold bg-light" step="any" max="<?= $pendingAmtStr ?>" value="<?= $pendingAmtStr ?>" readonly>
+                                    <input type="number" name="amount" id="net_amount" class="form-control fw-bold bg-light" step="any" value="<?= $pendingAmtStr ?>" readonly>
                                     <small class="text-muted" id="netAmountBreakdown">Net receipt after deductions &amp; advance</small>
                                 </div>
+                            </div>
+                        </div>
+
+                        <div id="invExcessAdvanceAlert" class="alert alert-warning py-2 px-3 mb-3 d-none">
+                            <div class="fw-bold mb-1">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Excess Payment Detected — Auto-Split to Customer Advance
+                            </div>
+                            <div class="small">
+                                Excess amount will <strong>not</strong> be over-applied to this invoice:
+                                <span class="ms-1 badge bg-success">Applied to Invoice: ₹<span id="invAppliedAmtLabel">0.00</span></span>
+                                <span class="ms-1 badge bg-primary">Saved as Customer Advance: ₹<span id="invExcessAdvLabel">0.00</span></span>
                             </div>
                         </div>
 
@@ -202,12 +214,6 @@
 const INV_MAX_PENDING = <?= json_encode($pendingAmt) ?>;
 
 function calculateFromGross() {
-    const grossEl = document.getElementById('gross_settlement');
-    let grossVal = parseFloat(grossEl.value) || 0;
-    if (grossVal > INV_MAX_PENDING) {
-        grossVal = INV_MAX_PENDING;
-        grossEl.value = grossVal.toFixed(2);
-    }
     calculateFromPct('discount');
     calculateFromPct('mahimai');
     calculateNetByAmount();
@@ -215,24 +221,51 @@ function calculateFromGross() {
 
 function calculateFromPct(type) {
     const gross = parseFloat(document.getElementById('gross_settlement').value) || 0;
+    const invoicePortion = Math.min(Math.max(0, gross), INV_MAX_PENDING);
     const pct = parseFloat(document.getElementById('ded_' + type + '_pct').value) || 0;
     const amountField = document.getElementById('ded_' + type);
 
     if (pct > 0) {
-        const amount = (gross * pct) / 100;
+        const amount = (invoicePortion * pct) / 100;
         amountField.value = amount.toFixed(2);
     }
     calculateNetByAmount();
 }
 
 function calculateNetByAmount() {
-    const gross = parseFloat(document.getElementById('gross_settlement').value) || 0;
-    const discount = parseFloat(document.getElementById('ded_discount').value) || 0;
-    const mahimai = parseFloat(document.getElementById('ded_mahimai').value) || 0;
-    const postal = parseFloat(document.getElementById('ded_postal').value) || 0;
+    const gross = Math.max(0, parseFloat(document.getElementById('gross_settlement').value) || 0);
+    const invoiceApplied = Math.min(gross, INV_MAX_PENDING);
+    const excessAdvance = Math.max(0, +(gross - INV_MAX_PENDING).toFixed(2));
+    const hasExcess = excessAdvance > 0.005;
+
+    const discount = Math.max(0, parseFloat(document.getElementById('ded_discount').value) || 0);
+    const mahimai = Math.max(0, parseFloat(document.getElementById('ded_mahimai').value) || 0);
+    const postal = Math.max(0, parseFloat(document.getElementById('ded_postal').value) || 0);
+
+    // Show/hide excess advance banner
+    const excessAlert = document.getElementById('invExcessAdvanceAlert');
+    if (excessAlert) {
+        if (hasExcess) {
+            excessAlert.classList.remove('d-none');
+            document.getElementById('invAppliedAmtLabel').textContent = invoiceApplied.toFixed(2);
+            document.getElementById('invExcessAdvLabel').textContent = excessAdvance.toFixed(2);
+        } else {
+            excessAlert.classList.add('d-none');
+        }
+    }
 
     let appliedAdv = 0;
     document.querySelectorAll('.inv-apply-adv-input').forEach(function (inp) {
+        const row = inp.closest('.row');
+        const useBtn = row?.querySelector('.inv-use-adv-btn');
+        if (hasExcess) {
+            inp.value = '0.00';
+            inp.disabled = true;
+            if (useBtn) useBtn.disabled = true;
+            return;
+        }
+        inp.disabled = false;
+        if (useBtn) useBtn.disabled = false;
         const maxA = parseFloat(inp.dataset.avail || 0) || 0;
         let v = parseFloat(inp.value || 0) || 0;
         if (v > maxA) { v = maxA; inp.value = v.toFixed(2); }
@@ -245,7 +278,9 @@ function calculateNetByAmount() {
 
     const breakdownEl = document.getElementById('netAmountBreakdown');
     if (breakdownEl) {
-        if (appliedAdv > 0.005) {
+        if (hasExcess) {
+            breakdownEl.innerHTML = 'Applied to Invoice: <strong class="text-success">₹' + invoiceApplied.toFixed(2) + '</strong> + Customer Advance: <strong class="text-primary">₹' + excessAdvance.toFixed(2) + '</strong>';
+        } else if (appliedAdv > 0.005) {
             breakdownEl.innerHTML = 'Cash/Bank: <strong>₹' + net.toFixed(2) + '</strong> + Advance Applied: <strong class="text-primary">₹' + appliedAdv.toFixed(2) + '</strong>';
         } else {
             breakdownEl.textContent = 'Net receipt after deductions & advance';

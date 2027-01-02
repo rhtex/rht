@@ -1105,25 +1105,31 @@ class InvoiceController extends BaseController
             return redirect()->to('invoices')->with('error', 'Invoice not found.');
         }
 
-        $grossSettlement = round((float) $this->request->getPost('gross_settlement'), 2);
-        $amount          = round(max(0.0, (float) $this->request->getPost('amount')), 2);
+        $grossEntered    = round((float) $this->request->getPost('gross_settlement'), 2);
         $discount        = round(max(0.0, (float) ($this->request->getPost('discount_amount') ?? 0)), 2);
         $mahimai         = round(max(0.0, (float) ($this->request->getPost('mahimai_amount') ?? 0)), 2);
         $postal          = round(max(0.0, (float) ($this->request->getPost('postal_charges') ?? 0)), 2);
         $rawAdvances     = $this->request->getPost('apply_advances') ?? [];
 
-        if ($grossSettlement <= 0) {
-            return redirect()->back()->withInput()->with('error', 'Gross settlement must be greater than 0.');
+        if ($grossEntered <= 0) {
+            return redirect()->back()->withInput()->with('error', 'Payment amount must be greater than 0.');
         }
 
-        $pendingBalance = round(max(0.0, (float) ($invoice['total_amount'] ?? 0) - (float) ($invoice['paid_amount'] ?? 0)), 2);
-        if ($grossSettlement > $pendingBalance + 0.01) {
-            return redirect()->back()->withInput()->with('error', 'Gross settlement cannot exceed invoice balance (₹' . number_format($pendingBalance, 2) . ').');
+        // Strictly cap what is applied to this invoice at its live pending balance;
+        // any extra amount paid by the customer is recorded as unapplied Customer Advance.
+        $pendingBalance    = round(max(0.0, (float) ($invoice['total_amount'] ?? 0) - (float) ($invoice['paid_amount'] ?? 0)), 2);
+        $invoiceSettlement = round(min($grossEntered, $pendingBalance), 2);
+        $excessAdvance     = round(max(0.0, $grossEntered - $pendingBalance), 2);
+
+        $totalDeductions = round($discount + $mahimai + $postal, 2);
+        if ($totalDeductions > $invoiceSettlement + 0.01) {
+            return redirect()->back()->withInput()->with('error', 'Deductions (discount/mahimai/postal) cannot exceed invoice pending balance (₹' . number_format($invoiceSettlement, 2) . ').');
         }
 
         $appliedAdvances = [];
         $totalAdvApplied = 0.0;
-        if (is_array($rawAdvances)) {
+        // Only allow applying existing customer advances when there is no new excess overpayment
+        if ($excessAdvance <= 0.005 && is_array($rawAdvances)) {
             foreach ($rawAdvances as $advId => $val) {
                 $amt = round(max(0.0, (float) $val), 2);
                 if ($amt <= 0) {
@@ -1141,12 +1147,12 @@ class InvoiceController extends BaseController
             }
         }
 
-        if ($totalAdvApplied > $grossSettlement + 0.01) {
-            return redirect()->back()->withInput()->with('error', 'Applied advance cannot exceed gross settlement amount.');
+        if ($totalAdvApplied > $invoiceSettlement + 0.01) {
+            return redirect()->back()->withInput()->with('error', 'Applied advance cannot exceed invoice settlement amount (₹' . number_format($invoiceSettlement, 2) . ').');
         }
 
-        // Recalculate net cash/bank received safely
-        $amount = round(max(0.0, $grossSettlement - $discount - $mahimai - $postal - $totalAdvApplied), 2);
+        // Recalculate net cash/bank received safely (includes any excess customer advance)
+        $amount = round(max(0.0, $grossEntered - $discount - $mahimai - $postal - $totalAdvApplied), 2);
 
         $db = \Config\Database::connect();
         $db->transStart();
@@ -1178,8 +1184,8 @@ class InvoiceController extends BaseController
         }
 
         $paymentId = 0;
-        $cashAndDed = round($grossSettlement - $totalAdvApplied, 2);
-        // 2. Create receipt voucher if cash/bank or deductions are present
+        $cashAndDedForInvoice = round(max(0.0, $invoiceSettlement - $totalAdvApplied), 2);
+        // 2. Create receipt voucher if cash/bank, excess advance, or deductions are present
         if ($amount > 0.005 || $discount > 0.005 || $mahimai > 0.005 || $postal > 0.005) {
             $paymentNumber = $this->paymentModel->generatePaymentNumber();
             $notesText     = trim((string) ($this->request->getPost('notes') ?? ''));
@@ -1187,14 +1193,21 @@ class InvoiceController extends BaseController
                 $advSummary = 'Advance applied: ' . implode(', ', $advNoteParts);
                 $notesText  = $notesText !== '' ? ($notesText . "\n" . $advSummary) : $advSummary;
             }
+            if ($excessAdvance > 0.005) {
+                $excessNote = 'Excess ₹' . number_format($excessAdvance, 2) . ' recorded as Customer Advance (unapplied balance).';
+                $notesText  = $notesText !== '' ? ($notesText . "\n" . $excessNote) : $excessNote;
+            }
 
+            $isPureAdvance = ($invoiceSettlement <= 0.005);
             $paymentData = [
-                'invoice_id'       => $invoiceId,
+                'invoice_id'       => $isPureAdvance ? null : $invoiceId,
                 'customer_id'      => $invoice['customer_id'],
+                'payment_type'     => $isPureAdvance ? 'customer_advance' : 'invoice_payment',
                 'payment_number'   => $paymentNumber,
                 'payment_date'     => $paymentDate,
                 'payment_mode'     => $this->request->getPost('payment_mode') ?: 'Bank Transfer',
                 'amount'           => $amount,
+                'unapplied_amount' => $excessAdvance,
                 'discount_amount'  => $discount,
                 'mahimai_amount'   => $mahimai,
                 'postal_charges'   => $postal,
@@ -1217,8 +1230,11 @@ class InvoiceController extends BaseController
             if ($discount > 0.005) {
                 $this->accountingModel->postEntry('Customer Discount', $paymentDate, $discount, 0, "Discount allowed on $paymentNumber", 'invoice_payment', $paymentId);
             }
-            if ($cashAndDed > 0.005) {
-                $this->accountingModel->postEntry('Accounts Receivable', $paymentDate, 0, $cashAndDed, "Gross settlement for $paymentNumber", 'invoice_payment', $paymentId);
+            if ($cashAndDedForInvoice > 0.005) {
+                $this->accountingModel->postEntry('Accounts Receivable', $paymentDate, 0, $cashAndDedForInvoice, "Invoice settlement for $paymentNumber", 'invoice_payment', $paymentId);
+            }
+            if ($excessAdvance > 0.005) {
+                $this->accountingModel->postEntry('Customer Advance', $paymentDate, 0, $excessAdvance, "Excess customer advance on $paymentNumber", 'invoice_payment', $paymentId);
             }
             if ($mahimai > 0.005) {
                 $this->accountingModel->postEntry('Mahimai Income', $paymentDate, 0, $mahimai, "Mahimai collected in $paymentNumber", 'invoice_payment', $paymentId);
@@ -1228,10 +1244,12 @@ class InvoiceController extends BaseController
             }
         }
 
-        // 3. Update invoice paid amount & balance
-        $newPaidAmount = round((float) ($invoice['paid_amount'] ?? 0) + $grossSettlement, 2);
-        $this->invoiceModel->update($invoiceId, ['paid_amount' => $newPaidAmount]);
-        $this->invoiceModel->updateBalance($invoiceId);
+        // 3. Update invoice paid amount & balance — strictly capped at invoice total_amount
+        if ($invoiceSettlement > 0.005) {
+            $newPaidAmount = round(min((float) ($invoice['total_amount'] ?? 0), (float) ($invoice['paid_amount'] ?? 0) + $invoiceSettlement), 2);
+            $this->invoiceModel->update($invoiceId, ['paid_amount' => $newPaidAmount]);
+            $this->invoiceModel->updateBalance($invoiceId);
+        }
 
         $db->transComplete();
 
@@ -1243,12 +1261,20 @@ class InvoiceController extends BaseController
             if ($paymentId > 0) {
                 zoho_auto_sync('customer_payments', $paymentId, 'CREATE');
             }
-            zoho_auto_sync('invoices', (int) $invoiceId, 'UPDATE');
+            if ($invoiceSettlement > 0.005) {
+                zoho_auto_sync('invoices', (int) $invoiceId, 'UPDATE');
+            }
         }
 
-        $msg = $totalAdvApplied > 0.005
-            ? 'Payment recorded successfully (including ₹' . number_format($totalAdvApplied, 2) . ' customer advance applied).'
-            : 'Payment recorded successfully.';
+        if ($excessAdvance > 0.005) {
+            $msg = 'Payment recorded: ₹' . number_format($invoiceSettlement, 2)
+                . ' applied to invoice and excess ₹' . number_format($excessAdvance, 2)
+                . ' saved as Customer Advance.';
+        } elseif ($totalAdvApplied > 0.005) {
+            $msg = 'Payment recorded successfully (including ₹' . number_format($totalAdvApplied, 2) . ' customer advance applied).';
+        } else {
+            $msg = 'Payment recorded successfully.';
+        }
 
         return redirect()->to('invoices/view/' . $invoiceId)->with('success', $msg);
     }

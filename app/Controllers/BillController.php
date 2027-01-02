@@ -1010,6 +1010,33 @@ class BillController extends BaseController
             return redirect()->to('bills')->with('error', 'Bill not found.');
         }
 
+        // Ensure paid_amount & pending balance are strictly up to date before rendering payment form
+        $db = \Config\Database::connect();
+        $directPay = (float) ($db->table('payments')
+            ->select('COALESCE(SUM(amount + COALESCE(discount_amount,0) + COALESCE(mahimai_amount,0) + COALESCE(postal_charges,0)), 0) as total', false)
+            ->where('bill_id', (int) $billId)
+            ->get()->getRow()->total ?? 0);
+        $allocPay = $db->tableExists('payment_allocations')
+            ? (float) ($db->table('payment_allocations')
+                ->select('COALESCE(SUM(amount), 0) as total', false)
+                ->where('bill_id', (int) $billId)
+                ->get()->getRow()->total ?? 0)
+            : 0.0;
+        $totalAmt      = round((float) ($data['bill']['total_amount'] ?? 0), 2);
+        $storedPaid    = round((float) ($data['bill']['paid_amount'] ?? 0), 2);
+        $effectivePaid = round(max($storedPaid, $directPay + $allocPay), 2);
+        $pendingAmt    = round(max(0.0, $totalAmt - $effectivePaid), 2);
+
+        if (abs($effectivePaid - $storedPaid) > 0.01 || abs($pendingAmt - (float) ($data['bill']['balance'] ?? 0)) > 0.01) {
+            $this->billModel->update((int) $billId, [
+                'paid_amount' => $effectivePaid,
+                'balance'     => $pendingAmt,
+            ]);
+            $data['bill']['paid_amount'] = $effectivePaid;
+            $data['bill']['balance']     = $pendingAmt;
+        }
+        $data['pending_amount'] = $pendingAmt;
+
         $vendorId = (int) ($data['bill']['vendor_id'] ?? 0);
         $data['available_advances'] = $this->paymentModel
             ->where('vendor_id', $vendorId)
@@ -1056,8 +1083,9 @@ class BillController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Gross settlement must be greater than 0.');
         }
 
-        if ($grossSettlement > (float) $bill['balance'] + 0.01) {
-            return redirect()->back()->withInput()->with('error', 'Gross settlement cannot exceed bill balance.');
+        $pendingBalance = round(max(0.0, (float) ($bill['total_amount'] ?? 0) - (float) ($bill['paid_amount'] ?? 0)), 2);
+        if ($grossSettlement > $pendingBalance + 0.01) {
+            return redirect()->back()->withInput()->with('error', 'Gross settlement cannot exceed pending bill balance (₹' . number_format($pendingBalance, 2) . ').');
         }
 
         $appliedAdvances = [];

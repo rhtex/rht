@@ -16,6 +16,12 @@
     </div>
 
     <div class="row">
+        <?php
+        $pendingAmt = isset($pending_amount)
+            ? round(max(0.0, (float) $pending_amount), 2)
+            : round(max(0.0, (float) ($bill['total_amount'] ?? 0) - (float) ($bill['paid_amount'] ?? 0)), 2);
+        $pendingAmtStr = number_format($pendingAmt, 2, '.', '');
+        ?>
         <!-- Bill Summary -->
         <div class="col-md-5">
             <div class="card card-outline card-info">
@@ -49,8 +55,8 @@
                             <td class="text-success">₹<?= number_format($bill['paid_amount'], 2) ?></td>
                         </tr>
                         <tr class="table-warning">
-                            <th>Balance Due:</th>
-                            <td class="fw-bold fs-5">₹<?= number_format($bill['balance'], 2) ?></td>
+                            <th>Pending Balance Due:</th>
+                            <td class="fw-bold fs-5">₹<?= number_format($pendingAmt, 2) ?></td>
                         </tr>
                     </table>
                 </div>
@@ -92,19 +98,20 @@
                                     <input type="date" name="payment_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
                                 </div>
                             </div>
+                        </div>
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label class="form-label">Gross Settlement Amount <span class="text-danger">*</span></label>
-                                    <input type="number" name="gross_settlement" id="gross_settlement" class="form-control fw-bold" step="any" min="0.01" max="<?= $bill['balance'] ?>" value="<?= $bill['balance'] ?>" required oninput="calculateFromGross()">
-                                    <small class="text-muted">Total amount to settle from bill balance</small>
+                                    <input type="number" name="gross_settlement" id="gross_settlement" class="form-control fw-bold" step="any" min="0.01" max="<?= $pendingAmtStr ?>" value="<?= $pendingAmtStr ?>" required oninput="calculateFromGross()">
+                                    <small class="text-muted">Pending bill balance to settle (Max: ₹<?= number_format($pendingAmt, 2) ?>)</small>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label class="form-label text-success fw-bold">Amount to Pay (Cash/Bank)</label>
-                                    <input type="number" name="amount" id="net_amount" class="form-control fw-bold bg-light" step="any" value="<?= $bill['balance'] ?>" readonly>
-                                    <small class="text-muted">Net payment after all deductions</small>
+                                    <input type="number" name="amount" id="net_amount" class="form-control fw-bold bg-light" step="any" max="<?= $pendingAmtStr ?>" value="<?= $pendingAmtStr ?>" readonly>
+                                    <small class="text-muted">Net pending payment after all deductions</small>
                                 </div>
                             </div>
                         </div>
@@ -213,7 +220,15 @@
                         <?php endif; ?>
 
                         <script>
+                        const MAX_PENDING_AMOUNT = <?= json_encode($pendingAmt) ?>;
+
                         function calculateFromGross() {
+                            const grossEl = document.getElementById('gross_settlement');
+                            let grossVal = parseFloat(grossEl.value) || 0;
+                            if (grossVal > MAX_PENDING_AMOUNT) {
+                                grossVal = MAX_PENDING_AMOUNT;
+                                grossEl.value = grossVal.toFixed(2);
+                            }
                             calculateFromPct('discount');
                             calculateFromPct('mahimai');
                             calculateNetByAmount();
@@ -273,7 +288,7 @@
                             calculateNetByAmount();
                         });
 
-                        window.onload = calculateNetByAmount;
+                        document.addEventListener('DOMContentLoaded', calculateNetByAmount);
                         </script>
                         <div class="row">
                             <div class="col-md-12">

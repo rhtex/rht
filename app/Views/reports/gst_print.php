@@ -61,7 +61,13 @@ $reportHeading = $secTitles[$sec] ?? ('GST Report ' . $forPeriod);
         .kpi { flex: 1; border: 1px solid #999; border-radius: 4px; padding: 6px 8px; }
         .kpi .l { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #444; }
         .kpi .v { font-size: 14px; font-weight: 700; }
-        h2 { font-size: 14px; font-weight: 700; margin: 14px 0 5px; border-bottom: 1px solid #bbb; padding-bottom: 2px; }
+        h2 { font-size: 14px; font-weight: 700; margin: 14px 0 5px; border-bottom: 1px solid #bbb; padding-bottom: 2px; page-break-after: avoid; break-after: avoid; }
+        .report-section { margin-bottom: 10px; }
+        .report-section-break {
+            margin-top: 22px;
+            padding-top: 10px;
+            border-top: 2px dashed #cbd5e1;
+        }
         table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
         th, td { border: 1px solid #888; padding: 4px 6px; font-size: 12.5px; font-weight: 400; }
         th { background: #eaeaea; text-align: left; font-size: 12px; font-weight: 700; color: #000; }
@@ -116,7 +122,18 @@ $reportHeading = $secTitles[$sec] ?? ('GST Report ' . $forPeriod);
             .toolbar button { flex: 1 1 auto; }
             table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
         }
-        @media print { .toolbar { display: none; } body { padding: 0; } table { display: table; overflow: visible; } }
+        @media print {
+            .toolbar { display: none; }
+            body { padding: 0; }
+            table { display: table; overflow: visible; }
+            .report-section-break {
+                page-break-before: always;
+                break-before: page;
+                margin-top: 0;
+                padding-top: 0;
+                border-top: 0;
+            }
+        }
     </style>
 </head>
 <body onload="window.print()">
@@ -160,7 +177,19 @@ $reportHeading = $secTitles[$sec] ?? ('GST Report ' . $forPeriod);
     </table>
     <?php endif; ?>
 
+    <?php
+        $anyPrevHadData = false;
+        $invHasData     = !empty($rows);
+        $billHasData    = !empty($billRows);
+        $srHasData      = !empty($salesReturnRows);
+        $prHasData      = !empty($purchaseReturnRows);
+        $bnRows         = $boughtNoteRows ?? [];
+        $bnTotals       = $boughtNoteTotals ?? ['count' => 0, 'qty' => 0.0, 'amount' => 0.0];
+        $bnHasData      = !empty($bnRows);
+    ?>
+
     <?php if ($showAll || $sec === 'invoices'): ?>
+    <div class="report-section">
     <h2>1. <?= esc($secTitles['invoices']) ?> (<?= count($rows) ?>)</h2>
     <table>
         <thead><tr><th>#</th><th>Date</th><th>Invoice #</th><th>Customer / GSTIN</th><th class="r">Qty Sold</th><th class="r">Subtotal</th><th class="r">CGST</th><th class="r">SGST</th><th class="r">IGST</th><th class="r">Total</th></tr></thead>
@@ -178,10 +207,13 @@ $reportHeading = $secTitles[$sec] ?? ('GST Report ' . $forPeriod);
         <?php endif; ?>
         </tbody>
     </table>
-
+    </div>
+    <?php $anyPrevHadData = $anyPrevHadData || $invHasData; ?>
     <?php endif; ?>
 
     <?php if ($showAll || $sec === 'bills'): ?>
+    <?php $billBreak = $showAll && $billHasData && $anyPrevHadData; ?>
+    <div class="report-section<?= $billBreak ? ' report-section-break' : '' ?>">
     <h2>2. <?= esc($secTitles['bills']) ?> (<?= count($billRows) ?>)</h2>
     <table>
         <thead><tr><th>#</th><th>Date</th><th>Bill #</th><th>Vendor / GSTIN</th><th class="r">Qty</th><th class="r">Subtotal</th><th class="r">CGST</th><th class="r">SGST</th><th class="r">IGST</th><th class="r">Total</th></tr></thead>
@@ -199,10 +231,13 @@ $reportHeading = $secTitles[$sec] ?? ('GST Report ' . $forPeriod);
         <?php endif; ?>
         </tbody>
     </table>
-
+    </div>
+    <?php $anyPrevHadData = $anyPrevHadData || $billHasData; ?>
     <?php endif; ?>
 
     <?php if ($showAll || $sec === 'sales_returns'): ?>
+    <?php $srBreak = $showAll && $srHasData && $anyPrevHadData; ?>
+    <div class="report-section<?= $srBreak ? ' report-section-break' : '' ?>">
     <h2>3. <?= esc($secTitles['sales_returns']) ?> (<?= count($salesReturnRows) ?>)</h2>
     <table>
         <thead><tr><th>#</th><th>Date</th><th>Return #</th><th>Customer / GSTIN</th><th>Invoice #</th><th class="r">Qty</th><th class="r">Subtotal</th><th class="r">Tax</th><th class="r">Total</th></tr></thead>
@@ -220,10 +255,13 @@ $reportHeading = $secTitles[$sec] ?? ('GST Report ' . $forPeriod);
         <?php endif; ?>
         </tbody>
     </table>
-
+    </div>
+    <?php $anyPrevHadData = $anyPrevHadData || $srHasData; ?>
     <?php endif; ?>
 
     <?php if ($showAll || $sec === 'purchase_returns'): ?>
+    <?php $prBreak = $showAll && $prHasData && $anyPrevHadData; ?>
+    <div class="report-section<?= $prBreak ? ' report-section-break' : '' ?>">
     <h2>4. <?= esc($secTitles['purchase_returns']) ?> (<?= count($purchaseReturnRows) ?>)</h2>
     <table>
         <thead><tr><th>#</th><th>Date</th><th>Reference #</th><th>Vendor / GSTIN</th><th>Bill #</th><th class="r">Amount</th><th class="r">Used</th><th class="r">Balance</th></tr></thead>
@@ -243,6 +281,35 @@ $reportHeading = $secTitles[$sec] ?? ('GST Report ' . $forPeriod);
         <?php endif; ?>
         </tbody>
     </table>
+    </div>
+    <?php $anyPrevHadData = $anyPrevHadData || $prHasData; ?>
+    <?php endif; ?>
+
+    <?php if ($showAll): ?>
+    <?php $bnBreak = $bnHasData && $anyPrevHadData; ?>
+    <div class="report-section<?= $bnBreak ? ' report-section-break' : '' ?>">
+    <h2>5. Bought Notes (GSTR-3B Exempt / Non-GST Inward Supplies) (<?= count($bnRows) ?>)</h2>
+    <table>
+        <thead><tr><th>#</th><th>Date</th><th>Period</th><th>Supplier Name</th><th class="r">Qty</th><th class="r">Amount (₹)</th><th>Invoice #</th></tr></thead>
+        <tbody>
+        <?php if (empty($bnRows)): ?><tr><td colspan="7" style="text-align:center;">No Bought Note entries in this period.</td></tr><?php endif; ?>
+        <?php foreach ($bnRows as $i => $bn): ?>
+            <tr>
+                <td><?= $i + 1 ?></td>
+                <td><?= !empty($bn['entry_date']) ? date('d/m/Y', strtotime($bn['entry_date'])) : '-' ?></td>
+                <td><?= esc($bn['period'] ?? '-') ?></td>
+                <td><?= esc($bn['supplier_name'] ?? '-') ?></td>
+                <td class="r"><?= rtrim(rtrim(number_format((float) ($bn['qty'] ?? 0), 2, '.', ''), '0'), '.') ?></td>
+                <td class="r"><?= $n($bn['amount'] ?? 0) ?></td>
+                <td><?= esc($bn['invoice_no'] ?? '-') ?></td>
+            </tr>
+        <?php endforeach; ?>
+        <?php if (!empty($bnRows)): ?>
+        <tr class="total-row"><td colspan="4" class="r">Total Bought Notes (GSTR-3B Table 5)</td><td class="r"><?= rtrim(rtrim(number_format((float) ($bnTotals['qty'] ?? 0), 2, '.', ''), '0'), '.') ?></td><td class="r"><?= $n($bnTotals['amount'] ?? 0) ?></td><td></td></tr>
+        <?php endif; ?>
+        </tbody>
+    </table>
+    </div>
     <?php endif; ?>
 </body>
 </html>

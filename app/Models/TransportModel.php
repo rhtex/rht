@@ -117,6 +117,7 @@ class TransportModel extends Model
             'professional courier'    => 'https://www.tpcindia.com',
             'srmt'                    => 'https://tpt.srmt.in',
             'st courier'              => 'https://stcourier.com',
+            'vrl logistics limited'   => 'https://www.vrlgroup.in/Tracking/TrackShipment',
         ];
 
         $rows = $db->table('transports')

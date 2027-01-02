@@ -185,8 +185,8 @@
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h3 class="card-title mb-0">Shipments (Total: <?= $total_count ?>)</h3>
             <?php if (can('invoice.edit')): ?>
-            <button type="button" class="btn btn-sm btn-dark fw-semibold" id="btnSyncAllCarriers" onclick="syncAllCarriersNow(this)" title="Auto-syncs every hour (9 AM–7 PM IST, Mon–Sat). Click to sync all pending MSS / AKR / A1 / India Post shipments now.">
-                <i class="fas fa-sync-alt me-1"></i> Sync All Carriers (MSS / AKR / A1 / India Post)
+            <button type="button" class="btn btn-sm btn-dark fw-semibold" id="btnSyncAllCarriers" onclick="syncAllCarriersNow(this)" title="Auto-syncs every hour (9 AM–7 PM IST, Mon–Sat). Click to sync all pending MSS / AKR / A1 / VRL / India Post shipments now.">
+                <i class="fas fa-sync-alt me-1"></i> Sync All Carriers (MSS / AKR / A1 / VRL / India Post)
             </button>
             <?php endif; ?>
         </div>

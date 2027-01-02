@@ -1976,12 +1976,13 @@ class InvoiceController extends BaseController
         $isMss = \App\Libraries\MssTrackingClient::isMssTransport($transportName, $trackingUrl);
         $isAkr = \App\Libraries\AkrTrackingClient::isAkrTransport($transportName, $trackingUrl);
         $isA1  = \App\Libraries\A1TrackingClient::isA1Transport($transportName, $trackingUrl);
+        $isVrl = \App\Libraries\VrlTrackingClient::isVrlTransport($transportName, $trackingUrl);
         $isIp  = \App\Libraries\IndiaPostTrackingClient::isIndiaPost($transportName, $trackingUrl);
 
-        if (!$isMss && !$isAkr && !$isA1 && !$isIp) {
+        if (!$isMss && !$isAkr && !$isA1 && !$isVrl && !$isIp) {
             return $this->response->setJSON([
                 'success'        => false,
-                'message'        => 'Automatic backend status fetch is currently enabled for MSS, AKR Express, A1 Speed Parcel, and India Post only.',
+                'message'        => 'Automatic backend status fetch is currently enabled for MSS, AKR Express, A1 Speed Parcel, VRL Logistics, and India Post only.',
                 'invoice_number' => $invoice['invoice_number'] ?? ('#' . $id),
                 'transport_name' => $transportName,
                 'lr_number'      => $lrNumber,
@@ -1996,6 +1997,9 @@ class InvoiceController extends BaseController
             $res = \App\Libraries\IndiaPostTrackingClient::fetch($lrNumber, $trackingUrl);
             $effectiveUrl = \App\Models\TransportModel::resolveTrackingUrl($transportName, $lrNumber)
                 ?: str_replace('{tracking_no}', rawurlencode($lrNumber), \App\Libraries\IndiaPostTrackingClient::DEFAULT_URL);
+        } elseif ($isVrl) {
+            $res = \App\Libraries\VrlTrackingClient::fetch($lrNumber);
+            $effectiveUrl = $trackingUrl ?: \App\Libraries\VrlTrackingClient::TRACK_PAGE;
         } elseif ($isAkr) {
             $res = \App\Libraries\AkrTrackingClient::fetch($lrNumber);
             $effectiveUrl = $trackingUrl ?: \App\Libraries\AkrTrackingClient::TRACK_PAGE;

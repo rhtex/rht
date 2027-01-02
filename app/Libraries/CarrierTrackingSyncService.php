@@ -237,14 +237,17 @@ class CarrierTrackingSyncService
             $isMss = MssTrackingClient::isMssTransport($trName, $trUrl);
             $isAkr = AkrTrackingClient::isAkrTransport($trName, $trUrl);
             $isA1  = A1TrackingClient::isA1Transport($trName, $trUrl);
+            $isVrl = VrlTrackingClient::isVrlTransport($trName, $trUrl);
             $isIp  = IndiaPostTrackingClient::isIndiaPost($trName, $trUrl);
-            if (!$isMss && !$isAkr && !$isA1 && !$isIp) {
+            if (!$isMss && !$isAkr && !$isA1 && !$isVrl && !$isIp) {
                 continue;
             }
 
             $checked++;
             if ($isIp) {
                 $res = IndiaPostTrackingClient::fetch($lrNum, $trUrl);
+            } elseif ($isVrl) {
+                $res = VrlTrackingClient::fetch($lrNum);
             } elseif ($isAkr) {
                 $res = AkrTrackingClient::fetch($lrNum);
             } else {

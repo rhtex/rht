@@ -26,6 +26,8 @@ class InvoiceModel extends Model
         'po_date',
         'transport_name',
         'waybill_number',
+        'booking_mobile',
+        'receiver_mobile',
         'packages_count',
         'bales_count',
         'waybill_date',

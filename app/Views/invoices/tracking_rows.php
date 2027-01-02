@@ -6,8 +6,11 @@
         'invoice_date' => $inv['invoice_date'] ?? '',
         'status' => $inv['status'] ?? '',
         'customer_name' => $inv['customer_name'] ?? 'N/A',
+        'customer_phone' => $inv['customer_phone'] ?? '',
         'transport_name' => $inv['transport_name'] ?? '',
         'waybill_number' => $inv['waybill_number'] ?? '',
+        'booking_mobile' => $inv['booking_mobile'] ?? '',
+        'receiver_mobile' => $inv['receiver_mobile'] ?? '',
         'waybill_date' => $inv['waybill_date'] ?? '',
         'waybill_image' => $inv['waybill_image'] ?? '',
         'transport_amount' => $inv['transport_amount'] ?? 0,
@@ -116,6 +119,16 @@
         </td>
         <td>
             <div class="d-flex flex-wrap justify-content-start justify-content-md-end gap-1 w-100">
+                <?php
+                $isMssRow = $wbNum !== '' && \App\Libraries\MssTrackingClient::isMssTransport($inv['transport_name'] ?? '', $wbTrackUrl ?: '');
+                ?>
+                <?php if ($isMssRow): ?>
+                <button type="button" class="btn btn-dark btn-sm d-inline-flex align-items-center gap-2 rounded fw-semibold"
+                        title="Fetch live status directly from MSS website and update here"
+                        onclick="event.stopPropagation(); syncMssStatus(<?= (int) $inv['id'] ?>, this)">
+                    <i class="fas fa-sync-alt"></i><span> Fetch MSS</span>
+                </button>
+                <?php endif; ?>
                 <?php if ($wbNum !== ''): ?>
                 <button type="button" class="btn btn-warning text-dark btn-sm d-inline-flex align-items-center gap-2 rounded fw-semibold"
                         title="Copy LR #, open carrier tracking site &amp; open Delivery Status modal"
@@ -137,6 +150,9 @@
                             'invoice_number' => $inv['invoice_number'],
                             'waybill_number' => $inv['waybill_number'],
                             'waybill_date' => $inv['waybill_date'],
+                            'booking_mobile' => $inv['booking_mobile'] ?? '',
+                            'receiver_mobile' => $inv['receiver_mobile'] ?? '',
+                            'customer_phone' => $inv['customer_phone'] ?? '',
                             'transport_type' => $inv['transport_type'] ?? '',
                             'transport_paid_type' => $inv['transport_paid_type'] ?? '',
                             'transport_name' => $inv['transport_name'] ?? '',

@@ -17,8 +17,10 @@ $trMv       = trim((string) ($invoice['transport_movement_vehicle'] ?? ''));
 $trDoorDel  = ($trType === 'Transport') ? (float) ($invoice['transport_door_delivery_charges'] ?? 0) : 0.0;
 $trLr       = trim((string) ($invoice['transport_lr_image'] ?? ''));
 $trRemarks  = trim((string) ($invoice['transport_remarks'] ?? ''));
-$wbNumber   = trim((string) ($invoice['waybill_number'] ?? ''));
-$wbDate     = trim((string) ($invoice['waybill_date'] ?? ''));
+$wbNumber      = trim((string) ($invoice['waybill_number'] ?? ''));
+$wbDate        = trim((string) ($invoice['waybill_date'] ?? ''));
+$bookingMobile = trim((string) ($invoice['booking_mobile'] ?? '')) ?: trim((string) (get_setting('company_phone', '') ?: get_setting('company_mobile', '')));
+$receiverMobile = trim((string) ($invoice['receiver_mobile'] ?? '')) ?: trim((string) ($invoice['customer_phone'] ?? ''));
 $trGstAmt   = ($trType === 'Transport' && $trGst > 0 && $trCost > 0) ? round($trCost * $trGst / 100, 2) : 0.0;
 $trTotal    = round($trCost + ($trType === 'Transport' ? ($trGstAmt + $trDel) : 0.0) + $trMove + $trDoorDel, 2);
 $hasTransportInfo = ($trType !== '' || $trName !== '' || $trCost > 0 || $trDel > 0 || $trMove > 0 || $trDoorDel > 0 || $trLr !== '' || $trRemarks !== '' || $trMp !== '' || $trMv !== '');
@@ -318,6 +320,14 @@ $canEditInv = function_exists('can') ? can('invoice.edit') : (function_exists('h
                                     <div class="col-12 col-sm-6">
                                         <label class="form-label small fw-semibold mb-1">Waybill Date <span class="text-danger">*</span></label>
                                         <input type="date" name="waybill_date" class="form-control form-control-sm inv-tr-wb-date" value="<?= esc($wbDate) ?>" <?= $trType === 'Transport' ? 'required' : '' ?>>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <label class="form-label small fw-semibold mb-1">Booking Mobile #</label>
+                                        <input type="tel" name="booking_mobile" class="form-control form-control-sm" value="<?= esc($bookingMobile) ?>" placeholder="Sender / Booking mobile">
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <label class="form-label small fw-semibold mb-1">Receiver Mobile #</label>
+                                        <input type="tel" name="receiver_mobile" class="form-control form-control-sm" value="<?= esc($receiverMobile) ?>" placeholder="Customer / Receiver mobile">
                                     </div>
                                     <div class="col-12">
                                         <label class="form-label small fw-semibold mb-1">Waybill Image / Photo</label>

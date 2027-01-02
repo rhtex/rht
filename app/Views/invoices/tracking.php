@@ -367,6 +367,14 @@
                                         <label class="form-label small fw-semibold mb-1">Waybill Date <span class="text-danger">*</span></label>
                                         <input type="date" name="waybill_date" id="modalWaybillDate" class="form-control form-control-sm">
                                     </div>
+                                    <div class="col-12 col-sm-6">
+                                        <label class="form-label small fw-semibold mb-1">Booking Mobile #</label>
+                                        <input type="tel" name="booking_mobile" id="modalBookingMobile" class="form-control form-control-sm" placeholder="Sender / Booking mobile">
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <label class="form-label small fw-semibold mb-1">Receiver Mobile #</label>
+                                        <input type="tel" name="receiver_mobile" id="modalReceiverMobile" class="form-control form-control-sm" placeholder="Customer / Receiver mobile">
+                                    </div>
                                     <div class="col-12">
                                         <label class="form-label small fw-semibold mb-1">Waybill Image / Photo</label>
                                         <div class="input-group input-group-sm">
@@ -840,6 +848,11 @@ function openWaybillModal(data) {
     const modal = new bootstrap.Modal(document.getElementById('updateWaybillModal'));
     document.getElementById('waybillInvoiceNumber').textContent = data.invoice_number;
     document.getElementById('modalWaybillNumber').value = data.waybill_number || '';
+    const defaultBookingMob = <?= json_encode(trim((string) (get_setting('company_phone', '') ?: get_setting('company_mobile', '')))) ?>;
+    const bmEl = document.getElementById('modalBookingMobile');
+    const rmEl = document.getElementById('modalReceiverMobile');
+    if (bmEl) bmEl.value = (data.booking_mobile || '').trim() || defaultBookingMob;
+    if (rmEl) rmEl.value = (data.receiver_mobile || '').trim() || (data.customer_phone || '').trim();
     const waybillDateEl = document.getElementById('modalWaybillDate');
     waybillDateEl.value = data.waybill_date || '';
     if (waybillDateEl._flatpickr) {
@@ -1019,6 +1032,68 @@ function trackAndUpdateDelivery(data) {
         window.open(targetUrl, '_blank', 'noopener,noreferrer');
     }
     openDeliveryModal(data);
+}
+
+let erpMssCsrfHash = '<?= csrf_hash() ?>';
+function syncMssStatus(invoiceId, btnEl) {
+    if (!btnEl || btnEl.disabled) return;
+    const origHtml = btnEl.innerHTML;
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span> Fetching...</span>';
+
+    const fd = new FormData();
+    fd.append('<?= csrf_token() ?>', erpMssCsrfHash);
+
+    fetch('<?= site_url('invoices/sync-carrier-status') ?>/' + invoiceId, {
+        method: 'POST',
+        body: fd,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.csrf_hash) erpMssCsrfHash = res.csrf_hash;
+        if (!res.success) {
+            showTrackToast('<span class="text-warning">' + (res.message || 'Could not fetch MSS status.') + '</span>');
+            btnEl.disabled = false;
+            btnEl.innerHTML = origHtml;
+            return;
+        }
+        showTrackToast('<span class="text-success">' + (res.message || 'Status updated!') + '</span>');
+        // Update row delivery status badge live
+        const tr = btnEl.closest('tr');
+        if (tr) {
+            const statusCell = tr.cells[5];
+            if (statusCell) {
+                const colorMap = {
+                    'Pending': 'secondary',
+                    'Booked': 'info',
+                    'In Transit': 'primary',
+                    'Delivered': 'success',
+                    'Cancelled': 'danger'
+                };
+                const col = colorMap[res.delivery_status] || 'primary';
+                let html = '<span class="badge bg-' + col + '">' + res.delivery_status + '</span>';
+                if (res.raw_status && res.raw_status.toLowerCase() !== res.delivery_status.toLowerCase()) {
+                    html += '<div class="small mt-1 text-primary fw-semibold">' + res.raw_status + '</div>';
+                }
+                if (res.delivery_status === 'Delivered' && res.delivered_date) {
+                    const p = res.delivered_date.split('-');
+                    if (p.length === 3) {
+                        html += '<div class="small mt-1 text-muted">' + p[2] + '/' + p[1] + '/' + p[0] + '</div>';
+                    }
+                }
+                statusCell.innerHTML = html;
+            }
+        }
+        btnEl.disabled = false;
+        btnEl.innerHTML = '<i class="fas fa-check text-success"></i><span> Synced</span>';
+        setTimeout(function() { btnEl.innerHTML = origHtml; }, 2500);
+    })
+    .catch(() => {
+        showTrackToast('<span class="text-danger">Network error while fetching MSS status.</span>');
+        btnEl.disabled = false;
+        btnEl.innerHTML = origHtml;
+    });
 }
 
 document.addEventListener('click', function(e) {

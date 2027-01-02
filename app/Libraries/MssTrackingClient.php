@@ -1,0 +1,330 @@
+<?php
+
+namespace App\Libraries;
+
+/**
+ * Fetches live consignment status from Mettur Transports (MSS) public tracking portal
+ * (https://www.metturtransports.com/tracking/) using LR/GC number and booking/receiver mobile.
+ *
+ * Strictly respects anti-bot/CAPTCHA gates: if the portal returns a CAPTCHA challenge,
+ * stops immediately and reports it to the user rather than attempting any bypass.
+ */
+class MssTrackingClient
+{
+    public const DEFAULT_URL = 'https://www.metturtransports.com/tracking/';
+
+    /**
+     * Normalize mobile number to digits (last 10 digits for Indian numbers).
+     */
+    public static function normalizeMobile(?string $mobile): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $mobile);
+        if (strlen($digits) > 10 && str_starts_with($digits, '91')) {
+            $digits = substr($digits, -10);
+        }
+        return $digits;
+    }
+
+    /**
+     * Check whether a transport name / URL corresponds to MSS (Mettur Transports).
+     */
+    public static function isMssTransport(?string $transportName, ?string $trackingUrl = null): bool
+    {
+        $name = strtolower(trim((string) $transportName));
+        $url  = strtolower(trim((string) $trackingUrl));
+        return str_contains($url, 'metturtransports.com')
+            || str_contains($url, 'metturtp.com')
+            || $name === 'mss'
+            || str_contains($name, 'mss ')
+            || str_contains($name, ' mss')
+            || str_contains($name, 'mettur');
+    }
+
+    /**
+     * Fetch tracking details from MSS website.
+     * Tries $bookingMobile first, and optionally falls back to $receiverMobile if different.
+     *
+     * @return array{
+     *   success:bool,
+     *   captcha?:bool,
+     *   message:string,
+     *   raw_status?:string,
+     *   delivery_status?:string,
+     *   delivered_date?:?string,
+     *   from?:string,
+     *   to?:string,
+     *   delivery_branch?:string,
+     *   details?:array<string,string>,
+     *   mobile_used?:string,
+     *   summary?:string
+     * }
+     */
+    public static function fetch(
+        ?string $trackingUrl,
+        string $lrNumber,
+        ?string $bookingMobile,
+        ?string $receiverMobile = null
+    ): array {
+        $lr = preg_replace('/\s+/', '', trim($lrNumber));
+        if ($lr === '') {
+            return ['success' => false, 'message' => 'LR / Waybill number is missing.'];
+        }
+
+        $mobiles = [];
+        $bMob = self::normalizeMobile($bookingMobile);
+        $rMob = self::normalizeMobile($receiverMobile);
+        if (strlen($bMob) >= 10) {
+            $mobiles[] = $bMob;
+        }
+        if (strlen($rMob) >= 10 && !in_array($rMob, $mobiles, true)) {
+            $mobiles[] = $rMob;
+        }
+        if (empty($mobiles)) {
+            return [
+                'success' => false,
+                'message' => 'Booking Mobile Number (or Receiver Mobile Number) is required to fetch MSS tracking status.',
+            ];
+        }
+
+        $url = trim((string) $trackingUrl);
+        if ($url === '' || !str_contains(strtolower($url), 'metturtransports.com')) {
+            $url = self::DEFAULT_URL;
+        }
+        if (!str_ends_with($url, '/')) {
+            $url .= '/';
+        }
+
+        $lastError = 'No tracking record found on MSS website.';
+        foreach ($mobiles as $mobile) {
+            $res = self::postAndParse($url, $lr, $mobile);
+            if (!empty($res['success']) || !empty($res['captcha'])) {
+                $res['mobile_used'] = $mobile;
+                return $res;
+            }
+            $lastError = $res['message'] ?? $lastError;
+        }
+
+        return ['success' => false, 'message' => $lastError];
+    }
+
+    private static function postAndParse(string $url, string $lr, string $mobile): array
+    {
+        if (!function_exists('curl_init')) {
+            return ['success' => false, 'message' => 'PHP cURL extension is not available on this server.'];
+        }
+
+        $cookieFile = tempnam(sys_get_temp_dir(), 'mss_trk_');
+        try {
+            // 1. Initial GET to establish PHP session cookie
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS      => 5,
+                CURLOPT_TIMEOUT        => 15,
+                CURLOPT_CONNECTTIMEOUT => 8,
+                CURLOPT_COOKIEJAR      => $cookieFile,
+                CURLOPT_COOKIEFILE     => $cookieFile,
+                CURLOPT_USERAGENT      => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36',
+                CURLOPT_HTTPHEADER     => ['Accept: text/html,application/xhtml+xml'],
+            ]);
+            $initHtml = curl_exec($ch);
+            $initErr  = curl_error($ch);
+            $initCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($initHtml === false || $initCode >= 400) {
+                return ['success' => false, 'message' => 'Could not reach MSS tracking website' . ($initErr ? " ($initErr)" : " (HTTP $initCode)") . '.'];
+            }
+            if (self::hasCaptcha($initHtml)) {
+                return [
+                    'success' => false,
+                    'captcha' => true,
+                    'message' => 'MSS website requested CAPTCHA verification. Please check manually using Track & Update.',
+                ];
+            }
+
+            // 2. POST tracking_number + tracking_mobile
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS      => 5,
+                CURLOPT_TIMEOUT        => 15,
+                CURLOPT_CONNECTTIMEOUT => 8,
+                CURLOPT_POST           => true,
+                CURLOPT_POSTFIELDS     => http_build_query([
+                    'tracking_number' => $lr,
+                    'tracking_mobile' => $mobile,
+                ]),
+                CURLOPT_COOKIEJAR      => $cookieFile,
+                CURLOPT_COOKIEFILE     => $cookieFile,
+                CURLOPT_REFERER        => $url,
+                CURLOPT_USERAGENT      => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36',
+                CURLOPT_HTTPHEADER     => [
+                    'Accept: text/html,application/xhtml+xml',
+                    'Content-Type: application/x-www-form-urlencoded',
+                ],
+            ]);
+            $html = curl_exec($ch);
+            $err  = curl_error($ch);
+            $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($html === false || $code >= 400) {
+                return ['success' => false, 'message' => 'MSS tracking request failed' . ($err ? " ($err)" : " (HTTP $code)") . '.'];
+            }
+            if (self::hasCaptcha($html)) {
+                return [
+                    'success' => false,
+                    'captcha' => true,
+                    'message' => 'MSS website requested CAPTCHA verification. Please check manually using Track & Update.',
+                ];
+            }
+
+            return self::parseResultHtml((string) $html, $lr);
+        } finally {
+            if ($cookieFile && is_file($cookieFile)) {
+                @unlink($cookieFile);
+            }
+        }
+    }
+
+    private static function hasCaptcha(string $html): bool
+    {
+        // Note: the page's footer JS always mentions "captcha-image" in a listener;
+        // an actual active CAPTCHA gate renders an <img id="captcha-image" or <input id="tracking-captcha"
+        return (bool) preg_match('/<img[^>]+id=["\']captcha-image["\']/i', $html)
+            || (bool) preg_match('/<input[^>]+name=["\']tracking_captcha["\']/i', $html)
+            || str_contains(strtolower($html), 'cf-turnstile')
+            || str_contains(strtolower($html), 'g-recaptcha');
+    }
+
+    private static function parseResultHtml(string $html, string $lr): array
+    {
+        $prev = libxml_use_internal_errors(true);
+        $dom  = new \DOMDocument();
+        $dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+
+        $xpath = new \DOMXPath($dom);
+
+        // Look for <article class="result-card">
+        $cards = $xpath->query("//article[contains(concat(' ', normalize-space(@class), ' '), ' result-card ')]");
+        if (!$cards || $cards->length === 0) {
+            // Check if the page displayed a specific error/alert message
+            $errNodes = $xpath->query("//*[contains(@class, 'error') or contains(@class, 'alert') or @role='alert']");
+            $errText  = '';
+            if ($errNodes && $errNodes->length > 0) {
+                $errText = trim(preg_replace('/\s+/', ' ', (string) $errNodes->item(0)->textContent));
+            }
+            return [
+                'success' => false,
+                'message' => $errText !== '' ? ('MSS: ' . $errText) : "No tracking result found on MSS for LR #{$lr} with the provided mobile number.",
+            ];
+        }
+
+        $card = $cards->item(0);
+
+        // Raw status badge inside .result-heading .badge
+        $badgeNodes = $xpath->query(".//*[contains(concat(' ', normalize-space(@class), ' '), ' badge ')]", $card);
+        $rawStatus  = ($badgeNodes && $badgeNodes->length > 0)
+            ? trim(preg_replace('/\s+/', ' ', (string) $badgeNodes->item(0)->textContent))
+            : '';
+
+        // Active step fallback if badge was empty
+        if ($rawStatus === '') {
+            $stepNodes = $xpath->query(".//ol[contains(@class,'progress')]//li[@aria-current='step']//b", $card);
+            if ($stepNodes && $stepNodes->length > 0) {
+                $rawStatus = trim((string) $stepNodes->item(0)->textContent);
+            }
+        }
+
+        // Route FROM / TO
+        $routeStrong = $xpath->query(".//*[contains(@class,'route')]//strong", $card);
+        $fromCity    = ($routeStrong && $routeStrong->length >= 1) ? trim((string) $routeStrong->item(0)->textContent) : '';
+        $toCity      = ($routeStrong && $routeStrong->length >= 2) ? trim((string) $routeStrong->item(1)->textContent) : '';
+
+        // Details <dl class="details"><div><dt>..</dt><dd>..</dd></div></dl>
+        $details = [];
+        $dtNodes = $xpath->query(".//dl[contains(@class,'details')]//dt", $card);
+        if ($dtNodes) {
+            foreach ($dtNodes as $dt) {
+                $label = trim(preg_replace('/\s+/', ' ', (string) $dt->textContent));
+                $dd    = $xpath->query("following-sibling::dd[1]", $dt);
+                $val   = ($dd && $dd->length > 0) ? trim(preg_replace('/\s+/', ' ', (string) $dd->item(0)->textContent)) : '';
+                if ($label !== '' && $val !== '') {
+                    $details[$label] = $val;
+                }
+            }
+        }
+
+        // Delivery branch name
+        $branchNodes    = $xpath->query(".//*[contains(@class,'branch-name')]", $card);
+        $deliveryBranch = ($branchNodes && $branchNodes->length > 0)
+            ? trim(preg_replace('/\s+/', ' ', (string) $branchNodes->item(0)->textContent))
+            : '';
+
+        $deliveryStatus = self::mapStatus($rawStatus);
+        $deliveredDate  = null;
+        if ($deliveryStatus === 'Delivered') {
+            foreach ($details as $k => $v) {
+                if (str_contains(strtolower($k), 'deliver') && preg_match('/(\d{2})-(\d{2})-(\d{4})/', $v, $m)) {
+                    $deliveredDate = $m[3] . '-' . $m[2] . '-' . $m[1];
+                    break;
+                }
+            }
+            if ($deliveredDate === null) {
+                $deliveredDate = date('Y-m-d');
+            }
+        }
+
+        $parts = ["MSS Live Status: {$rawStatus}"];
+        if ($fromCity !== '' && $toCity !== '') {
+            $parts[] = "Route: {$fromCity} -> {$toCity}";
+        }
+        if ($deliveryBranch !== '') {
+            $parts[] = "Branch: {$deliveryBranch}";
+        }
+        foreach (['Booked', 'Branch arrival', 'Delivered', 'Payment'] as $dk) {
+            if (!empty($details[$dk])) {
+                $parts[] = "{$dk}: {$details[$dk]}";
+            }
+        }
+
+        return [
+            'success'         => true,
+            'message'         => "MSS Status: {$rawStatus}" . ($deliveryBranch !== '' ? " ({$deliveryBranch})" : ''),
+            'raw_status'      => $rawStatus,
+            'delivery_status' => $deliveryStatus,
+            'delivered_date'  => $deliveredDate,
+            'from'            => $fromCity,
+            'to'              => $toCity,
+            'delivery_branch' => $deliveryBranch,
+            'details'         => $details,
+            'summary'         => implode(' | ', $parts),
+        ];
+    }
+
+    private static function mapStatus(string $rawStatus): string
+    {
+        $s = strtolower(trim($rawStatus));
+        if ($s === '') {
+            return 'In Transit';
+        }
+        if (str_contains($s, 'cancel')) {
+            return 'Cancelled';
+        }
+        if (str_contains($s, 'deliver') && !str_contains($s, 'out for') && !str_contains($s, 'branch delivery') && !str_contains($s, 'not deliver')) {
+            return 'Delivered';
+        }
+        if (str_contains($s, 'transit') || str_contains($s, 'destination') || str_contains($s, 'arrived') || str_contains($s, 'arrival') || str_contains($s, 'out for') || str_contains($s, 'dispatch')) {
+            return 'In Transit';
+        }
+        if (str_contains($s, 'book')) {
+            return 'Booked';
+        }
+        return 'In Transit';
+    }
+}

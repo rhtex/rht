@@ -79,6 +79,12 @@ class InvoiceController extends BaseController
         if (!$db->fieldExists('transport_movement_vehicle', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_movement_vehicle` VARCHAR(100) NULL DEFAULT NULL");
         }
+        if (!$db->fieldExists('booking_mobile', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `booking_mobile` VARCHAR(20) NULL DEFAULT NULL");
+        }
+        if (!$db->fieldExists('receiver_mobile', 'invoices')) {
+            $db->query("ALTER TABLE `invoices` ADD COLUMN `receiver_mobile` VARCHAR(20) NULL DEFAULT NULL");
+        }
         if (!$db->fieldExists('transport_door_delivery_charges', 'invoices')) {
             $db->query("ALTER TABLE `invoices` ADD COLUMN `transport_door_delivery_charges` DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         }
@@ -131,10 +137,14 @@ class InvoiceController extends BaseController
             'transport_movement_vehicle'      => $mvVal !== '' ? $mvVal : null,
             'transport_door_delivery_charges' => 0.00,
             'transport_lr_image'              => null,
+            'booking_mobile'                  => null,
+            'receiver_mobile'                 => null,
         ];
 
         if ($tType === 'Transport') {
             $data['transport_name']                  = trim((string) ($this->request->getPost('transport_name') ?? '')) ?: null;
+            $data['booking_mobile']                  = trim((string) ($this->request->getPost('booking_mobile') ?? '')) ?: null;
+            $data['receiver_mobile']                 = trim((string) ($this->request->getPost('receiver_mobile') ?? '')) ?: null;
             $data['transport_cost']                  = round(max(0.0, (float) ($this->request->getPost('transport_cost') ?? 0)), 2);
             $data['transport_gst']                   = round(max(0.0, (float) ($this->request->getPost('transport_gst') ?? 0)), 2);
             $data['transport_delivery_charges']      = round(max(0.0, (float) ($this->request->getPost('transport_delivery_charges') ?? 0)), 2);
@@ -1484,7 +1494,7 @@ class InvoiceController extends BaseController
         }
         $search = $this->request->getGet('search');
 
-        $this->invoiceModel->select('invoices.*, customers.name as customer_name')
+        $this->invoiceModel->select('invoices.*, customers.name as customer_name, customers.phone as customer_phone')
             ->join('customers', 'customers.id = invoices.customer_id', 'left');
 
         // Base Tracking Condition: Exclude "HAND in Person"
@@ -1778,6 +1788,8 @@ class InvoiceController extends BaseController
         $updateData = [
             'waybill_number'                  => ($tType === 'Transport') ? $this->request->getPost('waybill_number') : null,
             'waybill_date'                    => ($tType === 'Transport') ? $this->request->getPost('waybill_date') : null,
+            'booking_mobile'                  => ($tType === 'Transport') ? $transportData['booking_mobile'] : null,
+            'receiver_mobile'                 => ($tType === 'Transport') ? $transportData['receiver_mobile'] : null,
             'transport_type'                  => $transportData['transport_type'],
             'transport_paid_type'             => $transportData['transport_paid_type'],
             'transport_cost'                  => $transportData['transport_cost'],
@@ -1911,6 +1923,99 @@ class InvoiceController extends BaseController
     }
 
     /**
+     * Fetch live consignment status from MSS (Mettur Transports) website and update invoice delivery_status.
+     */
+    public function syncCarrierStatus($id)
+    {
+        $this->ensureBookedDeliveryStatusEnum();
+        $this->ensureTransportColumns();
+
+        $invoice = $this->invoiceModel->find($id);
+        if (!$invoice) {
+            return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => 'Invoice not found.']);
+        }
+
+        $lrNumber      = trim((string) ($invoice['waybill_number'] ?? ''));
+        $transportName = trim((string) ($invoice['transport_name'] ?? ''));
+        if ($lrNumber === '') {
+            return $this->response->setJSON(['success' => false, 'message' => 'No LR / Waybill number found on this invoice.']);
+        }
+
+        $trackingUrl = '';
+        if ($transportName !== '') {
+            $db  = \Config\Database::connect();
+            $trRow = $db->table('transports')
+                ->select('tracking_url')
+                ->where('LOWER(TRIM(transport_name))', strtolower($transportName))
+                ->get()
+                ->getRowArray();
+            $trackingUrl = trim((string) ($trRow['tracking_url'] ?? ''));
+        }
+
+        if (!\App\Libraries\MssTrackingClient::isMssTransport($transportName, $trackingUrl)) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Automatic backend status fetch is currently enabled for MSS (Mettur Transports) only.',
+            ]);
+        }
+
+        $bookingMobile  = trim((string) ($invoice['booking_mobile'] ?? ''));
+        $receiverMobile = trim((string) ($invoice['receiver_mobile'] ?? ''));
+
+        if ($bookingMobile === '') {
+            $bookingMobile = trim((string) (get_setting('company_phone', '') ?: get_setting('company_mobile', '')));
+        }
+        if ($receiverMobile === '' && !empty($invoice['customer_id'])) {
+            $cust = \Config\Database::connect()->table('customers')
+                ->select('phone')
+                ->where('id', (int) $invoice['customer_id'])
+                ->get()
+                ->getRowArray();
+            $receiverMobile = trim((string) ($cust['phone'] ?? ''));
+        }
+
+        $res = \App\Libraries\MssTrackingClient::fetch($trackingUrl, $lrNumber, $bookingMobile, $receiverMobile);
+        if (empty($res['success'])) {
+            return $this->response->setJSON([
+                'success' => false,
+                'captcha' => !empty($res['captcha']),
+                'message' => $res['message'] ?? 'Unable to fetch status from MSS website.',
+            ]);
+        }
+
+        $newStatus     = (string) ($res['delivery_status'] ?? 'In Transit');
+        $deliveredDate = $res['delivered_date'] ?? null;
+
+        $updateData = [
+            'delivery_status' => $newStatus,
+            'delivered_date'  => ($newStatus === 'Delivered') ? ($deliveredDate ?: date('Y-m-d')) : ($invoice['delivered_date'] ?? null),
+        ];
+        if (in_array($newStatus, ['Booked', 'In Transit', 'Delivered'], true) && ($invoice['status'] ?? '') === 'Draft') {
+            $updateData['status'] = 'Open';
+        }
+
+        $this->invoiceModel->update((int) $id, $updateData);
+
+        $this->historyModel->insert([
+            'invoice_id'  => (int) $id,
+            'status'      => $newStatus,
+            'description' => (string) ($res['summary'] ?? ('MSS Live Status: ' . ($res['raw_status'] ?? $newStatus))),
+            'created_by'  => session('user_id'),
+        ]);
+
+        return $this->response->setJSON([
+            'success'         => true,
+            'delivery_status' => $newStatus,
+            'raw_status'      => $res['raw_status'] ?? $newStatus,
+            'delivered_date'  => $updateData['delivered_date'],
+            'delivery_branch' => $res['delivery_branch'] ?? '',
+            'summary'         => $res['summary'] ?? '',
+            'message'         => ($res['message'] ?? 'Status updated') . " → Updated to {$newStatus}",
+            'csrf_hash'       => csrf_hash(),
+        ]);
+    }
+
+    /**
      * Ensure invoices.delivery_status ENUM includes 'Booked' and repair any rows
      * truncated to '' before the migration ran (e.g. on cPanel deployments).
      */
@@ -1977,7 +2082,7 @@ class InvoiceController extends BaseController
         }
         $search = $this->request->getGet('search');
 
-        $this->invoiceModel->select('invoices.*, customers.name as customer_name')
+        $this->invoiceModel->select('invoices.*, customers.name as customer_name, customers.phone as customer_phone')
             ->join('customers', 'customers.id = invoices.customer_id', 'left');
 
         // Dynamic Filters

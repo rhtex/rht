@@ -263,9 +263,17 @@
                     ?>
                     <div class="card mb-2 border shadow-sm erp-mobile-card">
                         <div class="card-body p-3">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
                                 <span class="badge bg-light text-dark border"><?= esc($r['source_label']) ?></span>
-                                <span class="badge bg-<?= $stBadge ?>"><?= esc($r['status']) ?></span>
+                                <div class="text-end">
+                                    <span class="badge bg-<?= $stBadge ?>"><?= esc($r['status']) ?></span>
+                                    <?php if (!empty($r['carrier_live_status']) && strcasecmp((string) $r['carrier_live_status'], (string) $r['status']) !== 0): ?>
+                                        <div class="small mt-1 text-primary fw-semibold"><?= esc($r['carrier_live_status']) ?></div>
+                                    <?php endif; ?>
+                                    <?php if (!empty($r['carrier_delivery_branch'])): ?>
+                                        <div class="small text-muted" style="font-size:0.74rem;"><i class="fas fa-map-marker-alt me-1"></i><?= esc($r['carrier_delivery_branch']) ?></div>
+                                    <?php endif; ?>
+                                </div>
                             </div>
                             <div class="fw-bold mb-1"><?= esc($r['doc_number']) ?></div>
                             <div class="small text-muted mb-2">

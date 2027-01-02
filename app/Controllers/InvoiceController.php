@@ -2051,8 +2051,9 @@ class InvoiceController extends BaseController
             $updateData   = [
                 'doc_status'        => $newDocStatus,
                 'doc_received_date' => ($newDocStatus === 'Delivered') ? ($deliveredDate ?: date('Y-m-d')) : ($invoice['doc_received_date'] ?? null),
+                'updated_at'        => $syncedAt,
             ];
-            $this->invoiceModel->update((int) $id, $updateData);
+            \Config\Database::connect()->table('invoices')->where('id', (int) $id)->update($updateData);
 
             $this->historyModel->insert([
                 'invoice_id'  => (int) $id,
@@ -2099,12 +2100,13 @@ class InvoiceController extends BaseController
             'carrier_live_status'     => mb_substr((string) ($res['raw_status'] ?? $newStatus), 0, 120),
             'carrier_transit_details' => json_encode($transitPayload, JSON_UNESCAPED_UNICODE),
             'carrier_last_synced_at'  => $syncedAt,
+            'updated_at'              => $syncedAt,
         ];
         if (in_array($newStatus, ['Booked', 'In Transit', 'Delivered'], true) && ($invoice['status'] ?? '') === 'Draft') {
             $updateData['status'] = 'Open';
         }
 
-        $this->invoiceModel->update((int) $id, $updateData);
+        \Config\Database::connect()->table('invoices')->where('id', (int) $id)->update($updateData);
 
         $this->historyModel->insert([
             'invoice_id'  => (int) $id,

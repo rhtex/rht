@@ -201,12 +201,13 @@ class CarrierTrackingSyncService
                 'carrier_live_status'     => mb_substr((string) ($res['raw_status'] ?? $newStatus), 0, 120),
                 'carrier_transit_details' => json_encode($transitPayload, JSON_UNESCAPED_UNICODE),
                 'carrier_last_synced_at'  => $syncedAt,
+                'updated_at'              => $syncedAt,
             ];
             if (in_array($newStatus, ['Booked', 'In Transit', 'Delivered'], true) && ($inv['status'] ?? '') === 'Draft') {
                 $updateData['status'] = 'Open';
             }
 
-            $invoiceModel->update((int) $inv['id'], $updateData);
+            $db->table('invoices')->where('id', (int) $inv['id'])->update($updateData);
 
             if ($db->tableExists('invoice_status_history')) {
                 $db->table('invoice_status_history')->insert([
@@ -269,9 +270,10 @@ class CarrierTrackingSyncService
                 $syncedAt     = date('Y-m-d H:i:s');
                 $newDocStatus = (string) ($res['doc_status'] ?? 'Dispatched');
                 $recDate      = ($newDocStatus === 'Delivered') ? ($res['delivered_date'] ?: date('Y-m-d')) : ($docInv['doc_received_date'] ?? null);
-                $invoiceModel->update((int) $docInv['id'], [
+                $db->table('invoices')->where('id', (int) $docInv['id'])->update([
                     'doc_status'        => $newDocStatus,
                     'doc_received_date' => $recDate,
+                    'updated_at'        => $syncedAt,
                 ]);
                 if ($db->tableExists('invoice_status_history')) {
                     $db->table('invoice_status_history')->insert([

@@ -13,13 +13,18 @@ class CalendarReminderNotifier
      */
     public static function run(): array
     {
+        $created = \App\Models\CalendarReminderModel::ensureMonthlyRecurringTasks(true);
+
         return [
-            'checked'  => 0,
+            'checked'  => $created,
             'sent'     => 0,
+            'notified' => 0,
+            'due'      => 0,
             'skipped'  => 0,
             'failed'   => 0,
+            'created'  => $created,
             'errors'   => [],
-            'disabled' => 'Telegram notifications have been removed.',
+            'disabled' => null,
         ];
     }
 }

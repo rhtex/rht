@@ -1094,6 +1094,9 @@ $routes->post('webhook/whatsapp', 'WhatsAppWebhookController::receive');
     $routes->get('reports/gstr3b', 'ReportController::gstr3b', ['filter' => 'permission:bill.view']);
     $routes->get('reports/(:segment)', 'ReportController::documents/$1', ['filter' => 'permission:invoice.view']);
 
+    // Transport Check Logs (Settings -> Transport Check Logs)
+    $routes->get('settings/transport-check-logs', 'TransportCheckLogController::index', ['filter' => 'permission:setting.view']);
+
     // Database Backup Routes
     $routes->group('settings/backup', ['filter' => 'permission:setting.view'], function ($routes) {
         $routes->get('', 'BackupController::index');

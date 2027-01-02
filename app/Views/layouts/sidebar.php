@@ -922,6 +922,12 @@ $isAmazon = in_array($segment1, ['amazon_orders', 'amazon_products', 'amazon_cre
 
                                 <?php if(can('setting.view') || session('role') === 'admin'): ?>
                                 <li class="nav-item">
+                                    <a href="<?= site_url('settings/transport-check-logs') ?>" class="nav-link <?= ($segment1 === 'settings' && $segment2 === 'transport-check-logs') ? 'active' : '' ?>">
+                                        <i class="fas fa-shipping-fast nav-icon text-info"></i>
+                                        <p>Transport Check Logs</p>
+                                    </a>
+                                </li>
+                                <li class="nav-item">
                                     <a href="<?= site_url('settings/backup') ?>" class="nav-link <?= ($segment1 === 'settings' && $segment2 === 'backup') ? 'active' : '' ?>">
                                         <i class="fas fa-database nav-icon text-warning"></i>
                                         <p><?= lang("App.database_backup") ?></p>

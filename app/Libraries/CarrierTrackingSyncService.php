@@ -17,6 +17,53 @@ class CarrierTrackingSyncService
     /** Scheduled daily IST hours: every hour from 9:00 AM (9) to 7:00 PM (19), Mon–Sat (executed via cPanel cron `php spark tracking:sync`). */
     public const SCHEDULED_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
+    /** Retention window in days for writable/logs/tracking_cron.log. */
+    public const LOG_RETENTION_DAYS = 60;
+
+    /**
+     * Automatically remove entries older than $days days from writable/logs/tracking_cron.log.
+     */
+    public static function pruneCronLogFile(int $days = self::LOG_RETENTION_DAYS): int
+    {
+        $logFile = rtrim(WRITEPATH, '/\\') . DIRECTORY_SEPARATOR . 'logs' . DIRECTORY_SEPARATOR . 'tracking_cron.log';
+        if (!is_file($logFile) || !is_readable($logFile)) {
+            return 0;
+        }
+        try {
+            $cutoffDate = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata')))
+                ->modify("-{$days} days")
+                ->format('Y-m-d');
+        } catch (\Throwable $e) {
+            $cutoffDate = date('Y-m-d', strtotime("-{$days} days"));
+        }
+
+        $lines = @file($logFile, FILE_IGNORE_NEW_LINES);
+        if (!is_array($lines) || empty($lines)) {
+            return 0;
+        }
+
+        $kept      = [];
+        $removed   = 0;
+        $keepBlock = true;
+        foreach ($lines as $line) {
+            $clean = preg_replace('/\x1B\[[0-9;]*[A-Za-z]/', '', $line);
+            if (preg_match('/\[(\d{4}-\d{2}-\d{2})\s+\d{2}:\d{2}(?::\d{2})?\s*IST\]/i', $clean, $m)
+                || preg_match('/Server Time:\s*(\d{4}-\d{2}-\d{2})/i', $clean, $m)) {
+                $keepBlock = ($m[1] >= $cutoffDate);
+            }
+            if ($keepBlock) {
+                $kept[] = $line;
+            } else {
+                $removed++;
+            }
+        }
+
+        if ($removed > 0 && is_writable($logFile)) {
+            @file_put_contents($logFile, empty($kept) ? '' : (implode(PHP_EOL, $kept) . PHP_EOL));
+        }
+        return $removed;
+    }
+
     /**
      * Self-heal dedicated `carrier_transit_history` table so every transport's transit hops
      * are stored cleanly without duplicates across sync runs.

@@ -28,14 +28,18 @@ class SyncCarrierTracking extends BaseCommand
 
         $dow  = (int) $nowIst->format('N'); // 1=Mon .. 7=Sun
         $hour = (int) $nowIst->format('G'); // 0..23 IST
+        $ts   = $nowIst->format('Y-m-d H:i');
+
+        // Automatically remove cron log entries older than 60 days
+        CarrierTrackingSyncService::pruneCronLogFile(CarrierTrackingSyncService::LOG_RETENTION_DAYS);
 
         if (!$force) {
             if ($dow < 1 || $dow > 6) {
-                CLI::write('Skipped: Sunday (runs Mon–Sat, 9 AM–7 PM IST). Use --force to run anyway.', 'dark_gray');
+                CLI::write("[{$ts} IST] Skipped: Sunday (runs Mon–Sat, 9 AM–7 PM IST).", 'dark_gray');
                 return;
             }
             if (!in_array($hour, CarrierTrackingSyncService::SCHEDULED_HOURS, true)) {
-                CLI::write("Skipped: Current IST hour ({$hour}:00) is outside 9 AM–7 PM IST. Use --force to run anyway.", 'dark_gray');
+                CLI::write("[{$ts} IST] Skipped: Current IST hour ({$hour}:00) is outside 9 AM–7 PM IST.", 'dark_gray');
                 return;
             }
         }
@@ -43,12 +47,32 @@ class SyncCarrierTracking extends BaseCommand
         $res = CarrierTrackingSyncService::syncAllActive($hour, 50, true);
         CLI::write(sprintf(
             '[%s IST] Checked: %d | Updated: %d | Failed: %d%s',
-            $nowIst->format('Y-m-d H:i'),
+            $ts,
             $res['checked'],
             $res['updated'],
             $res['failed'],
             !empty($res['task_id']) ? (' | Calendar Task #' . $res['task_id'] . ' created/updated') : ''
         ), $res['failed'] > 0 ? 'yellow' : 'green');
+
+        foreach ($res['results'] ?? [] as $ok) {
+            CLI::write(sprintf(
+                '  [OK] %s | %s | LR: %s | %s (%s)',
+                $ok['invoice_number'] ?? '-',
+                $ok['transport_name'] ?? '-',
+                $ok['lr_number'] ?? '-',
+                $ok['delivery_status'] ?? '-',
+                $ok['raw_status'] ?? '-'
+            ));
+        }
+        foreach ($res['errors'] ?? [] as $err) {
+            CLI::write(sprintf(
+                '  [ERR] %s | %s | LR: %s | %s',
+                $err['invoice_number'] ?? '-',
+                $err['transport_name'] ?? '-',
+                $err['lr_number'] ?? '-',
+                $err['message'] ?? 'Unknown error'
+            ), 'red');
+        }
     }
 }
 
